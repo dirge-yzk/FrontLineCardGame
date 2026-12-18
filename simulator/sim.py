@@ -67,7 +67,7 @@ class Card:
             base = self.spell.removesuffix("_d")
             names = {"draw2": "引2", "loot": "引捨", "bolt2": "撃2", "buff2": "鼓舞", "rain1": "火矢", "volley2": "斉射",
                      "draw1": "引1", "steal": "奪取", "reanimate": "蘇生", "destroy": "抹消",
-                     "treason": "反逆", "legion3": "軍勢", "mirror": "鏡像", "arc": "魔弾", "fire2": "火炎"}
+                     "treason": "反逆", "legion3": "軍勢", "mirror": "鏡像", "arc": "魔弾", "fire2": "火炎", "annihilate": "天変"}
             for k, v in (("dmg", "撃"), ("train", "鍛"), ("face", "顔"), ("drill", "特")):
                 if base.startswith(k):
                     names[base] = v + base[len(k):]
@@ -84,7 +84,8 @@ class Card:
                  "egg": "卵", "javelin": "投", "lonewolf": "狼", "ram": "槌", "berserk": "狂", "siege": "囲",
                  "commander": "指", "executioner": "処", "calamity": "災", "lone": "孤",
                  "breach": "突", "scout": "先", "crossbow": "弩", "mortar": "曲", "plunder": "略",
-                 "armorbreak": "破", "warbeast": "化", "breaker": "陣", "symbiote": "共"}
+                 "armorbreak": "破", "warbeast": "化", "breaker": "陣", "symbiote": "共",
+                 "quake": "震", "spellproof": "耐", "heroking": "王", "doom": "終", "supply2": "補"}
         mark = "弓" if self.archer else ("再" if (self.ability or "").startswith("regen") else marks.get(self.ability, ""))
         return f"{mark}{self.cost}({self.atk}/{self.hp})"
 
@@ -174,6 +175,11 @@ class Config:
     spell_mana: bool = True
     # 2ダメージで相手の後衛も狙えるか（False なら前衛だけ）
     bolt_rear: bool = True
+    # 先攻の1ターン目に戦闘フェイズを行うか（False なら先攻1ターン目は戦闘なし）
+    first_turn_battle: bool = True
+
+
+SUPPLY_MANA = {"supply": 1, "supply2": 2}  # 場にいる間、自分のターン開始時のマナ+N
 
 
 @dataclass
@@ -351,6 +357,9 @@ class Game:
             theirs = len(self.front[1 - p]) + len(self.rear[1 - p])
             if theirs > mine:
                 return max(0, card.cost - 2)
+        if card.ability == "doom":
+            theirs = len(self.front[1 - p]) + len(self.rear[1 - p])
+            return max(0, card.cost - theirs)  # 終焉の竜: 相手のユニット1体につきコスト-1
         if card.ability == "lone" and not self.front[p] and not self.rear[p]:
             return max(0, card.cost - 2)  # 孤高の騎士: 自分のユニットがいなければコスト-2（案は-3。強すぎたので調整）
         return card.cost
@@ -423,7 +432,27 @@ class Game:
         self.hand[p].remove(card)
         self.grave[p].append(card)
 
+    OWN_TARGET = ("buff2", "sac", "train", "drill", "mirror")
+
     def targets(self, p, card):
+        """カードの対象の候補。不可侵の巨像（スペルの対象にならない）を除く"""
+        ts = self._targets(p, card)
+        if not card.spell:
+            return ts
+        sp = card.spell.removesuffix("_d")
+        side = p if sp.startswith(self.OWN_TARGET) else 1 - p
+
+        def proof(t):
+            if isinstance(t, tuple) and len(t) >= 2 and t[0] in ("front", "rear"):
+                u = (self.front if t[0] == "front" else self.rear)[side].get(t[1])
+                return u is not None and u.card.ability == "spellproof"
+            if sp == "steal" and isinstance(t, int):
+                u = self.front[side].get(t)
+                return u is not None and u.card.ability == "spellproof"
+            return False
+        return [t for t in ts if not proof(t)]
+
+    def _targets(self, p, card):
         """カードの対象の候補（ユニットなら置ける場所）。対象のいらないスペルは [None]"""
         q = 1 - p
         if not self.can_play(p, card):
@@ -737,6 +766,17 @@ class Game:
             self.log(f"  P{p} が {card} を P{q} 列{col} に使用")
             if sp.endswith("d"):
                 self.draw_card(p)
+        elif base == "annihilate":
+            # 天変地異: すべてのユニットを破壊する
+            # 同時に破壊する。破壊された時に出るもの（不滅の卵の怪物など）は残る
+            doomed = [(pl, row, col, u) for pl in (0, 1) for row, zone in (("front", self.front[pl]), ("rear", self.rear[pl]))
+                      for col, u in zone.items()]
+            for pl, row, col, u in doomed:
+                zone = (self.front if row == "front" else self.rear)[pl]
+                if zone.get(col) is u:
+                    self.kill(pl, row, col)
+            self.refresh_auras()
+            self.stats["annihilate"] += 1
         elif base == "drill":
             # 特訓: 自分のユニット1体をずっと +2/+2。それがコスト2以下のユニットなら1枚引く
             row, col = target
@@ -819,6 +859,25 @@ class Game:
         if card.ability == "armorbreak" and (e := self.front[q].get(col)) is not None:
             e.hp = (e.hp + 1) // 2  # 破甲兵: 正面の相手の前衛の残りの耐久を半分に（端数切り上げ）
             st["armorbreak"] += 1
+        if card.ability == "quake":
+            # 地割れの巨獣: プレイした時、ほかのすべてのユニットに3ダメージ（自分のも）
+            for pl in (0, 1):
+                for z in (self.front[pl], self.rear[pl]):
+                    for x in z.values():
+                        if x is not u:
+                            x.hp -= 3
+        if card.ability == "doom":
+            # 終焉の竜: プレイした時、相手のユニットすべてに3ダメージ
+            for z in (self.front[q], self.rear[q]):
+                for x in z.values():
+                    x.hp -= 3
+        if card.ability == "heroking":
+            # 英雄王: プレイした時、ほかの自分のユニットすべてをずっと +2/+2
+            for z in (self.front[p], self.rear[p]):
+                for x in z.values():
+                    if x is not u:
+                        x.grow += 2
+                        x.hp += 2
         if card.ability == "javelin":
             # 投槍兵: プレイした時、隣の列（両方）の相手の前衛すべてに2ダメージ
             # （案は「隣の列の相手前衛1体に3ダメージ」。片側を選ぶ効果はやめ、3は強すぎたので2に）
@@ -836,7 +895,7 @@ class Game:
         p = (self.turn - 1) % 2
         q = 1 - p
         mana = self.cfg.base_mana + self.unit_count() + (len(self.spells) if self.cfg.spell_mana else 0)
-        mana += sum(1 for zone in (self.front[p], self.rear[p]) for u in zone.values() if u.card.ability == "supply")
+        mana += sum(SUPPLY_MANA.get(u.card.ability, 0) for zone in (self.front[p], self.rear[p]) for u in zone.values())
         for zone in (self.front[p], self.rear[p]):
             for u in zone.values():
                 if u.card.ability == "regen_startfull":
@@ -855,6 +914,9 @@ class Game:
         if self.winner is not None:
             return
 
+        if self.turn == 1 and not self.cfg.first_turn_battle:
+            self.end_turn(p)  # 先攻1ターン目は戦闘フェイズなし
+            return
         self.battle(p)
         if self.winner is not None:
             return
@@ -1338,8 +1400,8 @@ class SearchAI:
     def unit_value(self, g: Game, pl, row, col, u: Unit):
         v = (u.card.atk + u.grow) * 1.0 + u.hp * 0.6
         ab = u.card.ability
-        if ab == "supply":
-            v += 1.0
+        if ab in SUPPLY_MANA:
+            v += SUPPLY_MANA[ab]
         if row == "rear":
             if u.card.archer and col in g.front[pl]:
                 v += u.card.atk * 0.5  # 守られた弓兵は次も撃てる
@@ -1370,7 +1432,8 @@ class SearchAI:
         q = 1 - p
         if g.winner is not None:
             return 1e6 if g.winner == p else -1e6
-        g.battle(p)
+        if not (g.turn == 1 and not g.cfg.first_turn_battle):
+            g.battle(p)
         if g.winner == p:
             return 1e6
         g.end_turn(p)
