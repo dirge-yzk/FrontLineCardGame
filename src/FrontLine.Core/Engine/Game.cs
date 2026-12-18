@@ -31,6 +31,8 @@ public sealed class Game
 
     public readonly int[] Life = new int[2];
     public readonly int[] Fatigue = new int[2];
+    /// <summary>次の自分のターン開始時に足すマナ（魔力の泉）。そのターンの開始時に使い切る</summary>
+    public readonly int[] NextTurnMana = new int[2];
     public readonly List<Card>[] Deck;
     public readonly List<Card>[] Hand;
     public readonly List<Card>[] Grave;
@@ -86,6 +88,7 @@ public sealed class Game
         Rng = src.Rng;
         Array.Copy(src.Life, Life, 2);
         Array.Copy(src.Fatigue, Fatigue, 2);
+        Array.Copy(src.NextTurnMana, NextTurnMana, 2);
         Deck = [new List<Card>(src.Deck[0]), new List<Card>(src.Deck[1])];
         Hand = [new List<Card>(src.Hand[0]), new List<Card>(src.Hand[1])];
         Grave = [new List<Card>(src.Grave[0]), new List<Card>(src.Grave[1])];
@@ -301,10 +304,6 @@ public sealed class Game
                 for (int c = _minCol; c <= _maxCol; c++)
                     if (At(q, Row.Front, c) is { } e && !e.Card.Has(Keyword.Untargetable) && At(p, Row.Front, c) is null)
                         res.Add(Target.Column(c));
-                break;
-            case TargetRule.PlacementColumn:
-                foreach (int c in LegalCols())
-                    if (At(p, Row.Front, c) is null) res.Add(Target.Column(c));
                 break;
         }
         return res;
@@ -548,15 +547,20 @@ public sealed class Game
     {
         Turn++;
         int p = CurrentPlayer;
-        int mana = Rules.BaseMana + UnitCount() + Spells.Count;
+        int mana = Rules.BaseMana + UnitCount() + Spells.Count + NextTurnMana[p];
+        NextTurnMana[p] = 0;
+        int draws = Rules.DrawPerTurn;
         for (int r = 0; r < 2; r++)
             for (int c = _minCol; c <= _maxCol; c++)
                 if (At(p, (Row)r, c) is { } u)
                     foreach (var ab in u.Card._abilities)
+                    {
                         mana += ab.TurnStartMana(this, u);
+                        draws += ab.TurnStartDraw(this, u);
+                    }
         if (Turn == 1 && Rules.FirstTurnMana is int m)
             mana = m;
-        for (int i = 0; i < Rules.DrawPerTurn; i++)
+        for (int i = 0; i < draws; i++)
             DrawCard(p);
         return IsOver ? -1 : mana;
     }
@@ -806,7 +810,8 @@ public sealed class Game
         }
         Refresh();
 
-        // 前のターン（相手のターン）に出したスペルが場を離れる
+        // 前のターン（相手のターン）に出したスペルが場を離れる。場を離れた時に引く効果（守りの結界）は、全部を片付けてから
+        List<SpellOnField>? left = null;
         for (int i = 0; i < Spells.Count;)
         {
             var s = Spells[i];
@@ -814,9 +819,14 @@ public sealed class Game
             {
                 Grave[s.Owner].Add(s.Card);
                 Spells.RemoveAt(i);
+                (left ??= new()).Add(s);
             }
             else i++;
         }
+        if (left is not null)
+            foreach (var s in left)
+                for (int k = 0; k < s.Card.Spell!.DrawOnLeave; k++)
+                    DrawCard(s.Owner);
         for (int i = 0; i < _buffs.Count;)
         {
             var b = _buffs[i];

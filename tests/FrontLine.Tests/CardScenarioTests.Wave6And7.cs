@@ -153,8 +153,9 @@ public partial class CardScenarioTests
         var g = NewGame();
         StackDeck(g, 0, 5);
         StackDeck(g, 1, 5);
-        Put(g, 0, Row.Front, 0, Get("略奪者3 3/4"));
-        Cast(g, 1, "守りの結界1", Target.None); // 3 - 2 = 1 は通る
+        var pl = Put(g, 0, Row.Front, 0, Get("略奪者3 3/4"));
+        pl.Grow += 1; // 4/5
+        Cast(g, 1, "守りの結界1", Target.None); // 4 - 3 = 1 は通る
         g.Battle(0);
         Assert.Equal(19, g.Life[1]);
         Assert.Single(g.Hand[0]);
@@ -163,8 +164,7 @@ public partial class CardScenarioTests
         StackDeck(g, 0, 5);
         StackDeck(g, 1, 5);
         Put(g, 0, Row.Front, 0, Get("略奪者3 3/4"));
-        Cast(g, 1, "守りの結界1", Target.None);
-        Cast(g, 1, "守りの結界1", Target.None); // 3 - 4 → 0
+        Cast(g, 1, "守りの結界1", Target.None); // 3 - 3 → 0
         g.Battle(0);
         Assert.Equal(20, g.Life[1]);
         Assert.Empty(g.Hand[0]);
@@ -249,11 +249,11 @@ public partial class CardScenarioTests
     // ====================================================================
 
     // 弩兵隊: 前衛に出して後衛が空なら、弓兵トークン 2/2（射撃）を出す。次の戦闘で撃つ。トークンは墓地へ行かない
-    [Fact, Covers("弩兵隊5 2/4")]
+    [Fact, Covers("弩兵隊4 2/2")]
     public void Crossbow_FrontPlaySummonsShooterToken()
     {
         var g = NewGame();
-        PlaceUnit(g, 0, Get("弩兵隊5 2/4"), Row.Front, 0);
+        PlaceUnit(g, 0, Get("弩兵隊4 2/2"), Row.Front, 0);
         var t = g.At(0, Row.Rear, 0);
         Assert.NotNull(t);
         Assert.Same(CardPool.ArcherToken, t!.Card);
@@ -271,22 +271,22 @@ public partial class CardScenarioTests
     }
 
     // 弩兵隊: 後衛に出したらトークンは出ない
-    [Fact, Covers("弩兵隊5 2/4")]
+    [Fact, Covers("弩兵隊4 2/2")]
     public void Crossbow_RearPlayNoToken()
     {
         var g = NewGame();
-        PlaceUnit(g, 0, Get("弩兵隊5 2/4"), Row.Rear, 0);
+        PlaceUnit(g, 0, Get("弩兵隊4 2/2"), Row.Rear, 0);
         Assert.Equal(1, g.CountUnits(0));
         Assert.Null(g.At(0, Row.Front, 0));
     }
 
     // 弩兵隊: 後衛が埋まっていればトークンは出ない（埋まっている後衛もそのまま）
-    [Fact, Covers("弩兵隊5 2/4")]
+    [Fact, Covers("弩兵隊4 2/2")]
     public void Crossbow_NoTokenWhenRearOccupied()
     {
         var g = NewGame();
         var rear = Put(g, 0, Row.Rear, 0, V(2, 2, 3));
-        PlaceUnit(g, 0, Get("弩兵隊5 2/4"), Row.Front, 0);
+        PlaceUnit(g, 0, Get("弩兵隊4 2/2"), Row.Front, 0);
         Assert.Same(rear, g.At(0, Row.Rear, 0));
         Assert.Equal(2, g.CountUnits(0));
     }
@@ -349,11 +349,11 @@ public partial class CardScenarioTests
     // ====================================================================
 
     // 戦争の化身: すべての前衛が受ける戦闘ダメージ +2（自分の前衛も受ける）
-    [Fact, Covers("戦争の化身4 3/6")]
+    [Fact, Covers("戦争の化身4 3/5")]
     public void WarBeast_AddsTwoToFrontCombatDamage()
     {
         var g = NewGame();
-        Put(g, 0, Row.Rear, 5, Get("戦争の化身4 3/6"));
+        Put(g, 0, Row.Rear, 5, Get("戦争の化身4 3/5"));
         var u = Put(g, 0, Row.Front, 0, V(3, 3, 8));
         var e = Put(g, 1, Row.Front, 0, V(3, 3, 8));
         g.Battle(0);
@@ -362,12 +362,12 @@ public partial class CardScenarioTests
     }
 
     // 戦争の化身: 2体で +4。0ダメージには足さない
-    [Fact, Covers("戦争の化身4 3/6")]
+    [Fact, Covers("戦争の化身4 3/5")]
     public void WarBeast_TwoStackButZeroDamageStaysZero()
     {
         var g = NewGame();
-        Put(g, 0, Row.Rear, 5, Get("戦争の化身4 3/6"));
-        Put(g, 1, Row.Rear, 6, Get("戦争の化身4 3/6"));
+        Put(g, 0, Row.Rear, 5, Get("戦争の化身4 3/5"));
+        Put(g, 1, Row.Rear, 6, Get("戦争の化身4 3/5"));
         var u = Put(g, 0, Row.Front, 0, V(3, 3, 10));
         var e = Put(g, 1, Row.Front, 0, V(0, 0, 10));
         g.Battle(0);
@@ -376,11 +376,11 @@ public partial class CardScenarioTests
     }
 
     // 戦争の化身: 射撃のダメージ（戦闘ダメージ）には足す
-    [Fact, Covers("戦争の化身4 3/6")]
+    [Fact, Covers("戦争の化身4 3/5")]
     public void WarBeast_AddsToShooterDamage()
     {
         var g = NewGame();
-        Put(g, 0, Row.Rear, 5, Get("戦争の化身4 3/6"));
+        Put(g, 0, Row.Rear, 5, Get("戦争の化身4 3/5"));
         Put(g, 0, Row.Rear, 0, Get("弓兵5 3/3"));
         var e = Put(g, 1, Row.Front, 0, V(3, 0, 9));
         g.Battle(0);
@@ -388,17 +388,17 @@ public partial class CardScenarioTests
     }
 
     // 戦争の化身: 戦闘ではないダメージ（投槍兵・曲射兵）には足さない
-    [Fact, Covers("戦争の化身4 3/6")]
+    [Fact, Covers("戦争の化身4 3/5")]
     public void WarBeast_DoesNotAddToEffectDamage()
     {
         var g = NewGame();
-        Put(g, 0, Row.Rear, 5, Get("戦争の化身4 3/6"));
+        Put(g, 0, Row.Rear, 5, Get("戦争の化身4 3/5"));
         var e = Put(g, 1, Row.Front, 1, V(3, 3, 8));
         PlaceUnit(g, 0, Get("投槍兵4 2/3"), Row.Rear, 0);
         Assert.Equal(6, e.Hp);
 
         g = NewGame();
-        Put(g, 0, Row.Rear, 5, Get("戦争の化身4 3/6"));
+        Put(g, 0, Row.Rear, 5, Get("戦争の化身4 3/5"));
         Put(g, 0, Row.Rear, 0, Get("曲射兵5 3/4"));
         e = Put(g, 1, Row.Front, 1, V(3, 3, 8));
         g.Battle(0);
@@ -406,11 +406,11 @@ public partial class CardScenarioTests
     }
 
     // 戦争の化身: 貫通で後衛に入るダメージには足さない（前衛への分には足す）
-    [Fact, Covers("戦争の化身4 3/6")]
+    [Fact, Covers("戦争の化身4 3/5")]
     public void WarBeast_DoesNotAddToTrampleSpillIntoRear()
     {
         var g = NewGame();
-        Put(g, 0, Row.Rear, 5, Get("戦争の化身4 3/6"));
+        Put(g, 0, Row.Rear, 5, Get("戦争の化身4 3/5"));
         var giant = Put(g, 0, Row.Front, 0, Get("巨人7 6/6"));
         Put(g, 1, Row.Front, 0, V(2, 2, 3));
         var rear = Put(g, 1, Row.Rear, 0, V(1, 1, 10));
@@ -529,54 +529,94 @@ public partial class CardScenarioTests
         StackDeck(g, 0, 5);
         var s = Put(g, 0, Row.Front, 3, Get("共生獣6 5/8"));
         Cast(g, 0, "守りの結界1", Target.None);
+        g.DamageEnemyFace(1, 4);
+        Assert.Equal(19, g.Life[0]);
+        Assert.Equal(7, s.Hp);
         g.DamageEnemyFace(1, 3);
         Assert.Equal(19, g.Life[0]);
         Assert.Equal(7, s.Hp);
-        g.DamageEnemyFace(1, 2);
-        Assert.Equal(19, g.Life[0]);
-        Assert.Equal(7, s.Hp);
     }
 
     // ====================================================================
-    // 補給兵・魔力炉（マナ = 基本3 + 盤面のユニット数 + 場のスペル数 + 加速）
+    // 補給兵・魔力の泉（マナ = 基本3 + 盤面のユニット数 + 場のスペル数 + 加速）
     // ====================================================================
 
-    // 補給兵・魔力炉: 自分のターン開始時のマナ +1／+2
-    [Fact, Covers("補給兵2 2/3"), Covers("魔力炉4 0/8")]
-    public void Supply_AddsToManaAtOwnTurnStart()
+    // 補給兵: 自分のターン開始時のマナ +1、引く枚数 +1。2体なら2倍
+    [Fact, Covers("補給兵3 1/5")]
+    public void Supply_AddsManaAndDrawAtOwnTurnStart()
     {
         var g = NewGame(4);
-        StackDeck(g, 0, 3);
-        Put(g, 0, Row.Rear, 0, Get("補給兵2 2/3"));
-        Put(g, 0, Row.Rear, 1, Get("魔力炉4 0/8"));
-        Assert.Equal(3 + 2 + 1 + 2, g.StartTurn());
-
-        g = NewGame(4);
-        StackDeck(g, 0, 3);
-        Put(g, 0, Row.Rear, 0, Get("補給兵2 2/3"));
+        StackDeck(g, 0, 5);
+        Put(g, 0, Row.Rear, 0, Get("補給兵3 1/5"));
         Assert.Equal(3 + 1 + 1, g.StartTurn());
+        Assert.Equal(2, g.Hand[0].Count);
 
         g = NewGame(4);
-        StackDeck(g, 0, 3);
-        Put(g, 0, Row.Rear, 0, Get("魔力炉4 0/8"));
-        Assert.Equal(3 + 1 + 2, g.StartTurn());
+        StackDeck(g, 0, 5);
+        Put(g, 0, Row.Rear, 0, Get("補給兵3 1/5"));
+        Put(g, 0, Row.Rear, 1, Get("補給兵3 1/5"));
+        Assert.Equal(3 + 2 + 2, g.StartTurn());
+        Assert.Equal(3, g.Hand[0].Count);
     }
 
-    // 補給兵・魔力炉: 相手のターンの開始時には働かない。場のスペルの数は普通に足される
-    [Fact, Covers("補給兵2 2/3"), Covers("魔力炉4 0/8")]
+    // 補給兵: 相手のターンの開始時には働かない。場のスペルの数は普通に足される
+    [Fact, Covers("補給兵3 1/5")]
     public void Supply_OnlyOnOwnTurnAndSpellsStillCount()
     {
         var g = NewGame(5);
         StackDeck(g, 1, 3);
-        Put(g, 0, Row.Rear, 0, Get("補給兵2 2/3"));
-        Put(g, 0, Row.Rear, 1, Get("魔力炉4 0/8"));
-        Assert.Equal(3 + 2, g.StartTurn()); // プレイヤー1のターン：加速なし（ユニット2体だけ）
+        Put(g, 0, Row.Rear, 0, Get("補給兵3 1/5"));
+        Assert.Equal(3 + 1, g.StartTurn()); // プレイヤー1のターン：加速なし
+        Assert.Single(g.Hand[1]);
 
         g = NewGame(4);
         StackDeck(g, 0, 5);
-        Put(g, 0, Row.Rear, 0, Get("補給兵2 2/3"));
+        Put(g, 0, Row.Rear, 0, Get("補給兵3 1/5"));
         Cast(g, 0, "叡智3", Target.None);
         Assert.Equal(3 + 1 + 1 + 1, g.StartTurn()); // 基本 + ユニット + スペル + 補給兵
+    }
+
+    // 補給兵: 魅了で奪われたら、加速は奪った側（場に置いている側）のターンに働く
+    [Fact, Covers("補給兵3 1/5")]
+    public void Supply_WorksForController()
+    {
+        var g = NewGame(5);
+        StackDeck(g, 1, 5);
+        var u = new Unit(Get("補給兵3 1/5"), 5, 0, 0);
+        g.Put(1, Row.Rear, 0, u); // 持ち主は0、場に置いているのは1
+        Assert.Equal(3 + 1 + 1, g.StartTurn());
+        Assert.Equal(2, g.Hand[1].Count);
+    }
+
+    // 魔力の泉: 次の自分のターン開始時のマナ +5。相手のターンには働かず、使ったら0に戻る
+    [Fact, Covers("魔力の泉2")]
+    public void ManaSpring_AddsManaNextOwnTurn()
+    {
+        var g = NewGame(4);
+        StackDeck(g, 0, 10);
+        StackDeck(g, 1, 10);
+        g.Turn = 3; // プレイヤー0のターン中
+        Cast(g, 0, "魔力の泉2", Target.None);
+        g.EndTurn(0);
+        Assert.Equal(3 + 1, g.StartTurn()); // ターン4（プレイヤー1）：スペル1つ分だけ増える
+        g.EndTurn(1); // スペルは場を離れる
+        Assert.Equal(3 + 5, g.StartTurn()); // ターン5（プレイヤー0）
+        g.EndTurn(0);
+        g.StartTurn();
+        g.EndTurn(1);
+        Assert.Equal(3, g.StartTurn()); // 次の次のターンには残らない
+    }
+
+    // 魔力の泉: 2枚なら +10。盤面の複製（AIの先読み）にも引き継がれる
+    [Fact, Covers("魔力の泉2")]
+    public void ManaSpring_StacksAndSurvivesClone()
+    {
+        var g = NewGame();
+        Cast(g, 0, "魔力の泉2", Target.None);
+        Cast(g, 0, "魔力の泉2", Target.None);
+        Assert.Equal(10, g.NextTurnMana[0]);
+        Assert.Equal(10, g.Clone().NextTurnMana[0]);
+        Assert.Equal(0, g.NextTurnMana[1]);
     }
 
     // ====================================================================
@@ -612,13 +652,13 @@ public partial class CardScenarioTests
         var g = NewGame();
         Put(g, 0, Row.Front, 3, Get("不可侵の巨像7 7/7"));
         Put(g, 0, Row.Front, 4, V(1, 1, 2));
-        foreach (var name in new[] { "鼓舞1", "生贄0", "特訓3" })
+        foreach (var name in new[] { "鼓舞1", "生贄1", "特訓3" })
             Assert.Equal([Target.Slot(Row.Front, 4)], g.Targets(0, Get(name)));
 
         // 巨像しかいなければ、対象を取るスペルは使えない
         g = NewGame();
         Put(g, 0, Row.Front, 3, Get("不可侵の巨像7 7/7"));
-        Assert.Empty(g.Targets(0, Get("生贄0")));
+        Assert.Empty(g.Targets(0, Get("生贄1")));
     }
 
     // 不可侵の巨像: 全体に効くスペル（業火・火矢の雨・天変地異）は当たる
@@ -635,8 +675,8 @@ public partial class CardScenarioTests
         g = NewGame();
         theirs = Put(g, 1, Row.Front, 0, Get("不可侵の巨像7 7/7"));
         mine = Put(g, 0, Row.Front, 3, Get("不可侵の巨像7 7/7"));
-        Cast(g, 0, "火矢の雨3", Target.None);
-        Assert.Equal(5, theirs.Hp);
+        Cast(g, 0, "火矢の雨4", Target.None);
+        Assert.Equal(4, theirs.Hp);
         Assert.Equal(7, mine.Hp); // 火矢の雨は相手だけ
 
         g = NewGame();
@@ -783,7 +823,7 @@ public partial class CardScenarioTests
         Assert.Equal(4, u.Atk);
     }
 
-    // 特訓: トークンは0コスト扱いで引く。コストが下がっているカードでも「元のコスト」で見る（伏兵5は引かない）
+    // 特訓: トークンは0コスト扱いで引く。コストが下がっているカードでも「元のコスト」で見る（終焉の竜は引かない）
     [Fact, Covers("特訓3")]
     public void Drill_TokenCountsAsZeroCostAndUsesOriginalCost()
     {
@@ -796,12 +836,12 @@ public partial class CardScenarioTests
 
         g = NewGame();
         StackDeck(g, 0, 5);
-        var ambush = Put(g, 0, Row.Front, 0, Get("伏兵5 4/6"));
+        var dragon = Put(g, 0, Row.Front, 0, Get("終焉の竜10 6/8"));
         Put(g, 1, Row.Front, 0, V(1, 1, 2));
-        Put(g, 1, Row.Front, 1, V(1, 1, 2)); // 伏兵のコストが下がる盤面
-        Assert.Equal(3, g.CostOf(0, Get("伏兵5 4/6")));
+        Put(g, 1, Row.Front, 1, V(1, 1, 2)); // 終焉の竜のコストが下がる盤面
+        Assert.Equal(8, g.CostOf(0, Get("終焉の竜10 6/8")));
         Cast(g, 0, "特訓3", Target.Slot(Row.Front, 0));
-        Assert.Equal(6, ambush.Atk);
+        Assert.Equal(8, dragon.Atk);
         Assert.Equal(5, g.Deck[0].Count);
     }
 

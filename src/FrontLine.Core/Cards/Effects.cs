@@ -96,6 +96,40 @@ public sealed class SacrificeTarget : SpellEffect
     }
 }
 
+/// <summary>対象の自分のユニットを破壊する。その後、その正面のユニットに、その攻撃力（破壊する直前の、修正を含めた値）と同じダメージ。
+/// その後、同じ枚数を引く。後衛のユニットには正面がないので、ダメージはなく引くだけ。生贄</summary>
+public sealed class SacrificeForPower : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        var pos = new Pos(p, t.Row, t.Col);
+        int atk = g.At(pos)!.Atk;
+        g.Kill(pos);
+        g.Refresh();
+        var facing = new Pos(1 - p, Row.Front, t.Col);
+        if (t.Row == Row.Front && atk > 0 && g.At(facing) is not null)
+        {
+            g.DamageUnit(facing, atk);
+            g.Refresh();
+        }
+        for (int i = 0; i < atk; i++)
+            g.DrawCard(p);
+    }
+}
+
+/// <summary>次の自分のターン開始時のマナ +N。魔力の泉</summary>
+public sealed class GainNextTurnMana(int amount) : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t) => g.NextTurnMana[p] += amount;
+}
+
+/// <summary>このスペルが場を離れた時（相手のターン終了時）、持ち主がカードを N 枚引く。解決のときは何もしない。守りの結界</summary>
+public sealed class DrawOnLeave(int count) : SpellEffect
+{
+    public int Count { get; } = count;
+    public override void Resolve(Game g, int p, Target t) { }
+}
+
 /// <summary>対象の自分のユニットの攻撃 +N（相手のターン終了時まで）。鼓舞</summary>
 public sealed class BuffTarget(int atk) : SpellEffect
 {
@@ -122,20 +156,6 @@ public sealed class StealFront : SpellEffect
         var u = g.Take(1 - p, Row.Front, t.Col);
         u.Played = g.Turn;
         g.Put(p, Row.Front, t.Col, u);
-        g.Refresh();
-    }
-}
-
-/// <summary>対象の列と、その両隣の列の、自分の前衛が空いているところにトークンを出す（選んだ列 → 左 → 右）。軍勢</summary>
-public sealed class SummonFrontLine(Card token) : SpellEffect
-{
-    public Card Token { get; } = token;
-
-    public override void Resolve(Game g, int p, Target t)
-    {
-        foreach (int c in new[] { t.Col, t.Col - 1, t.Col + 1 })
-            if (g.At(p, Row.Front, c) is null && g.IsLegalCol(c))
-                g.Put(p, Row.Front, c, new Unit(Token, Token.Hp, p, g.Turn));
         g.Refresh();
     }
 }

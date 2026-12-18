@@ -5,6 +5,8 @@ import json
 import re
 import sys
 
+sys.stdout.reconfigure(encoding="utf-8")
+
 a, b = (json.load(open(p, encoding="utf-8")) for p in sys.argv[1:3])
 cost = {}
 for name in a["value"]:

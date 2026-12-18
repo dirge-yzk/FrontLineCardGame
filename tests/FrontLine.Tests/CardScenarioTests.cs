@@ -204,21 +204,6 @@ public partial class CardScenarioTests
         Assert.Equal(6, z.Atk);
     }
 
-    // 包囲兵: 正面の相手の前衛は -2/+0（攻撃は0未満にならない）
-    [Fact, Covers("包囲兵4 2/4")]
-    public void Siege_ReducesFacingEnemyAtk()
-    {
-        var g = NewGame();
-        Put(g, 0, Row.Front, 0, Get("包囲兵4 2/4"));
-        var e = Put(g, 1, Row.Front, 0, V(4, 4, 4));
-        Assert.Equal(2, e.Atk);
-
-        g = NewGame();
-        Put(g, 0, Row.Front, 0, Get("包囲兵4 2/4"));
-        e = Put(g, 1, Row.Front, 0, V(1, 1, 2));
-        Assert.Equal(0, e.Atk);
-    }
-
     // 戦場指揮官: 後衛にいる間、同じ列の自分の前衛は +3/+0
     [Fact, Covers("戦場指揮官5 3/5")]
     public void Commander_BuffsFrontInSameColumn()
@@ -260,25 +245,6 @@ public partial class CardScenarioTests
         Assert.Equal(5, e.Hp);
     }
 
-    // 軍勢: 対象は、ユニットをプレイできる自分の空いている前衛（埋まっている列は選べない）。そこと隣の列の空いた前衛にトークンを出す
-    [Fact, Covers("軍勢4")]
-    public void Legion_SummonsSoldiersInOpenFronts()
-    {
-        var g = NewGame();
-        Put(g, 1, Row.Front, 0, V(3, 3, 4));
-        Put(g, 0, Row.Front, 1, V(1, 1, 2));
-        var l = Hold(g, 0, Get("軍勢4"));
-        Assert.Equal(
-            [Target.Column(-1), Target.Column(0), Target.Column(2)],
-            g.Targets(0, l));
-        g.Cast(0, l, Target.Column(0));
-        var cols = Enumerable.Range(-3, 8).Where(c => g.At(0, Row.Front, c) is not null).ToList();
-        Assert.Equal([-1, 0, 1], cols); // 列1は埋まっていたので、そのまま
-        Assert.Same(CardPool.Soldier, g.At(0, Row.Front, 0)!.Card);
-        Assert.Same(CardPool.Soldier, g.At(0, Row.Front, -1)!.Card);
-        Assert.NotSame(CardPool.Soldier, g.At(0, Row.Front, 1)!.Card);
-    }
-
     // 処刑獣: 戦闘で相手のユニットを破壊するたび、ずっと +2/+2
     [Fact, Covers("処刑獣5 4/4")]
     public void Executioner_GrowsOnCombatKill()
@@ -310,32 +276,47 @@ public partial class CardScenarioTests
         Assert.Equal(0, x.Grow);
     }
 
-    // 災厄の獣: 破壊された時、すべてのユニットに3ダメージ
+    // 災厄の獣: 破壊された時、すべてのユニットに2ダメージ
     [Fact, Covers("災厄の獣5 5/5")]
     public void Calamity_DamagesAllUnitsOnDeath()
     {
         var g = NewGame(6);
         Put(g, 0, Row.Front, 0, Get("災厄の獣5 5/5"));
-        Put(g, 0, Row.Front, 1, V(3, 3, 3));
-        Put(g, 1, Row.Front, 0, V(8, 7, 6), played: 1);
+        Put(g, 0, Row.Front, 1, V(2, 2, 2));
+        Put(g, 1, Row.Front, 0, V(8, 7, 7), played: 1);
         Put(g, 1, Row.Rear, 3, V(4, 3, 6));
         g.Battle(1);
         Assert.Null(g.At(0, Row.Front, 1)); // 自分の側も巻き込まれる
-        Assert.Null(g.At(1, Row.Front, 0)); // 反撃で 6-5=1 だったので倒れる
-        Assert.Equal(3, g.At(1, Row.Rear, 3)!.Hp);
+        Assert.Null(g.At(1, Row.Front, 0)); // 反撃で 7-5=2 だったので倒れる
+        Assert.Equal(4, g.At(1, Row.Rear, 3)!.Hp);
     }
 
-    // 孤高の騎士: 自分のユニットがいなければコスト-2
-    [Fact, Covers("孤高の騎士6 5/6")]
-    public void LoneKnight_CostDropsWhenAlone()
+    // 孤高の騎士: 他の自分のユニットがいない間 +2/+2（相手のユニットは数えない。コストは変わらない）
+    [Fact, Covers("孤高の騎士4 3/4")]
+    public void LoneKnight_BuffWhenAlone()
     {
         var g = NewGame();
-        var k = Get("孤高の騎士6 5/6");
-        Assert.Equal(4, g.CostOf(0, k));
-        Put(g, 1, Row.Front, 0, V(1, 1, 2)); // 相手のユニットは数えない
-        Assert.Equal(4, g.CostOf(0, k));
-        Put(g, 0, Row.Front, 0, V(1, 1, 2));
-        Assert.Equal(6, g.CostOf(0, k));
+        Assert.Equal(4, g.CostOf(0, Get("孤高の騎士4 3/4")));
+        var k = Put(g, 0, Row.Front, 0, Get("孤高の騎士4 3/4"));
+        Put(g, 1, Row.Front, 0, V(1, 1, 2));
+        Assert.Equal((5, 6), (k.Atk, k.Hp));
+        var o = Put(g, 0, Row.Rear, 3, V(1, 1, 2));
+        Assert.Equal((3, 4), (k.Atk, k.Hp));
+        g.Kill(new Pos(0, Row.Rear, 3));
+        g.Refresh();
+        Assert.Equal((5, 6), (k.Atk, k.Hp));
+    }
+
+    // 孤高の騎士: ダメージを受けた状態で味方が来ると、上乗せの耐久を失って倒れることがある
+    [Fact, Covers("孤高の騎士4 3/4")]
+    public void LoneKnight_DiesWhenBuffLost()
+    {
+        var g = NewGame();
+        var k = Put(g, 0, Row.Front, 0, Get("孤高の騎士4 3/4"));
+        k.Hp -= 4; // 残り2
+        Put(g, 0, Row.Front, 1, V(1, 1, 2));
+        g.Refresh();
+        Assert.Null(g.At(0, Row.Front, 0));
     }
 
     // 抹消で災厄の獣を倒すと、隣も倒れる
@@ -387,31 +368,62 @@ public partial class CardScenarioTests
         Assert.Equal(7, g.Deck[0].Count);
     }
 
-    // 火矢の雨: 相手のユニットすべてに2ダメージ（前衛・後衛とも）
-    [Fact, Covers("火矢の雨3")]
-    public void Rain_TwoDamageToAllEnemyUnits()
+    // 火矢の雨: 相手のユニットすべてに3ダメージ（前衛・後衛とも）
+    [Fact, Covers("火矢の雨4")]
+    public void Rain_ThreeDamageToAllEnemyUnits()
     {
         var g = NewGame();
-        Put(g, 1, Row.Front, 0, V(2, 2, 2));
+        Put(g, 1, Row.Front, 0, V(3, 2, 3));
         var b = Put(g, 1, Row.Rear, 1, V(3, 3, 4));
         var own = Put(g, 0, Row.Front, 0, V(2, 2, 2));
-        Cast(g, 0, "火矢の雨3", Target.None);
+        Cast(g, 0, "火矢の雨4", Target.None);
         Assert.Null(g.At(1, Row.Front, 0));
-        Assert.Equal(2, b.Hp);
+        Assert.Equal(1, b.Hp);
         Assert.Equal(2, own.Hp); // 自分のユニットには当たらない
     }
 
-    // 守りの結界: 自分が受けるダメージが1回ごとに2減る。1枚引く
+    // 守りの結界: 自分が受けるダメージが1回ごとに3減る。使ったときには引かない
     [Fact, Covers("守りの結界1")]
-    public void Shield_ReducesFaceDamageAndDraws()
+    public void Shield_ReducesFaceDamage()
     {
         var g = NewGame();
         StackDeck(g, 1, 10);
         Cast(g, 1, "守りの結界1", Target.None);
-        Assert.Equal(3, g.FaceDamage(1, 5));
-        Assert.Equal(0, g.FaceDamage(1, 1)); // 0 未満にはならない
+        Assert.Equal(2, g.FaceDamage(1, 5));
+        Assert.Equal(0, g.FaceDamage(1, 2)); // 0 未満にはならない
         Assert.Equal(5, g.FaceDamage(0, 5)); // 相手には働かない
-        Assert.Single(g.Hand[1]);
+        Assert.Empty(g.Hand[1]);
+    }
+
+    // 守りの結界: 場を離れた時（相手のターン終了時）に、使った人が1枚引く
+    [Fact, Covers("守りの結界1")]
+    public void Shield_DrawsWhenLeaving()
+    {
+        var g = NewGame();
+        StackDeck(g, 0, 10);
+        StackDeck(g, 1, 10);
+        Cast(g, 0, "守りの結界1", Target.None);
+        g.EndTurn(0);
+        Assert.Empty(g.Hand[0]); // 自分のターン終了ではまだ場にある
+        g.Turn = 6;
+        g.EndTurn(1);
+        Assert.Single(g.Hand[0]);
+        Assert.Empty(g.Hand[1]);
+    }
+
+    // 守りの結界: 場を離れた時の1枚でデッキ切れになれば、ダメージを受け、それで決着することもある
+    [Fact, Covers("守りの結界1")]
+    public void Shield_DrawOnLeaveCanFatigue()
+    {
+        var g = NewGame();
+        Cast(g, 0, "守りの結界1", Target.None);
+        g.Life[0] = 1;
+        g.Turn = 6;
+        g.EndTurn(1);
+        Assert.Equal(1, g.Fatigue[0]);
+        Assert.Equal(0, g.Life[0]);
+        Assert.True(g.IsOver);
+        Assert.Equal(1, g.Winner);
     }
 
     // 守りの結界: 相手のターン終了時まで（自分のターン終了では残り、相手のターン終了で消える）
@@ -422,7 +434,7 @@ public partial class CardScenarioTests
         StackDeck(g, 0, 10);
         Cast(g, 0, "守りの結界1", Target.None);
         g.EndTurn(0);
-        Assert.Equal(3, g.FaceDamage(0, 5));
+        Assert.Equal(2, g.FaceDamage(0, 5));
         g.Turn = 6;
         g.EndTurn(1);
         Assert.Equal(5, g.FaceDamage(0, 5));
@@ -439,7 +451,7 @@ public partial class CardScenarioTests
         Put(g, 1, Row.Front, 0, V(3, 3, 3));
         Put(g, 1, Row.Front, 1, V(4, 4, 4));
         g.Battle(1);
-        Assert.Equal(20 - 1 - 2, g.Life[0]); // 3-2=1 と 4-2=2
+        Assert.Equal(20 - 0 - 1, g.Life[0]); // 3-3=0 と 4-3=1
     }
 
     // 火炎: 相手のユニット1体と相手本体に2ダメージずつ
@@ -815,44 +827,44 @@ public partial class CardScenarioTests
         Assert.Equal(20, g.Life[1]);
     }
 
-    // 狂獣: 手札がこれ1枚だけでもプレイでき、何も捨てない
-    [Fact, Covers("狂獣4 6/7")]
+    // 大鬼: 手札がこれ1枚だけでもプレイでき、何も捨てない
+    [Fact, Covers("大鬼4 7/8")]
     public void DiscardOnPlay_AloneDiscardsNothing()
     {
         var g = NewGame();
-        var beast = Hold(g, 0, Get("狂獣4 6/7"));
+        var beast = Hold(g, 0, Get("大鬼4 7/8"));
         Assert.NotEmpty(g.Targets(0, beast));
         g.Place(0, beast, Target.Slot(Row.Front, 0));
         Assert.Empty(g.Grave[0]);
-        Assert.Equal(6, g.At(0, Row.Front, 0)!.Atk);
+        Assert.Equal(7, g.At(0, Row.Front, 0)!.Atk);
     }
 
-    // 狂獣: プレイする時、他の手札を1枚捨てる
-    [Fact, Covers("狂獣4 6/7")]
-    public void DiscardOnPlay_DiscardsAnotherCard()
+    // 大鬼: 他の手札が1枚なら、その1枚だけ捨ててプレイできる
+    [Fact, Covers("大鬼4 7/8")]
+    public void DiscardOnPlay_DiscardsWhatIsThere()
     {
         var g = NewGame();
-        var beast = Hold(g, 0, Get("狂獣4 6/7"));
+        var beast = Hold(g, 0, Get("大鬼4 7/8"));
         var other = Hold(g, 0, V(2, 3, 3));
 
         g.Place(0, beast, Target.Slot(Row.Front, 0));
         Assert.Empty(g.Hand[0]);
         Assert.Equal([other], g.Grave[0]);
-        Assert.Equal(6, g.At(0, Row.Front, 0)!.Atk);
+        Assert.Equal(7, g.At(0, Row.Front, 0)!.Atk);
     }
 
-    // 伏兵: 相手のユニットが自分のユニットより多い間、コスト-2
-    [Fact, Covers("伏兵5 4/6")]
-    public void Ambush_CostDropsWhenOutnumbered()
+    // 大鬼: プレイする時、他の手札を2枚捨てる（3枚目は残る）
+    [Fact, Covers("大鬼4 7/8")]
+    public void DiscardOnPlay_DiscardsTwo()
     {
         var g = NewGame();
-        var a = Get("伏兵5 4/6");
-        Assert.Equal(5, g.CostOf(0, a)); // 同数（0対0）
-        Put(g, 1, Row.Front, 0, V(1, 1, 2));
-        Assert.Equal(3, g.CostOf(0, a));
-        Put(g, 0, Row.Front, 0, V(1, 1, 2));
-        Assert.Equal(5, g.CostOf(0, a)); // 1対1
-        Assert.Equal(5, g.CostOf(1, a)); // 相手側から見ても1対1
+        var beast = Hold(g, 0, Get("大鬼4 7/8"));
+        Hold(g, 0, V(2, 3, 3));
+        Hold(g, 0, V(3, 3, 4));
+        Hold(g, 0, V(4, 4, 4));
+        g.Place(0, beast, Target.Slot(Row.Front, 0));
+        Assert.Single(g.Hand[0]);
+        Assert.Equal(2, g.Grave[0].Count);
     }
 
     // 将軍: 前衛にいる間、ほかの自分の前衛すべては +1/+0（後衛と自分には働かない）
@@ -934,6 +946,16 @@ public partial class CardScenarioTests
         Assert.Equal(5, d.Hp);
     }
 
+    // 竜: 速攻。出したターンの戦闘で殴る
+    [Fact, Covers("竜8 6/5")]
+    public void Dragon_ChargeAttacksOnPlayedTurn()
+    {
+        var g = NewGame();
+        PlaceUnit(g, 0, Get("竜8 6/5"), Row.Front, 0);
+        g.Battle(0);
+        Assert.Equal(14, g.Life[1]);
+    }
+
     // 竜: 相手のターンでは先制攻撃だけ働く（貫通は手番の前衛戦だけ）
     [Fact, Covers("竜8 6/5")]
     public void Dragon_OnDefenseStrikesFirstWithoutTrample()
@@ -948,31 +970,66 @@ public partial class CardScenarioTests
         Assert.Equal(20, g.Life[0]);
     }
 
-    // 生贄: 自分のユニット1体を破壊し、カードを3枚引く
-    [Fact, Covers("生贄0")]
-    public void Sacrifice_DestroysOwnUnitAndDraws()
+    // 生贄: 自分のユニット1体を破壊し、正面のユニットにその攻撃力と同じダメージ、同じ枚数を引く
+    [Fact, Covers("生贄1")]
+    public void Sacrifice_DamagesFacingAndDrawsByAtk()
     {
         var g = NewGame();
         StackDeck(g, 0, 5);
-        var card = V(2, 2, 3);
+        var card = V(2, 3, 3);
         Put(g, 0, Row.Front, 0, card);
-        Put(g, 1, Row.Front, 0, V(2, 2, 3)); // 相手のユニットは対象にならない
-        var s = Hold(g, 0, Get("生贄0"));
-        Assert.Equal([Target.Slot(Row.Front, 0)], g.Targets(0, s));
+        var e = Put(g, 1, Row.Front, 0, V(2, 2, 5));
+        var s = Hold(g, 0, Get("生贄1"));
+        Assert.Equal([Target.Slot(Row.Front, 0)], g.Targets(0, s)); // 相手のユニットは対象にならない
         g.Cast(0, s, Target.Slot(Row.Front, 0));
         Assert.Null(g.At(0, Row.Front, 0));
-        Assert.NotNull(g.At(1, Row.Front, 0));
         Assert.Contains(card, g.Grave[0]);
+        Assert.Equal(2, e.Hp);
+        Assert.Equal(3, g.Hand[0].Count);
+    }
+
+    // 生贄: 攻撃力は修正を含めた今の値。ダメージで倒れれば破壊
+    [Fact, Covers("生贄1")]
+    public void Sacrifice_UsesCurrentAtk()
+    {
+        var g = NewGame();
+        StackDeck(g, 0, 10);
+        var u = Put(g, 0, Row.Front, 0, V(2, 2, 3));
+        u.Grow += 2; // 4/5
+        Put(g, 1, Row.Front, 0, V(3, 3, 4));
+        Cast(g, 0, "生贄1", Target.Slot(Row.Front, 0));
+        Assert.Null(g.At(1, Row.Front, 0));
+        Assert.Equal(4, g.Hand[0].Count);
+    }
+
+    // 生贄: 後衛のユニットや、正面が空いている前衛ならダメージはなく、引くだけ
+    [Fact, Covers("生贄1")]
+    public void Sacrifice_NoFacingOnlyDraws()
+    {
+        var g = NewGame();
+        StackDeck(g, 0, 10);
+        Put(g, 0, Row.Rear, 0, V(2, 3, 3));
+        var e = Put(g, 1, Row.Front, 0, V(2, 2, 5));
+        Cast(g, 0, "生贄1", Target.Slot(Row.Rear, 0));
+        Assert.Equal(5, e.Hp);
+        Assert.Equal(3, g.Hand[0].Count);
+
+        g = NewGame();
+        StackDeck(g, 0, 10);
+        Put(g, 0, Row.Front, 1, V(2, 3, 3));
+        Put(g, 1, Row.Front, 0, V(2, 2, 5));
+        Cast(g, 0, "生贄1", Target.Slot(Row.Front, 1));
+        Assert.Equal(5, g.At(1, Row.Front, 0)!.Hp);
         Assert.Equal(3, g.Hand[0].Count);
     }
 
     // 生贄: 自分のユニットがいなければ使えない
-    [Fact, Covers("生贄0")]
+    [Fact, Covers("生贄1")]
     public void Sacrifice_NeedsOwnUnit()
     {
         var g = NewGame();
         Put(g, 1, Row.Front, 0, V(1, 1, 2));
-        Assert.Empty(g.Targets(0, Get("生贄0")));
+        Assert.Empty(g.Targets(0, Get("生贄1")));
     }
 
     // 火花: 相手のユニット1体に1ダメージ、カードを1枚引く

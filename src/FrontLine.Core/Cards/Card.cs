@@ -123,8 +123,6 @@ public enum TargetRule
     OwnUnit,
     /// <summary>正面に自分の前衛がいない、相手の前衛のいる列</summary>
     EnemyFrontFacingEmpty,
-    /// <summary>ユニットをプレイできる、自分の空いている前衛のある列（軍勢）</summary>
-    PlacementColumn,
 }
 
 public sealed class SpellDef
@@ -134,11 +132,14 @@ public sealed class SpellDef
     internal readonly SpellEffect[] _effects;
     /// <summary>場にある間、持ち主の本体が受けるダメージを1回ごとに減らす量</summary>
     public int Shield { get; }
+    /// <summary>場を離れた時に、持ち主が引く枚数（守りの結界）</summary>
+    public int DrawOnLeave { get; }
 
     public SpellDef(TargetRule target, SpellEffect[] effects)
     {
         Target = target;
         _effects = effects;
         Shield = effects.OfType<Effects.ShieldWhileOnField>().Sum(e => e.Amount);
+        DrawOnLeave = effects.OfType<Effects.DrawOnLeave>().Sum(e => e.Count);
     }
 }

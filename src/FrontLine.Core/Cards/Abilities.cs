@@ -17,12 +17,13 @@ public sealed class DrawOnPlay(int count) : Ability
 }
 
 /// <summary>プレイするとき、ほかの手札を1枚捨てる（捨てられないとプレイできない）。狂獣</summary>
-public sealed class DiscardOnPlay : Ability
+public sealed class DiscardOnPlay(int count) : Ability
 {
-    // 他の手札がなければ、何も捨てずにプレイできる（プレイできない状態は作らない）
+    // 他の手札が足りなければ、ある分だけ捨てる（プレイできない状態は作らない）
     public override void BeforePlay(Game g, int p)
     {
-        if (g.Hand[p].Count > 0) g.Discard(p, g.ChooseDiscard(p));
+        for (int i = 0; i < count && g.Hand[p].Count > 0; i++)
+            g.Discard(p, g.ChooseDiscard(p));
     }
 }
 
@@ -38,16 +39,13 @@ public sealed class Javelin(int damage) : Ability
     }
 }
 
-/// <summary>相手のユニットが自分より多いとき、コスト -N。伏兵</summary>
-public sealed class Ambush(int discount) : Ability
+/// <summary>他の自分のユニットがいない間、+atk/+hp。孤高の騎士</summary>
+public sealed class Lone(int atk, int hp) : Ability
 {
-    public override int CostDelta(Game g, int p) => g.CountUnits(1 - p) > g.CountUnits(p) ? -discount : 0;
-}
-
-/// <summary>自分のユニットがいなければ、コスト -N。孤高の騎士</summary>
-public sealed class Lone(int discount) : Ability
-{
-    public override int CostDelta(Game g, int p) => g.CountUnits(p) == 0 ? -discount : 0;
+    public override void Continuous(Game g, Unit self, Pos pos)
+    {
+        if (g.CountUnits(pos.Player) == 1) self.AddAura(atk, hp);
+    }
 }
 
 // ---------------- 常在効果 ----------------
@@ -131,15 +129,6 @@ public sealed class Commander(int amount) : Ability
     }
 }
 
-/// <summary>前衛にいる間、正面の相手の前衛の攻撃 -N。包囲兵</summary>
-public sealed class Siege(int amount) : Ability
-{
-    public override void Continuous(Game g, Unit self, Pos pos)
-    {
-        if (pos.Row == Row.Front) g.At(1 - pos.Player, Row.Front, pos.Col)?.AddAura(-amount);
-    }
-}
-
 /// <summary>受けているダメージ1点につき攻撃 +1。狂戦士</summary>
 public sealed class Berserk : Ability
 {
@@ -162,11 +151,12 @@ public sealed class SpellGrow(int amount) : Ability
     }
 }
 
-/// <summary>場にいる間、自分のターン開始時のマナ +N。補給兵・魔力炉</summary>
-public sealed class Supply(int amount) : Ability
+/// <summary>場にいる間、自分のターン開始時のマナ +mana、引く枚数 +draw。補給兵</summary>
+public sealed class Supply(int mana, int draw = 0) : Ability
 {
-    public override int TurnStartMana(Game g, Unit self) => amount;
-    public override double AiValue(Game g, Unit self, Pos pos) => amount;
+    public override int TurnStartMana(Game g, Unit self) => mana;
+    public override int TurnStartDraw(Game g, Unit self) => draw;
+    public override double AiValue(Game g, Unit self, Pos pos) => mana + draw * Ai.SearchAi.CardValue;
 }
 
 // ---------------- ターン終了と前進 ----------------

@@ -97,6 +97,7 @@ public sealed class SearchAi : IPlayerAi
                     if (g.At(pl, (Row)r, c) is { } u)
                         v += sign * UnitValue(g, new Pos(pl, (Row)r, c), u);
             v += sign * CardValue * g.Hand[pl].Count;
+            v += sign * g.NextTurnMana[pl]; // 次のターンに足すマナ（魔力の泉）。補給兵のマナと同じ重み
             if (g.Deck[pl].Count == 0)
                 v -= sign * (g.Fatigue[pl] + 1) * 1.0; // デッキ切れが近い
         }

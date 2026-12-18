@@ -23,10 +23,9 @@ public static class CardPool
     // ---------------- トークン ----------------
     public static readonly Card Husk = Token("抜け殻トークン 1/1", 1, 1);
     public static readonly Card EggBeast = Token("怪物トークン 3/3", 3, 3);
-    public static readonly Card Soldier = Token("兵士トークン 2/3", 2, 3);
     public static readonly Card ArcherToken = Token("弓兵トークン 2/2", 2, 2, Shooter, "【射撃】");
 
-    public static IReadOnlyList<Card> Tokens { get; } = [Husk, EggBeast, Soldier, ArcherToken];
+    public static IReadOnlyList<Card> Tokens { get; } = [Husk, EggBeast, ArcherToken];
 
     // ---------------- カードプール ----------------
     public static IReadOnlyList<Card> All { get; } =
@@ -56,57 +55,54 @@ public static class CardPool
         Unit("不滅の卵2 0/3", 2, 0, 3, "このユニットが破壊された場合、同じ場所に3/3の怪物トークンを出す。", new LeaveToken(EggBeast)),
         Unit("小悪魔2 2/3", 2, 2, 3, "プレイした時、同じ列の相手プレイヤーの前衛と後衛を入れ替える。片方だけなら、もう一方の場所へ動かす。", new Breach()),
         Unit("先遣隊2 2/3", 2, 2, 3, "前衛にプレイした時、正面が空いていれば、カードを1枚引く。", new ScoutDraw(1)),
-        Unit("補給兵2 2/3", 2, 2, 3, "戦場にいる限り、自分のターン開始時のマナを+1する。", new Supply(1)),
+        Unit("補給兵3 1/5", 3, 1, 5, "戦場にいる限り、自分のターン開始時に引くカードを+1枚、マナを+1する。", new Supply(1, 1)),
         // 3コスト
         Unit("隊長3 3/3", 3, 3, 3, "前衛にいる間、隣の列の自分の前衛を+1/+0する。", new Captain(1)),
         Unit("粘体3 3/4", 3, 3, 4, "各ターンの終了時に、このユニットのダメージを1取り除く。", new Regen(1)),
         Unit("略奪者3 3/4", 3, 3, 4, "相手プレイヤーを攻撃してダメージを与えるたび、カードを1枚引く。", new Plunder(1)),
         // 4コスト
         Unit("騎兵4 3/3", 4, 3, 3, Charge, "【速攻】"),
-        Unit("狂獣4 6/7", 4, 6, 7, "プレイする時、対象の他の手札1枚を捨てる。", new DiscardOnPlay()),
+        Unit("大鬼4 7/8", 4, 7, 8, "プレイする時、対象の他の手札2枚を捨てる。", new DiscardOnPlay(2)),
         Unit("投槍兵4 2/3", 4, 2, 3, "プレイした時、隣の列の相手プレイヤーの前衛すべてに2ダメージを与える。", new Javelin(2)),
-        Unit("包囲兵4 2/4", 4, 2, 4, "前衛にいる間、正面のユニットを-2/+0する。", new Siege(2)),
         Unit("鎧喰らい4 3/3", 4, 3, 3, "前衛にプレイした時、正面のユニットに3ダメージを与える。", new FacingDamageOnPlay(3)),
-        Unit("戦争の化身4 3/6", 4, 3, 6, "すべての前衛が受ける戦闘ダメージを+2する。", new WarBeast(2)),
+        Unit("戦争の化身4 3/5", 4, 3, 5, "すべての前衛が受ける戦闘ダメージを+2する。", new WarBeast(2)),
         Unit("破陣騎士4 4/4", 4, 4, 4, "前衛にいて、正面が空いている間、+3/+0する。", new Breaker(3)),
-        Unit("魔力炉4 0/8", 4, 0, 8, "戦場にいる限り、自分のターン開始時のマナを+2する。", new Supply(2)),
         // 5コスト
         Unit("脱皮獣5 4/5", 5, 4, 5, "このユニットが破壊された場合、同じ場所に1/1の抜け殻トークンを出す。", new LeaveToken(Husk)),
         Unit("弓兵5 3/3", 5, 3, 3, Shooter, "【射撃】"),
-        Unit("伏兵5 4/6", 5, 4, 6, "相手プレイヤーのユニットが自分のユニットより多い間、コストを-2する。", new Ambush(2)),
         Unit("一匹狼5 3/6", 5, 3, 6, "隣の列に自分の前衛がいない間、+3/+0する。", new LoneWolf(3)),
         Unit("破城槌5 2/7", 5, 2, 7, "前衛にいて、正面にユニットがいる間、+3/+0する。", new Ram(3)),
         Unit("狂戦士5 3/7", 5, 3, 7, "受けているダメージ1につき、+1/+0する。", new Berserk()),
         Unit("戦場指揮官5 3/5", 5, 3, 5, "後衛にいる間、同じ列の自分の前衛を+3/+0する。", new Commander(3)),
         Unit("処刑獣5 4/4", 5, 4, 4, "戦闘で相手プレイヤーのユニットを破壊するたび、+2/+2する。", new Executioner(2)),
-        Unit("災厄の獣5 5/5", 5, 5, 5, "このユニットが破壊された場合、すべてのユニットに3ダメージを与える。", new Calamity(3)),
-        Unit("弩兵隊5 2/4", 5, 2, 4, "前衛にプレイした時、同じ列の後衛が空いていれば、そこに【射撃】を持つ2/2の弓兵トークンを出す。", new RearToken(ArcherToken)),
+        Unit("災厄の獣5 5/5", 5, 5, 5, "このユニットが破壊された場合、すべてのユニットに2ダメージを与える。", new Calamity(2)),
+        Unit("弩兵隊4 2/2", 4, 2, 2, "前衛にプレイした時、同じ列の後衛が空いていれば、そこに【射撃】を持つ2/2の弓兵トークンを出す。", new RearToken(ArcherToken)),
         Unit("曲射兵5 3/4", 5, 3, 4, "後衛にいる間、自分の戦闘フェイズの初めに、隣の列の相手プレイヤーの前衛すべてに2ダメージを与える。", new Mortar(2)),
         // 6コスト以上
         Unit("将軍6 5/6", 6, 5, 6, "前衛にいる間、ほかの自分の前衛すべてを+1/+0する。", new General(1)),
-        Unit("孤高の騎士6 5/6", 6, 5, 6, "自分のユニットがいない間、コストを-2する。", new Lone(2)),
+        Unit("孤高の騎士4 3/4", 4, 3, 4, "他の自分のユニットがいない間、+2/+2する。", new Lone(2, 2)),
         Unit("共生獣6 5/8", 6, 5, 8, "自分がダメージを受けるたび、このユニットも同じダメージを受ける。", new Symbiote()),
         Unit("巨人7 6/6", 7, 6, 6, Trample, "【貫通】"),
         Unit("不可侵の巨像7 7/7", 7, 7, 7, Untargetable, "このユニットはスペルの対象にならない。"),
-        Unit("竜8 6/5", 8, 6, 5, FirstStrike | Trample, "【先制攻撃】【貫通】"),
+        Unit("竜8 6/5", 8, 6, 5, Charge | FirstStrike | Trample, "【速攻】【先制攻撃】【貫通】"),
         Unit("地割れの巨獣8 6/8", 8, 6, 8, "プレイした時、このユニット以外のすべてのユニットに3ダメージを与える。", new Quake(3)),
         Unit("英雄王9 5/7", 9, 5, 7, "自分のユニット1体につき、コストを-1する。プレイした時、ほかの自分のユニットすべてを+2/+2する。", new DiscountPerOwnUnit(), new RallyAll(2)),
         Unit("終焉の竜10 6/8", 10, 6, 8, "相手プレイヤーのユニット1体につき、コストを-1する。プレイした時、相手プレイヤーのユニットすべてに2ダメージを与える。", new DiscountPerEnemyUnit(), new ScorchEnemies(2)),
 
         // スペル
-        SpellCard("生贄0", 0, TargetRule.OwnUnit, "対象の自分のユニット1体を破壊する。その後、カードを3枚引く。", new SacrificeTarget(), new Draw(3)),
+        SpellCard("生贄1", 1, TargetRule.OwnUnit, "対象の自分のユニット1体を破壊する。その後、そのユニットの正面のユニットに、そのユニットの攻撃力と同じダメージを与える。その後、その攻撃力と同じ枚数のカードを引く。", new SacrificeForPower()),
         SpellCard("火花1", 1, TargetRule.EnemyUnit, "対象の相手プレイヤーのユニット1体に1ダメージを与える。その後、カードを1枚引く。", new DamageTarget(1), new Draw(1)),
         SpellCard("雷撃1", 1, TargetRule.EnemyUnit, "対象の相手プレイヤーのユニット1体に3ダメージを与える。", new DamageTarget(3)),
         SpellCard("奇襲の矢1", 1, TargetRule.None, "相手プレイヤーに2ダメージを与える。その後、カードを1枚引く。", new DamageEnemyFace(2), new Draw(1)),
         SpellCard("鼓舞1", 1, TargetRule.OwnUnit, "対象の自分のユニット1体を、相手ターンの終了時まで+2/+0する。その後、カードを1枚引く。", new BuffTarget(2), new Draw(1)),
-        SpellCard("守りの結界1", 1, TargetRule.None, "相手ターンの終了時まで、自分が受けるダメージを1回ごとに2減らす。その後、カードを1枚引く。", new ShieldWhileOnField(2), new Draw(1)),
+        SpellCard("守りの結界1", 1, TargetRule.None, "相手ターンの終了時まで、自分が受けるダメージを1回ごとに3減らす。このスペルが場を離れた時、カードを1枚引く。", new ShieldWhileOnField(3), new DrawOnLeave(1)),
+        SpellCard("魔力の泉2", 2, TargetRule.None, "次の自分ターンの開始時のマナを+5する。", new GainNextTurnMana(5)),
         SpellCard("火炎2", 2, TargetRule.EnemyUnit, "対象の相手プレイヤーのユニット1体に2ダメージを与える。その後、相手プレイヤーに2ダメージを与える。", new DamageTarget(2), new DamageEnemyFace(2)),
         SpellCard("特訓3", 3, TargetRule.OwnUnit, "対象の自分のユニット1体を+2/+2する。その後、それがコスト2以下のユニットなら、カードを1枚引く。", new DrillTarget(2, 2)),
-        SpellCard("火矢の雨3", 3, TargetRule.None, "相手プレイヤーのユニットすべてに2ダメージを与える。", new DamageEnemyUnits(2)),
+        SpellCard("火矢の雨4", 4, TargetRule.None, "相手プレイヤーのユニットすべてに3ダメージを与える。", new DamageEnemyUnits(3)),
         SpellCard("業火3", 3, TargetRule.None, "すべてのユニットに3ダメージを与える。", new DamageAllUnits(3)),
         SpellCard("叡智3", 3, TargetRule.None, "カードを3枚引く。", new Draw(3)),
         SpellCard("反逆3", 3, TargetRule.EnemyUnit, "対象の相手プレイヤーのユニット1体に、その攻撃力と同じダメージを与える。", new DamageTargetByItsAtk()),
-        SpellCard("軍勢4", 4, TargetRule.PlacementColumn, "ユニットをプレイできる、自分の空いている前衛1つを対象にする。そこと、その隣の列の自分の空いている前衛に、2/3の兵士トークンを1体ずつ出す。", new SummonFrontLine(Soldier)),
         SpellCard("抹消5", 5, TargetRule.EnemyUnit, "対象の相手プレイヤーのユニット1体を破壊する。", new DestroyTarget()),
         SpellCard("魅了6", 6, TargetRule.EnemyFrontFacingEmpty, "正面にユニットがいない、対象の相手プレイヤーの前衛1体を奪い、同じ列の自分の前衛に出す。", new StealFront()),
         SpellCard("天変地異9", 9, TargetRule.None, "戦場のユニット1体につき、コストを-1する。すべてのユニットを破壊する。", new DiscountPerAnyUnit(), new DestroyAllUnits()),

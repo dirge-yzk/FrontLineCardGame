@@ -11,13 +11,13 @@ public abstract class Ability
 {
     // ---------- プレイ ----------
 
-    /// <summary>コストの増減（伏兵・孤高の騎士）。p はプレイする人</summary>
+    /// <summary>コストの増減（終焉の竜など）。p はプレイする人</summary>
     public virtual int CostDelta(Game g, int p) => 0;
 
-    /// <summary>コスト以外にプレイできる条件（狂獣：捨てる手札がある）</summary>
+    /// <summary>コスト以外にプレイできる条件（今は使っているカードがない。プレイできない状態は作らない方針）</summary>
     public virtual bool CanPlay(Game g, int p) => true;
 
-    /// <summary>手札から場に出す直前（このカードは手札から除いた後）。狂獣の「手札を1枚捨てる」</summary>
+    /// <summary>手札から場に出す直前（このカードは手札から除いた後）。大鬼の「手札を捨てる」</summary>
     public virtual void BeforePlay(Game g, int p) { }
 
     /// <summary>プレイした時（場に置いた直後）。このあとに常在効果の計算と、倒れたユニットの片付けが入る</summary>
@@ -44,6 +44,9 @@ public abstract class Ability
 
     /// <summary>ターン開始時のマナの増減（このユニットの側のプレイヤーのターンだけ呼ばれる）</summary>
     public virtual int TurnStartMana(Game g, Unit self) => 0;
+
+    /// <summary>ターン開始時に引く枚数の増減（このユニットの側のプレイヤーのターンだけ呼ばれる）。補給兵</summary>
+    public virtual int TurnStartDraw(Game g, Unit self) => 0;
 
     /// <summary>ターン終了時（両者のターンで呼ばれる。active は手番プレイヤー）。前進より前</summary>
     public virtual void OnTurnEnd(Game g, Unit self, Pos pos, int active) { }

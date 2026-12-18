@@ -230,9 +230,6 @@ public class EngineTests
         Assert.Contains(Target.Slot(Row.Front, 41), slots);
         Assert.DoesNotContain(Target.Slot(Row.Front, 2), slots);
 
-        // 軍勢の対象は、ユニットを置ける列のうち、自分の前衛が空いている列
-        var legion = Get("軍勢4");
-        Assert.Equal(g.LegalCols().Where(c => g.At(0, Row.Front, c) is null).Select(Target.Column).ToList(), g.Targets(0, legion));
     }
 
     /// <summary>広がった盤面へ、プレイで置く（合法でなければ置けない）</summary>
@@ -454,7 +451,7 @@ public class EngineTests
         g.Life[1] = 1;   // 爆裂茸で 0
         Put(g, 0, Row.Front, 0, Get("爆裂茸2 3/3"));
         StackDeck(g, 0, 1);
-        Cast(g, 0, "生贄0", Target.Slot(Row.Front, 0));
+        Cast(g, 0, "生贄1", Target.Slot(Row.Front, 0)); // 攻撃力3なので3枚引く
         Assert.Equal(2, g.Fatigue[0]);  // 1枚は引けて、残り2回はデッキ切れ
         Assert.Equal(0, g.Life[0]);
         Assert.Equal(0, g.Life[1]);
