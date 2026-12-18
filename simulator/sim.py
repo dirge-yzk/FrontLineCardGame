@@ -58,6 +58,7 @@ class Card:
     #                 / "poison"=猛毒（戦闘で破壊されたら、それにダメージを与えたユニットも破壊する）
     #                 / "retreat"=撤退（破壊されたら墓地ではなく持ち主の手札に戻る）
     #                 / "direct"=直接攻撃（自分のバトルでは正面のユニットをすり抜けて本体を攻撃する。召喚酔いはある）
+    #                 / "charge_direct"=速攻＋直接攻撃（出したターンから、正面をすり抜けて本体を攻撃する）
     #                 / "assaultN"=自分のバトルの間だけ攻撃+N
     ability: str = None
 
@@ -71,7 +72,7 @@ class Card:
         marks = {"pierce": "槍", "messenger": "伝", "charge": "騎", "captain": "隊", "medic": "医", "supply": "補",
                  "first": "剣", "trample": "貫", "first_trample": "剣貫", "general": "将", "ambush": "伏",
                  "spellgrow": "成", "discard1": "捨", "deathtoken": "残", "token": "T",
-                 "deathface1": "土", "poison": "毒", "retreat": "退", "direct": "直",
+                 "deathface1": "土", "poison": "毒", "retreat": "退", "direct": "直", "charge_direct": "速直",
                  "assault1": "攻", "assault2": "攻"}
         mark = "弓" if self.archer else ("再" if (self.ability or "").startswith("regen") else marks.get(self.ability, ""))
         return f"{mark}{self.cost}({self.atk}/{self.hp})"
@@ -642,7 +643,7 @@ class Game:
         # 先制攻撃の前衛: 弓兵と同じタイミングで、正面の前衛を攻撃する（両者とも）
         for col, u in self.front[p].items():
             e = self.front[q].get(col)
-            if e is None or u.card.ability == "direct":
+            if e is None or u.card.ability in ("direct", "charge_direct"):
                 continue
             if u.card.ability in ("first", "first_trample"):
                 hits.append((e, u.atk, False, u))
@@ -660,9 +661,10 @@ class Game:
         # バトル（同時解決）
         for col, u in self.front[p].items():
             e = self.front[q].get(col)
-            if u.card.ability == "direct":
+            if u.card.ability in ("direct", "charge_direct"):
                 # 直接攻撃: 正面のユニットをすり抜けて本体を攻撃する（自分のバトルでは正面と戦わない）
-                if u.played != self.turn:
+                # charge_direct は速攻もあり、出したターンから攻撃できる
+                if u.played != self.turn or u.card.ability == "charge_direct":
                     face += self.face_dmg(q, u.atk)
                 continue
             if e:

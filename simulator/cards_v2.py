@@ -12,6 +12,7 @@
   基準の体に小さな効果: 速攻（突撃）、先制攻撃、置き土産（破壊されたとき相手の本体に1ダメージ）、2コストは貫通も
   第2弾: 猛毒（戦闘で破壊されたら、それにダメージを与えたユニットも破壊）、撤退（破壊されたら手札に戻る）、
   直接攻撃（自分のバトルでは正面をすり抜けて本体を攻撃）、出すと1枚引く、攻撃時のみ攻撃+1/+2
+  第3弾: 速攻＋直接攻撃。撤退は1コストだけ残す
 """
 import random
 from collections import Counter
@@ -33,8 +34,11 @@ OTHERS = {
     # 1〜2コストの案（第2弾）
     "猛毒1 1/1": Card(1, 1, 1, ability="poison"), "猛毒1 1/2": Card(1, 1, 2, ability="poison"),
     "猛毒2 1/2": Card(2, 1, 2, ability="poison"), "猛毒2 2/3": Card(2, 2, 3, ability="poison"),
-    "撤退1 1/2": Card(1, 1, 2, ability="retreat"), "撤退2 2/3": Card(2, 2, 3, ability="retreat"),
+    "撤退1 1/2": Card(1, 1, 2, ability="retreat"),  # 撤退は1コストだけ採用（2コスト 2/3 は強すぎた）
     "直接攻撃1 1/2": Card(1, 1, 2, ability="direct"), "直接攻撃2 2/3": Card(2, 2, 3, ability="direct"),
+    # 速攻＋直接攻撃
+    "速攻直接1 1/1": Card(1, 1, 1, ability="charge_direct"), "速攻直接1 1/2": Card(1, 1, 2, ability="charge_direct"),
+    "速攻直接2 2/2": Card(2, 2, 2, ability="charge_direct"), "速攻直接2 2/3": Card(2, 2, 3, ability="charge_direct"),
     "ドロー1 1/1": Card(1, 1, 1, ability="messenger"), "ドロー2 1/2": Card(2, 1, 2, ability="messenger"),
     "ドロー2 2/2": Card(2, 2, 2, ability="messenger"),
     "攻撃時+1 1/2": Card(1, 1, 2, ability="assault1"), "攻撃時+2 1/2": Card(1, 1, 2, ability="assault2"),
