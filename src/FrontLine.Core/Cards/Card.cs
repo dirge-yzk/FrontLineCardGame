@@ -1,0 +1,129 @@
+namespace FrontLine.Core.Cards;
+
+/// <summary>戦闘の処理に直接かかわるキーワード能力。組み合わせられる（例: 先制攻撃＋貫通）</summary>
+[Flags]
+public enum Keyword
+{
+    None = 0,
+    /// <summary>【射撃】後衛にいる間、自分の戦闘の初めに同じ列の相手の前衛を撃つ（旧「弓兵」）。相手も同じ列の後衛に射撃がいれば撃ち返される</summary>
+    Shooter = 1 << 0,
+    /// <summary>先制攻撃：前衛でも射撃と同じタイミングで正面の前衛を攻撃する（両者のターンで働く）</summary>
+    FirstStrike = 1 << 1,
+    /// <summary>貫通：手番の前衛戦で、余ったダメージを同じ列の後衛に、いなければ本体に</summary>
+    Trample = 1 << 2,
+    /// <summary>速攻：出したターンでも相手の本体を攻撃できる</summary>
+    Charge = 1 << 3,
+    /// <summary>直接攻撃：自分の戦闘では正面のユニットをすり抜けて本体を攻撃する</summary>
+    Direct = 1 << 4,
+    /// <summary>猛毒：戦闘で破壊されたら、それにダメージを与えたユニットも破壊する</summary>
+    Poison = 1 << 5,
+    /// <summary>撤退：破壊されたら墓地ではなく持ち主の手札に戻る</summary>
+    Retreat = 1 << 6,
+}
+
+public enum CardKind { Unit, Spell, Token }
+
+/// <summary>
+/// カード1種類の定義（変更しない）。ゲーム中は同じ種類のカードは同じインスタンスを共有する。
+/// 新しいカードは <see cref="CardPool"/> に1行足す。新しい効果が要るときだけ <see cref="Ability"/> か <see cref="SpellEffect"/> を足す。
+/// </summary>
+public sealed class Card
+{
+    /// <summary>名前。カードの識別子も兼ねる（測定結果やデッキの指定に使う）。同じ名前のカードは作らない</summary>
+    public string Name { get; }
+    public int Cost { get; }
+    public int Atk { get; }
+    public int Hp { get; }
+    public CardKind Kind { get; }
+    public Keyword Keywords { get; }
+    public IReadOnlyList<Ability> Abilities => _abilities;
+    public SpellDef? Spell { get; }
+    /// <summary>カードテキスト（表示用。処理には使わない）</summary>
+    public string Text { get; }
+
+    internal readonly Ability[] _abilities;
+    internal readonly bool HasDynamicAtk;
+    internal readonly bool HasContinuous;
+    internal readonly bool HasCombatKill;
+    /// <summary>自分の戦闘の間だけの攻撃の増加（能力の合計）</summary>
+    public int BattleAtkBonus { get; }
+
+    internal Card(string name, int cost, int atk, int hp, CardKind kind, Keyword keywords,
+                  Ability[] abilities, SpellDef? spell, string text)
+    {
+        Name = name;
+        Cost = cost;
+        Atk = atk;
+        Hp = hp;
+        Kind = kind;
+        Keywords = keywords;
+        _abilities = abilities;
+        Spell = spell;
+        Text = text;
+        HasDynamicAtk = abilities.Any(a => a.Overrides(nameof(Ability.DynamicAtk)));
+        HasContinuous = abilities.Any(a => a.Overrides(nameof(Ability.Continuous)));
+        HasCombatKill = abilities.Any(a => a.Overrides(nameof(Ability.OnCombatKill)));
+        BattleAtkBonus = abilities.Sum(a => a.BattleAtkBonus);
+    }
+
+    public bool IsSpell => Kind == CardKind.Spell;
+    public bool IsToken => Kind == CardKind.Token;
+    public bool Has(Keyword k) => (Keywords & k) != 0;
+
+    /// <summary>効果のない通常ユニット（デッキに何枚でも入れられる）</summary>
+    public bool IsVanilla => Kind == CardKind.Unit && Keywords == Keyword.None && _abilities.Length == 0;
+
+    /// <summary>デッキに入れられる枚数の上限</summary>
+    public int MaxCopies => IsVanilla ? int.MaxValue : 3;
+
+    public override string ToString() => Name;
+
+    // ---------- 定義用 ----------
+
+    public static Card Unit(string name, int cost, int atk, int hp, Keyword keywords = Keyword.None,
+                            string text = "", params Ability[] abilities)
+        => new(name, cost, atk, hp, CardKind.Unit, keywords, abilities, null, text);
+
+    public static Card Unit(string name, int cost, int atk, int hp, string text, params Ability[] abilities)
+        => new(name, cost, atk, hp, CardKind.Unit, Keyword.None, abilities, null, text);
+
+    public static Card Token(string name, int atk, int hp, string text = "")
+        => new(name, 0, atk, hp, CardKind.Token, Keyword.None, [], null, text);
+
+    public static Card SpellCard(string name, int cost, TargetRule target, string text, params SpellEffect[] effects)
+        => new(name, cost, 0, 0, CardKind.Spell, Keyword.None, [], new SpellDef(target, effects), text);
+
+    /// <summary>プールに入っていない通常ユニット（測定の対戦相手用など）</summary>
+    public static Card Vanilla(int cost, int atk, int hp) => Unit($"通常{cost} {atk}/{hp}", cost, atk, hp);
+}
+
+/// <summary>スペルの対象の選び方。スペルは対象を1つ選ぶか、何も選ばない</summary>
+public enum TargetRule
+{
+    /// <summary>対象なし</summary>
+    None,
+    /// <summary>相手のユニット1体（前衛・後衛）</summary>
+    EnemyUnit,
+    /// <summary>自分のユニット1体（前衛・後衛）</summary>
+    OwnUnit,
+    /// <summary>正面に自分の前衛がいない、相手の前衛のいる列</summary>
+    EnemyFrontFacingEmpty,
+    /// <summary>ユニットを置ける列（いずれかのユニットがいる列か、その隣の列）</summary>
+    PlacementColumn,
+}
+
+public sealed class SpellDef
+{
+    public TargetRule Target { get; }
+    public IReadOnlyList<SpellEffect> Effects => _effects;
+    internal readonly SpellEffect[] _effects;
+    /// <summary>場にある間、持ち主の本体が受けるダメージを1回ごとに減らす量</summary>
+    public int Shield { get; }
+
+    public SpellDef(TargetRule target, SpellEffect[] effects)
+    {
+        Target = target;
+        _effects = effects;
+        Shield = effects.OfType<Effects.ShieldWhileOnField>().Sum(e => e.Amount);
+    }
+}

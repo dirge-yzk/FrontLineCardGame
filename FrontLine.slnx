@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FrontLine.Core/FrontLine.Core.csproj" />
+    <Project Path="src/FrontLine.Sim/FrontLine.Sim.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FrontLine.Tests/FrontLine.Tests.csproj" />
+  </Folder>
+</Solution>

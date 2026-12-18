@@ -1,0 +1,794 @@
+using FrontLine.Core.Cards;
+
+namespace FrontLine.Core.Engine;
+
+/// <summary>プレイヤーの手を決めるもの（AI、のちに人間の入力も）</summary>
+public interface IPlayerAi
+{
+    /// <summary>手番 p のプレイフェイズ。mana を使い切るか、止めたいところでカードを出すのをやめる</summary>
+    void Play(Game g, int p, int mana);
+}
+
+public readonly record struct SpellOnField(int Owner, int Turn, Card Card);
+
+/// <summary>
+/// ゲームの状態とルールの処理。
+///
+/// 盤面：各プレイヤーに前衛と後衛の行。列は整数で、横にいくらでも伸びる（負の列もある）。1列につき前衛1・後衛1。
+///
+/// 走査の順番（同時に起きることの処理順。ルールの決定事項）：
+///   プレイヤー0 → プレイヤー1、それぞれ前衛 → 後衛、列は小さいほうから。
+///   例：同時に倒れたユニットはこの順番で墓地へ送られ、破壊された時の効果もこの順番で起きる。
+///
+/// 常在効果と倒れたユニットの片付け（<see cref="Refresh"/>）：盤面が変わるたびに、常在効果をすべて計算し直し、
+/// 耐久が0以下のユニットを上の順番で破壊する。破壊でまた盤面が変わるので、倒れるユニットがなくなるまで繰り返す。
+/// </summary>
+public sealed class Game
+{
+    public Rules Rules { get; }
+    public IPlayerAi[] Ais { get; set; }
+    public Rng Rng { get; set; }
+
+    public readonly int[] Life = new int[2];
+    public readonly int[] Fatigue = new int[2];
+    public readonly List<Card>[] Deck;
+    public readonly List<Card>[] Hand;
+    public readonly List<Card>[] Grave;
+    /// <summary>場に残っているスペル（出したターンから、相手のターン終了時まで）</summary>
+    public readonly List<SpellOnField> Spells;
+    public int Turn;
+    /// <summary>勝者（-1 は決着なし）</summary>
+    public int Winner = -1;
+    public GameStats Stats = new();
+
+    private readonly List<Buff> _buffs;
+
+    // 盤面：_zones[プレイヤー*2 + 行][列 + _offset]
+    private Unit?[][] _zones;
+    private int _offset;
+    private int _width;
+    private int _minCol = int.MaxValue, _maxCol = int.MinValue;
+    private readonly int[] _count = new int[2];
+
+    private int _cloneEpoch;
+    private int _battleStamp;
+    private readonly List<Hit> _hits = new();
+
+    private const int InitialWidth = 32;
+
+    public Game(Rules rules, IReadOnlyList<Card> deck0, IReadOnlyList<Card> deck1, IPlayerAi[] ais, Rng rng)
+    {
+        Rules = rules;
+        Ais = ais;
+        Rng = rng;
+        Life[0] = Life[1] = rules.Life;
+        Deck = [new List<Card>(deck0), new List<Card>(deck1)];
+        foreach (var d in Deck)
+            rng.Shuffle(d);
+        Hand = [new List<Card>(), new List<Card>()];
+        for (int p = 0; p < 2; p++)
+            for (int i = 0; i < rules.HandSize && Deck[p].Count > 0; i++)
+                Hand[p].Add(Pop(Deck[p]));
+        Grave = [new List<Card>(), new List<Card>()];
+        Spells = new();
+        _buffs = new();
+        _width = InitialWidth;
+        _offset = InitialWidth / 2;
+        _zones = NewZones(_width);
+    }
+
+    /// <summary>空の盤面から始める（試験や状態の読み込み用）。デッキは混ぜない</summary>
+    public static Game Empty(Rules rules, IPlayerAi[] ais, Rng rng)
+        => new(rules, [], [], ais, rng);
+
+    private Game(Game src)
+    {
+        Rules = src.Rules;
+        Ais = src.Ais;
+        Rng = src.Rng;
+        Array.Copy(src.Life, Life, 2);
+        Array.Copy(src.Fatigue, Fatigue, 2);
+        Deck = [new List<Card>(src.Deck[0]), new List<Card>(src.Deck[1])];
+        Hand = [new List<Card>(src.Hand[0]), new List<Card>(src.Hand[1])];
+        Grave = [new List<Card>(src.Grave[0]), new List<Card>(src.Grave[1])];
+        Spells = new List<SpellOnField>(src.Spells);
+        Turn = src.Turn;
+        Winner = src.Winner;
+        _width = src._width;
+        _offset = src._offset;
+        _minCol = src._minCol;
+        _maxCol = src._maxCol;
+        _count[0] = src._count[0];
+        _count[1] = src._count[1];
+        _zones = NewZones(_width);
+        int epoch = ++src._cloneEpoch;
+        for (int z = 0; z < 4; z++)
+        {
+            var from = src._zones[z];
+            var to = _zones[z];
+            for (int c = _minCol; c <= _maxCol; c++)
+            {
+                var u = from[c + _offset];
+                if (u is null) continue;
+                var v = u.CopyForClone();
+                u.CloneTo = v;
+                u.CloneEpoch = epoch;
+                to[c + _offset] = v;
+            }
+        }
+        _buffs = new List<Buff>(src._buffs.Count);
+        foreach (var b in src._buffs)
+            if (b.Unit.CloneEpoch == epoch)
+                _buffs.Add(b with { Unit = b.Unit.CloneTo! });
+    }
+
+    /// <summary>AIの読み用に盤面を複製する（集計は持ち越さない。乱数とAIは共有）</summary>
+    public Game Clone() => new(this);
+
+    public bool IsOver => Winner >= 0;
+    public int CurrentPlayer => (Turn - 1) % 2;
+
+    // ====================================================================
+    // 盤面
+    // ====================================================================
+
+    private static Unit?[][] NewZones(int width) => [new Unit?[width], new Unit?[width], new Unit?[width], new Unit?[width]];
+
+    public int MinCol => _minCol;
+    public int MaxCol => _maxCol;
+
+    public Unit? At(int p, Row row, int col)
+    {
+        int i = col + _offset;
+        if ((uint)i >= (uint)_width) return null;
+        return _zones[p * 2 + (int)row][i];
+    }
+
+    public Unit? At(Pos pos) => At(pos.Player, pos.Row, pos.Col);
+
+    /// <summary>空いている場所にユニットを置く（プレイではない。トークンを出す、奪う、など）</summary>
+    public void Put(int p, Row row, int col, Unit u)
+    {
+        EnsureCol(col);
+        ref var slot = ref _zones[p * 2 + (int)row][col + _offset];
+        if (slot is not null) throw new InvalidOperationException($"P{p} {row} {col} は空いていない");
+        slot = u;
+        _count[p]++;
+        if (col < _minCol) _minCol = col;
+        if (col > _maxCol) _maxCol = col;
+    }
+
+    /// <summary>ユニットを場から取り除く（破壊ではない。破壊は <see cref="Kill"/>）</summary>
+    public Unit Take(int p, Row row, int col)
+    {
+        ref var slot = ref _zones[p * 2 + (int)row][col + _offset];
+        var u = slot ?? throw new InvalidOperationException($"P{p} {row} {col} にユニットがいない");
+        slot = null;
+        _count[p]--;
+        if (col == _minCol || col == _maxCol) RecomputeBounds();
+        return u;
+    }
+
+    private void EnsureCol(int col)
+    {
+        while (col + _offset < 0 || col + _offset >= _width)
+        {
+            int nw = _width * 2;
+            int noff = _offset + _width / 2;
+            var nz = NewZones(nw);
+            for (int z = 0; z < 4; z++)
+                Array.Copy(_zones[z], 0, nz[z], noff - _offset, _width);
+            _zones = nz;
+            _width = nw;
+            _offset = noff;
+        }
+    }
+
+    private void RecomputeBounds()
+    {
+        _minCol = int.MaxValue;
+        _maxCol = int.MinValue;
+        for (int i = 0; i < _width; i++)
+        {
+            if (_zones[0][i] is null && _zones[1][i] is null && _zones[2][i] is null && _zones[3][i] is null) continue;
+            int c = i - _offset;
+            if (c < _minCol) _minCol = c;
+            _maxCol = c;
+        }
+    }
+
+    /// <summary>p の側のユニットの数（前衛と後衛）</summary>
+    public int CountUnits(int p) => _count[p];
+    /// <summary>盤面の全ユニット数（両者）</summary>
+    public int UnitCount() => _count[0] + _count[1];
+
+    /// <summary>p の側のユニット（前衛 → 後衛、列は小さいほうから）</summary>
+    public IEnumerable<(Pos Pos, Unit Unit)> UnitsOf(int p)
+    {
+        foreach (var row in new[] { Row.Front, Row.Rear })
+            for (int c = _minCol; c <= _maxCol; c++)
+                if (At(p, row, c) is { } u)
+                    yield return (new Pos(p, row, c), u);
+    }
+
+    /// <summary>すべてのユニット（走査の順番どおり）</summary>
+    public IEnumerable<(Pos Pos, Unit Unit)> AllUnits() => UnitsOf(0).Concat(UnitsOf(1));
+
+    /// <summary>ユニットを置ける列か（いずれかのユニットがいる列か、その隣。盤面が空なら列0だけ）</summary>
+    public bool IsLegalCol(int col)
+    {
+        if (UnitCount() == 0) return col == 0;
+        for (int c = col - 1; c <= col + 1; c++)
+            for (int z = 0; z < 4; z++)
+            {
+                int i = c + _offset;
+                if ((uint)i < (uint)_width && _zones[z][i] is not null) return true;
+            }
+        return false;
+    }
+
+    /// <summary>ユニットを置ける列（小さいほうから）</summary>
+    public List<int> LegalCols()
+    {
+        var cols = new List<int>();
+        if (UnitCount() == 0)
+        {
+            cols.Add(0);
+            return cols;
+        }
+        for (int c = _minCol - 1; c <= _maxCol + 1; c++)
+            if (IsLegalCol(c)) cols.Add(c);
+        return cols;
+    }
+
+    /// <summary>p がユニットを置ける場所（列ごとに 前衛 → 後衛）</summary>
+    public List<Target> LegalSlots(int p)
+    {
+        var res = new List<Target>();
+        foreach (int c in LegalCols())
+        {
+            if (At(p, Row.Front, c) is null) res.Add(Target.Slot(Row.Front, c));
+            if (At(p, Row.Rear, c) is null) res.Add(Target.Slot(Row.Rear, c));
+        }
+        return res;
+    }
+
+    // ====================================================================
+    // カードのプレイ
+    // ====================================================================
+
+    /// <summary>実際に払うコスト</summary>
+    public int CostOf(int p, Card card)
+    {
+        int c = card.Cost;
+        foreach (var ab in card._abilities)
+            c += ab.CostDelta(this, p);
+        return Math.Max(0, c);
+    }
+
+    /// <summary>コスト以外の条件でプレイできるか</summary>
+    public bool CanPlay(int p, Card card)
+    {
+        foreach (var ab in card._abilities)
+            if (!ab.CanPlay(this, p)) return false;
+        return true;
+    }
+
+    /// <summary>カードの対象の候補（ユニットなら置ける場所）。対象のいらないスペルは [None]。プレイできなければ空</summary>
+    public List<Target> Targets(int p, Card card)
+    {
+        if (!CanPlay(p, card)) return [];
+        if (!card.IsSpell) return LegalSlots(p);
+        int q = 1 - p;
+        var res = new List<Target>();
+        switch (card.Spell!.Target)
+        {
+            case TargetRule.None:
+                res.Add(Target.None);
+                break;
+            case TargetRule.EnemyUnit:
+                AddUnitSlots(res, q);
+                break;
+            case TargetRule.OwnUnit:
+                AddUnitSlots(res, p);
+                break;
+            case TargetRule.EnemyFrontFacingEmpty:
+                for (int c = _minCol; c <= _maxCol; c++)
+                    if (At(q, Row.Front, c) is not null && At(p, Row.Front, c) is null)
+                        res.Add(Target.Column(c));
+                break;
+            case TargetRule.PlacementColumn:
+                foreach (int c in LegalCols()) res.Add(Target.Column(c));
+                break;
+        }
+        return res;
+    }
+
+    private void AddUnitSlots(List<Target> res, int pl)
+    {
+        for (int r = 0; r < 2; r++)
+            for (int c = _minCol; c <= _maxCol; c++)
+                if (At(pl, (Row)r, c) is not null)
+                    res.Add(Target.Slot((Row)r, c));
+    }
+
+    /// <summary>カードをプレイする（コストの支払いは呼ぶ側。AI がマナを数える）</summary>
+    public void Play(int p, Card card, Target target)
+    {
+        if (card.IsSpell) Cast(p, card, target);
+        else Place(p, card, target);
+    }
+
+    /// <summary>ユニットをプレイする</summary>
+    public void Place(int p, Card card, Target slot)
+    {
+        if (slot.Kind != TargetKind.Slot || At(p, slot.Row, slot.Col) is not null || !IsLegalCol(slot.Col))
+            throw new InvalidOperationException($"{card} を {slot} には置けない");
+        if (!Hand[p].Remove(card)) throw new InvalidOperationException($"{card} が手札にない");
+        foreach (var ab in card._abilities)
+            ab.BeforePlay(this, p);
+        var u = new Unit(card, card.Hp, p, Turn);
+        Put(p, slot.Row, slot.Col, u);
+        Stats.Placed++;
+        var pos = new Pos(p, slot.Row, slot.Col);
+        foreach (var ab in card._abilities)
+            ab.OnPlay(this, u, pos);
+        Refresh();
+    }
+
+    /// <summary>スペルを使う</summary>
+    public void Cast(int p, Card card, Target target)
+    {
+        if (!Hand[p].Remove(card)) throw new InvalidOperationException($"{card} が手札にない");
+        Spells.Add(new SpellOnField(p, Turn, card));
+        Stats.Spells++;
+        for (int r = 0; r < 2; r++)
+            for (int c = _minCol; c <= _maxCol; c++)
+                if (At(p, (Row)r, c) is { } u)
+                    foreach (var ab in u.Card._abilities)
+                        ab.OnControllerCastSpell(this, u);
+        foreach (var e in card.Spell!._effects)
+            e.Resolve(this, p, target);
+    }
+
+    // ====================================================================
+    // 効果から使う処理
+    // ====================================================================
+
+    /// <summary>1枚引く。デッキ切れなら 1,2,3… 点のダメージ。それで負けたら false</summary>
+    public bool DrawCard(int p)
+    {
+        if (Deck[p].Count > 0)
+        {
+            Hand[p].Add(Pop(Deck[p]));
+            return true;
+        }
+        Fatigue[p]++;
+        Life[p] -= Fatigue[p];
+        if (Life[p] <= 0)
+        {
+            Winner = 1 - p;
+            return false;
+        }
+        return true;
+    }
+
+    private static Card Pop(List<Card> list)
+    {
+        var c = list[^1];
+        list.RemoveAt(list.Count - 1);
+        return c;
+    }
+
+    public void Discard(int p, Card card)
+    {
+        Hand[p].Remove(card);
+        Grave[p].Add(card);
+    }
+
+    /// <summary>捨てるカードを選ぶ（簡易）：次のターンのマナの見込みから一番遠いコストのカード。同じなら重いほう、それも同じなら手札の先のほう</summary>
+    public Card ChooseDiscard(int p)
+    {
+        int expect = Rules.BaseMana + UnitCount() + 1;
+        Card? best = null;
+        int bd = 0, bc = 0;
+        foreach (var c in Hand[p])
+        {
+            int d = Math.Abs(c.Cost - expect);
+            if (best is null || d > bd || (d == bd && c.Cost > bc))
+            {
+                best = c;
+                bd = d;
+                bc = c.Cost;
+            }
+        }
+        return best ?? throw new InvalidOperationException("捨てる手札がない");
+    }
+
+    /// <summary>pl の本体が受ける1回分のダメージ（守りの結界で減る）</summary>
+    public int FaceDamage(int pl, int amount)
+    {
+        if (amount <= 0) return 0;
+        int shield = 0;
+        foreach (var s in Spells)
+            if (s.Owner == pl) shield += s.Card.Spell!.Shield;
+        return Math.Max(0, amount - shield);
+    }
+
+    /// <summary>attacker が相手の本体にダメージを与える（スペルなど。戦闘のダメージはまとめて与える）。相手のライフが0以下なら attacker の勝ち</summary>
+    public void DamageEnemyFace(int attacker, int amount)
+    {
+        int q = 1 - attacker;
+        int d = FaceDamage(q, amount);
+        Life[q] -= d;
+        Stats.FaceDamage[attacker] += d;
+        if (Life[q] <= 0) Winner = attacker;
+    }
+
+    /// <summary>ユニットにダメージを与え、耐久が0以下なら破壊する。破壊したら true</summary>
+    public bool DamageUnit(Pos pos, int amount)
+    {
+        var u = At(pos) ?? throw new InvalidOperationException($"{pos} にユニットがいない");
+        u.Hp -= amount;
+        if (u.Hp > 0) return false;
+        Kill(pos);
+        return true;
+    }
+
+    /// <summary>ユニットを破壊する。墓地（撤退なら持ち主の手札、トークンは消える）へ送り、破壊された時の効果を起こす</summary>
+    public Unit Kill(Pos pos)
+    {
+        var u = Take(pos.Player, pos.Row, pos.Col);
+        for (int i = _buffs.Count - 1; i >= 0; i--)
+            if (_buffs[i].Unit == u) _buffs.RemoveAt(i);
+        if (u.Card.Has(Keyword.Retreat))
+            Hand[u.Owner].Add(u.Card);
+        else if (!u.Card.IsToken)
+            Grave[u.Owner].Add(u.Card);
+        foreach (var ab in u.Card._abilities)
+            ab.OnDeath(this, u, pos);
+        return u;
+    }
+
+    /// <summary>一時的な攻撃の増加（相手のターン終了時まで）</summary>
+    public void AddBuff(Unit u, int atk)
+    {
+        u.Bonus += atk;
+        _buffs.Add(new Buff(u, atk, Turn));
+    }
+
+    /// <summary>まだ決着がついていなければ勝者を決める（破壊された時の効果など）</summary>
+    public void SetWinnerIfNone(int winner)
+    {
+        if (Winner < 0) Winner = winner;
+    }
+
+    // ====================================================================
+    // 常在効果と片付け
+    // ====================================================================
+
+    /// <summary>常在効果を計算し直し、耐久が0以下のユニットを破壊する。倒れるユニットがなくなるまで繰り返す</summary>
+    public void Refresh()
+    {
+        var dead = new List<Pos>();
+        while (true)
+        {
+            ComputeAuras();
+            for (int z = 0; z < 4; z++)
+                for (int c = _minCol; c <= _maxCol; c++)
+                    if (_zones[z][c + _offset] is { Hp: <= 0 })
+                        dead.Add(new Pos(z / 2, (Row)(z % 2), c));
+            if (dead.Count == 0) return;
+            foreach (var pos in dead)
+                if (At(pos) is { Hp: <= 0 })
+                    Kill(pos);
+            dead.Clear();
+        }
+    }
+
+    private void ComputeAuras()
+    {
+        bool any = false;
+        for (int z = 0; z < 4; z++)
+            for (int c = _minCol; c <= _maxCol; c++)
+                if (_zones[z][c + _offset] is { } u)
+                {
+                    u.NextAuraAtk = u.NextAuraHp = 0;
+                    if (u.Card.HasContinuous || u.AuraAtk != 0 || u.AuraHp != 0) any = true;
+                }
+        if (!any) return;
+        for (int z = 0; z < 4; z++)
+            for (int c = _minCol; c <= _maxCol; c++)
+                if (_zones[z][c + _offset] is { Card.HasContinuous: true } u)
+                {
+                    var pos = new Pos(z / 2, (Row)(z % 2), c);
+                    foreach (var ab in u.Card._abilities)
+                        ab.Continuous(this, u, pos);
+                }
+        for (int z = 0; z < 4; z++)
+            for (int c = _minCol; c <= _maxCol; c++)
+                if (_zones[z][c + _offset] is { } u)
+                {
+                    u.AuraAtk = u.NextAuraAtk;
+                    if (u.NextAuraHp != u.AuraHp)
+                    {
+                        u.Hp += u.NextAuraHp - u.AuraHp;
+                        u.AuraHp = u.NextAuraHp;
+                    }
+                }
+    }
+
+    // ====================================================================
+    // ターンの進行
+    // ====================================================================
+
+    /// <summary>次のターンを始める（ターン数を進め、マナを計算し、引く）。マナを返す。引けずに負けたら -1</summary>
+    public int StartTurn()
+    {
+        Turn++;
+        int p = CurrentPlayer;
+        int mana = Rules.BaseMana + UnitCount() + Spells.Count;
+        for (int r = 0; r < 2; r++)
+            for (int c = _minCol; c <= _maxCol; c++)
+                if (At(p, (Row)r, c) is { } u)
+                    foreach (var ab in u.Card._abilities)
+                        mana += ab.TurnStartMana(this, u);
+        if (Turn == 1 && Rules.FirstTurnMana is int m)
+            mana = m;
+        for (int i = 0; i < Rules.DrawPerTurn; i++)
+            if (!DrawCard(p)) return -1;
+        return mana;
+    }
+
+    public void PlayTurn()
+    {
+        int mana = StartTurn();
+        if (mana < 0) return;
+        int p = CurrentPlayer;
+        Ais[p].Play(this, p, mana);
+        if (IsOver) return;
+        Battle(p);
+        if (IsOver) return;
+        EndTurn(p);
+    }
+
+    /// <summary>決着かターン上限まで進める。勝者を返す（引き分けは null）</summary>
+    public int? Run()
+    {
+        while (!IsOver && Turn < Rules.TurnCap)
+            PlayTurn();
+        Stats.Turns = Turn;
+        return IsOver ? Winner : null;
+    }
+
+    // ====================================================================
+    // 戦闘
+    // ====================================================================
+
+    private readonly record struct Hit(Unit Target, int Damage, Unit Source);
+
+    /// <summary>手番 p の戦闘フェイズ。射撃と先制攻撃 → 前衛同士の戦闘と本体への攻撃（それぞれ同時に解決）</summary>
+    public void Battle(int p)
+    {
+        // 攻撃時+N：この戦闘の間だけ
+        List<(Unit, int)>? boosted = null;
+        for (int r = 0; r < 2; r++)
+            for (int c = _minCol; c <= _maxCol; c++)
+                if (At(p, (Row)r, c) is { } u && u.Card.BattleAtkBonus != 0)
+                {
+                    u.Bonus += u.Card.BattleAtkBonus;
+                    (boosted ??= new()).Add((u, u.Card.BattleAtkBonus));
+                }
+        try
+        {
+            BattleCore(p);
+        }
+        finally
+        {
+            if (boosted is not null)
+                foreach (var (u, n) in boosted)
+                    u.Bonus -= n;
+        }
+    }
+
+    private void BattleCore(int p)
+    {
+        int q = 1 - p;
+        var hits = _hits;
+        hits.Clear();
+        int face = 0;
+        int stamp = ++_battleStamp;
+
+        // 射撃（後衛の射撃は同じ列の相手の前衛を撃つ。相手も同じ列の後衛に射撃がいれば撃ち返す）
+        for (int c = _minCol; c <= _maxCol; c++)
+        {
+            var a = At(p, Row.Rear, c);
+            if (a is null || !a.Card.Has(Keyword.Shooter)) continue;
+            if (At(q, Row.Front, c) is { } e)
+                hits.Add(new Hit(e, a.Atk, a));
+            var b = At(q, Row.Rear, c);
+            var f = At(p, Row.Front, c);
+            if (b is not null && b.Card.Has(Keyword.Shooter) && f is not null)
+                hits.Add(new Hit(f, b.Atk, b));
+        }
+        // 先制攻撃の前衛：射撃と同じタイミングで正面の前衛を攻撃する（両者とも）
+        for (int c = _minCol; c <= _maxCol; c++)
+        {
+            var u = At(p, Row.Front, c);
+            if (u is null) continue;
+            var e = At(q, Row.Front, c);
+            if (e is null || u.Card.Has(Keyword.Direct)) continue;
+            if (u.Card.Has(Keyword.FirstStrike))
+            {
+                hits.Add(new Hit(e, u.Atk, u));
+                u.StruckStamp = stamp;
+                face += Trample(q, c, u, e, hits);
+            }
+            if (e.Card.Has(Keyword.FirstStrike))
+            {
+                hits.Add(new Hit(u, e.Atk, e));
+                e.StruckStamp = stamp;
+            }
+        }
+        if (hits.Count > 0)
+        {
+            ApplyHits(hits);
+            hits.Clear();
+        }
+
+        // 前衛同士の戦闘と本体への攻撃
+        for (int c = _minCol; c <= _maxCol; c++)
+        {
+            var u = At(p, Row.Front, c);
+            if (u is null) continue;
+            var e = At(q, Row.Front, c);
+            bool canHitFace = u.Played != Turn || u.Card.Has(Keyword.Charge);
+            if (u.Card.Has(Keyword.Direct))
+            {
+                // 直接攻撃：正面のユニットをすり抜けて本体を攻撃する
+                if (canHitFace) face += FaceDamage(q, u.Atk);
+                continue;
+            }
+            if (e is not null)
+            {
+                if (u.StruckStamp != stamp)
+                {
+                    hits.Add(new Hit(e, u.Atk, u));
+                    face += Trample(q, c, u, e, hits);
+                }
+                if (e.StruckStamp != stamp)
+                    hits.Add(new Hit(u, e.Atk, e));
+            }
+            else if (u.StruckStamp != stamp && canHitFace)
+            {
+                face += FaceDamage(q, u.Atk);
+            }
+        }
+        ApplyHits(hits);
+        hits.Clear();
+        if (face != 0)
+        {
+            Life[q] -= face;
+            Stats.FaceDamage[p] += face;
+        }
+        if (Life[q] <= 0) Winner = p;
+    }
+
+    /// <summary>貫通：余ったダメージを同じ列の後衛へ（いなければ本体へ）。本体に入る分を返す</summary>
+    private int Trample(int q, int col, Unit u, Unit e, List<Hit> hits)
+    {
+        if (!u.Card.Has(Keyword.Trample)) return 0;
+        int excess = u.Atk - Math.Max(0, e.Hp);
+        if (excess <= 0) return 0;
+        if (At(q, Row.Rear, col) is { } b)
+        {
+            hits.Add(new Hit(b, excess, u));
+            return 0;
+        }
+        return FaceDamage(q, excess);
+    }
+
+    private void ApplyHits(List<Hit> hits)
+    {
+        foreach (var h in hits)
+            h.Target.Hp -= h.Damage;
+        // 猛毒：戦闘で破壊されたら、それにダメージを与えたユニットも破壊する
+        foreach (var h in hits)
+            if (h.Damage > 0 && h.Target.Hp <= 0 && h.Target.Card.Has(Keyword.Poison) && h.Source.Hp > 0)
+                h.Source.Hp = 0;
+        // 戦闘でユニットを破壊した時（処刑獣など）。同じ組み合わせは1回だけ
+        List<(Unit, Unit)>? done = null;
+        foreach (var h in hits)
+        {
+            if (!h.Source.Card.HasCombatKill || h.Damage <= 0 || h.Target.Hp > 0 || h.Source.Hp <= 0) continue;
+            done ??= new();
+            if (done.Contains((h.Source, h.Target))) continue;
+            done.Add((h.Source, h.Target));
+            foreach (var ab in h.Source.Card._abilities)
+                ab.OnCombatKill(this, h.Source, h.Target);
+        }
+        var cols = new List<int>();
+        for (int pl = 0; pl < 2; pl++)
+            for (int r = 0; r < 2; r++)
+            {
+                cols.Clear();
+                for (int c = _minCol; c <= _maxCol; c++)
+                    if (At(pl, (Row)r, c) is { Hp: <= 0 }) cols.Add(c);
+                foreach (int c in cols)
+                    if (At(pl, (Row)r, c) is { Hp: <= 0 })
+                        Kill(new Pos(pl, (Row)r, c));
+            }
+        Refresh();
+    }
+
+    // ====================================================================
+    // ターン終了
+    // ====================================================================
+
+    /// <summary>ターン終了時の処理（ターン終了時の効果 → 前進 → スペルと一時的な効果の期限切れ）</summary>
+    public void EndTurn(int p)
+    {
+        for (int z = 0; z < 4; z++)
+            for (int c = _minCol; c <= _maxCol; c++)
+                if (_zones[z][c + _offset] is { } u)
+                {
+                    var pos = new Pos(z / 2, (Row)(z % 2), c);
+                    foreach (var ab in u.Card._abilities)
+                        ab.OnTurnEnd(this, u, pos, p);
+                }
+
+        // 前進（手番プレイヤーだけ）：前衛が空いている列の後衛が前へ
+        for (int c = _minCol; c <= _maxCol; c++)
+        {
+            if (At(p, Row.Front, c) is not null || At(p, Row.Rear, c) is null) continue;
+            var u = Take(p, Row.Rear, c);
+            Put(p, Row.Front, c, u);
+            foreach (var ab in u.Card._abilities)
+                ab.OnAdvance(this, u);
+        }
+        Refresh();
+
+        // 前のターン（相手のターン）に出したスペルが場を離れる
+        for (int i = 0; i < Spells.Count;)
+        {
+            var s = Spells[i];
+            if (s.Turn != Turn)
+            {
+                Grave[s.Owner].Add(s.Card);
+                Spells.RemoveAt(i);
+            }
+            else i++;
+        }
+        for (int i = 0; i < _buffs.Count;)
+        {
+            var b = _buffs[i];
+            if (b.Turn != Turn)
+            {
+                b.Unit.Bonus -= b.Amount;
+                _buffs.RemoveAt(i);
+            }
+            else i++;
+        }
+    }
+
+    private readonly record struct Buff(Unit Unit, int Amount, int Turn);
+
+    // ====================================================================
+    // 試験と状態の読み込み用
+    // ====================================================================
+
+    /// <summary>今ある一時的な効果（試験と状態の比較用）</summary>
+    internal IEnumerable<(Unit Unit, int Amount, int Turn)> Buffs => _buffs.Select(b => (b.Unit, b.Amount, b.Turn));
+
+    internal void AddBuffRaw(Unit u, int amount, int turn) => _buffs.Add(new Buff(u, amount, turn));
+}
+
+/// <summary>1試合の集計</summary>
+public sealed class GameStats
+{
+    /// <summary>プレイしたユニットの数（0なら、誰もユニットを出さなかった膠着）</summary>
+    public int Placed;
+    public int Spells;
+    public int Turns;
+    public readonly int[] FaceDamage = new int[2];
+}

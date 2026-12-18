@@ -1,0 +1,75 @@
+using FrontLine.Core.Engine;
+
+namespace FrontLine.Core.Cards;
+
+/// <summary>
+/// ユニットの能力。ゲームの決まった時点で呼ばれるフックを、必要なものだけ上書きする。
+/// 戦闘そのものにかかわる能力（先制攻撃、貫通など）は <see cref="Keyword"/> で表す。
+/// フックが呼ばれる順番（盤面の走査順）は <see cref="Game"/> の先頭のコメントを参照。
+/// </summary>
+public abstract class Ability
+{
+    // ---------- プレイ ----------
+
+    /// <summary>コストの増減（伏兵・孤高の騎士）。p はプレイする人</summary>
+    public virtual int CostDelta(Game g, int p) => 0;
+
+    /// <summary>コスト以外にプレイできる条件（狂獣：捨てる手札がある）</summary>
+    public virtual bool CanPlay(Game g, int p) => true;
+
+    /// <summary>手札から場に出す直前（このカードは手札から除いた後）。狂獣の「手札を1枚捨てる」</summary>
+    public virtual void BeforePlay(Game g, int p) { }
+
+    /// <summary>プレイした時（場に置いた直後）。このあとに常在効果の計算と、倒れたユニットの片付けが入る</summary>
+    public virtual void OnPlay(Game g, Unit self, Pos pos) { }
+
+    // ---------- 場にある間 ----------
+
+    /// <summary>常在効果：今の盤面から、攻撃・耐久の増減を計算する。
+    /// 増やす相手の <see cref="Unit.AddAura"/> を呼ぶ（自分にも、ほかのユニットにも使える）。盤面が変わるたびに計算し直される</summary>
+    public virtual void Continuous(Game g, Unit self, Pos pos) { }
+
+    /// <summary>そのときの状態で決まる攻撃の増減（狂戦士）。常在効果と違い、参照するたびに計算する</summary>
+    public virtual int DynamicAtk(Unit self) => 0;
+
+    /// <summary>このフックを上書きしているか（よく呼ばれるフックだけ、上書きしていないカードを飛ばすのに使う）</summary>
+    internal bool Overrides(string method)
+        => GetType().GetMethod(method)!.DeclaringType != typeof(Ability);
+
+    /// <summary>自分の戦闘の間だけの攻撃の増加（攻撃時+N）</summary>
+    public virtual int BattleAtkBonus => 0;
+
+    /// <summary>このユニットの側のプレイヤーがスペルを使った時（効果の解決より前）</summary>
+    public virtual void OnControllerCastSpell(Game g, Unit self) { }
+
+    /// <summary>ターン開始時のマナの増減（このユニットの側のプレイヤーのターンだけ呼ばれる）</summary>
+    public virtual int TurnStartMana(Game g, Unit self) => 0;
+
+    /// <summary>ターン終了時（両者のターンで呼ばれる。active は手番プレイヤー）。前進より前</summary>
+    public virtual void OnTurnEnd(Game g, Unit self, Pos pos, int active) { }
+
+    /// <summary>後衛から前衛へ前進した時</summary>
+    public virtual void OnAdvance(Game g, Unit self) { }
+
+    // ---------- 戦闘と破壊 ----------
+
+    /// <summary>戦闘でユニットを破壊した時（自分が生き残っている場合だけ。相手1体につき1回）</summary>
+    public virtual void OnCombatKill(Game g, Unit self, Unit victim) { }
+
+    /// <summary>破壊された時（場から取り除き、墓地・手札へ送った後）。pos は破壊されたときの場所</summary>
+    public virtual void OnDeath(Game g, Unit self, Pos pos) { }
+
+    // ---------- AI ----------
+
+    /// <summary>読みのあるAIが盤面を評価するときの、体（攻撃・耐久）以外の価値</summary>
+    public virtual double AiValue(Game g, Unit self, Pos pos) => 0;
+}
+
+/// <summary>
+/// スペルの効果1つ分。スペルは効果を並べた順に解決する（例: 2ダメージ → 1枚引く）。
+/// 対象は <see cref="SpellDef.Target"/> で選んだもの（対象なしのスペルでは <see cref="Target.None"/>）
+/// </summary>
+public abstract class SpellEffect
+{
+    public abstract void Resolve(Game g, int p, Target target);
+}

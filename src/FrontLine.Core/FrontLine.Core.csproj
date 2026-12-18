@@ -1,0 +1,16 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- ルールエンジン・カード・AI。Godot に依存しない。Godot の .NET 版（.NET 8）からも参照できるように net8.0 -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>12</LangVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="FrontLine.Tests" />
+    <InternalsVisibleTo Include="FrontLine.Sim" />
+  </ItemGroup>
+
+</Project>

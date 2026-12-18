@@ -1,0 +1,74 @@
+﻿using System.Diagnostics;
+using FrontLine.Core.Engine;
+using FrontLine.Sim;
+
+Console.OutputEncoding = System.Text.Encoding.UTF8;
+
+return args.Length == 0 ? Usage() : args[0] switch
+{
+    "card-value" => CardValue.Run(args[1..]),
+    "deck-search" => DeckSearch.Run(args[1..]),
+    "curve-search" => CurveSearch.Run(args[1..]),
+    "match" => Match(args[1..]),
+    "bench" => Bench(args[1..]),
+    "diff-check" => DiffCheck.Run(args[1], args.Length > 2 ? int.Parse(args[2]) : 5),
+    _ => Usage(),
+};
+
+static int Usage()
+{
+    Console.WriteLine("""
+        使い方: dotnet run -c Release --project src/FrontLine.Sim -- <コマンド> [引数]
+
+          card-value [試合数=40000] [種=1] [出力=results/card_value.json]
+              ランダムなデッキ同士の試合から、カード1枚あたりの価値を回帰で推定する
+          deck-search [手数=150] [山登りの回数=3] [種=1] [価値=results/card_value.json]
+              強いデッキを山登りで探す
+          curve-search [手数=120] [種=1] [価値=results/card_value.json]
+              強いマナカーブ（コストごとの枚数）を山登りで探す
+          match <デッキA> <デッキB> [試合数=2000] [種=1]
+              2つのデッキを先手・後手半分ずつで戦わせる（デッキのファイルは1行に「枚数 カード名」）
+          bench [試合数=2000]
+              速さを測る（読みのあるAI同士、ランダムなデッキ）
+          diff-check <書き出し.jsonl> [表示する不一致の数=5]
+              Python版（simulator/pydump.py）が書き出した状態遷移を、C#版で再現して突き合わせる
+        """);
+    return 1;
+}
+
+static int Match(string[] a)
+{
+    var da = Deck.Load(a[0]);
+    var db = Deck.Load(a[1]);
+    int n = a.Length > 2 ? int.Parse(a[2]) : 2000;
+    long seed = a.Length > 3 ? long.Parse(a[3]) : 1;
+    var sw = Stopwatch.StartNew();
+    var r = Measure.Evaluate([da], [db], seed, n)[0];
+    Console.WriteLine($"A（{da.Size}枚）の勝率 {r.Fit:P1}（{n}試合、先手・後手半分ずつ、±{1.96 * Math.Sqrt(r.Fit * (1 - r.Fit) / n):P1}）、膠着 {r.Stall:P1}、{sw.Elapsed.TotalSeconds:F1}秒");
+    return 0;
+}
+
+static int Bench(string[] a)
+{
+    int n = a.Length > 0 ? int.Parse(a[0]) : 2000;
+    long turns = 0;
+    var sw = Stopwatch.StartNew();
+    for (int i = 0; i < n / 10; i++)
+    {
+        var rng = Rng.FromSeeds(7, i);
+        var g = new Game(Rules.Current, Deck.Random(rng).ToCards(), Deck.Random(rng).ToCards(), [Measure.Ai, Measure.Ai], rng);
+        g.Run();
+        turns += g.Turn;
+    }
+    double single = sw.Elapsed.TotalMilliseconds / (n / 10);
+    sw.Restart();
+    Parallel.For(0, n, i =>
+    {
+        var rng = Rng.FromSeeds(7, i);
+        new Game(Rules.Current, Deck.Random(rng).ToCards(), Deck.Random(rng).ToCards(), [Measure.Ai, Measure.Ai], rng).Run();
+    });
+    double secs = sw.Elapsed.TotalSeconds;
+    Console.WriteLine($"1スレッド: 1試合 {single:F2}ms（平均 {(double)turns / (n / 10):F1} ターン）");
+    Console.WriteLine($"並列（{Environment.ProcessorCount}スレッド）: {n}試合 {secs:F1}秒、{n / secs:F0}試合/秒");
+    return 0;
+}

@@ -1,0 +1,177 @@
+using System.Numerics;
+using FrontLine.Core.Cards;
+
+namespace FrontLine.Core.Engine;
+
+public enum Row { Front = 0, Rear = 1 }
+
+/// <summary>盤面の場所。Player はその場所がある側（ユニットの持ち主とは限らない。奪われたユニットなど）</summary>
+public readonly record struct Pos(int Player, Row Row, int Col)
+{
+    public override string ToString() => $"P{Player}{(Row == Row.Front ? "前衛" : "後衛")}{Col}";
+}
+
+public enum TargetKind { None, Slot, Column }
+
+/// <summary>カードの対象。ユニットなら置く場所（Slot）、スペルなら対象のユニットの場所（Slot）か列（Column）か、なし</summary>
+public readonly record struct Target(TargetKind Kind, Row Row, int Col)
+{
+    public static readonly Target None = new(TargetKind.None, Row.Front, 0);
+    public static Target Slot(Row row, int col) => new(TargetKind.Slot, row, col);
+    public static Target Column(int col) => new(TargetKind.Column, Row.Front, col);
+
+    public override string ToString() => Kind switch
+    {
+        TargetKind.None => "なし",
+        TargetKind.Column => $"列{Col}",
+        _ => $"{(Row == Row.Front ? "前衛" : "後衛")}{Col}",
+    };
+}
+
+/// <summary>ルールの数値（採用済みのルールが既定値）</summary>
+public sealed record Rules
+{
+    public int Life { get; init; } = 20;
+    /// <summary>最初の手札</summary>
+    public int HandSize { get; init; } = 5;
+    /// <summary>ターン開始時に引く枚数（先手の1ターン目も引く）</summary>
+    public int DrawPerTurn { get; init; } = 1;
+    /// <summary>マナ = 基本マナ + 盤面の全ユニット数（両者） + 場のスペルの数（両者）</summary>
+    public int BaseMana { get; init; } = 3;
+    /// <summary>先手の1ターン目だけのマナ（null なら通常どおり）</summary>
+    public int? FirstTurnMana { get; init; } = 2;
+    /// <summary>このターン数で引き分け</summary>
+    public int TurnCap { get; init; } = 200;
+
+    public static readonly Rules Current = new();
+}
+
+/// <summary>ユニット1体（場にあるもの）。カードの定義と、ゲーム中に変わる値を持つ</summary>
+public sealed class Unit
+{
+    public Card Card { get; }
+    public int Hp;
+    /// <summary>持ち主（墓地と手札の行き先）。場所の側とは違うことがある（魅了で奪われたユニット）</summary>
+    public int Owner;
+    /// <summary>場に出したターン（召喚酔いの判定）</summary>
+    public int Played;
+    /// <summary>一時的な攻撃の増加（鼓舞など。期限は Game の buff 一覧が管理）</summary>
+    public int Bonus;
+    /// <summary>ずっと続く +N/+N（見習い魔術師、鍛錬など）</summary>
+    public int Grow;
+    /// <summary>常在効果による攻撃・耐久の増減（盤面が変わるたびに計算し直す）</summary>
+    public int AuraAtk, AuraHp;
+
+    // 常在効果の計算中の作業用
+    internal int NextAuraAtk, NextAuraHp;
+    // 複製のときの対応づけ
+    internal Unit? CloneTo;
+    internal int CloneEpoch;
+    // 戦闘中、先制攻撃で攻撃を済ませた印
+    internal int StruckStamp;
+
+    public Unit(Card card, int hp, int owner, int played)
+    {
+        Card = card;
+        Hp = hp;
+        Owner = owner;
+        Played = played;
+    }
+
+    public int Atk
+    {
+        get
+        {
+            int a = Card.Atk + Bonus + AuraAtk + Grow;
+            if (Card.HasDynamicAtk)
+                foreach (var ab in Card._abilities)
+                    a += ab.DynamicAtk(this);
+            return Math.Max(0, a);
+        }
+    }
+
+    public int MaxHp => Card.Hp + Grow + AuraHp;
+
+    /// <summary>常在効果から呼ぶ：このユニットの攻撃・耐久を増減する</summary>
+    public void AddAura(int atk, int hp = 0)
+    {
+        NextAuraAtk += atk;
+        NextAuraHp += hp;
+    }
+
+    internal Unit CopyForClone()
+        => new(Card, Hp, Owner, Played) { Bonus = Bonus, Grow = Grow, AuraAtk = AuraAtk, AuraHp = AuraHp };
+
+    public override string ToString() => $"{Card.Name}({Atk}/{Hp})";
+}
+
+/// <summary>乱数（xoshiro256**）。.NET の版によって結果が変わらないように自前で持つ</summary>
+public sealed class Rng
+{
+    private ulong _s0, _s1, _s2, _s3;
+
+    public Rng(ulong seed)
+    {
+        _s0 = SplitMix(ref seed);
+        _s1 = SplitMix(ref seed);
+        _s2 = SplitMix(ref seed);
+        _s3 = SplitMix(ref seed);
+    }
+
+    /// <summary>複数の数から種を作る（測定の i 番目の試合、など）</summary>
+    public static Rng FromSeeds(params long[] seeds)
+    {
+        ulong h = 0x9E3779B97F4A7C15UL;
+        foreach (var s in seeds)
+        {
+            ulong x = h ^ (ulong)s;
+            h = SplitMix(ref x);
+        }
+        return new Rng(h);
+    }
+
+    private static ulong SplitMix(ref ulong x)
+    {
+        ulong z = x += 0x9E3779B97F4A7C15UL;
+        z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
+        z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
+        return z ^ (z >> 31);
+    }
+
+    public ulong NextULong()
+    {
+        ulong result = BitOperations.RotateLeft(_s1 * 5, 7) * 9;
+        ulong t = _s1 << 17;
+        _s2 ^= _s0;
+        _s3 ^= _s1;
+        _s1 ^= _s2;
+        _s0 ^= _s3;
+        _s2 ^= t;
+        _s3 = BitOperations.RotateLeft(_s3, 45);
+        return result;
+    }
+
+    /// <summary>[0, 1)</summary>
+    public double NextDouble() => (NextULong() >> 11) * (1.0 / (1UL << 53));
+
+    /// <summary>[0, n)</summary>
+    public int Next(int n)
+    {
+        if (n <= 0) throw new ArgumentOutOfRangeException(nameof(n));
+        return (int)(((NextULong() >> 32) * (ulong)n) >> 32);
+    }
+
+    /// <summary>[lo, hi]（両端を含む）</summary>
+    public int Range(int lo, int hi) => lo + Next(hi - lo + 1);
+
+    public void Shuffle<T>(IList<T> list)
+    {
+        for (int i = list.Count - 1; i > 0; i--)
+        {
+            int j = Next(i + 1);
+            (list[i], list[j]) = (list[j], list[i]);
+        }
+    }
+
+    public T Choice<T>(IReadOnlyList<T> list) => list[Next(list.Count)];
+}

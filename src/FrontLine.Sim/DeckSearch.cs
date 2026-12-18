@@ -1,0 +1,277 @@
+using FrontLine.Core.Cards;
+using FrontLine.Core.Engine;
+
+namespace FrontLine.Sim;
+
+/// <summary>
+/// 強いデッキを探す。固定の対戦相手一式（ゲントレット）に対する勝率で強さを測り、1〜2枚ずつ入れ替えて上がれば採用する（山登り）。
+/// deck-search [1回の山登りの手数=150] [山登りの回数=3] [乱数の種=1] [カードの価値=results/card_value.json]
+///
+/// - 入れ替えの候補は card-value の結果を手がかりに選ぶ（価値の高いカードほど入れやすく、低いカードほど抜きやすい。確率なので、価値の低いカードも試される）
+/// - 対戦相手一式: ランダムなデッキ12個（固定）、通常ユニットだけのデッキ（均等・重め・超重）、
+///   殿堂入りのデッキ（山登りの途中で25手ごとに、そのときのデッキを加える。前の山登りのデッキも残る）
+/// - 強さ = 固定の相手への平均勝率と、殿堂入りへの平均勝率の平均（殿堂入りがいなければ固定の相手だけ）
+/// - 1手ごとに試合の乱数を替え、今のデッキと候補を同じ乱数の試合で比べる
+/// - デッキ枚数も1枚ずつ増減を試す（20〜30枚）
+/// - 最後に、見つかったデッキを対戦相手一式と多めの試合数で戦わせて確かめる
+/// </summary>
+internal static class DeckSearch
+{
+    private const int GamesPerStep = 8;  // 1手で、相手1つあたりの試合数（先手と後手で半分ずつ）
+    private const int Neighbors = 3;     // 1手で試す候補の数
+    private const int CheckGames = 400;  // 最後の確認の試合数（相手1つあたり）
+
+    public static int Run(string[] args)
+    {
+        int steps = args.Length > 0 ? int.Parse(args[0]) : 150;
+        int climbs = args.Length > 1 ? int.Parse(args[1]) : 3;
+        long seed = args.Length > 2 ? long.Parse(args[2]) : 1;
+        var values = Measure.LoadValues(args.Length > 3 ? args[3] : "results/card_value.json");
+
+        var rng = Rng.FromSeeds(seed, 1);
+        var (gauntlet, names) = Gauntlet(withVanilla: true);
+        int nFixed = gauntlet.Count;
+        var champions = new List<Deck>();
+        for (int climb = 0; climb < climbs; climb++)
+        {
+            var cur = climb == 0 ? ValueDeck(values) : Deck.Random(rng);
+            Console.WriteLine($"## 山登り{climb + 1}（{(climb == 0 ? "価値の高いカードから" : "ランダムなデッキから")}、対戦相手 {gauntlet.Count} 個）");
+            for (int step = 1; step <= steps; step++)
+            {
+                var cands = Enumerable.Range(0, Neighbors).Select(_ => Mutate(cur, rng, values)).ToList();
+                long s = (long)(rng.NextULong() >> 34);
+                var scores = Measure.Evaluate([cur, .. cands], gauntlet, s, GamesPerStep, nFixed);
+                int best = Enumerable.Range(0, Neighbors).MaxBy(i => scores[i + 1].Fit);
+                if (scores[best + 1].Fit > scores[0].Fit) cur = cands[best];
+                if (step % 25 == 0)
+                {
+                    Console.WriteLine($"  {step}手: {cur.Size}枚 強さの目安 {scores.Max(x => x.Fit):P0} 膠着 {scores[0].Stall:P0}  {cur}");
+                    if (step < steps)
+                    {
+                        gauntlet.Add(new Deck(cur));
+                        names.Add($"途中{climb + 1}-{step}");
+                    }
+                }
+            }
+            champions.Add(cur);
+            gauntlet.Add(cur);
+            names.Add($"殿堂{climb + 1}");
+        }
+
+        Console.WriteLine();
+        Console.WriteLine($"## 見つかったデッキの確認（対戦相手1つあたり {CheckGames} 試合）");
+        for (int i = 0; i < champions.Count; i++)
+        {
+            var d = champions[i];
+            var per = new List<(string Name, double Win, double Stall)>();
+            for (int j = 0; j < gauntlet.Count; j++)
+            {
+                if (ReferenceEquals(gauntlet[j], d)) continue;
+                var r = Measure.Evaluate([d], [gauntlet[j]], 99 + j, CheckGames)[0];
+                per.Add((names[j], r.Fit, r.Stall));
+            }
+            Console.WriteLine($"- 殿堂{i + 1}（{d.Size}枚）平均勝率 {per.Average(x => x.Win):P0}、膠着 {per.Average(x => x.Stall):P0}: {d}");
+            Console.WriteLine("    " + string.Join("  ", per.Select(x => $"{x.Name} {x.Win:P0}")));
+        }
+        return 0;
+    }
+
+    /// <summary>対戦相手一式（ランダムなデッキ12個。withVanilla なら通常ユニットだけのデッキ3つも）</summary>
+    public static (List<Deck>, List<string>) Gauntlet(bool withVanilla)
+    {
+        var grng = Rng.FromSeeds(12345);
+        var decks = new List<Deck>();
+        var names = new List<string>();
+        for (int i = 0; i < 12; i++)
+        {
+            decks.Add(Deck.Random(grng));
+            names.Add($"ランダム{i + 1}");
+        }
+        if (withVanilla)
+            foreach (var (name, shape) in Measure.VanillaShapes)
+            {
+                decks.Add(Measure.VanillaDeck(shape));
+                names.Add($"通常だけ{name}");
+            }
+        return (decks, names);
+    }
+
+    private static Deck Mutate(Deck src, Rng rng, Dictionary<string, double> values)
+    {
+        var d = new Deck(src);
+        int size = d.Size;
+        double r = rng.NextDouble();
+
+        void Remove()
+        {
+            var cs = d.Keys.ToList();
+            var c = cs[Measure.Weighted(rng, cs.Select(x => Math.Exp(-Measure.Value(values, x) / 3) * d[x]).ToList())];
+            d.Inc(c, -1);
+        }
+
+        void AddOne()
+        {
+            var cs = CardPool.All.Where(d.CanAdd).ToList();
+            d.Inc(cs[Measure.Weighted(rng, cs.Select(x => Math.Exp(Measure.Value(values, x) / 3)).ToList())]);
+        }
+
+        if (r < 0.15 && size > 20) Remove();
+        else if (r < 0.3 && size < 30) AddOne();
+        else
+        {
+            int k = rng.Next(3) == 2 ? 2 : 1;
+            for (int i = 0; i < k; i++)
+            {
+                Remove();
+                AddOne();
+            }
+        }
+        return d;
+    }
+
+    /// <summary>価値の高いカードから3枚ずつ入れた25枚（山登りの出発点の1つ）</summary>
+    private static Deck ValueDeck(Dictionary<string, double> values)
+    {
+        var d = new Deck();
+        foreach (var c in CardPool.All.OrderByDescending(c => Measure.Value(values, c)))
+            while (d.Of(c) < 3 && d.Size < 25) d.Inc(c);
+        return d;
+    }
+}
+
+/// <summary>
+/// 強いマナカーブ（各コストの採用枚数）を探す。
+/// curve-search [1回の山登りの手数=120] [乱数の種=1] [カードの価値=results/card_value.json]
+///
+/// - デッキを「コストごとの枚数」だけで表す。各コストの中身は、カードの価値が高いカードから詰める
+///   （効果つきのカードは3枚まで、通常ユニットは何枚でも）。カードの選び方ではなく、コストの配分だけを比べるため
+/// - 山登り: 1手ごとに「あるコストの1枚を別のコストへ移す」「1枚増やす・減らす（20〜30枚）」の候補を試す
+/// - 対戦相手一式: ランダムなデッキ12個（固定）と、殿堂入り（40手ごとのカーブのデッキ。半分の重み）
+/// - 出発点を「軽め」「均等」「重め」の3つにして、同じところへ行き着くかを見る
+/// </summary>
+internal static class CurveSearch
+{
+    private const int GamesPerStep = 8;
+    private const int Neighbors = 3;
+    private const int CheckGames = 300;
+
+    private static readonly (string Name, Dictionary<int, int> Curve)[] Starts =
+    [
+        ("軽め", new() { [1] = 6, [2] = 7, [3] = 6, [4] = 3, [5] = 2, [6] = 1 }),
+        ("均等", new() { [1] = 3, [2] = 4, [3] = 4, [4] = 4, [5] = 4, [6] = 3, [7] = 2, [8] = 1 }),
+        ("重め", new() { [2] = 2, [3] = 3, [4] = 5, [5] = 6, [6] = 5, [7] = 2, [8] = 2 }),
+    ];
+
+    public static int Run(string[] args)
+    {
+        int steps = args.Length > 0 ? int.Parse(args[0]) : 120;
+        long seed = args.Length > 1 ? long.Parse(args[1]) : 1;
+        var values = Measure.LoadValues(args.Length > 2 ? args[2] : "results/card_value.json");
+
+        var costs = CardPool.All.Select(c => c.Cost).Distinct().Order().ToList();
+        var byCost = costs.ToDictionary(c => c, c => CardPool.All.Where(x => x.Cost == c).OrderByDescending(x => Measure.Value(values, x)).ToList());
+        int Cap(int c) => byCost[c].Any(x => x.IsVanilla) ? int.MaxValue : 3 * byCost[c].Count;
+
+        Deck Fill(Dictionary<int, int> curve)
+        {
+            var d = new Deck();
+            foreach (var (c, n) in curve)
+            {
+                int k = n;
+                foreach (var card in byCost[c])
+                {
+                    if (k == 0) break;
+                    int take = card.IsVanilla ? k : Math.Min(3, k);
+                    d.Inc(card, take);
+                    k -= take;
+                }
+            }
+            return d;
+        }
+
+        Dictionary<int, int> Mutate(Dictionary<int, int> curve, Rng rng)
+        {
+            var cur = new Dictionary<int, int>(curve);
+            int Of(int c) => cur.TryGetValue(c, out int n) ? n : 0;
+            int size = cur.Values.Sum();
+            double r = rng.NextDouble();
+            if (r < 0.15 && size > 20)
+            {
+                var c = rng.Choice(costs.Where(c => Of(c) > 0).ToList());
+                cur[c] = Of(c) - 1;
+            }
+            else if (r < 0.3 && size < 30)
+            {
+                var c = rng.Choice(costs.Where(c => Of(c) < Cap(c)).ToList());
+                cur[c] = Of(c) + 1;
+            }
+            else
+            {
+                int k = rng.Next(3) == 2 ? 2 : 1;
+                for (int i = 0; i < k; i++)
+                {
+                    var a = rng.Choice(costs.Where(c => Of(c) > 0).ToList());
+                    var b = rng.Choice(costs.Where(c => c != a && Of(c) < Cap(c)).ToList());
+                    cur[a] = Of(a) - 1;
+                    cur[b] = Of(b) + 1;
+                }
+            }
+            foreach (var c in cur.Where(x => x.Value == 0).Select(x => x.Key).ToList()) cur.Remove(c);
+            return cur;
+        }
+
+        string Show(Dictionary<int, int> curve)
+        {
+            int total = curve.Values.Sum();
+            double avg = curve.Sum(x => x.Key * x.Value) / (double)total;
+            return string.Join(" ", costs.Select(c => $"{c}:{(curve.TryGetValue(c, out int n) ? n : 0)}")) + $"（{total}枚、平均 {avg:F2}）";
+        }
+
+        var rng = Rng.FromSeeds(seed, 2);
+        var (gauntlet, names) = DeckSearch.Gauntlet(withVanilla: false);
+        int nFixed = gauntlet.Count;
+        var champions = new List<(string Label, Dictionary<int, int> Curve)>();
+        foreach (var (label, start) in Starts)
+        {
+            var cur = new Dictionary<int, int>(start);
+            Console.WriteLine($"## 山登り（出発点: {label} {Show(cur)}）");
+            for (int step = 1; step <= steps; step++)
+            {
+                var cands = Enumerable.Range(0, Neighbors).Select(_ => Mutate(cur, rng)).ToList();
+                long s = (long)(rng.NextULong() >> 34);
+                var scores = Measure.Evaluate([Fill(cur), .. cands.Select(Fill)], gauntlet, s, GamesPerStep, nFixed);
+                int best = Enumerable.Range(0, Neighbors).MaxBy(i => scores[i + 1].Fit);
+                if (scores[best + 1].Fit > scores[0].Fit) cur = cands[best];
+                if (step % 20 == 0)
+                {
+                    Console.WriteLine($"  {step}手: 強さの目安 {scores.Max(x => x.Fit):P0}  {Show(cur)}");
+                    if (step % 40 == 0 && step < steps)
+                    {
+                        gauntlet.Add(Fill(cur));
+                        names.Add($"途中{label}{step}");
+                    }
+                }
+            }
+            champions.Add((label, cur));
+            gauntlet.Add(Fill(cur));
+            names.Add($"殿堂{label}");
+        }
+
+        Console.WriteLine();
+        Console.WriteLine($"## 見つかったカーブの確認（対戦相手1つあたり {CheckGames} 試合）");
+        foreach (var (label, cur) in champions)
+        {
+            var d = Fill(cur);
+            var per = new List<(string Name, double Win)>();
+            for (int j = 0; j < gauntlet.Count; j++)
+            {
+                if (names[j] == $"殿堂{label}") continue;
+                per.Add((names[j], Measure.Evaluate([d], [gauntlet[j]], 99 + j, CheckGames)[0].Fit));
+            }
+            Console.WriteLine($"- 出発点 {label}: {Show(cur)}  ランダム12個に {per.Where(x => x.Name.StartsWith("ランダム")).Average(x => x.Win):P0}");
+            Console.WriteLine("    " + string.Join("  ", per.Where(x => !x.Name.StartsWith("ランダム")).Select(x => $"{x.Name} {x.Win:P0}")));
+            Console.WriteLine("    中身: " + d);
+        }
+        return 0;
+    }
+}
