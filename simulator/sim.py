@@ -67,7 +67,7 @@ class Card:
             base = self.spell.removesuffix("_d")
             names = {"draw2": "引2", "loot": "引捨", "bolt2": "撃2", "buff2": "鼓舞", "rain1": "火矢", "volley2": "斉射",
                      "draw1": "引1", "steal": "奪取", "reanimate": "蘇生", "destroy": "抹消",
-                     "treason": "反逆", "legion3": "軍勢", "mirror": "鏡像"}
+                     "treason": "反逆", "legion3": "軍勢", "mirror": "鏡像", "arc": "魔弾", "fire2": "火炎"}
             for k, v in (("dmg", "撃"), ("train", "鍛"), ("face", "顔")):
                 if base.startswith(k):
                     names[base] = v + base[len(k):]
@@ -404,15 +404,16 @@ class Game:
                     out += [(row, col, t) for t in opts] or [(row, col, None)]
                 return out
             return slots
-        if sp == "treason":
+        if sp in ("treason", "fire2"):
             return [(row, col) for row, zone in (("front", self.front[q]), ("rear", self.rear[q])) for col in zone]
+        if sp == "arc":
+            return [(row, col) for row, zone in (("front", self.front[q]), ("rear", self.rear[q])) for col in zone] + ["face"]
         if sp == "mirror":
-            srcs = {}
-            for row, zone in (("front", self.front[p]), ("rear", self.rear[p])):
-                for col, u in zone.items():
-                    srcs.setdefault(u.card, (row, col))  # 同じカードのコピーは同じなので1つだけ
-            slots = list(self.legal_slots(p))
-            return [(r, c, row, col) for r, c in srcs.values() for row, col in slots]
+            # 鏡像: 対象は、同じ列のもう一方（前衛なら後衛、後衛なら前衛）が空いている自分のユニット
+            return [(row, col) for row, zone, other in (("front", self.front[p], self.rear[p]), ("rear", self.rear[p], self.front[p]))
+                    for col in zone if col not in other]
+        if sp == "legion3":
+            return sorted(self.legal_cols())  # 軍勢: 対象は列1つ
         if sp.startswith("column"):
             return sorted(set(self.front[q]) | set(self.rear[q]))
         if sp.startswith("burn"):
@@ -653,27 +654,48 @@ class Game:
                 self.kill(q, row, col)
             self.refresh_auras()
         elif base == "legion3":
-            # 軍勢: 自分の空いた前衛に 2/3 の兵士を3体まで出す。
-            # 置く場所は自動: 正面に相手の前衛がいる列（攻撃の高い順）、次に列0に近い空いた列
-            q = 1 - p
-            for _ in range(3):
-                cols = [c for r, c in self.legal_slots(p) if r == "front"]
-                if not cols:
-                    break
-                col = min(cols, key=lambda c: (c not in self.front[q], -(self.front[q][c].atk if c in self.front[q] else 0), abs(c), c))
-                self.front[p][col] = Unit(SOLDIER, SOLDIER.hp, p, self.turn)
-            self.log(f"  P{p} が 軍勢 を使用")
+            # 軍勢: 選んだ列と、その両隣の列の、自分の前衛が空いているところに 2/3 の兵士を出す（選んだ列から順に）
+            col = target
+            for c in (col, col - 1, col + 1):
+                if c not in self.front[p] and c in self.legal_cols():
+                    self.front[p][c] = Unit(SOLDIER, SOLDIER.hp, p, self.turn)
+            self.log(f"  P{p} が 軍勢 を 列{col} に使用")
             self.refresh_auras()
         elif base == "mirror":
-            # 鏡像: 自分のユニット1体のコピーを場に出す（元のカードの体と能力。ダメージや一時的な効果は写さない。出したときの効果は起きない）
-            r0, c0, row, col = target
-            src = (self.front if r0 == "front" else self.rear)[p][c0]
+            # 鏡像: 自分のユニット1体のコピーを、同じ列のもう一方（前衛なら後衛、後衛なら前衛）に出す
+            # （元のカードの体と能力。ダメージや一時的な効果は写さない。出したときの効果は起きない）
+            r0, col = target
+            src = (self.front if r0 == "front" else self.rear)[p][col]
+            row = "rear" if r0 == "front" else "front"
             u = Unit(src.card, src.card.hp, p, self.turn, copy=True)
             (self.front if row == "front" else self.rear)[p][col] = u
             if src.card.archer and row == "rear":
                 self.rear_archers.append(u)
             self.log(f"  P{p} が 鏡像 で {src.card} のコピーを {row} 列{col} に出す")
             self.refresh_auras()
+        elif base in ("arc", "fire2"):
+            # 魔弾: 相手のユニット1体か相手の本体に、場に残っている自分のスペルの数（魔弾自身も数える）のダメージ
+            # 火炎: 相手のユニット1体に2ダメージ、相手の本体に2ダメージ
+            q = 1 - p
+            if base == "arc":
+                dmg = sum(1 for o, _, _ in self.spells if o == p)
+                unit_dmg, face = (0, dmg) if target == "face" else (dmg, 0)
+            else:
+                unit_dmg, face = 2, 2
+            if target != "face":
+                row, col = target
+                zone = (self.front if row == "front" else self.rear)[q]
+                zone[col].hp -= unit_dmg
+                if zone[col].hp <= 0:
+                    self.kill(q, row, col)
+                self.refresh_auras()
+            if face:
+                fd = self.face_dmg(q, face)
+                self.life[q] -= fd
+                self.stats["dmg_face"][p] += fd
+                if self.life[q] <= 0:
+                    self.winner = p
+            self.log(f"  P{p} が {card} を使用 -> ライフ {self.life[q]}")
         elif base.startswith("dmg"):
             # 1コストスペル案: dmgN = 相手のユニット1体にNダメージ。末尾が d なら、さらに1枚引く
             q = 1 - p

@@ -42,12 +42,14 @@ g=game(); f=put(g,0,"front",0,V(1,1,2)); put(g,0,"rear",0,Card(4,3,5,ability="co
 g=game(); e=put(g,1,"front",0,V(6,6,4)); h=put(g,1,"rear",1,V(6,3,10)); t=Card(3,0,0,spell="treason"); g.hand[0]=[t,t]
 g.cast(0,t,("front",0)); ok(0 not in g.front[1], "反逆 6/4 を破壊"); g.cast(0,t,("rear",1)); ok(h.hp==7, f"反逆 3/10 -> {h}")
 # 軍勢
-g=game(); put(g,1,"front",0,V(3,3,4)); put(g,0,"front",1,V(1,1,2)); L=Card(4,0,0,spell="legion3"); g.hand[0]=[L]; g.cast(0,L)
-ok(len(g.front[0])==4 and 0 in g.front[0], f"軍勢 前衛 {sorted(g.front[0])}")
+g=game(); put(g,1,"front",0,V(3,3,4)); put(g,0,"front",1,V(1,1,2)); L=Card(4,0,0,spell="legion3"); g.hand[0]=[L]
+ok(g.targets(0,L)==[-1,0,1,2], f"軍勢 対象は列 {g.targets(0,L)}"); g.cast(0,L,0)
+ok(sorted(g.front[0])==[-1,0,1], f"軍勢 選んだ列と両隣の空き {sorted(g.front[0])}")
 # 鏡像
 g=game(); d=put(g,0,"front",0,V(8,7,6)); d.hp=1; M=Card(4,0,0,spell="mirror"); g.hand[0]=[M]
-ts=g.targets(0,M); g.cast(0,M,("front",0,"front",1)); cpy=g.front[0][1]; ok((cpy.atk,cpy.hp,cpy.copy)==(7,6,True), f"鏡像 {cpy} 候補{len(ts)}")
-g.kill(0,"front",1); ok(len(g.grave[0])==0, "鏡像のコピーは墓地に行かない")
+ts=g.targets(0,M); g.cast(0,M,("front",0)); cpy=g.rear[0][0]; ok((cpy.atk,cpy.hp,cpy.copy)==(7,6,True) and ts==[("front",0)], f"鏡像 同じ列の後衛に {cpy} 候補{ts}")
+g.kill(0,"rear",0); ok(len(g.grave[0])==0, "鏡像のコピーは墓地に行かない")
+ok(g.targets(0,M)==[("front",0)], "鏡像 後衛が空けば対象になる"); put(g,0,"rear",0,V(1,1,2)); ok(g.targets(0,M)==[], "鏡像 同じ列が埋まっていれば対象にならない")
 # 処刑獣
 g=game(); x=put(g,0,"front",0,Card(4,4,4,ability="executioner"),played=0); put(g,1,"front",0,V(2,2,3)); g.battle(0); ok((x.atk,x.hp)==(6,4), f"処刑獣 {x}")
 # 災厄の獣
@@ -66,3 +68,10 @@ g=game(); g.deck[0]=[V(1,1,2)]*10; S=C(1,0,0,spell="face3_d"); g.hand[0]=[S]; g.
 g=game(); g.deck[0]=[V(1,1,2)]*10; S=C(4,0,0,spell="draw3"); g.hand[0]=[S]; g.cast(0,S); ok(len(g.hand[0])==3, "3枚引く")
 g=game(); a=put(g,1,"front",0,V(2,2,2)); b=put(g,1,"rear",1,V(3,3,4)); R=C(3,0,0,spell="rain2"); g.hand[0]=[R]; g.cast(0,R); ok(0 not in g.front[1] and b.hp==2, "火矢の雨 2ダメージ")
 g=game(); g.deck[1]=[V(1,1,2)]*10; Sh=C(1,0,0,spell="shield2_d"); g.hand[1]=[Sh]; g.cast(1,Sh); ok(g.face_dmg(1,5)==3 and len(g.hand[1])==1, "守りの結界 -2 と1枚引く")
+
+# 魔弾（場のスペルの数、本体も可）と火炎（ユニットと本体に2点ずつ）
+g=game(); e=put(g,1,"front",0,V(3,3,4)); A=C(2,0,0,spell="arc"); B=C(1,0,0,spell="buff2_d"); g.deck[0]=[V(1,1,2)]*5; u=put(g,0,"front",1,V(1,1,2))
+g.hand[0]=[B,A,A]; g.cast(0,B,("front",1)); ok("face" in g.targets(0,A), "魔弾 本体も対象")
+g.cast(0,A,("front",0)); ok(e.hp==2, f"魔弾 場のスペル2枚で2点 -> {e}"); g.cast(0,A,"face"); ok(g.life[1]==17, f"魔弾 3枚目で本体に3点 -> {g.life[1]}")
+g=game(); e=put(g,1,"front",0,V(3,3,4)); F=C(2,0,0,spell="fire2"); g.hand[0]=[F]; g.cast(0,F,("front",0)); ok(e.hp==2 and g.life[1]==18, "火炎 2点ずつ")
+g=game(); F=C(2,0,0,spell="fire2"); ok(g.targets(0,F)==[], "火炎 相手のユニットがいなければ使えない")

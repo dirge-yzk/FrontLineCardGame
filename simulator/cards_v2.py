@@ -17,8 +17,7 @@
 import random
 from collections import Counter
 
-from sim import (BOLT2, BUFF2, CAPTAIN, CAVALRY, DRAW1, DRAW2, FIREBALL, GRAVEBOLT, MEDIC, MESSENGER, RAIN1, RALLY,
-                 REANIMATE, ROCKFALL, SACRIFICE, SHIELD, SLIME, SPEAR, STEAL, SUPPLY, SWORDSMAN, WALL, Card)
+from sim import CAVALRY, SLIME, STEAL, Card
 
 # 絞り込み（第4弾）: 同じ効果でコスト違いは強いほうだけ、同じコストのスタッツ違いは強い2〜3種、
 # 1コストのユニットは2種まで、代わりに1コストのスペルを増やす。外したカードは下のコメントに残す
@@ -38,22 +37,29 @@ OTHERS = {
     "軍医2 3/4": Card(2, 3, 4, ability="medic"), "見習い魔術師2 3/3": Card(2, 3, 3, ability="spellgrow"),  # 第5弾: 体を大きく
     # 3コスト以上
     "騎兵3 3/3": CAVALRY, "隊長3 3/3": Card(3, 3, 3, ability="captain"), "粘体3 3/4": SLIME, "抜け殻3 3/3": Card(3, 3, 3, ability="deathtoken"),  # 第5弾: 隊長は 3/4 だと強すぎた
-    "弓兵4 3/3": Card(4, 3, 3, True), "狂獣4 6/8": Card(4, 6, 8, ability="discard1"), "伏兵5 4/6": Card(5, 4, 6, ability="ambush"),  # 第5弾: 狂獣は 5/6 だと弱すぎた
+    "弓兵4 3/3": Card(4, 3, 3, True), "狂獣4 6/7": Card(4, 6, 7, ability="discard1"), "伏兵5 4/6": Card(5, 4, 6, ability="ambush"),  # 第5弾: 狂獣は 5/6 だと弱すぎ、6/8 だと強すぎた
     "将軍6 5/6": Card(6, 5, 6, ability="general"), "巨人7 6/6": Card(7, 6, 6, ability="trample"),
-    "竜8 7/6": Card(8, 7, 6, ability="first_trample"),
-    # スペル（これまでのもの）
-    # 第5弾で強化: 鼓舞・守りの結界は「1枚引く」を付け、結界は1回ごとに-2。火炎は2コストで4点、火矢の雨は3コストで2点、
-    # 業火は3コストで3点、生贄は3枚引く、2枚引くは3枚引くに。2ダメージ1は外した（強くすると雷撃1・火花強と同じになる）
-    "火炎2": Card(2, 0, 0, spell="burn4"), "火矢の雨3": Card(3, 0, 0, spell="rain2"),
-    "鼓舞1": Card(1, 0, 0, spell="buff2_d"), "守りの結界1": Card(1, 0, 0, spell="shield2_d"),
-    "生贄0": Card(0, 0, 0, spell="sac3"), "業火3": Card(3, 0, 0, spell="wipe3"), "魔弾2": GRAVEBOLT,
-    "3枚引く4": Card(4, 0, 0, spell="draw3"), "死者蘇生4": REANIMATE, "抹消5": Card(5, 0, 0, spell="destroy"), "魅了6": STEAL,
+    "竜8 7/5": Card(8, 7, 5, ability="first_trample"),  # 第5弾: 7/6 は強すぎた
+    # スペル（これまでのもの）。第5弾で調整:
+    #   鼓舞・守りの結界は「1枚引く」を付け、結界は1回ごとに-2。火矢の雨は3コストで2点、業火は3コストで3点、生贄は3枚引く
+    #   火炎は振り分けをやめ、ユニット1体と本体に2点ずつ。魔弾は墓地ではなく場のスペルを数え、本体も狙える
+    #   2枚引く4は3枚引くにし、2回目で2コストに。2ダメージ1は外した（強くすると雷撃1・火花強と同じになる）
+    #   死者蘇生は外した（墓地はどのカードも参照しない領域にする）
+    "火炎2": Card(2, 0, 0, spell="fire2"),         # 相手のユニット1体に2ダメージ、相手の本体に2ダメージ
+    "火矢の雨3": Card(3, 0, 0, spell="rain2"),      # 相手のユニットすべてに2ダメージ
+    "鼓舞1": Card(1, 0, 0, spell="buff2_d"),        # 味方1体の攻撃+2（相手のターン終了時まで）、1枚引く
+    "守りの結界1": Card(1, 0, 0, spell="shield2_d"),  # 本体が受けるダメージを1回ごとに-2（相手のターン終了時まで）、1枚引く
+    "生贄0": Card(0, 0, 0, spell="sac3"),           # 自分のユニット1体を破壊して3枚引く
+    "業火3": Card(3, 0, 0, spell="wipe3"),          # すべてのユニットに3ダメージ
+    "魔弾2": Card(2, 0, 0, spell="arc"),            # 相手のユニット1体か本体に、場に残っている自分のスペルの数（自身も数える）のダメージ
+    "3枚引く2": Card(2, 0, 0, spell="draw3"),
+    "抹消5": Card(5, 0, 0, spell="destroy"), "魅了6": STEAL,
     # 新しい1コストスペルの案（強さを測るため、似たものも入れてある）
     "火花1": Card(1, 0, 0, spell="dmg1d"),   # 相手のユニット1体に1ダメージ、1枚引く
     # 火花強（2ダメージ、1枚引く）は第5弾で外した（強すぎた。火花が釣り合っている）
     "雷撃1": Card(1, 0, 0, spell="dmg3"),    # 相手のユニット1体に3ダメージ
     "鍛錬1": Card(1, 0, 0, spell="train2"),  # 自分のユニット1体をずっと +2/+2
-    "奇襲の矢1": Card(1, 0, 0, spell="face3_d"),  # 相手の本体に3ダメージ、1枚引く（第5弾で「1枚引く」を付けた）
+    "奇襲の矢1": Card(1, 0, 0, spell="face2_d"),  # 相手の本体に2ダメージ、1枚引く（第5弾: 3ダメージ・1枚引くは強すぎた）
 }
 # 追加カード案（第1稿）の採用候補16種（強さを測るため）
 OTHERS.update({
