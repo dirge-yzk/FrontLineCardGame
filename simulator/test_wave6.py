@@ -15,7 +15,9 @@ ok=lambda c,m: print(("OK " if c else "NG ")+m)
 g=game(); f=put(g,1,"front",0,V(6,6,7)); r=put(g,1,"rear",0,Card(4,3,3,True)); c=Card(2,2,3,ability="breach"); g.hand[0]=[c]
 g.place(0,c,"front",0); ok(g.front[1][0] is r and g.rear[1][0] is f, "突入兵 前衛と後衛を入れ替える")
 g=game(); f=put(g,1,"front",0,V(6,6,7)); c=Card(2,2,3,ability="breach"); g.hand[0]=[c]
-g.place(0,c,"front",0); ok(g.front[1][0] is f and 0 not in g.rear[1], "突入兵 片方だけなら何もしない")
+g.place(0,c,"front",0); ok(g.rear[1][0] is f and 0 not in g.front[1], "突入兵 前衛だけなら後衛へ動かす")
+g=game(); r=put(g,1,"rear",0,Card(4,3,3,True)); c=Card(2,2,3,ability="breach"); g.hand[0]=[c]
+g.place(0,c,"rear",0); ok(g.front[1][0] is r and 0 not in g.rear[1], "突入兵 後衛だけなら前衛へ動かす")
 # 先遣隊
 g=game(); put(g,1,"front",1,V(1,1,2)); c=Card(2,2,3,ability="scout"); g.hand[0]=[c,c]; n=len(g.deck[0])
 g.place(0,c,"front",0); ok(len(g.deck[0])==n-1, "先遣隊 正面が空いた前衛で1枚引く")

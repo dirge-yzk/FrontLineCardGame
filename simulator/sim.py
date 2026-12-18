@@ -804,9 +804,13 @@ class Game:
         if card.ability == "scout" and row == "front" and col not in self.front[q]:
             st["scout"] += 1
             self.draw_card(p)  # 先遣隊: 正面が空いている前衛に出した時、1枚引く
-        if card.ability == "breach" and col in self.front[q] and col in self.rear[q]:
-            # 突入兵: プレイした時、正面の相手の前衛と後衛を入れ替える（両方いる場合だけ）
-            self.front[q][col], self.rear[q][col] = self.rear[q][col], self.front[q][col]
+        if card.ability == "breach" and (col in self.front[q] or col in self.rear[q]):
+            # 突入兵: プレイした時、正面の相手の前衛と後衛を入れ替える（片方だけなら、もう一方の場所へ動かす）
+            f, b = self.front[q].pop(col, None), self.rear[q].pop(col, None)
+            if b is not None:
+                self.front[q][col] = b
+            if f is not None:
+                self.rear[q][col] = f
             st["breach"] += 1
         if card.ability == "crossbow" and row == "front" and col not in self.rear[p]:
             # 弩兵隊: 前衛に出した時、同じ列の空いた後衛に【射撃】を持つ 2/2 の弓兵トークンを出す
