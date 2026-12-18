@@ -360,6 +360,10 @@ class Game:
         if card.ability == "doom":
             theirs = len(self.front[1 - p]) + len(self.rear[1 - p])
             return max(0, card.cost - theirs)  # 終焉の竜: 相手のユニット1体につきコスト-1
+        if card.ability == "heroking":
+            return max(0, card.cost - len(self.front[p]) - len(self.rear[p]))  # 英雄王: 自分のユニット1体につきコスト-1
+        if card.spell == "annihilate":
+            return max(0, card.cost - self.unit_count())  # 天変地異: 戦場のユニット1体につきコスト-1（両者）
         if card.ability == "lone" and not self.front[p] and not self.rear[p]:
             return max(0, card.cost - 2)  # 孤高の騎士: 自分のユニットがいなければコスト-2（案は-3。強すぎたので調整）
         return card.cost
@@ -867,10 +871,10 @@ class Game:
                         if x is not u:
                             x.hp -= 3
         if card.ability == "doom":
-            # 終焉の竜: プレイした時、相手のユニットすべてに3ダメージ
+            # 終焉の竜: プレイした時、相手のユニットすべてに2ダメージ（3は強すぎた）
             for z in (self.front[q], self.rear[q]):
                 for x in z.values():
-                    x.hp -= 3
+                    x.hp -= 2
         if card.ability == "heroking":
             # 英雄王: プレイした時、ほかの自分のユニットすべてをずっと +2/+2
             for z in (self.front[p], self.rear[p]):
