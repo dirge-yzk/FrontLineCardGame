@@ -476,7 +476,7 @@ CURRENT_SPELL_DECK = _spell_deck()
 
 
 def current_rules(**overrides) -> Config:
-    """採用済みのルール。ライフ20、最初の手札5、ドロー1、先攻1ターン目はドローなし。デッキ枚数は20〜30枚で検討中（検証は30枚）"""
+    """採用済みのルール。ライフ20、最初の手札5、ドロー1、先攻1ターン目はマナ2。デッキ枚数は20〜30枚で検討中（検証は30枚）"""
     base = dict(
         deck=CURRENT_DECK,
         base_mana=3,
@@ -485,7 +485,8 @@ def current_rules(**overrides) -> Config:
         advance="active",    # ターン終了時の前進は手番プレイヤーのみ
         center=False,        # 中央寄せなし
         fatigue="escalate",  # デッキ切れで引けないとき 1,2,3…点
-        first_player_draws=False,  # 先攻は1ターン目にドローしない
+        first_player_draws=True,  # 先攻も1ターン目にドローする
+        first_turn_mana=2,  # 先攻の1ターン目だけマナ2
     )
     base.update(overrides)
     return Config(**base)
