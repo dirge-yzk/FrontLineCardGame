@@ -68,7 +68,7 @@ class Card:
             names = {"draw2": "引2", "loot": "引捨", "bolt2": "撃2", "buff2": "鼓舞", "rain1": "火矢", "volley2": "斉射",
                      "draw1": "引1", "steal": "奪取", "reanimate": "蘇生", "destroy": "抹消",
                      "treason": "反逆", "legion3": "軍勢", "mirror": "鏡像", "arc": "魔弾", "fire2": "火炎"}
-            for k, v in (("dmg", "撃"), ("train", "鍛"), ("face", "顔")):
+            for k, v in (("dmg", "撃"), ("train", "鍛"), ("face", "顔"), ("drill", "特")):
                 if base.startswith(k):
                     names[base] = v + base[len(k):]
             prefix = {"rain": "火矢", "draw": "引", "column": "落石", "burn": "火炎", "sac": "生贄", "wipe": "全火", "gb": "墓火", "shield": "守り", "rally": "号令"}
@@ -82,7 +82,9 @@ class Card:
                  "deathface1": "土", "poison": "毒", "retreat": "退", "direct": "直", "charge_direct": "速直",
                  "assault1": "攻", "assault2": "攻", "reinforce": "詰", "phalanx": "密", "giantslayer": "殺",
                  "egg": "卵", "javelin": "投", "lonewolf": "狼", "ram": "槌", "berserk": "狂", "siege": "囲",
-                 "commander": "指", "executioner": "処", "calamity": "災", "lone": "孤"}
+                 "commander": "指", "executioner": "処", "calamity": "災", "lone": "孤",
+                 "breach": "突", "scout": "先", "crossbow": "弩", "mortar": "曲", "plunder": "略",
+                 "armorbreak": "破", "warbeast": "化", "breaker": "陣", "symbiote": "共"}
         mark = "弓" if self.archer else ("再" if (self.ability or "").startswith("regen") else marks.get(self.ability, ""))
         return f"{mark}{self.cost}({self.atk}/{self.hp})"
 
@@ -114,6 +116,7 @@ SACRIFICE = Card(0, 0, 0, spell="sac2")               # 生贄: 自分のユニ�
 TOKEN = Card(0, 1, 1, ability="token")                # 残骸などが残すトークン 1/1
 EGG_BEAST = Card(0, 3, 3, ability="token")            # 不滅の卵が残す怪物 3/3（能力なし。案は4/4。強すぎたので調整）
 SOLDIER = Card(0, 2, 3, ability="token")              # 軍勢が出す兵士 2/3
+ARCHER_TOKEN = Card(0, 2, 2, True, ability="token")   # 弩兵隊が出す【射撃】を持つ 2/2 の弓兵トークン
 # 第4弾（墓地を使うカードなど。コストとスタッツは測定で決める）
 DRAW1 = Card(1, 0, 0, spell="draw1")                  # 閃き: 1枚引く
 APPRENTICE = Card(2, 1, 2, ability="spellgrow")       # 見習い魔術師: 自分がスペルを使うたびに+1/+1
@@ -284,7 +287,7 @@ class Game:
                 u.aura = a
         self._refresh_cond()
 
-    COND = frozenset(("lonewolf", "ram", "giantslayer", "commander", "siege", "phalanx"))
+    COND = frozenset(("lonewolf", "ram", "giantslayer", "commander", "siege", "phalanx", "breaker"))
 
     def _refresh_cond(self):
         """条件つきの増減を計算し直す。密集歩兵の耐久が下がって倒れたユニットを取り除き、計算し直す"""
@@ -323,6 +326,8 @@ class Game:
                         new[id(u)][1] += 3  # 一匹狼: 隣の列に自分の前衛がいなければ攻撃+3
                     elif ab == "ram" and row == "front" and e is not None:
                         new[id(u)][1] += 3  # 破城槌: 正面に相手の前衛がいる間、攻撃+3（案は+4。強すぎたので調整）
+                    elif ab == "breaker" and row == "front" and e is None:
+                        new[id(u)][1] += 3  # 破陣騎士: 正面に相手の前衛がいなければ攻撃+3
                     elif ab == "giantslayer" and row == "front" and e is not None and e.card.atk >= 4:
                         new[id(u)][1] += 3  # 巨人殺し: 正面の相手前衛の元の攻撃が4以上なら攻撃+3
                     elif ab == "phalanx":
@@ -365,6 +370,21 @@ class Game:
             return 0
         return max(0, amt - self.shields(pl))
 
+    def hurt_face(self, pl, d):
+        """pl の本体に d ダメージ（守りの結界は呼び出し元で計算ずみ）。共生獣は同じダメージを受ける"""
+        if d <= 0:
+            return
+        self.life[pl] -= d
+        hit = False
+        for zone in (self.front[pl], self.rear[pl]):
+            for u in zone.values():
+                if u.card.ability == "symbiote":
+                    u.hp -= d  # 共生獣: 自分の本体がダメージを受けるたび、同じダメージを受ける
+                    hit = True
+        if hit:
+            self.stats["symbiote"] += d
+            self._refresh_cond()
+
     def kill(self, pl, row, col):
         """pl の (row, col) のユニットを場から除く。墓地へ送り、抜け殻ならトークンを残す"""
         zone = (self.front if row == "front" else self.rear)[pl]
@@ -393,7 +413,7 @@ class Game:
             # 置き土産: 破壊されたとき、相手の本体に1ダメージ（守りの結界で減る）
             q = 1 - pl
             d = self.face_dmg(q, 1)
-            self.life[q] -= d
+            self.hurt_face(q, d)
             self.stats["dmg_face"][pl] += d
             if self.life[q] <= 0 and self.winner is None:
                 self.winner = pl
@@ -442,7 +462,7 @@ class Game:
             return [(row, col) for row, zone in (("front", self.front[p]), ("rear", self.rear[p])) for col in zone]
         if sp.startswith("dmg"):
             return [(row, col) for row, zone in (("front", self.front[q]), ("rear", self.rear[q])) for col in zone]
-        if sp.startswith("train"):
+        if sp.startswith("train") or sp == "drill":
             return [(row, col) for row, zone in (("front", self.front[p]), ("rear", self.rear[p])) for col in zone]
         if sp == "steal":
             return [col for col in self.front[q] if col not in self.front[p]]
@@ -486,7 +506,7 @@ class Game:
         elif self.cfg.fatigue:
             self.fatigue[p] += 1
             d = self.fatigue[p] if self.cfg.fatigue == "escalate" else self.cfg.fatigue
-            self.life[p] -= d
+            self.hurt_face(p, d)
             self.log(f"  デッキ切れ P{p} に {d} 点 -> ライフ {self.life[p]}")
             if self.life[p] <= 0:
                 self.winner = 1 - p
@@ -585,7 +605,7 @@ class Game:
                     self.kill(q, row, col)
                 self.refresh_auras()
             fd = self.face_dmg(q, dmg - k)
-            self.life[q] -= fd
+            self.hurt_face(q, fd)
             self.stats["dmg_face"][p] += fd
             self.log(f"  P{p} が 火炎{dmg} を使用（ユニットに{k}、本体に{fd}） -> ライフ {self.life[q]}")
             if self.life[q] <= 0:
@@ -698,7 +718,7 @@ class Game:
                 self.refresh_auras()
             if face:
                 fd = self.face_dmg(q, face)
-                self.life[q] -= fd
+                self.hurt_face(q, fd)
                 self.stats["dmg_face"][p] += fd
                 if self.life[q] <= 0:
                     self.winner = p
@@ -717,6 +737,15 @@ class Game:
             self.log(f"  P{p} が {card} を P{q} 列{col} に使用")
             if sp.endswith("d"):
                 self.draw_card(p)
+        elif base == "drill":
+            # 特訓: 自分のユニット1体をずっと +2/+2。それがコスト2以下のユニットなら1枚引く
+            row, col = target
+            u = (self.front if row == "front" else self.rear)[p][col]
+            u.grow += 2
+            u.hp += 2
+            self.log(f"  P{p} が {card} を 列{col} {u} に使用")
+            if u.card.cost <= 2:
+                self.draw_card(p)
         elif base.startswith("train"):
             # 1コストスペル案: 自分のユニット1体をずっと +N/+N
             amt = int(base[5:])
@@ -729,7 +758,7 @@ class Game:
             # 1コストスペル案: 相手の本体にNダメージ（守りの結界で減る）
             q = 1 - p
             fd = self.face_dmg(q, int(base[4:]))
-            self.life[q] -= fd
+            self.hurt_face(q, fd)
             self.stats["dmg_face"][p] += fd
             self.log(f"  P{p} が {card} を使用 -> ライフ {self.life[q]}")
             if self.life[q] <= 0:
@@ -771,6 +800,21 @@ class Game:
         if card.ability == "messenger":
             st["messenger"] += 1
             self.draw_card(p)
+        q = 1 - p
+        if card.ability == "scout" and row == "front" and col not in self.front[q]:
+            st["scout"] += 1
+            self.draw_card(p)  # 先遣隊: 正面が空いている前衛に出した時、1枚引く
+        if card.ability == "breach" and col in self.front[q] and col in self.rear[q]:
+            # 突入兵: プレイした時、正面の相手の前衛と後衛を入れ替える（両方いる場合だけ）
+            self.front[q][col], self.rear[q][col] = self.rear[q][col], self.front[q][col]
+            st["breach"] += 1
+        if card.ability == "crossbow" and row == "front" and col not in self.rear[p]:
+            # 弩兵隊: 前衛に出した時、同じ列の空いた後衛に【射撃】を持つ 2/2 の弓兵トークンを出す
+            self.rear[p][col] = Unit(ARCHER_TOKEN, ARCHER_TOKEN.hp, p, self.turn)
+            st["crossbow"] += 1
+        if card.ability == "armorbreak" and (e := self.front[q].get(col)) is not None:
+            e.hp = (e.hp + 1) // 2  # 破甲兵: 正面の相手の前衛の残りの耐久を半分に（端数切り上げ）
+            st["armorbreak"] += 1
         if card.ability == "javelin":
             # 投槍兵: プレイした時、隣の列（両方）の相手の前衛すべてに2ダメージ
             # （案は「隣の列の相手前衛1体に3ダメージ」。片側を選ぶ効果はやめ、3は強すぎたので2に）
@@ -833,6 +877,7 @@ class Game:
         hits = []  # (target_unit, dmg, is_archer_shot, source_unit)
         face = 0
         struck = set()  # 先制攻撃で攻撃を済ませた前衛
+        plunder = 0  # 略奪者が本体にダメージを与えた回数
         if self.cfg.archer_first:
             # 弓兵フェーズ
             for col, a in self.rear[p].items():
@@ -852,6 +897,13 @@ class Game:
                 if b and b.card.archer and f:
                     hits.append((f, b.atk, True, b))
                     self.log(f"  弓(撃ち返し) 列{col}: P{q} {b} -> P{p} {f}")
+        # 曲射兵: 後衛にいる間、自分の戦闘フェイズの初めに、隣の列の相手の前衛すべてに2ダメージ（弓兵と同時。戦闘ダメージではない）
+        for col, a in self.rear[p].items():
+            if a.card.ability == "mortar":
+                for c in (col - 1, col + 1):
+                    if (e := self.front[q].get(c)) is not None:
+                        hits.append((e, 2, False))
+                        self.stats["mortar"] += 1
         # 先制攻撃の前衛: 弓兵と同じタイミングで、正面の前衛を攻撃する（両者とも）
         for col, u in self.front[p].items():
             e = self.front[q].get(col)
@@ -877,7 +929,10 @@ class Game:
                 # 直接攻撃: 正面のユニットをすり抜けて本体を攻撃する（自分のバトルでは正面と戦わない）
                 # charge_direct は速攻もあり、出したターンから攻撃できる
                 if u.played != self.turn or u.card.ability == "charge_direct":
-                    face += self.face_dmg(q, u.atk)
+                    fd = self.face_dmg(q, u.atk)
+                    face += fd
+                    if fd and u.card.ability == "plunder":
+                        plunder += 1
                 continue
             if e:
                 if id(u) not in struck:
@@ -892,7 +947,10 @@ class Game:
                     hits.append((u, e.atk, False, e))
                 self.log(f"  戦闘 列{col}: P{p} {u} vs P{q} {e}")
             elif id(u) not in struck and (u.played != self.turn or u.card.ability == "charge"):
-                face += self.face_dmg(q, u.atk)
+                fd = self.face_dmg(q, u.atk)
+                face += fd
+                if fd and u.card.ability == "plunder":
+                    plunder += 1  # 略奪者: 相手の本体にダメージを与えるたび、1枚引く
         for col, a in self.rear[p].items():
             if self.cfg.archer_first or not a.card.archer:
                 continue
@@ -906,13 +964,17 @@ class Game:
                 self.stats["dmg_archer"] += a.atk
         self.apply_hits(hits, count_kills=False)
         if face:
-            self.life[q] -= face
+            self.hurt_face(q, face)
             self.stats["dmg_face"][p] += face
             self.stats["dmg_all"] += face
             self.log(f"  本体攻撃 P{q} に {face} 点 -> ライフ {self.life[q]}")
         if self.life[q] <= 0:
             self.winner = p
             return
+        for _ in range(plunder):
+            self.stats["plunder"] += 1
+            if not self.draw_card(p):
+                return
 
     def _trample(self, q, col, u, e, hits):
         """貫通: 余ったダメージを同じ列の後衛へ（いなければ本体へ）。本体に入る分を返す"""
@@ -982,6 +1044,13 @@ class Game:
         self.stats["board"].append(self.unit_count())
 
     def apply_hits(self, hits, count_kills):
+        wb = 2 * sum(1 for pl in (0, 1) for zone in (self.front[pl], self.rear[pl]) for u in zone.values()
+                     if u.card.ability == "warbeast")
+        if wb:
+            # 戦争の化身: すべての前衛が受ける戦闘ダメージ+2（体数だけ重なる。0ダメージには足さない）
+            fronts = {id(u) for pl in (0, 1) for u in self.front[pl].values()}
+            hits = [(t, d + wb, shot, *src) if src and d > 0 and id(t) in fronts else (t, d, shot, *src)
+                    for t, d, shot, *src in hits]
         for tgt, d, shot, *_ in hits:
             tgt.hp -= d
             self.stats["dmg_all"] += d

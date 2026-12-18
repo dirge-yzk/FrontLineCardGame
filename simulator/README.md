@@ -32,6 +32,7 @@
 - `card_value.py` … ランダムなデッキ（cards_v2.py のプール）同士の大量の試合から、ロジスティック回帰でカード1枚あたりの価値（ほかのカードの影響を差し引いたもの）と、先手・デッキ枚数の効果を推定する。結果は `card_value.json`。`python3 card_value.py 40000`
 - `curve_search.py` … 強いマナカーブ（コストごとの採用枚数）を探す。各コストの中身は価値の高いカードから詰め、コストの配分だけを山登りで動かす。出発点は軽め・均等・重めの3つ。`python3 curve_search.py 120`。結果の例は `curve_search_result.txt`
 - `test_wave5.py` … 追加カード案（第1稿）の採用候補16種の効果が、小さな盤面で想定どおりに動くかを確かめる。`python3 test_wave5.py`（全部 OK なら正常）
+- `test_wave6.py` … 追加カード案（第2稿）のA候補10種の効果を確かめる。`python3 test_wave6.py`（全部 OK なら正常）
 - `deck_search.py` … 対戦相手一式（ランダムなデッキ、通常ユニットだけのデッキ、途中で見つかった強いデッキ）への勝率で強さを測り、カードの価値を手がかりに1〜2枚ずつ入れ替える山登りで、強いデッキを探す。`python3 deck_search.py 150 3`
 
 現行ルールは `sim.current_rules()` で呼び出せる（既定のデッキは新カード入りの `STANDARD_DECK_30`。引数で一部だけ変えられる。例: `current_rules(life=25)`）。デッキは `sim.deck_from({"v3": 3, "a2": 2, "bolt": 3, "draw": 2, sim.WALL: 2})` のように作れる（`vN` 通常ユニット N/N+1、`aN` 弓兵 N-1/N-1、`anN` 弓兵 N/N と `aoN` 弓兵 N/N-1 は記録用、カードをそのままキーにしてもよい）。
