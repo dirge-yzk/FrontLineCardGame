@@ -39,6 +39,26 @@ CANDIDATES = {
     "火矢の雨 1コスト 全体1": Card(1, 0, 0, spell="rain1"),
     "一斉射撃 2コスト 後衛すべてに2": Card(2, 0, 0, spell="volley2"),
     "一斉射撃 1コスト 後衛すべてに2": Card(1, 0, 0, spell="volley2"),
+    # 第2弾
+    "騎兵 3コスト 3/3 突撃": Card(3, 3, 3, ability="charge"),
+    "騎兵 3コスト 3/2 突撃": Card(3, 3, 2, ability="charge"),
+    "騎兵 2コスト 2/2 突撃": Card(2, 2, 2, ability="charge"),
+    "騎兵 4コスト 4/4 突撃": Card(4, 4, 4, ability="charge"),
+    "隊長 3コスト 2/3 号令": Card(3, 2, 3, ability="captain"),
+    "隊長 3コスト 3/3 号令": Card(3, 3, 3, ability="captain"),
+    "隊長 2コスト 1/3 号令": Card(2, 1, 3, ability="captain"),
+    "隊長 4コスト 3/4 号令": Card(4, 3, 4, ability="captain"),
+    "軍医 2コスト 1/3 治療": Card(2, 1, 3, ability="medic"),
+    "軍医 2コスト 0/3 治療": Card(2, 0, 3, ability="medic"),
+    "軍医 3コスト 1/4 治療": Card(3, 1, 4, ability="medic"),
+    "補給兵 2コスト 1/3 補給": Card(2, 1, 3, ability="supply"),
+    "補給兵 2コスト 0/2 補給": Card(2, 0, 2, ability="supply"),
+    "補給兵 3コスト 1/3 補給": Card(3, 1, 3, ability="supply"),
+    "隊長 3コスト 3/4 号令": Card(3, 3, 4, ability="captain"),
+    "軍医 2コスト 2/3 治療": Card(2, 2, 3, ability="medic"),
+    "軍医 1コスト 1/2 治療": Card(1, 1, 2, ability="medic"),
+    "補給兵 1コスト 1/2 補給": Card(1, 1, 2, ability="supply"),
+    "補給兵 2コスト 2/3 補給": Card(2, 2, 3, ability="supply"),
 }
 
 if __name__ == "__main__":

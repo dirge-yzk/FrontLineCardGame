@@ -1,4 +1,4 @@
-"""戦線カードゲーム 簡易シミュレーター（弓兵・盾兵・槍兵・伝令とスペル4種）
+"""戦線カードゲーム 簡易シミュレーター（能力つきユニット8種とスペル4種）
 
 ルール（仮）
 - 盤面: 各プレイヤーに前衛行・後衛行。横幅無限。1列につき前衛1・後衛1
@@ -32,12 +32,16 @@ class Card:
     spell: str = None
     # ユニットの能力: None / "pierce"=手番の前衛戦で、正面の敵の後ろ（同じ列の後衛）にも同じダメージ
     #                 / "messenger"=出したときに1枚引く
+    #                 / "charge"=出したターンでも本体を攻撃できる
+    #                 / "captain"=前衛にいる間、隣の列の自分の前衛の攻撃+1
+    #                 / "medic"=後衛にいる間、自分のターン終了時に同じ列の自分の前衛を2回復
+    #                 / "supply"=場にいる間、自分のターン開始時のマナ+1（自分だけ）
     ability: str = None
 
     def __str__(self):
         if self.spell:
             return {"draw2": "引2", "bolt2": "撃2", "buff2": "鼓舞", "rain1": "火矢", "volley2": "斉射"}[self.spell] + f"({self.cost})"
-        mark = "弓" if self.archer else {"pierce": "槍", "messenger": "伝"}.get(self.ability, "")
+        mark = "弓" if self.archer else {"pierce": "槍", "messenger": "伝", "charge": "騎", "captain": "隊", "medic": "医", "supply": "補"}.get(self.ability, "")
         return f"{mark}{self.cost}({self.atk}/{self.hp})"
 
 
@@ -49,6 +53,10 @@ RAIN1 = Card(1, 0, 0, spell="rain1")  # 火矢の雨: 相手のユニットす�
 WALL = Card(2, 1, 5)                  # 盾兵: 攻撃を低く、耐久を高く
 SPEAR = Card(3, 3, 4, ability="pierce")  # 槍兵: 手番の前衛戦で、正面の敵の後ろ（後衛）にも同じダメージ
 MESSENGER = Card(3, 2, 3, ability="messenger")  # 伝令: 出したときに1枚引く
+CAVALRY = Card(3, 3, 3, ability="charge")   # 騎兵: 出したターンでも本体を攻撃できる
+CAPTAIN = Card(3, 3, 4, ability="captain")  # 隊長: 前衛にいる間、隣の列の自分の前衛の攻撃+1
+MEDIC = Card(2, 2, 3, ability="medic")      # 軍医: 後衛にいる間、自分のターン終了時に同じ列の前衛を2回復
+SUPPLY = Card(1, 1, 2, ability="supply")    # 補給兵: 場にいる間、自分のターン開始時のマナ+1（自分だけ）
 
 
 def vanilla(cost, hp_bonus=0):
@@ -105,10 +113,11 @@ class Unit:
     played: int  # 出したターン番号（召喚酔い判定用）
     shots: int = 0  # 後衛から撃った回数（弓兵）
     bonus: int = 0  # 鼓舞などによる一時的な攻撃の増加
+    aura: int = 0   # 隊長による攻撃の増加（refresh_auras で計算し直す）
 
     @property
     def atk(self):
-        return self.card.atk + self.bonus
+        return self.card.atk + self.bonus + self.aura
 
     @property
     def cost(self):
@@ -140,12 +149,21 @@ class Game:
                       "archer_rear": 0, "archer_front": 0, "rear_placed": 0, "placed": 0,
                       "archer_shots": 0, "archer_kills": 0,
                       "draw2": 0, "bolt2": 0, "bolt2_kills": 0, "buff2": 0, "rain1": 0, "rain1_kills": 0, "volley2": 0, "volley2_kills": 0,
-                      "pierce_dmg": 0, "messenger": 0}
+                      "pierce_dmg": 0, "messenger": 0, "healed": 0}
 
     # ---------- 補助 ----------
     def log(self, s):
         if self.logging:
             self.lines.append(s)
+
+    def refresh_auras(self):
+        """隊長の効果を計算し直す（前衛の隊長 -> 隣の列の自分の前衛に攻撃+1）"""
+        for pl in (0, 1):
+            for u in self.rear[pl].values():
+                u.aura = 0
+            for col, u in self.front[pl].items():
+                u.aura = sum(1 for d in (-1, 1)
+                             if (x := self.front[pl].get(col + d)) is not None and x.card.ability == "captain")
 
     def unit_count(self):
         return sum(len(self.front[p]) + len(self.rear[p]) for p in (0, 1))
@@ -209,6 +227,7 @@ class Game:
             if u.hp <= 0:
                 del zone[col]
                 self.stats["bolt2_kills"] += 1
+                self.refresh_auras()
         elif card.spell == "buff2":
             row, col = target
             u = (self.front if row == "front" else self.rear)[p][col]
@@ -224,6 +243,7 @@ class Game:
                     if zone[col].hp <= 0:
                         del zone[col]
                         self.stats["rain1_kills"] += 1
+            self.refresh_auras()
         elif card.spell == "volley2":
             q = 1 - p
             self.log(f"  P{p} が 一斉射撃 を使用")
@@ -250,6 +270,7 @@ class Game:
         if card.ability == "messenger":
             st["messenger"] += 1
             self.draw_card(p)
+        self.refresh_auras()
 
     # ---------- 進行 ----------
     def play_turn(self):
@@ -257,6 +278,7 @@ class Game:
         p = (self.turn - 1) % 2
         q = 1 - p
         mana = self.cfg.base_mana + self.unit_count() + (len(self.spells) if self.cfg.spell_mana else 0)
+        mana += sum(1 for zone in (self.front[p], self.rear[p]) for u in zone.values() if u.card.ability == "supply")
         if self.turn == 1 and self.cfg.first_turn_mana is not None:
             mana = self.cfg.first_turn_mana
         self.stats["mana"].append(mana)
@@ -307,7 +329,7 @@ class Game:
                     hits.append((b, u.atk, False))
                     self.stats["pierce_dmg"] += u.atk
                     self.log(f"  貫通 列{col}: P{p} {u} -> P{q} 後衛 {b}")
-            elif u.played != self.turn:
+            elif u.played != self.turn or u.card.ability == "charge":
                 face += u.atk
         for col, a in self.rear[p].items():
             if self.cfg.archer_first or not a.card.archer:
@@ -343,11 +365,19 @@ class Game:
                     if nc != c:
                         self.log(f"  寄せ P{pl} {u} 列{c} -> 列{nc}")
 
+        # 軍医: 同じ列の前衛を2回復（前進の前）
+        for col, m in self.rear[p].items():
+            f = self.front[p].get(col)
+            if m.card.ability == "medic" and f is not None and f.hp < f.card.hp:
+                self.stats["healed"] += min(2, f.card.hp - f.hp)
+                f.hp = min(f.card.hp, f.hp + 2)
+
         # 前進
         for pl in ((0, 1) if self.cfg.advance == "both" else (p,)):
             for col in list(self.rear[pl]):
                 if col not in self.front[pl]:
                     self.front[pl][col] = self.rear[pl].pop(col)
+        self.refresh_auras()
         self.spells = [s for s in self.spells if s[1] == self.turn]
         for u, amt, t in self.buffs:
             if t != self.turn:
@@ -368,6 +398,7 @@ class Game:
                 del self.front[pl][col]
             for col in [c for c, u in self.rear[pl].items() if u.hp <= 0]:
                 del self.rear[pl][col]
+        self.refresh_auras()
 
     def run(self):
         while self.winner is None and self.turn < self.cfg.turn_cap:
@@ -433,6 +464,14 @@ class GreedyAI:
                 return s + e.cost * 1.5 + a * 0.5 + h * 0.3
         if card.ability == "messenger":
             s += 1.5  # 1枚引ける
+        if card.ability == "supply":
+            s += 1.5 + (0.5 if row == "rear" and my_front is not None else 0)  # 毎ターンのマナ+1
+        if row == "front":
+            a += sum(1 for d in (-1, 1) if (x := g.front[p].get(col + d)) is not None and x.card.ability == "captain")
+            if card.ability == "captain":
+                s += 0.8 * sum(1 for d in (-1, 1) if col + d in g.front[p])  # 隣の前衛の攻撃+1
+        if row == "rear" and card.ability == "medic" and my_front is not None:
+            s += min(2, my_front.card.hp - my_front.hp) * 0.6 + 0.8
         if e is not None:
             kill, die = a >= e.hp - (pre if row == "front" else 0), e.atk >= h
         if row == "front" and e is not None and card.ability == "pierce":
@@ -449,6 +488,11 @@ class GreedyAI:
                     s += e.atk * danger  # 本体への攻撃を止める
             else:
                 s += a * 0.8  # 横に伸ばして次ターンに本体を狙う
+                if card.ability == "charge":
+                    s += a * 1.0  # このターンに本体を殴れる
+                    face = sum(x.atk for cc, x in g.front[p].items() if cc not in g.front[q] and x.played != g.turn)
+                    if face + a >= g.life[q]:
+                        s += 50  # とどめ
         elif card.archer and my_front is not None:
             # 前衛に守られた弓兵: 毎ターン反撃なしで撃てる
             if e is not None:
