@@ -230,9 +230,9 @@ public class EngineTests
         Assert.Contains(Target.Slot(Row.Front, 41), slots);
         Assert.DoesNotContain(Target.Slot(Row.Front, 2), slots);
 
-        // 軍勢の対象の列も同じ
+        // 軍勢の対象は、ユニットを置ける列のうち、自分の前衛が空いている列
         var legion = Get("軍勢4");
-        Assert.Equal(g.LegalCols().Select(Target.Column).ToList(), g.Targets(0, legion));
+        Assert.Equal(g.LegalCols().Where(c => g.At(0, Row.Front, c) is null).Select(Target.Column).ToList(), g.Targets(0, legion));
     }
 
     /// <summary>広がった盤面へ、プレイで置く（合法でなければ置けない）</summary>
@@ -372,8 +372,8 @@ public class EngineTests
         Assert.Equal(["通常9 1/1", "通常10 1/1", "通常12 1/1"], g.Grave[0].Select(c => c.Name));
     }
 
-    /// <summary>プレイヤー0が先：P0の後衛とP1の前衛が同時に倒れるとき、P0（後衛）が先に破壊される。
-    /// 置き土産が互いに相手を倒す状況で、先に破壊されたほうが勝つ</summary>
+    /// <summary>P0の後衛とP1の前衛が同時に倒れるとき、どちらも破壊される。
+    /// 爆裂茸が互いに相手のライフを0にするので、破壊の順番によらず引き分け</summary>
     [Theory]
     [InlineData("inferno")]
     [InlineData("refresh")]
@@ -381,8 +381,8 @@ public class EngineTests
     {
         var g = NewGame();
         g.Life[0] = g.Life[1] = 1;
-        var egg0 = Put(g, 0, Row.Rear, 0, Get("置き土産2 3/3"));
-        var egg1 = Put(g, 1, Row.Front, 0, Get("置き土産2 3/3"));
+        var egg0 = Put(g, 0, Row.Rear, 0, Get("爆裂茸2 3/3"));
+        var egg1 = Put(g, 1, Row.Front, 0, Get("爆裂茸2 3/3"));
         if (how == "inferno")
         {
             Cast(g, 0, "業火3", Target.None);
@@ -394,9 +394,82 @@ public class EngineTests
             g.Refresh();
         }
         Assert.Equal(0, g.UnitCount());
-        Assert.Equal(0, g.Winner); // プレイヤー0の置き土産が先に破壊されて、先に相手のライフを0にした
+        Assert.True(g.IsDraw);
+        Assert.Equal(-1, g.Winner);
         Assert.Equal(0, g.Life[0]);
         Assert.Equal(0, g.Life[1]);
+    }
+
+    // ====================================================================
+    // 勝敗：処理は最後まで行い、終わったところでライフで判定する。両者とも0以下なら引き分け
+    // ====================================================================
+
+    /// <summary>戦闘中に爆裂茸どうしが相打ちになり、両者のライフが0になる → 引き分け（手番プレイヤーの勝ちにはしない）</summary>
+    [Fact]
+    public void Outcome_BattleMutualDeathFace_IsDraw()
+    {
+        var g = NewGame(6);
+        g.Life[0] = g.Life[1] = 1;
+        Put(g, 0, Row.Front, 0, Get("爆裂茸2 3/3"));
+        Put(g, 1, Row.Front, 0, Get("爆裂茸2 3/3"));
+        g.Battle(1);
+        Assert.True(g.IsOver);
+        Assert.True(g.IsDraw);
+        Assert.Equal(-1, g.Winner);
+    }
+
+    /// <summary>戦闘の途中で手番プレイヤーのライフが0になっても、戦闘は最後まで行う。本体への攻撃で相手も0になれば引き分け</summary>
+    [Fact]
+    public void Outcome_BattleContinuesAfterAttackerDies()
+    {
+        var g = NewGame(6);
+        g.Life[0] = 1;
+        g.Life[1] = 1;
+        Put(g, 0, Row.Front, 0, Get("爆裂茸2 3/3"));
+        Put(g, 1, Row.Front, 0, V(3, 3, 4)); // 爆裂茸を倒す → P1 に1ダメージ
+        Put(g, 1, Row.Front, 1, V(2, 2, 2)); // 正面が空いている → P0 に2ダメージ
+        g.Battle(1);
+        Assert.True(g.IsDraw);
+    }
+
+    /// <summary>片方だけが0以下なら、もう片方の勝ち</summary>
+    [Fact]
+    public void Outcome_OneSideDown_OtherWins()
+    {
+        var g = NewGame(6);
+        g.Life[0] = 2;
+        Put(g, 1, Row.Front, 0, V(2, 2, 2));
+        g.Battle(1);
+        Assert.False(g.IsDraw);
+        Assert.Equal(1, g.Winner);
+    }
+
+    /// <summary>スペルも最後まで解決する：生贄で爆裂茸を破壊して相手のライフを0にしても、3枚引く（デッキ切れのダメージも受ける）。
+    /// 自分のライフも0以下になれば引き分け</summary>
+    [Fact]
+    public void Outcome_SpellResolvesFully_FatigueCanDraw()
+    {
+        var g = NewGame();
+        g.Life[0] = 3;   // デッキ切れで 1+2 = 3 点 → 0
+        g.Life[1] = 1;   // 爆裂茸で 0
+        Put(g, 0, Row.Front, 0, Get("爆裂茸2 3/3"));
+        StackDeck(g, 0, 1);
+        Cast(g, 0, "生贄0", Target.Slot(Row.Front, 0));
+        Assert.Equal(2, g.Fatigue[0]);  // 1枚は引けて、残り2回はデッキ切れ
+        Assert.Equal(0, g.Life[0]);
+        Assert.Equal(0, g.Life[1]);
+        Assert.True(g.IsDraw);
+    }
+
+    /// <summary>ターン開始の引きでデッキ切れのダメージを受けてライフが0以下になったら、そこで決着（相手の勝ち）</summary>
+    [Fact]
+    public void Outcome_FatigueAtTurnStart_Loses()
+    {
+        var g = NewGame(4); // 次は Turn 5 = プレイヤー0
+        g.Life[0] = 1;
+        int mana = g.StartTurn();
+        Assert.Equal(-1, mana);
+        Assert.Equal(1, g.Winner);
     }
 
     /// <summary>破壊された時に出たトークンは、同じスペルのダメージを受けない（倒れる対象は先に決まっている）</summary>
@@ -404,9 +477,9 @@ public class EngineTests
     public void CleanupOrder_TokensLeftByDeathSurviveTheSameSpell()
     {
         var g = NewGame();
-        var husk = Get("抜け殻3 3/3");
-        Put(g, 0, Row.Front, 0, husk);
-        Put(g, 0, Row.Front, 1, husk);
+        var husk = Get("脱皮獣5 4/5");
+        Put(g, 0, Row.Front, 0, husk).Hp = 3; // 業火の3ダメージで倒れるように削っておく
+        Put(g, 0, Row.Front, 1, husk).Hp = 3;
         Cast(g, 0, "業火3", Target.None);
         Assert.Same(CardPool.Husk, g.At(0, Row.Front, 0)!.Card);
         Assert.Same(CardPool.Husk, g.At(0, Row.Front, 1)!.Card);

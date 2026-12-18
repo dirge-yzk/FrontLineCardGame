@@ -56,6 +56,20 @@ public abstract class Ability
     /// <summary>戦闘でユニットを破壊した時（自分が生き残っている場合だけ。相手1体につき1回）</summary>
     public virtual void OnCombatKill(Game g, Unit self, Unit victim) { }
 
+    /// <summary>このユニットの側の本体がダメージを受けた時（戦闘・スペル・デッキ切れなど。守りの結界で減らした後の値）。
+    /// このあとに常在効果の計算と、倒れたユニットの片付けが入る。共生獣</summary>
+    public virtual void OnOwnerFaceDamaged(Game g, Unit self, int damage) { }
+
+    /// <summary>自分の戦闘フェイズの初め（射撃と同じタイミング）。<see cref="Game.QueueBattleDamage"/> で、射撃と同時に与えるダメージを足せる。曲射兵</summary>
+    public virtual void OnOwnBattleStart(Game g, Unit self, Pos pos) { }
+
+    /// <summary>このユニットが戦闘で相手の本体にダメージを与えた時（戦闘のダメージをすべて与えた後。1回の戦闘で1回）。
+    /// controller はこのユニットを場に置いているプレイヤー（奪われていれば持ち主と違う）。略奪者</summary>
+    public virtual void OnCombatFaceDamage(Game g, Unit self, int controller) { }
+
+    /// <summary>場にいる間、すべての前衛（両者）が受ける戦闘ダメージの増加。戦争の化身</summary>
+    public virtual int FrontCombatDamageBonus => 0;
+
     /// <summary>破壊された時（場から取り除き、墓地・手札へ送った後）。pos は破壊されたときの場所</summary>
     public virtual void OnDeath(Game g, Unit self, Pos pos) { }
 

@@ -37,8 +37,6 @@ public sealed class Game
     /// <summary>場に残っているスペル（出したターンから、相手のターン終了時まで）</summary>
     public readonly List<SpellOnField> Spells;
     public int Turn;
-    /// <summary>勝者（-1 は決着なし）</summary>
-    public int Winner = -1;
     public GameStats Stats = new();
 
     private readonly List<Buff> _buffs;
@@ -93,7 +91,6 @@ public sealed class Game
         Grave = [new List<Card>(src.Grave[0]), new List<Card>(src.Grave[1])];
         Spells = new List<SpellOnField>(src.Spells);
         Turn = src.Turn;
-        Winner = src.Winner;
         _width = src._width;
         _offset = src._offset;
         _minCol = src._minCol;
@@ -125,7 +122,15 @@ public sealed class Game
     /// <summary>AIの読み用に盤面を複製する（集計は持ち越さない。乱数とAIは共有）</summary>
     public Game Clone() => new(this);
 
-    public bool IsOver => Winner >= 0;
+    // 勝敗はライフだけで決まる。処理（プレイ1回、戦闘、ターン終了、ターン開始の引き）は、途中でライフが0以下になっても止めずに最後まで行い、
+    // 終わったところで判定する。相手だけが0以下なら勝ち、両者とも0以下なら引き分け。
+
+    /// <summary>決着がついたか（どちらかのライフが0以下）</summary>
+    public bool IsOver => Life[0] <= 0 || Life[1] <= 0;
+    /// <summary>引き分け（両者のライフが0以下）</summary>
+    public bool IsDraw => Life[0] <= 0 && Life[1] <= 0;
+    /// <summary>勝者（決着がついていないとき、引き分けのときは -1）</summary>
+    public int Winner => !IsOver || IsDraw ? -1 : (Life[0] <= 0 ? 1 : 0);
     public int CurrentPlayer => (Turn - 1) % 2;
 
     // ====================================================================
@@ -294,11 +299,12 @@ public sealed class Game
                 break;
             case TargetRule.EnemyFrontFacingEmpty:
                 for (int c = _minCol; c <= _maxCol; c++)
-                    if (At(q, Row.Front, c) is not null && At(p, Row.Front, c) is null)
+                    if (At(q, Row.Front, c) is { } e && !e.Card.Has(Keyword.Untargetable) && At(p, Row.Front, c) is null)
                         res.Add(Target.Column(c));
                 break;
             case TargetRule.PlacementColumn:
-                foreach (int c in LegalCols()) res.Add(Target.Column(c));
+                foreach (int c in LegalCols())
+                    if (At(p, Row.Front, c) is null) res.Add(Target.Column(c));
                 break;
         }
         return res;
@@ -308,7 +314,7 @@ public sealed class Game
     {
         for (int r = 0; r < 2; r++)
             for (int c = _minCol; c <= _maxCol; c++)
-                if (At(pl, (Row)r, c) is not null)
+                if (At(pl, (Row)r, c) is { } u && !u.Card.Has(Keyword.Untargetable))
                     res.Add(Target.Slot((Row)r, c));
     }
 
@@ -355,22 +361,16 @@ public sealed class Game
     // 効果から使う処理
     // ====================================================================
 
-    /// <summary>1枚引く。デッキ切れなら 1,2,3… 点のダメージ。それで負けたら false</summary>
-    public bool DrawCard(int p)
+    /// <summary>1枚引く。デッキ切れなら 1,2,3… 点のダメージ</summary>
+    public void DrawCard(int p)
     {
         if (Deck[p].Count > 0)
         {
             Hand[p].Add(Pop(Deck[p]));
-            return true;
+            return;
         }
         Fatigue[p]++;
-        Life[p] -= Fatigue[p];
-        if (Life[p] <= 0)
-        {
-            Winner = 1 - p;
-            return false;
-        }
-        return true;
+        HurtFace(p, Fatigue[p]);
     }
 
     private static Card Pop(List<Card> list)
@@ -415,14 +415,30 @@ public sealed class Game
         return Math.Max(0, amount - shield);
     }
 
-    /// <summary>attacker が相手の本体にダメージを与える（スペルなど。戦闘のダメージはまとめて与える）。相手のライフが0以下なら attacker の勝ち</summary>
+    /// <summary>attacker が相手の本体にダメージを与える（スペルや破壊された時の効果など。戦闘のダメージはまとめて与える）</summary>
     public void DamageEnemyFace(int attacker, int amount)
     {
         int q = 1 - attacker;
         int d = FaceDamage(q, amount);
-        Life[q] -= d;
+        HurtFace(q, d);
         Stats.FaceDamage[attacker] += d;
-        if (Life[q] <= 0) Winner = attacker;
+    }
+
+    /// <summary>pl の本体のライフを d 減らす（守りの結界は計算ずみの値）。本体のダメージに反応する能力（共生獣）を起こす</summary>
+    public void HurtFace(int pl, int d)
+    {
+        if (d <= 0) return;
+        Life[pl] -= d;
+        bool any = false;
+        for (int r = 0; r < 2; r++)
+            for (int c = _minCol; c <= _maxCol; c++)
+                if (At(pl, (Row)r, c) is { Card.HasOwnerFaceDamaged: true } u)
+                {
+                    foreach (var ab in u.Card._abilities)
+                        ab.OnOwnerFaceDamaged(this, u, d);
+                    any = true;
+                }
+        if (any) Refresh();
     }
 
     /// <summary>ユニットにダメージを与え、耐久が0以下なら破壊する。破壊したら true</summary>
@@ -457,12 +473,6 @@ public sealed class Game
         _buffs.Add(new Buff(u, atk, Turn));
     }
 
-    /// <summary>まだ決着がついていなければ勝者を決める（破壊された時の効果など）</summary>
-    public void SetWinnerIfNone(int winner)
-    {
-        if (Winner < 0) Winner = winner;
-    }
-
     // ====================================================================
     // 常在効果と片付け
     // ====================================================================
@@ -486,7 +496,14 @@ public sealed class Game
         }
     }
 
+    /// <summary>常在効果を計算し直す。効果がほかのユニットの攻撃力を参照する（巨人殺し）ので、値が変わらなくなるまで繰り返す（上限あり）</summary>
     private void ComputeAuras()
+    {
+        for (int i = 0; i < 8 && ComputeAurasOnce(); i++) { }
+    }
+
+    /// <summary>常在効果を1回計算する。どれかの値が変わったら true</summary>
+    private bool ComputeAurasOnce()
     {
         bool any = false;
         for (int z = 0; z < 4; z++)
@@ -496,7 +513,8 @@ public sealed class Game
                     u.NextAuraAtk = u.NextAuraHp = 0;
                     if (u.Card.HasContinuous || u.AuraAtk != 0 || u.AuraHp != 0) any = true;
                 }
-        if (!any) return;
+        if (!any) return false;
+        bool changed = false;
         for (int z = 0; z < 4; z++)
             for (int c = _minCol; c <= _maxCol; c++)
                 if (_zones[z][c + _offset] is { Card.HasContinuous: true } u)
@@ -509,20 +527,23 @@ public sealed class Game
             for (int c = _minCol; c <= _maxCol; c++)
                 if (_zones[z][c + _offset] is { } u)
                 {
+                    if (u.AuraAtk != u.NextAuraAtk) changed = true;
                     u.AuraAtk = u.NextAuraAtk;
                     if (u.NextAuraHp != u.AuraHp)
                     {
                         u.Hp += u.NextAuraHp - u.AuraHp;
                         u.AuraHp = u.NextAuraHp;
+                        changed = true;
                     }
                 }
+        return changed;
     }
 
     // ====================================================================
     // ターンの進行
     // ====================================================================
 
-    /// <summary>次のターンを始める（ターン数を進め、マナを計算し、引く）。マナを返す。引けずに負けたら -1</summary>
+    /// <summary>次のターンを始める（ターン数を進め、マナを計算し、引く）。マナを返す。デッキ切れのダメージで決着がついたら -1</summary>
     public int StartTurn()
     {
         Turn++;
@@ -536,8 +557,8 @@ public sealed class Game
         if (Turn == 1 && Rules.FirstTurnMana is int m)
             mana = m;
         for (int i = 0; i < Rules.DrawPerTurn; i++)
-            if (!DrawCard(p)) return -1;
-        return mana;
+            DrawCard(p);
+        return IsOver ? -1 : mana;
     }
 
     public void PlayTurn()
@@ -552,20 +573,25 @@ public sealed class Game
         EndTurn(p);
     }
 
-    /// <summary>決着かターン上限まで進める。勝者を返す（引き分けは null）</summary>
+    /// <summary>決着かターン上限まで進める。勝者を返す（両者のライフが0以下の引き分けと、ターン上限の引き分けは null）</summary>
     public int? Run()
     {
         while (!IsOver && Turn < Rules.TurnCap)
             PlayTurn();
         Stats.Turns = Turn;
-        return IsOver ? Winner : null;
+        return Winner >= 0 ? Winner : null;
     }
 
     // ====================================================================
     // 戦闘
     // ====================================================================
 
-    private readonly record struct Hit(Unit Target, int Damage, Unit Source);
+    /// <summary>戦闘のダメージ1つ分。Source のないもの（曲射兵などの効果のダメージ）は猛毒・処刑獣・戦争の化身の対象外。
+    /// Front は対象が前衛にいるか（作った時点）</summary>
+    private readonly record struct Hit(Unit Target, int Damage, Unit? Source, bool Front);
+
+    /// <summary>戦闘フェイズの初め（<see cref="Ability.OnOwnBattleStart"/>）に、射撃と同時に与えるダメージを足す。前衛のユニットだけを対象にできる</summary>
+    public void QueueBattleDamage(Unit target, int damage) => _hits.Add(new Hit(target, damage, null, true));
 
     /// <summary>手番 p の戦闘フェイズ。射撃と先制攻撃 → 前衛同士の戦闘と本体への攻撃（それぞれ同時に解決）</summary>
     public void Battle(int p)
@@ -597,6 +623,7 @@ public sealed class Game
         var hits = _hits;
         hits.Clear();
         int face = 0;
+        List<Unit>? faceDealers = null;
         int stamp = ++_battleStamp;
 
         // 射撃（後衛の射撃は同じ列の相手の前衛を撃つ。相手も同じ列の後衛に射撃がいれば撃ち返す）
@@ -605,12 +632,21 @@ public sealed class Game
             var a = At(p, Row.Rear, c);
             if (a is null || !a.Card.Has(Keyword.Shooter)) continue;
             if (At(q, Row.Front, c) is { } e)
-                hits.Add(new Hit(e, a.Atk, a));
+                hits.Add(new Hit(e, a.Atk, a, true));
             var b = At(q, Row.Rear, c);
             var f = At(p, Row.Front, c);
             if (b is not null && b.Card.Has(Keyword.Shooter) && f is not null)
-                hits.Add(new Hit(f, b.Atk, b));
+                hits.Add(new Hit(f, b.Atk, b, true));
         }
+        // 自分の戦闘フェイズの初めの効果（曲射兵）。射撃と同時に与える
+        for (int c = _minCol; c <= _maxCol; c++)
+            if (At(p, Row.Rear, c) is { Card.HasOwnBattleStart: true } a)
+                foreach (var ab in a.Card._abilities)
+                    ab.OnOwnBattleStart(this, a, new Pos(p, Row.Rear, c));
+        for (int c = _minCol; c <= _maxCol; c++)
+            if (At(p, Row.Front, c) is { Card.HasOwnBattleStart: true } a)
+                foreach (var ab in a.Card._abilities)
+                    ab.OnOwnBattleStart(this, a, new Pos(p, Row.Front, c));
         // 先制攻撃の前衛：射撃と同じタイミングで正面の前衛を攻撃する（両者とも）
         for (int c = _minCol; c <= _maxCol; c++)
         {
@@ -620,13 +656,13 @@ public sealed class Game
             if (e is null || u.Card.Has(Keyword.Direct)) continue;
             if (u.Card.Has(Keyword.FirstStrike))
             {
-                hits.Add(new Hit(e, u.Atk, u));
+                hits.Add(new Hit(e, u.Atk, u, true));
                 u.StruckStamp = stamp;
                 face += Trample(q, c, u, e, hits);
             }
             if (e.Card.Has(Keyword.FirstStrike))
             {
-                hits.Add(new Hit(u, e.Atk, e));
+                hits.Add(new Hit(u, e.Atk, e, true));
                 e.StruckStamp = stamp;
             }
         }
@@ -646,32 +682,44 @@ public sealed class Game
             if (u.Card.Has(Keyword.Direct))
             {
                 // 直接攻撃：正面のユニットをすり抜けて本体を攻撃する
-                if (canHitFace) face += FaceDamage(q, u.Atk);
+                if (canHitFace) face += HitFace(q, u, ref faceDealers);
                 continue;
             }
             if (e is not null)
             {
                 if (u.StruckStamp != stamp)
                 {
-                    hits.Add(new Hit(e, u.Atk, u));
+                    hits.Add(new Hit(e, u.Atk, u, true));
                     face += Trample(q, c, u, e, hits);
                 }
                 if (e.StruckStamp != stamp)
-                    hits.Add(new Hit(u, e.Atk, e));
+                    hits.Add(new Hit(u, e.Atk, e, true));
             }
             else if (u.StruckStamp != stamp && canHitFace)
             {
-                face += FaceDamage(q, u.Atk);
+                face += HitFace(q, u, ref faceDealers);
             }
         }
         ApplyHits(hits);
         hits.Clear();
         if (face != 0)
         {
-            Life[q] -= face;
+            HurtFace(q, face);
             Stats.FaceDamage[p] += face;
         }
-        if (Life[q] <= 0) Winner = p;
+        // 戦闘で本体にダメージを与えた時（略奪者）。ライフが0以下になっていても、戦闘の処理として最後まで行う
+        if (faceDealers is not null)
+            foreach (var u in faceDealers)
+                foreach (var ab in u.Card._abilities)
+                    ab.OnCombatFaceDamage(this, u, p);
+    }
+
+    /// <summary>前衛 u が本体を攻撃する分（守りの結界で減らした後）。ダメージが入れば、本体へのダメージに反応する能力のために u を覚える</summary>
+    private int HitFace(int q, Unit u, ref List<Unit>? dealers)
+    {
+        int d = FaceDamage(q, u.Atk);
+        if (d > 0 && u.Card.HasCombatFaceDamage) (dealers ??= new()).Add(u);
+        return d;
     }
 
     /// <summary>貫通：余ったダメージを同じ列の後衛へ（いなければ本体へ）。本体に入る分を返す</summary>
@@ -682,7 +730,7 @@ public sealed class Game
         if (excess <= 0) return 0;
         if (At(q, Row.Rear, col) is { } b)
         {
-            hits.Add(new Hit(b, excess, u));
+            hits.Add(new Hit(b, excess, u, false));
             return 0;
         }
         return FaceDamage(q, excess);
@@ -690,17 +738,27 @@ public sealed class Game
 
     private void ApplyHits(List<Hit> hits)
     {
+        // 戦争の化身：すべての前衛が受ける戦闘ダメージ +N（体数だけ重なる。0ダメージと、効果のダメージには足さない）
+        int bonus = 0;
+        for (int z = 0; z < 4; z++)
+            for (int c = _minCol; c <= _maxCol; c++)
+                if (_zones[z][c + _offset] is { } w)
+                    bonus += w.Card.FrontCombatDamageBonus;
+        if (bonus != 0)
+            for (int i = 0; i < hits.Count; i++)
+                if (hits[i] is { Source: not null, Front: true, Damage: > 0 } h)
+                    hits[i] = h with { Damage = h.Damage + bonus };
         foreach (var h in hits)
             h.Target.Hp -= h.Damage;
         // 猛毒：戦闘で破壊されたら、それにダメージを与えたユニットも破壊する
         foreach (var h in hits)
-            if (h.Damage > 0 && h.Target.Hp <= 0 && h.Target.Card.Has(Keyword.Poison) && h.Source.Hp > 0)
+            if (h.Source is not null && h.Damage > 0 && h.Target.Hp <= 0 && h.Target.Card.Has(Keyword.Poison) && h.Source.Hp > 0)
                 h.Source.Hp = 0;
         // 戦闘でユニットを破壊した時（処刑獣など）。同じ組み合わせは1回だけ
         List<(Unit, Unit)>? done = null;
         foreach (var h in hits)
         {
-            if (!h.Source.Card.HasCombatKill || h.Damage <= 0 || h.Target.Hp > 0 || h.Source.Hp <= 0) continue;
+            if (h.Source is null || !h.Source.Card.HasCombatKill || h.Damage <= 0 || h.Target.Hp > 0 || h.Source.Hp <= 0) continue;
             done ??= new();
             if (done.Contains((h.Source, h.Target))) continue;
             done.Add((h.Source, h.Target));

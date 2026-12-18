@@ -9,8 +9,9 @@ namespace FrontLine.Core.Ai;
 /// 評価が一番上がる手を選び、上がらなくなったら止める。能力の効果はゲームの処理そのもので評価に入る。
 /// 相手が次のターンに出すカードは読まない（1手半の読み）。
 ///
-/// 既知の問題（Python版から引き継いだもの）：複製は本物のデッキをそのまま写すので、
-/// 引く効果を試すと、実際に引くカードが見えてしまう。
+/// 既知の問題（旧Python版から引き継いだもの）：複製は本物のデッキをそのまま写すので、
+/// 引く効果を試すと、実際に引くカードが見えてしまう。ただし評価は手札の枚数しか見ないので、今は判断に影響しない
+/// （相手の手札を読む・次のターンを読むようにするときは、見えない情報を混ぜ直す必要がある）。
 /// </summary>
 public sealed class SearchAi : IPlayerAi
 {
@@ -64,16 +65,22 @@ public sealed class SearchAi : IPlayerAi
     public static double Evaluate(Game g, int p)
     {
         int q = 1 - p;
-        if (g.IsOver) return g.Winner == p ? 1e6 : -1e6;
+        if (g.IsOver) return Terminal(g, p, -1e6);
         g.Battle(p);
-        if (g.Winner == p) return 1e6;
+        if (g.IsOver) return Terminal(g, p, -1e6);
         g.EndTurn(p);
         g.Turn++;
         g.Battle(q);
-        if (g.Winner == q) return -1e5 + g.Life[q];
+        if (g.IsOver) return Terminal(g, p, -1e5 + g.Life[q]);
         g.EndTurn(q);
         return StaticEval(g, p);
     }
+
+    /// <summary>引き分けの評価（勝ちと負けの間。盤面の評価の 0 付近は五分の局面）</summary>
+    public const double DrawScore = 0;
+
+    private static double Terminal(Game g, int p, double loss)
+        => g.IsDraw ? DrawScore : g.Winner == p ? 1e6 : loss;
 
     private static double LifeValue(int x) => x + Math.Min(0, x - 8) * 0.5; // ライフが少ないほど1点が重い
 

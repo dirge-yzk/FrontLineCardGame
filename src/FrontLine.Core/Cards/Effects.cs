@@ -5,13 +5,13 @@ namespace FrontLine.Core.Cards.Effects;
 // スペルの効果。スペルは効果を並べた順に解決する。対象は SpellDef.Target で選んだもの。
 // 効果のあとは、盤面が変わっていれば Refresh（常在効果の計算と、倒れたユニットの片付け）を呼ぶ。
 
-/// <summary>カードを N 枚引く。決着がついたら引かない</summary>
+/// <summary>カードを N 枚引く（途中でライフが0以下になっても最後まで引く）</summary>
 public sealed class Draw(int count) : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
     {
         for (int i = 0; i < count; i++)
-            if (g.IsOver || !g.DrawCard(p)) return;
+            g.DrawCard(p);
     }
 }
 
@@ -31,7 +31,7 @@ public sealed class DamageTargetByItsAtk : SpellEffect
     public override void Resolve(Game g, int p, Target t)
     {
         var pos = new Pos(1 - p, t.Row, t.Col);
-        g.DamageUnit(pos, g.At(pos)!.Card.Atk);
+        g.DamageUnit(pos, g.At(pos)!.Atk);
         g.Refresh();
     }
 }
@@ -145,4 +145,27 @@ public sealed class ShieldWhileOnField(int amount) : SpellEffect
 {
     public int Amount { get; } = amount;
     public override void Resolve(Game g, int p, Target t) { }
+}
+
+/// <summary>自分のユニット1体をずっと +N/+N。それの元のコストが maxCost 以下なら、カードを1枚引く。特訓</summary>
+public sealed class DrillTarget(int amount, int maxCost) : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        var u = g.At(p, t.Row, t.Col)!;
+        u.Grow += amount;
+        u.Hp += amount;
+        if (u.Card.Cost <= maxCost) g.DrawCard(p);
+    }
+}
+
+/// <summary>すべてのユニットを同時に破壊する（破壊された時に出るトークンは残る）。天変地異</summary>
+public sealed class DestroyAllUnits : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        foreach (var (pos, u) in g.AllUnits().ToList())
+            if (g.At(pos) == u) g.Kill(pos);
+        g.Refresh();
+    }
 }

@@ -9,9 +9,9 @@ return args.Length == 0 ? Usage() : args[0] switch
     "card-value" => CardValue.Run(args[1..]),
     "deck-search" => DeckSearch.Run(args[1..]),
     "curve-search" => CurveSearch.Run(args[1..]),
+    "meta" => Meta.Run(args[1..]),
     "match" => Match(args[1..]),
     "bench" => Bench(args[1..]),
-    "diff-check" => DiffCheck.Run(args[1], args.Length > 2 ? int.Parse(args[2]) : 5),
     _ => Usage(),
 };
 
@@ -26,12 +26,12 @@ static int Usage()
               強いデッキを山登りで探す
           curve-search [手数=120] [種=1] [価値=results/card_value.json]
               強いマナカーブ（コストごとの枚数）を山登りで探す
+          meta [山登りの数=24] [手数=150] [種=1] [価値=results/card_value.json] [出力フォルダ=results/meta]
+              強いデッキをたくさん探し、測り直し・総当たり・カードの採用と抜いたときの影響をまとめる
           match <デッキA> <デッキB> [試合数=2000] [種=1]
               2つのデッキを先手・後手半分ずつで戦わせる（デッキのファイルは1行に「枚数 カード名」）
           bench [試合数=2000]
               速さを測る（読みのあるAI同士、ランダムなデッキ）
-          diff-check <書き出し.jsonl> [表示する不一致の数=5]
-              Python版（simulator/pydump.py）が書き出した状態遷移を、C#版で再現して突き合わせる
         """);
     return 1;
 }

@@ -14,7 +14,7 @@
 | `src/FrontLine.Sim/` | 測定ツール（カードの価値、強いデッキ・マナカーブの探索、対戦） |
 | `tests/FrontLine.Tests/` | 試験（カードごとの効果、エンジン全体の性質） |
 | `results/` | 測定結果（`card_value.json` は deck-search と curve-search が使う） |
-| `simulator/` | 旧 Python 版のシミュレーター（C# 版との突き合わせ用に残している。いずれ削除） |
+| `scripts/` | 測定結果を加工する小さな道具 |
 
 ## 使い方
 
@@ -26,17 +26,18 @@ dotnet run -c Release --project src/FrontLine.Sim               # コマンド�
 dotnet run -c Release --project src/FrontLine.Sim -- card-value 40000
 dotnet run -c Release --project src/FrontLine.Sim -- deck-search 150 3
 dotnet run -c Release --project src/FrontLine.Sim -- curve-search 120
+dotnet run -c Release --project src/FrontLine.Sim -- meta 24 150     # 強いデッキを探して、環境を分析する（約40分）
 dotnet run -c Release --project src/FrontLine.Sim -- match デッキA.txt デッキB.txt 2000
 dotnet run -c Release --project src/FrontLine.Sim -- bench
 ```
 
-- 速さの目安（16スレッド）：読みのあるAI同士で約4000試合/秒。card-value の4万試合は約10秒
+- 速さの目安（16スレッド）：読みのあるAI同士で約2000〜3000試合/秒（第7弾までのプール）。card-value の20万試合は約1分半
 - 同じ乱数の種なら、スレッド数によらず同じ結果になる（試合ごとに種から乱数を作る）
 - デッキのファイルは、1行に「枚数 カード名」（`#` から後ろはコメント）。カード名は `CardPool.cs` の名前
 
 ```text
 # 例
-3 騎兵3 3/3
+3 騎兵4 3/3
 2 通常1 2/2
 ```
 

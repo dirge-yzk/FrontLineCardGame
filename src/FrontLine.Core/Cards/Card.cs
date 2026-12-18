@@ -19,6 +19,8 @@ public enum Keyword
     Poison = 1 << 5,
     /// <summary>撤退：破壊されたら墓地ではなく持ち主の手札に戻る</summary>
     Retreat = 1 << 6,
+    /// <summary>スペルの対象にならない（全体に効くスペルは当たる）。不可侵の巨像</summary>
+    Untargetable = 1 << 7,
 }
 
 public enum CardKind { Unit, Spell, Token }
@@ -45,6 +47,11 @@ public sealed class Card
     internal readonly bool HasDynamicAtk;
     internal readonly bool HasContinuous;
     internal readonly bool HasCombatKill;
+    internal readonly bool HasOwnerFaceDamaged;
+    internal readonly bool HasOwnBattleStart;
+    internal readonly bool HasCombatFaceDamage;
+    /// <summary>場にいる間、すべての前衛が受ける戦闘ダメージの増加（能力の合計）</summary>
+    public int FrontCombatDamageBonus { get; }
     /// <summary>自分の戦闘の間だけの攻撃の増加（能力の合計）</summary>
     public int BattleAtkBonus { get; }
 
@@ -63,6 +70,10 @@ public sealed class Card
         HasDynamicAtk = abilities.Any(a => a.Overrides(nameof(Ability.DynamicAtk)));
         HasContinuous = abilities.Any(a => a.Overrides(nameof(Ability.Continuous)));
         HasCombatKill = abilities.Any(a => a.Overrides(nameof(Ability.OnCombatKill)));
+        HasOwnerFaceDamaged = abilities.Any(a => a.Overrides(nameof(Ability.OnOwnerFaceDamaged)));
+        HasOwnBattleStart = abilities.Any(a => a.Overrides(nameof(Ability.OnOwnBattleStart)));
+        HasCombatFaceDamage = abilities.Any(a => a.Overrides(nameof(Ability.OnCombatFaceDamage)));
+        FrontCombatDamageBonus = abilities.Sum(a => a.FrontCombatDamageBonus);
         BattleAtkBonus = abilities.Sum(a => a.BattleAtkBonus);
     }
 
@@ -87,11 +98,15 @@ public sealed class Card
     public static Card Unit(string name, int cost, int atk, int hp, string text, params Ability[] abilities)
         => new(name, cost, atk, hp, CardKind.Unit, Keyword.None, abilities, null, text);
 
-    public static Card Token(string name, int atk, int hp, string text = "")
-        => new(name, 0, atk, hp, CardKind.Token, Keyword.None, [], null, text);
+    public static Card Token(string name, int atk, int hp, Keyword keywords = Keyword.None, string text = "")
+        => new(name, 0, atk, hp, CardKind.Token, keywords, [], null, text);
 
     public static Card SpellCard(string name, int cost, TargetRule target, string text, params SpellEffect[] effects)
         => new(name, cost, 0, 0, CardKind.Spell, Keyword.None, [], new SpellDef(target, effects), text);
+
+    /// <summary>コストが変わるスペル。costRule はコストとプレイの条件のフック（<see cref="Ability.CostDelta"/>・<see cref="Ability.CanPlay"/>）だけが使われる</summary>
+    public static Card SpellCard(string name, int cost, TargetRule target, string text, Ability costRule, params SpellEffect[] effects)
+        => new(name, cost, 0, 0, CardKind.Spell, Keyword.None, [costRule], new SpellDef(target, effects), text);
 
     /// <summary>プールに入っていない通常ユニット（測定の対戦相手用など）</summary>
     public static Card Vanilla(int cost, int atk, int hp) => Unit($"通常{cost} {atk}/{hp}", cost, atk, hp);
@@ -108,7 +123,7 @@ public enum TargetRule
     OwnUnit,
     /// <summary>正面に自分の前衛がいない、相手の前衛のいる列</summary>
     EnemyFrontFacingEmpty,
-    /// <summary>ユニットを置ける列（いずれかのユニットがいる列か、その隣の列）</summary>
+    /// <summary>ユニットをプレイできる、自分の空いている前衛のある列（軍勢）</summary>
     PlacementColumn,
 }
 
