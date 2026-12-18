@@ -66,6 +66,7 @@ class Config:
     draw: int = 1
     advance: str = "both"  # "both" | "active"
     first_player_draws: bool = True
+    first_turn_mana: int = None  # 先攻1ターン目のマナを上書き（None なら通常どおり）
     turn_cap: int = 200
     base_mana: int = 1
     archer_face: bool = False
@@ -212,6 +213,8 @@ class Game:
         p = (self.turn - 1) % 2
         q = 1 - p
         mana = self.cfg.base_mana + self.unit_count() + (len(self.spells) if self.cfg.spell_mana else 0)
+        if self.turn == 1 and self.cfg.first_turn_mana is not None:
+            mana = self.cfg.first_turn_mana
         self.stats["mana"].append(mana)
         draws = self.cfg.draw
         if self.turn == 1 and not self.cfg.first_player_draws:
@@ -473,7 +476,7 @@ CURRENT_SPELL_DECK = _spell_deck()
 
 
 def current_rules(**overrides) -> Config:
-    """採用済みのルール。数字（ライフ20、デッキ30枚、手札5、ドロー1）は仮"""
+    """採用済みのルール。ライフ20、最初の手札5、ドロー1、先攻1ターン目はドローなし。デッキ枚数は20〜30枚で検討中（検証は30枚）"""
     base = dict(
         deck=CURRENT_DECK,
         base_mana=3,
@@ -482,6 +485,7 @@ def current_rules(**overrides) -> Config:
         advance="active",    # ターン終了時の前進は手番プレイヤーのみ
         center=False,        # 中央寄せなし
         fatigue="escalate",  # デッキ切れで引けないとき 1,2,3…点
+        first_player_draws=False,  # 先攻は1ターン目にドローしない
     )
     base.update(overrides)
     return Config(**base)
