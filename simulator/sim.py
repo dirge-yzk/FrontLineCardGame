@@ -326,7 +326,7 @@ class RandomAI:
         q = 1 - p
         while g.winner is None:
             opts = []
-            for c in set(g.hand[p]):
+            for c in dict.fromkeys(g.hand[p]):  # 手札の並び順（実行ごとに変わらない）
                 if c.cost > mana:
                     continue
                 if c.spell == "draw2":
@@ -432,7 +432,7 @@ class GreedyAI:
                 return
         while True:
             best = None
-            for card in set(g.hand[p]):
+            for card in dict.fromkeys(g.hand[p]):  # 手札の並び順（実行ごとに変わらない）
                 if card.cost > mana or card.spell == "draw2":
                     continue
                 if card.spell == "bolt2":
@@ -473,6 +473,27 @@ def _spell_deck():
 
 
 CURRENT_SPELL_DECK = _spell_deck()
+
+
+def deck_from(spec: dict) -> tuple:
+    """{"v3": 3, "a2": 2, "bolt": 3, "draw": 2} のような指定からデッキを作る（現行スタッツ）
+    vN: 通常ユニット N/N+1 / aN: 弓兵 N/N-1 / bolt: 2ダメージ / draw: 2枚引く"""
+    deck = []
+    for key, n in spec.items():
+        if key == "bolt":
+            card = BOLT2
+        elif key == "draw":
+            card = DRAW2
+        elif key[0] == "v":
+            c = int(key[1:])
+            card = Card(c, c, c + 1)
+        elif key[0] == "a":
+            c = int(key[1:])
+            card = Card(c, c, c - 1, True)
+        else:
+            raise ValueError(key)
+        deck += [card] * n
+    return tuple(deck)
 
 
 def current_rules(**overrides) -> Config:

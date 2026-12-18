@@ -12,8 +12,10 @@
 - `archer_tune.py` … 前進=手番のみでの弓兵スタッツ調整。`python3 archer_tune.py 3000`
 - `spells.py` … スペル（2枚引く・2ダメージ）の検証。`python3 spells.py 2000`
 - `draw_cost.py` … 2枚引くスペルのコスト（1〜3）比較。`python3 draw_cost.py 4000`
+- `recheck_3copy.py` … 同じカード3枚までの制限に合わせたデッキ（30枚・20枚）での再検証。`python3 recheck_3copy.py 3000`
+- `recheck_followup.py` … 2枚引くスペルを同コストのユニットと比べ直す、弓兵と2ダメージスペルの関係。`python3 recheck_followup.py 3000`
 
-現行ルールは `sim.current_rules()` で呼び出せる（引数で一部だけ変えられる。例: `current_rules(life=25)`）。
+現行ルールは `sim.current_rules()` で呼び出せる。デッキは `sim.deck_from({"v3": 3, "a2": 2, "bolt": 3, "draw": 2})` のように作れる（引数で一部だけ変えられる。例: `current_rules(life=25)`）。
 
 設定は `Config` で変えられる：ライフ、デッキ構成、初期手札、ドロー枚数、
 前進ルール（`both` / `active`）、先手1ターン目のドロー、基本マナ、弓兵が本体を撃てるか、
