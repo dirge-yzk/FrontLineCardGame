@@ -30,6 +30,12 @@ class Card:
     # None=ユニット / "draw2"=2枚引く / "bolt2"=ユニット1体に2ダメージ / "loot"=2枚引いて1枚捨てる
     # "buff2"=味方1体の攻撃+2（相手のターン終了時まで） / "rain1"=相手のユニットすべてに1ダメージ
     # "volley2"=相手の後衛すべてに2ダメージ
+    # "columnN"=選んだ列の相手の前衛と後衛にNダメージ / "burnN"=Nダメージを相手のユニット1体と本体に振り分ける
+    # "sacN"=自分のユニット1体を破壊して、カードをN枚引く
+    # "draw1"=1枚引く / "wipeN"=すべてのユニット（自分のも）にNダメージ
+    # "gbN"=相手のユニット1体に「N＋自分の墓地のスペルの数」ダメージ / "shieldN"=場にある間、自分の本体が受けるダメージを1回ごとにN減らす
+    # "steal"=正面に自分の前衛がいない相手の前衛1体を奪い、自分の同じ列の前衛に置く
+    # "reanimate"=自分の墓地のユニット1体を場に出す / "rallyN"=自分の前衛すべての攻撃+N（相手のターン終了時まで）
     spell: str = None
     # ユニットの能力: None / "pierce"=手番の前衛戦で、正面の敵の後ろ（同じ列の後衛）にも同じダメージ
     #                 / "messenger"=出したときに1枚引く
@@ -37,12 +43,29 @@ class Card:
     #                 / "captain"=前衛にいる間、隣の列の自分の前衛の攻撃+1
     #                 / "medic"=後衛にいる間、自分のターン終了時に同じ列の自分の前衛を2回復
     #                 / "supply"=場にいる間、自分のターン開始時のマナ+1（自分だけ）
+    #                 / "first"=先制攻撃（前衛でも弓兵と同じタイミングで攻撃する。両者のターンで働く）
+    #                 / "trample"=貫通（手番の前衛戦で、余ったダメージを同じ列の後衛に、いなければ本体に）
+    #                 / "first_trample"=先制攻撃と貫通の両方
+    #                 / "regen_each1"=毎ターン終了時（両者）に1回復 / "regen_own2"=自分のターン終了時に2回復
+    #                 / "regen_startfull"=自分のターン開始時に全回復
+    #                 / "general"=前衛にいる間、ほかの自分の前衛すべての攻撃+1
+    #                 / "ambush"=相手のユニットが自分より多いとき、コスト-2
+    #                 / "spellgrow"=自分がスペルを使うたびに+1/+1（ずっと）
+    #                 / "discard1"=出すとき、ほかの手札を1枚捨てる（捨てられないと出せない）
+    #                 / "deathtoken"=破壊されたら、その場所に1/1のトークンを残す / "token"=トークン（墓地に行かない）
     ability: str = None
 
     def __str__(self):
         if self.spell:
-            return {"draw2": "引2", "loot": "引捨", "bolt2": "撃2", "buff2": "鼓舞", "rain1": "火矢", "volley2": "斉射"}[self.spell] + f"({self.cost})"
-        mark = "弓" if self.archer else {"pierce": "槍", "messenger": "伝", "charge": "騎", "captain": "隊", "medic": "医", "supply": "補"}.get(self.ability, "")
+            names = {"draw2": "引2", "loot": "引捨", "bolt2": "撃2", "buff2": "鼓舞", "rain1": "火矢", "volley2": "斉射",
+                     "draw1": "引1", "steal": "奪取", "reanimate": "蘇生"}
+            prefix = {"column": "落石", "burn": "火炎", "sac": "生贄", "wipe": "全火", "gb": "墓火", "shield": "守り", "rally": "号令"}
+            name = names.get(self.spell) or next(v for k, v in prefix.items() if self.spell.startswith(k)) + self.spell[-1]
+            return name + f"({self.cost})"
+        marks = {"pierce": "槍", "messenger": "伝", "charge": "騎", "captain": "隊", "medic": "医", "supply": "補",
+                 "first": "剣", "trample": "貫", "first_trample": "剣貫", "general": "将", "ambush": "伏",
+                 "spellgrow": "成", "discard1": "捨", "deathtoken": "残", "token": "T"}
+        mark = "弓" if self.archer else ("再" if (self.ability or "").startswith("regen") else marks.get(self.ability, ""))
         return f"{mark}{self.cost}({self.atk}/{self.hp})"
 
 
@@ -53,12 +76,35 @@ BOLT2 = Card(1, 0, 0, spell="bolt2")  # 採用: 1コスト・相手のユニッ�
 BUFF2 = Card(1, 0, 0, spell="buff2")  # 鼓舞: 味方1体の攻撃+2。スペルが場に残る間（相手のターン終了時まで）続く
 RAIN1 = Card(1, 0, 0, spell="rain1")  # 火矢の雨: 相手のユニットすべてに1ダメージ
 WALL = Card(2, 1, 5)                  # 盾兵: 攻撃を低く、耐久を高く
-SPEAR = Card(3, 3, 4, ability="pierce")  # 槍兵: 手番の前衛戦で、正面の敵の後ろ（後衛）にも同じダメージ
+SPEAR = Card(3, 3, 4, ability="trample")  # 槍兵: 貫通（余ったダメージを後衛へ、いなければ本体へ）
+OLD_SPEAR = Card(3, 3, 4, ability="pierce")  # 旧槍兵（記録用）: 正面の敵の後ろにも同じダメージ
 MESSENGER = Card(3, 1, 2, ability="messenger")  # 伝令: 出したときに1枚引く（1コスト分の体＋1枚＝2コスト）
 CAVALRY = Card(3, 3, 3, ability="charge")   # 騎兵: 出したターンでも本体を攻撃できる
 CAPTAIN = Card(3, 3, 4, ability="captain")  # 隊長: 前衛にいる間、隣の列の自分の前衛の攻撃+1
 MEDIC = Card(2, 2, 3, ability="medic")      # 軍医: 後衛にいる間、自分のターン終了時に同じ列の前衛を2回復
 SUPPLY = Card(1, 1, 2, ability="supply")    # 補給兵: 場にいる間、自分のターン開始時のマナ+1（自分だけ）
+# 第3弾（数値は new_cards3.py で調整）
+SWORDSMAN = Card(2, 2, 2, ability="first")            # 剣士: 先制攻撃
+SLIME = Card(3, 3, 4, ability="regen_each1")          # 粘体: 再生（毎ターン終了時に1回復）
+GIANT = Card(7, 7, 8, ability="trample")              # 巨人: 貫通
+DRAGON = Card(8, 8, 9, ability="first_trample")       # 竜: 先制攻撃＋貫通
+GENERAL = Card(6, 6, 7, ability="general")            # 将軍: ほかの自分の前衛すべての攻撃+1
+AMBUSH = Card(5, 5, 6, ability="ambush")              # 伏兵: 相手のユニットが自分より多いとコスト-2
+ROCKFALL = Card(2, 0, 0, spell="column2")             # 落石: 選んだ列の相手の前衛と後衛に2ダメージ
+FIREBALL = Card(1, 0, 0, spell="burn2")               # 火炎: 2ダメージを相手のユニット1体と本体に振り分ける
+SACRIFICE = Card(0, 0, 0, spell="sac2")               # 生贄: 自分のユニット1体を破壊して2枚引く
+TOKEN = Card(0, 1, 1, ability="token")                # 残骸などが残すトークン 1/1
+# 第4弾（墓地を使うカードなど。コストとスタッツは測定で決める）
+DRAW1 = Card(1, 0, 0, spell="draw1")                  # 閃き: 1枚引く
+APPRENTICE = Card(2, 1, 2, ability="spellgrow")       # 見習い魔術師: 自分がスペルを使うたびに+1/+1
+WIPE2 = Card(3, 0, 0, spell="wipe2")                  # 業火: すべてのユニットに2ダメージ（自分のも）
+GRAVEBOLT = Card(2, 0, 0, spell="gb1")                # 魔弾: ユニット1体に 1＋墓地のスペル数 ダメージ
+SHIELD = Card(1, 0, 0, spell="shield1")               # 守りの結界: 本体が受けるダメージを1回ごとに-1
+STEAL = Card(6, 0, 0, spell="steal")                  # 魅了: 正面ががら空きの相手の前衛を奪う
+REANIMATE = Card(4, 0, 0, spell="reanimate")          # 死者蘇生: 墓地のユニットを場に出す
+HULK = Card(4, 6, 7, ability="discard1")              # 狂獣: 出すとき手札を1枚捨てる
+HUSK = Card(3, 3, 3, ability="deathtoken")            # 抜け殻: 破壊されると1/1を残す
+RALLY = Card(2, 0, 0, spell="rally1")                 # 号令: 自分の前衛すべての攻撃+1（相手のターン終了時まで）
 
 
 def vanilla(cost, hp_bonus=0):
@@ -116,10 +162,15 @@ class Unit:
     shots: int = 0  # 後衛から撃った回数（弓兵）
     bonus: int = 0  # 鼓舞などによる一時的な攻撃の増加
     aura: int = 0   # 隊長による攻撃の増加（refresh_auras で計算し直す）
+    grow: int = 0   # 見習い魔術師などのずっと続く +N/+N
 
     @property
     def atk(self):
-        return self.card.atk + self.bonus + self.aura
+        return self.card.atk + self.bonus + self.aura + self.grow
+
+    @property
+    def max_hp(self):
+        return self.card.hp + self.grow
 
     @property
     def cost(self):
@@ -145,13 +196,15 @@ class Game:
         self.lines: list[str] = []
         self.fatigue = [0, 0]
         self.rear_archers: list[Unit] = []
-        self.spells: list[tuple[int, int]] = []  # 場に残っているスペル (持ち主, 出したターン)
+        self.spells: list[tuple] = []  # 場に残っているスペル (持ち主, 出したターン, カード)
+        self.grave = [[], []]  # 墓地（公開）。破壊されたユニット、場を離れたスペル、捨てたカード
         self.buffs: list[tuple[Unit, int, int]] = []  # (対象, 攻撃の増加, 出したターン)
-        self.stats = {"mana": [], "board": [], "dmg_face": [0, 0], "dmg_archer": 0, "dmg_all": 0,
+        self.stats = defaultdict(int)
+        self.stats.update({"mana": [], "board": [], "dmg_face": [0, 0], "dmg_archer": 0, "dmg_all": 0,
                       "archer_rear": 0, "archer_front": 0, "rear_placed": 0, "placed": 0,
                       "archer_shots": 0, "archer_kills": 0,
                       "draw2": 0, "loot": 0, "bolt2": 0, "bolt2_kills": 0, "buff2": 0, "rain1": 0, "rain1_kills": 0, "volley2": 0, "volley2_kills": 0,
-                      "pierce_dmg": 0, "messenger": 0, "healed": 0}
+                      "pierce_dmg": 0, "messenger": 0, "healed": 0})
 
     # ---------- 補助 ----------
     def clone(self):
@@ -164,7 +217,7 @@ class Game:
         m = {}
 
         def cp(u):
-            v = Unit(u.card, u.hp, u.owner, u.played, u.shots, u.bonus, u.aura)
+            v = Unit(u.card, u.hp, u.owner, u.played, u.shots, u.bonus, u.aura, u.grow)
             m[id(u)] = v
             return v
 
@@ -175,6 +228,7 @@ class Game:
         g.fatigue = list(self.fatigue)
         g.rear_archers = []
         g.spells = list(self.spells)
+        g.grave = [list(x) for x in self.grave]
         g.buffs = [(m[id(u)], a, t) for u, a, t in self.buffs if id(u) in m]
         st = defaultdict(int)
         st.update({"mana": [], "board": [], "dmg_face": [0, 0]})
@@ -190,9 +244,82 @@ class Game:
         for pl in (0, 1):
             for u in self.rear[pl].values():
                 u.aura = 0
+            generals = [u for u in self.front[pl].values() if u.card.ability == "general"]
             for col, u in self.front[pl].items():
                 u.aura = sum(1 for d in (-1, 1)
                              if (x := self.front[pl].get(col + d)) is not None and x.card.ability == "captain")
+                u.aura += sum(1 for x in generals if x is not u)
+
+    def cost_of(self, p, card):
+        """実際に払うコスト（伏兵の割引を含む）"""
+        if card.ability == "ambush":
+            mine = len(self.front[p]) + len(self.rear[p])
+            theirs = len(self.front[1 - p]) + len(self.rear[1 - p])
+            if theirs > mine:
+                return max(0, card.cost - 2)
+        return card.cost
+
+    def can_play(self, p, card):
+        """コスト以外で出せるか（捨てる手札、対象の有無など）"""
+        if card.ability == "discard1":
+            return len(self.hand[p]) >= 2
+        return True
+
+    def shields(self, pl):
+        return sum(int(c.spell[6:]) for o, _, c in self.spells if o == pl and c.spell.startswith("shield"))
+
+    def face_dmg(self, pl, amt):
+        """本体への1回分のダメージ（守りの結界で減る）"""
+        if amt <= 0:
+            return 0
+        return max(0, amt - self.shields(pl))
+
+    def kill(self, pl, row, col):
+        """pl の (row, col) のユニットを場から除く。墓地へ送り、抜け殻ならトークンを残す"""
+        zone = (self.front if row == "front" else self.rear)[pl]
+        u = zone.pop(col)
+        if u.card.ability != "token":
+            self.grave[u.owner].append(u.card)
+        if u.card.ability == "deathtoken":
+            zone[col] = Unit(TOKEN, 1, pl, self.turn)
+            self.stats["tokens"] += 1
+        return u
+
+    def discard(self, p, card):
+        self.hand[p].remove(card)
+        self.grave[p].append(card)
+
+    def targets(self, p, card):
+        """カードの対象の候補（ユニットなら置ける場所）。対象のいらないスペルは [None]"""
+        q = 1 - p
+        if not self.can_play(p, card):
+            return []
+        sp = card.spell
+        if sp is None:
+            return list(self.legal_slots(p))
+        if sp.startswith("column"):
+            return sorted(set(self.front[q]) | set(self.rear[q]))
+        if sp.startswith("burn"):
+            dmg = int(sp[4:])
+            out = [None]
+            for row, zone in (("front", self.front[q]), ("rear", self.rear[q])):
+                for col, u in zone.items():
+                    for k in range(1, dmg + 1):
+                        out.append((row, col, k))
+                        if k >= u.hp:
+                            break  # 倒せる分より多く振っても意味がない
+            return out
+        if sp == "bolt2" or sp.startswith("gb"):
+            zones = (("front", self.front[q]), ("rear", self.rear[q])) if (self.cfg.bolt_rear or sp.startswith("gb")) else (("front", self.front[q]),)
+            return [(row, col) for row, zone in zones for col in zone]
+        if sp == "buff2" or sp.startswith("sac"):
+            return [(row, col) for row, zone in (("front", self.front[p]), ("rear", self.rear[p])) for col in zone]
+        if sp == "steal":
+            return [col for col in self.front[q] if col not in self.front[p]]
+        if sp == "reanimate":
+            units = sorted({c for c in self.grave[p] if not c.spell}, key=lambda c: -c.cost)[:3]
+            return [(c, row, col) for c in units for row, col in self.legal_slots(p)]
+        return [None]
 
     def unit_count(self):
         return sum(len(self.front[p]) + len(self.rear[p]) for p in (0, 1))
@@ -239,8 +366,13 @@ class Game:
     def cast(self, p, card, target=None):
         """スペルを使う。target は bolt2 の対象 (row, col)（相手のユニット）、buff2 の対象（自分のユニット）"""
         self.hand[p].remove(card)
-        self.spells.append((p, self.turn))
+        self.spells.append((p, self.turn, card))
         self.stats[card.spell] += 1
+        for zone in (self.front[p], self.rear[p]):
+            for u in zone.values():
+                if u.card.ability == "spellgrow":
+                    u.grow += 1
+                    u.hp += 1
         if card.spell == "draw2":
             self.log(f"  P{p} が 引2 を使用")
             for _ in range(2):
@@ -252,7 +384,7 @@ class Game:
                     return
             if self.hand[p]:
                 d = self.choose_discard(p)
-                self.hand[p].remove(d)
+                self.discard(p, d)
                 self.log(f"  P{p} が 引捨 を使用（{d} を捨てる）")
         elif card.spell == "bolt2":
             q = 1 - p
@@ -262,7 +394,7 @@ class Game:
             u.hp -= 2
             self.log(f"  P{p} が 撃2 を P{q} の{'前衛' if row == 'front' else '後衛'} 列{col} {u.atk}/{u.hp + 2} に使用")
             if u.hp <= 0:
-                del zone[col]
+                self.kill(q, row, col)
                 self.stats["bolt2_kills"] += 1
                 self.refresh_auras()
         elif card.spell == "buff2":
@@ -274,30 +406,125 @@ class Game:
         elif card.spell == "rain1":
             q = 1 - p
             self.log(f"  P{p} が 火矢の雨 を使用")
-            for zone in (self.front[q], self.rear[q]):
+            for row, zone in (("front", self.front[q]), ("rear", self.rear[q])):
                 for col in list(zone):
                     zone[col].hp -= 1
                     if zone[col].hp <= 0:
-                        del zone[col]
+                        self.kill(q, row, col)
                         self.stats["rain1_kills"] += 1
             self.refresh_auras()
+        elif card.spell.startswith("sac"):
+            row, col = target
+            u = self.kill(p, row, col)
+            self.refresh_auras()
+            self.log(f"  P{p} が 生贄 で自分の {u} を破壊")
+            for _ in range(int(card.spell[3:])):
+                if not self.draw_card(p):
+                    return
+        elif card.spell.startswith("column"):
+            q = 1 - p
+            dmg = int(card.spell[6:])
+            col = target
+            self.log(f"  P{p} が 落石{dmg} を 列{col} に使用")
+            for row, zone in (("front", self.front[q]), ("rear", self.rear[q])):
+                u = zone.get(col)
+                if u is not None:
+                    u.hp -= dmg
+                    if u.hp <= 0:
+                        self.kill(q, row, col)
+            self.refresh_auras()
+        elif card.spell.startswith("burn"):
+            q = 1 - p
+            dmg = int(card.spell[4:])
+            k = 0
+            if target is not None:
+                row, col, k = target
+                zone = (self.front if row == "front" else self.rear)[q]
+                zone[col].hp -= k
+                if zone[col].hp <= 0:
+                    self.kill(q, row, col)
+                self.refresh_auras()
+            fd = self.face_dmg(q, dmg - k)
+            self.life[q] -= fd
+            self.stats["dmg_face"][p] += fd
+            self.log(f"  P{p} が 火炎{dmg} を使用（ユニットに{k}、本体に{fd}） -> ライフ {self.life[q]}")
+            if self.life[q] <= 0:
+                self.winner = p
         elif card.spell == "volley2":
             q = 1 - p
             self.log(f"  P{p} が 一斉射撃 を使用")
             for col in list(self.rear[q]):
                 self.rear[q][col].hp -= 2
                 if self.rear[q][col].hp <= 0:
-                    del self.rear[q][col]
+                    self.kill(q, "rear", col)
                     self.stats["volley2_kills"] += 1
+        elif card.spell == "draw1":
+            self.log(f"  P{p} が 引1 を使用")
+            self.draw_card(p)
+        elif card.spell.startswith("wipe"):
+            dmg = int(card.spell[4:])
+            self.log(f"  P{p} が 業火{dmg} を使用")
+            for pl in (0, 1):
+                for row, zone in (("front", self.front[pl]), ("rear", self.rear[pl])):
+                    for col in list(zone):
+                        zone[col].hp -= dmg
+                        if zone[col].hp <= 0:
+                            self.kill(pl, row, col)
+            self.refresh_auras()
+        elif card.spell.startswith("gb"):
+            q = 1 - p
+            dmg = int(card.spell[2:]) + sum(1 for c in self.grave[p] if c.spell)
+            row, col = target
+            zone = (self.front if row == "front" else self.rear)[q]
+            zone[col].hp -= dmg
+            self.log(f"  P{p} が 魔弾{dmg} を P{q} 列{col} に使用")
+            if zone[col].hp <= 0:
+                self.kill(q, row, col)
+                self.refresh_auras()
+        elif card.spell.startswith("shield"):
+            self.log(f"  P{p} が 守りの結界 を使用")
+        elif card.spell == "steal":
+            q = 1 - p
+            col = target
+            u = self.front[q].pop(col)
+            u.played = self.turn
+            self.front[p][col] = u
+            self.stats["steal_cost"] += u.cost
+            self.refresh_auras()
+            self.log(f"  P{p} が 魅了 で P{q} 列{col} の {u} を奪う")
+        elif card.spell == "reanimate":
+            c, row, col = target
+            self.grave[p].remove(c)
+            u = Unit(c, c.hp, p, self.turn)
+            (self.front if row == "front" else self.rear)[p][col] = u
+            if c.archer and row == "rear":
+                self.rear_archers.append(u)
+            self.stats["reanimate_cost"] += c.cost
+            self.refresh_auras()
+            self.log(f"  P{p} が 死者蘇生 で {c} を {row} 列{col} に出す")
+        elif card.spell.startswith("rally"):
+            amt = int(card.spell[5:])
+            for u in self.front[p].values():
+                u.bonus += amt
+                self.buffs.append((u, amt, self.turn))
+            self.log(f"  P{p} が 号令 を使用（前衛 {len(self.front[p])} 体の攻撃+{amt}）")
 
     def choose_discard(self, p):
         """捨てるカードを選ぶ（簡易）: 次のターンのマナの見込みから一番遠いコストのカード。同じなら重いほう"""
+        if any(c.spell == "reanimate" for c in self.hand[p] + self.deck[p]):
+            units = [c for c in self.hand[p] if not c.spell and c.ability != "discard1"]
+            if units:
+                return max(units, key=lambda c: c.cost)  # 死者蘇生で踏み倒す
         expect = self.cfg.base_mana + self.unit_count() + 1
         return max(self.hand[p], key=lambda c: (abs(c.cost - expect), c.cost))
 
     def place(self, p, card, row, col):
         assert (row, col) in self.legal_slots(p)
         self.hand[p].remove(card)
+        if card.ability == "discard1":
+            d = self.choose_discard(p)
+            self.discard(p, d)
+            self.log(f"  P{p} が {d} を捨てる")
         u = Unit(card, card.hp, p, self.turn)
         (self.front if row == "front" else self.rear)[p][col] = u
         st = self.stats
@@ -321,6 +548,10 @@ class Game:
         q = 1 - p
         mana = self.cfg.base_mana + self.unit_count() + (len(self.spells) if self.cfg.spell_mana else 0)
         mana += sum(1 for zone in (self.front[p], self.rear[p]) for u in zone.values() if u.card.ability == "supply")
+        for zone in (self.front[p], self.rear[p]):
+            for u in zone.values():
+                if u.card.ability == "regen_startfull":
+                    u.hp = u.max_hp
         if self.turn == 1 and self.cfg.first_turn_mana is not None:
             mana = self.cfg.first_turn_mana
         self.stats["mana"].append(mana)
@@ -345,6 +576,7 @@ class Game:
         q = 1 - p
         hits = []  # (target_unit, dmg, is_archer_shot)
         face = 0
+        struck = set()  # 先制攻撃で攻撃を済ませた前衛
         if self.cfg.archer_first:
             # 弓兵フェーズ
             for col, a in self.rear[p].items():
@@ -357,13 +589,28 @@ class Game:
                     hits.append((e, a.atk, True))
                     self.log(f"  弓(先制) 列{col}: P{p} {a} -> P{q} {e}")
                 elif self.cfg.archer_face and a.played != self.turn:
-                    face += a.atk
+                    face += self.face_dmg(q, a.atk)
                     self.stats["dmg_archer"] += a.atk
                 b = self.rear[q].get(col)
                 f = self.front[p].get(col)
                 if b and b.card.archer and f:
                     hits.append((f, b.atk, True))
                     self.log(f"  弓(撃ち返し) 列{col}: P{q} {b} -> P{p} {f}")
+        # 先制攻撃の前衛: 弓兵と同じタイミングで、正面の前衛を攻撃する（両者とも）
+        for col, u in self.front[p].items():
+            e = self.front[q].get(col)
+            if e is None:
+                continue
+            if u.card.ability in ("first", "first_trample"):
+                hits.append((e, u.atk, False))
+                struck.add(id(u))
+                face += self._trample(q, col, u, e, hits)
+                self.log(f"  先制 列{col}: P{p} {u} -> P{q} {e}")
+            if e.card.ability in ("first", "first_trample"):
+                hits.append((u, e.atk, False))
+                struck.add(id(e))
+                self.log(f"  先制 列{col}: P{q} {e} -> P{p} {u}")
+        if hits:
             self.apply_hits(hits, count_kills=True)
             hits = []
 
@@ -371,16 +618,19 @@ class Game:
         for col, u in self.front[p].items():
             e = self.front[q].get(col)
             if e:
-                hits.append((e, u.atk, False))
-                hits.append((u, e.atk, False))
+                if id(u) not in struck:
+                    hits.append((e, u.atk, False))
+                    face += self._trample(q, col, u, e, hits)
+                    b = self.rear[q].get(col)
+                    if b and u.card.ability == "pierce":
+                        hits.append((b, u.atk, False))
+                        self.stats["pierce_dmg"] += u.atk
+                        self.log(f"  貫通(旧) 列{col}: P{p} {u} -> P{q} 後衛 {b}")
+                if id(e) not in struck:
+                    hits.append((u, e.atk, False))
                 self.log(f"  戦闘 列{col}: P{p} {u} vs P{q} {e}")
-                b = self.rear[q].get(col)
-                if b and u.card.ability == "pierce":
-                    hits.append((b, u.atk, False))
-                    self.stats["pierce_dmg"] += u.atk
-                    self.log(f"  貫通 列{col}: P{p} {u} -> P{q} 後衛 {b}")
-            elif u.played != self.turn or u.card.ability == "charge":
-                face += u.atk
+            elif id(u) not in struck and (u.played != self.turn or u.card.ability == "charge"):
+                face += self.face_dmg(q, u.atk)
         for col, a in self.rear[p].items():
             if self.cfg.archer_first or not a.card.archer:
                 continue
@@ -390,7 +640,7 @@ class Game:
                 hits.append((e, a.atk, True))
                 self.log(f"  弓 列{col}: P{p} {a} -> P{q} {e}")
             elif self.cfg.archer_face and a.played != self.turn:
-                face += a.atk
+                face += self.face_dmg(q, a.atk)
                 self.stats["dmg_archer"] += a.atk
         self.apply_hits(hits, count_kills=False)
         if face:
@@ -401,6 +651,22 @@ class Game:
         if self.life[q] <= 0:
             self.winner = p
             return
+
+    def _trample(self, q, col, u, e, hits):
+        """貫通: 余ったダメージを同じ列の後衛へ（いなければ本体へ）。本体に入る分を返す"""
+        if u.card.ability not in ("trample", "first_trample"):
+            return 0
+        excess = u.atk - max(0, e.hp)
+        if excess <= 0:
+            return 0
+        self.stats["trample_dmg"] += excess
+        b = self.rear[q].get(col)
+        if b is not None:
+            hits.append((b, excess, False))
+            self.log(f"  貫通 列{col}: 余り{excess} -> 後衛 {b}")
+            return 0
+        self.log(f"  貫通 列{col}: 余り{excess} -> 本体")
+        return self.face_dmg(q, excess)
 
     def end_turn(self, p):
         """ターン終了時の処理（軍医の回復、前進、スペルと鼓舞の期限切れ）"""
@@ -420,9 +686,19 @@ class Game:
         # 軍医: 同じ列の前衛を2回復（前進の前）
         for col, m in self.rear[p].items():
             f = self.front[p].get(col)
-            if m.card.ability == "medic" and f is not None and f.hp < f.card.hp:
-                self.stats["healed"] += min(2, f.card.hp - f.hp)
-                f.hp = min(f.card.hp, f.hp + 2)
+            if m.card.ability == "medic" and f is not None and f.hp < f.max_hp:
+                self.stats["healed"] += min(2, f.max_hp - f.hp)
+                f.hp = min(f.max_hp, f.hp + 2)
+
+        # 再生
+        for pl in (0, 1):
+            for zone in (self.front[pl], self.rear[pl]):
+                for u in zone.values():
+                    ab = u.card.ability
+                    if ab == "regen_each1" or (ab == "regen_own2" and pl == p):
+                        amt = 1 if ab == "regen_each1" else 2
+                        self.stats["regen"] += min(amt, u.max_hp - u.hp)
+                        u.hp = min(u.max_hp, u.hp + amt)
 
         # 前進
         for pl in ((0, 1) if self.cfg.advance == "both" else (p,)):
@@ -430,6 +706,9 @@ class Game:
                 if col not in self.front[pl]:
                     self.front[pl][col] = self.rear[pl].pop(col)
         self.refresh_auras()
+        for o, t, c in self.spells:
+            if t != self.turn:
+                self.grave[o].append(c)
         self.spells = [s for s in self.spells if s[1] == self.turn]
         for u, amt, t in self.buffs:
             if t != self.turn:
@@ -447,9 +726,9 @@ class Game:
             for col in [c for c, u in self.front[pl].items() if u.hp <= 0]:
                 if count_kills:
                     self.stats["archer_kills"] += 1
-                del self.front[pl][col]
+                self.kill(pl, "front", col)
             for col in [c for c, u in self.rear[pl].items() if u.hp <= 0]:
-                del self.rear[pl][col]
+                self.kill(pl, "rear", col)
         self.refresh_auras()
 
     def run(self):
@@ -461,32 +740,18 @@ class Game:
 # ---------- AI ----------
 class RandomAI:
     def play(self, g: Game, p, mana):
-        q = 1 - p
         while g.winner is None:
             opts = []
             for c in dict.fromkeys(g.hand[p]):  # 手札の並び順（実行ごとに変わらない）
-                if c.cost > mana:
+                if g.cost_of(p, c) > mana:
                     continue
-                if c.spell in ("draw2", "loot"):
-                    opts.append((c, None))
-                elif c.spell == "bolt2":
-                    opts += [(c, ("front", col)) for col in g.front[q]]
-                    if g.cfg.bolt_rear:
-                        opts += [(c, ("rear", col)) for col in g.rear[q]]
-                elif c.spell == "buff2":
-                    opts += [(c, ("front", col)) for col in g.front[p]] + [(c, ("rear", col)) for col in g.rear[p]]
-                elif c.spell in ("rain1", "volley2"):
-                    opts.append((c, None))
-                else:
-                    opts += [(c, slot) for slot in g.legal_slots(p)]
+                opts += [(c, t) for t in g.targets(p, c)]
             if not opts or g.rng.random() < 0.15:
                 return
             c, t = g.rng.choice(opts)
-            if c.spell:
-                g.cast(p, c, t)
-            else:
-                g.place(p, c, *t)
-            mana -= c.cost
+            cost = g.cost_of(p, c)
+            SearchAI.apply(g, p, c, t)
+            mana -= cost
 
 
 class GreedyAI:
@@ -516,6 +781,8 @@ class GreedyAI:
                 return s + e.cost * 1.5 + a * 0.5 + h * 0.3
         if card.ability == "messenger":
             s += 1.5  # 1枚引ける
+        if card.ability == "discard1":
+            s -= 1.5  # 手札を1枚捨てる
         if card.ability == "supply":
             s += 1.5 + (0.5 if row == "rear" and my_front is not None else 0)  # 毎ターンのマナ+1
         if row == "front":
@@ -523,7 +790,7 @@ class GreedyAI:
             if card.ability == "captain":
                 s += 0.8 * sum(1 for d in (-1, 1) if col + d in g.front[p])  # 隣の前衛の攻撃+1
         if row == "rear" and card.ability == "medic" and my_front is not None:
-            s += min(2, my_front.card.hp - my_front.hp) * 0.6 + 0.8
+            s += min(2, my_front.max_hp - my_front.hp) * 0.6 + 0.8
         if e is not None:
             kill, die = a >= e.hp - (pre if row == "front" else 0), e.atk >= h
         if row == "front" and e is not None and card.ability == "pierce":
@@ -641,7 +908,7 @@ class GreedyAI:
         q = 1 - p
         # 2枚引くスペルは、手札が少なめでデッキに余裕があれば先に使う
         while len(g.hand[p]) <= 5 and len(g.deck[p]) >= 3:
-            d = next((c for c in g.hand[p] if c.spell in ("draw2", "loot") and c.cost <= mana), None)
+            d = next((c for c in g.hand[p] if c.spell in ("draw2", "loot", "draw1") and c.cost <= mana), None)
             if d is None:
                 break
             g.cast(p, d)
@@ -651,7 +918,7 @@ class GreedyAI:
         while True:
             best = None
             for card in dict.fromkeys(g.hand[p]):  # 手札の並び順（実行ごとに変わらない）
-                if card.cost > mana or card.spell in ("draw2", "loot"):
+                if g.cost_of(p, card) > mana or card.spell in ("draw2", "loot", "draw1") or not g.can_play(p, card):
                     continue
                 if card.spell == "bolt2":
                     zones = (("front", g.front[q]), ("rear", g.rear[q])) if g.cfg.bolt_rear else (("front", g.front[q]),)
@@ -674,6 +941,8 @@ class GreedyAI:
                     if best is None or sc > best[0]:
                         best = (sc, card, None, None)
                     continue
+                if card.spell:
+                    continue  # 落石・火炎などは貪欲AIでは使わない
                 for row, col in g.legal_slots(p):
                     sc = self.score(g, p, card, row, col) + g.rng.random() * 0.01
                     if best is None or sc > best[0]:
@@ -681,11 +950,12 @@ class GreedyAI:
             if best is None or best[0] <= 0:
                 return
             _, card, row, col = best
+            cost = g.cost_of(p, card)
             if card.spell:
                 g.cast(p, card, None if row is None else (row, col))
             else:
                 g.place(p, card, row, col)
-            mana -= card.cost
+            mana -= cost
 
 
 class SearchAI:
@@ -697,24 +967,11 @@ class SearchAI:
     CARD = 1.2  # 手札1枚の価値
 
     def actions(self, g: Game, p, mana):
-        q = 1 - p
         for card in dict.fromkeys(g.hand[p]):
-            if card.cost > mana:
+            if g.cost_of(p, card) > mana:
                 continue
-            if card.spell == "bolt2":
-                zones = (("front", g.front[q]), ("rear", g.rear[q])) if g.cfg.bolt_rear else (("front", g.front[q]),)
-                for row, zone in zones:
-                    for col in zone:
-                        yield card, (row, col)
-            elif card.spell == "buff2":
-                for row, zone in (("front", g.front[p]), ("rear", g.rear[p])):
-                    for col in zone:
-                        yield card, (row, col)
-            elif card.spell:
-                yield card, None
-            else:
-                for slot in g.legal_slots(p):
-                    yield card, slot
+            for t in g.targets(p, card):
+                yield card, t
 
     @staticmethod
     def apply(g: Game, p, card, target):
@@ -724,7 +981,7 @@ class SearchAI:
             g.place(p, card, *target)
 
     def unit_value(self, g: Game, pl, row, col, u: Unit):
-        v = u.card.atk * 1.0 + u.hp * 0.6
+        v = (u.card.atk + u.grow) * 1.0 + u.hp * 0.6
         ab = u.card.ability
         if ab == "supply":
             v += 1.0
@@ -782,8 +1039,9 @@ class SearchAI:
             if best is None or best[0] <= base + 0.05:
                 return
             _, card, target = best
+            cost = g.cost_of(p, card)
             self.apply(g, p, card, target)
-            mana -= card.cost
+            mana -= cost
 
 
 # ---------- 現行ルール（採用済み） ----------
