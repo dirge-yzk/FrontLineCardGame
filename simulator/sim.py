@@ -55,6 +55,10 @@ class Card:
     #                 / "discard1"=出すとき、ほかの手札を1枚捨てる（捨てられないと出せない）
     #                 / "deathtoken"=破壊されたら、その場所に1/1のトークンを残す / "token"=トークン（墓地に行かない）
     #                 / "deathface1"=破壊されたとき、相手の本体に1ダメージ
+    #                 / "poison"=猛毒（戦闘で破壊されたら、それにダメージを与えたユニットも破壊する）
+    #                 / "retreat"=撤退（破壊されたら墓地ではなく持ち主の手札に戻る）
+    #                 / "direct"=直接攻撃（自分のバトルでは正面のユニットをすり抜けて本体を攻撃する。召喚酔いはある）
+    #                 / "assaultN"=自分のバトルの間だけ攻撃+N
     ability: str = None
 
     def __str__(self):
@@ -67,7 +71,8 @@ class Card:
         marks = {"pierce": "槍", "messenger": "伝", "charge": "騎", "captain": "隊", "medic": "医", "supply": "補",
                  "first": "剣", "trample": "貫", "first_trample": "剣貫", "general": "将", "ambush": "伏",
                  "spellgrow": "成", "discard1": "捨", "deathtoken": "残", "token": "T",
-                 "deathface1": "土"}
+                 "deathface1": "土", "poison": "毒", "retreat": "退", "direct": "直",
+                 "assault1": "攻", "assault2": "攻"}
         mark = "弓" if self.archer else ("再" if (self.ability or "").startswith("regen") else marks.get(self.ability, ""))
         return f"{mark}{self.cost}({self.atk}/{self.hp})"
 
@@ -281,7 +286,10 @@ class Game:
         """pl の (row, col) のユニットを場から除く。墓地へ送り、抜け殻ならトークンを残す"""
         zone = (self.front if row == "front" else self.rear)[pl]
         u = zone.pop(col)
-        if u.card.ability != "token":
+        if u.card.ability == "retreat":
+            self.hand[u.owner].append(u.card)  # 撤退: 墓地ではなく持ち主の手札に戻る
+            self.stats["retreats"] += 1
+        elif u.card.ability != "token":
             self.grave[u.owner].append(u.card)
         if u.card.ability == "deathtoken":
             zone[col] = Unit(TOKEN, 1, pl, self.turn)
@@ -592,9 +600,24 @@ class Game:
         self.end_turn(p)
 
     def battle(self, p):
+        """手番プレイヤー p のバトル。攻撃時だけ攻撃が上がるユニット（assaultN）は、このバトルの間だけ+N"""
+        boosted = []
+        for zone in (self.front[p], self.rear[p]):
+            for u in zone.values():
+                if (u.card.ability or "").startswith("assault"):
+                    n = int(u.card.ability[7:])
+                    u.bonus += n
+                    boosted.append((u, n))
+        try:
+            self._battle(p)
+        finally:
+            for u, n in boosted:
+                u.bonus -= n
+
+    def _battle(self, p):
         """手番プレイヤー p のバトル（弓兵の先制 -> 前衛戦・本体攻撃）"""
         q = 1 - p
-        hits = []  # (target_unit, dmg, is_archer_shot)
+        hits = []  # (target_unit, dmg, is_archer_shot, source_unit)
         face = 0
         struck = set()  # 先制攻撃で攻撃を済ませた前衛
         if self.cfg.archer_first:
@@ -606,7 +629,7 @@ class Game:
                 a.shots += 1
                 e = self.front[q].get(col)
                 if e:
-                    hits.append((e, a.atk, True))
+                    hits.append((e, a.atk, True, a))
                     self.log(f"  弓(先制) 列{col}: P{p} {a} -> P{q} {e}")
                 elif self.cfg.archer_face and a.played != self.turn:
                     face += self.face_dmg(q, a.atk)
@@ -614,20 +637,20 @@ class Game:
                 b = self.rear[q].get(col)
                 f = self.front[p].get(col)
                 if b and b.card.archer and f:
-                    hits.append((f, b.atk, True))
+                    hits.append((f, b.atk, True, b))
                     self.log(f"  弓(撃ち返し) 列{col}: P{q} {b} -> P{p} {f}")
         # 先制攻撃の前衛: 弓兵と同じタイミングで、正面の前衛を攻撃する（両者とも）
         for col, u in self.front[p].items():
             e = self.front[q].get(col)
-            if e is None:
+            if e is None or u.card.ability == "direct":
                 continue
             if u.card.ability in ("first", "first_trample"):
-                hits.append((e, u.atk, False))
+                hits.append((e, u.atk, False, u))
                 struck.add(id(u))
                 face += self._trample(q, col, u, e, hits)
                 self.log(f"  先制 列{col}: P{p} {u} -> P{q} {e}")
             if e.card.ability in ("first", "first_trample"):
-                hits.append((u, e.atk, False))
+                hits.append((u, e.atk, False, e))
                 struck.add(id(e))
                 self.log(f"  先制 列{col}: P{q} {e} -> P{p} {u}")
         if hits:
@@ -637,17 +660,22 @@ class Game:
         # バトル（同時解決）
         for col, u in self.front[p].items():
             e = self.front[q].get(col)
+            if u.card.ability == "direct":
+                # 直接攻撃: 正面のユニットをすり抜けて本体を攻撃する（自分のバトルでは正面と戦わない）
+                if u.played != self.turn:
+                    face += self.face_dmg(q, u.atk)
+                continue
             if e:
                 if id(u) not in struck:
-                    hits.append((e, u.atk, False))
+                    hits.append((e, u.atk, False, u))
                     face += self._trample(q, col, u, e, hits)
                     b = self.rear[q].get(col)
                     if b and u.card.ability == "pierce":
-                        hits.append((b, u.atk, False))
+                        hits.append((b, u.atk, False, u))
                         self.stats["pierce_dmg"] += u.atk
                         self.log(f"  貫通(旧) 列{col}: P{p} {u} -> P{q} 後衛 {b}")
                 if id(e) not in struck:
-                    hits.append((u, e.atk, False))
+                    hits.append((u, e.atk, False, e))
                 self.log(f"  戦闘 列{col}: P{p} {u} vs P{q} {e}")
             elif id(u) not in struck and (u.played != self.turn or u.card.ability == "charge"):
                 face += self.face_dmg(q, u.atk)
@@ -657,7 +685,7 @@ class Game:
             self.stats["archer_shots"] += 1
             e = self.front[q].get(col)
             if e:
-                hits.append((e, a.atk, True))
+                hits.append((e, a.atk, True, a))
                 self.log(f"  弓 列{col}: P{p} {a} -> P{q} {e}")
             elif self.cfg.archer_face and a.played != self.turn:
                 face += self.face_dmg(q, a.atk)
@@ -682,7 +710,7 @@ class Game:
         self.stats["trample_dmg"] += excess
         b = self.rear[q].get(col)
         if b is not None:
-            hits.append((b, excess, False))
+            hits.append((b, excess, False, u))
             self.log(f"  貫通 列{col}: 余り{excess} -> 後衛 {b}")
             return 0
         self.log(f"  貫通 列{col}: 余り{excess} -> 本体")
@@ -737,11 +765,16 @@ class Game:
         self.stats["board"].append(self.unit_count())
 
     def apply_hits(self, hits, count_kills):
-        for tgt, d, shot in hits:
+        for tgt, d, shot, *_ in hits:
             tgt.hp -= d
             self.stats["dmg_all"] += d
             if shot:
                 self.stats["dmg_archer"] += d
+        # 猛毒: 戦闘で破壊されたら、それにダメージを与えたユニットも破壊する
+        for tgt, d, shot, *src in hits:
+            if src and d > 0 and tgt.hp <= 0 and tgt.card.ability == "poison" and src[0].hp > 0:
+                src[0].hp = 0
+                self.stats["poison_kills"] += 1
         for pl in (0, 1):
             for col in [c for c, u in self.front[pl].items() if u.hp <= 0]:
                 if count_kills:

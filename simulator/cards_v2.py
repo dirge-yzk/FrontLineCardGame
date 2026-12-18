@@ -9,7 +9,9 @@
 - 確定除去: 抹消（相手のユニット1体を破壊）。3・4・5コストの案
 - 1〜2コストを基準より強くする案（どれが釣り合うかを測るため、全部プールに入れる）
   体を大きくする: 1コスト 2/2・1/3、2コスト 3/3・2/4（効果なしなので何枚でも）
-  基準の体に小さな効果: 突撃、先制攻撃、置き土産（破壊されたとき相手の本体に1ダメージ）、2コストは貫通も
+  基準の体に小さな効果: 速攻（突撃）、先制攻撃、置き土産（破壊されたとき相手の本体に1ダメージ）、2コストは貫通も
+  第2弾: 猛毒（戦闘で破壊されたら、それにダメージを与えたユニットも破壊）、撤退（破壊されたら手札に戻る）、
+  直接攻撃（自分のバトルでは正面をすり抜けて本体を攻撃）、出すと1枚引く、攻撃時のみ攻撃+1/+2
 """
 import random
 from collections import Counter
@@ -24,10 +26,19 @@ for c, stats in {1: [(1, 2), (2, 2), (1, 3)], 2: [(2, 3), (3, 3), (2, 4)], 3: [(
         VANILLA[f"通常{c} {a}/{h}"] = Card(c, a, h)
 OTHERS = {
     # 1〜2コストの小さな効果つき（基準の体）
-    "突撃兵1 1/2": Card(1, 1, 2, ability="charge"), "先制兵1 1/2": Card(1, 1, 2, ability="first"),
+    "速攻兵1 1/2": Card(1, 1, 2, ability="charge"), "先制兵1 1/2": Card(1, 1, 2, ability="first"),
     "置き土産1 1/2": Card(1, 1, 2, ability="deathface1"),
-    "突撃兵2 2/3": Card(2, 2, 3, ability="charge"), "先制兵2 2/3": Card(2, 2, 3, ability="first"),
+    "速攻兵2 2/3": Card(2, 2, 3, ability="charge"), "先制兵2 2/3": Card(2, 2, 3, ability="first"),
     "置き土産2 2/3": Card(2, 2, 3, ability="deathface1"), "貫通兵2 2/3": Card(2, 2, 3, ability="trample"),
+    # 1〜2コストの案（第2弾）
+    "猛毒1 1/1": Card(1, 1, 1, ability="poison"), "猛毒1 1/2": Card(1, 1, 2, ability="poison"),
+    "猛毒2 1/2": Card(2, 1, 2, ability="poison"), "猛毒2 2/3": Card(2, 2, 3, ability="poison"),
+    "撤退1 1/2": Card(1, 1, 2, ability="retreat"), "撤退2 2/3": Card(2, 2, 3, ability="retreat"),
+    "直接攻撃1 1/2": Card(1, 1, 2, ability="direct"), "直接攻撃2 2/3": Card(2, 2, 3, ability="direct"),
+    "ドロー1 1/1": Card(1, 1, 1, ability="messenger"), "ドロー2 1/2": Card(2, 1, 2, ability="messenger"),
+    "ドロー2 2/2": Card(2, 2, 2, ability="messenger"),
+    "攻撃時+1 1/2": Card(1, 1, 2, ability="assault1"), "攻撃時+2 1/2": Card(1, 1, 2, ability="assault2"),
+    "攻撃時+1 2/3": Card(2, 2, 3, ability="assault1"), "攻撃時+2 2/3": Card(2, 2, 3, ability="assault2"),
     # これまでのカード（3コスト以下はそのまま）
     "弓兵2 1/1": Card(2, 1, 1, True), "弓兵3 2/2": Card(3, 2, 2, True), "弓兵4 3/3": Card(4, 3, 3, True),
     "盾兵2 1/5": WALL, "槍兵3 3/4": SPEAR, "伝令3 1/2": MESSENGER, "騎兵3 3/3": CAVALRY, "隊長3 3/4": CAPTAIN,
