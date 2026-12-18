@@ -66,6 +66,9 @@ class Card:
         if self.spell:
             names = {"draw2": "引2", "loot": "引捨", "bolt2": "撃2", "buff2": "鼓舞", "rain1": "火矢", "volley2": "斉射",
                      "draw1": "引1", "steal": "奪取", "reanimate": "蘇生", "destroy": "抹消"}
+            for k, v in (("dmg", "撃"), ("train", "鍛"), ("face", "顔")):
+                if self.spell.startswith(k):
+                    names[self.spell] = v + self.spell[len(k):]
             prefix = {"column": "落石", "burn": "火炎", "sac": "生贄", "wipe": "全火", "gb": "墓火", "shield": "守り", "rally": "号令"}
             name = names.get(self.spell) or next(v for k, v in prefix.items() if self.spell.startswith(k)) + self.spell[-1]
             return name + f"({self.cost})"
@@ -336,6 +339,10 @@ class Game:
             return [(row, col) for row, zone in zones for col in zone]
         if sp == "buff2" or sp.startswith("sac"):
             return [(row, col) for row, zone in (("front", self.front[p]), ("rear", self.rear[p])) for col in zone]
+        if sp.startswith("dmg"):
+            return [(row, col) for row, zone in (("front", self.front[q]), ("rear", self.rear[q])) for col in zone]
+        if sp.startswith("train"):
+            return [(row, col) for row, zone in (("front", self.front[p]), ("rear", self.rear[p])) for col in zone]
         if sp == "steal":
             return [col for col in self.front[q] if col not in self.front[p]]
         if sp == "reanimate":
@@ -531,6 +538,37 @@ class Game:
             self.refresh_auras()
             self.stats["destroy_cost"] += u.cost
             self.log(f"  P{p} が 抹消 で P{q} 列{col} の {u} を破壊")
+        elif card.spell.startswith("dmg"):
+            # 1コストスペル案: dmgN = 相手のユニット1体にNダメージ。末尾が d なら、さらに1枚引く
+            q = 1 - p
+            sp = card.spell
+            dmg = int(sp[3:].rstrip("d"))
+            row, col = target
+            zone = (self.front if row == "front" else self.rear)[q]
+            zone[col].hp -= dmg
+            if zone[col].hp <= 0:
+                self.kill(q, row, col)
+                self.refresh_auras()
+            self.log(f"  P{p} が {card} を P{q} 列{col} に使用")
+            if sp.endswith("d"):
+                self.draw_card(p)
+        elif card.spell.startswith("train"):
+            # 1コストスペル案: 自分のユニット1体をずっと +N/+N
+            amt = int(card.spell[5:])
+            row, col = target
+            u = (self.front if row == "front" else self.rear)[p][col]
+            u.grow += amt
+            u.hp += amt
+            self.log(f"  P{p} が {card} を 列{col} {u} に使用")
+        elif card.spell.startswith("face"):
+            # 1コストスペル案: 相手の本体にNダメージ（守りの結界で減る）
+            q = 1 - p
+            fd = self.face_dmg(q, int(card.spell[4:]))
+            self.life[q] -= fd
+            self.stats["dmg_face"][p] += fd
+            self.log(f"  P{p} が {card} を使用 -> ライフ {self.life[q]}")
+            if self.life[q] <= 0:
+                self.winner = p
         elif card.spell.startswith("rally"):
             amt = int(card.spell[5:])
             for u in self.front[p].values():

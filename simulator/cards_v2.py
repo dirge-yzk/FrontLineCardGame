@@ -20,44 +20,45 @@ from collections import Counter
 from sim import (BOLT2, BUFF2, CAPTAIN, CAVALRY, DRAW1, DRAW2, FIREBALL, GRAVEBOLT, MEDIC, MESSENGER, RAIN1, RALLY,
                  REANIMATE, ROCKFALL, SACRIFICE, SHIELD, SLIME, SPEAR, STEAL, SUPPLY, SWORDSMAN, WALL, Card)
 
+# 絞り込み（第4弾）: 同じ効果でコスト違いは強いほうだけ、同じコストのスタッツ違いは強い2〜3種、
+# 1コストのユニットは2種まで、代わりに1コストのスペルを増やす。外したカードは下のコメントに残す
 VANILLA = {}
-for c, stats in {1: [(1, 2), (2, 2), (1, 3)], 2: [(2, 3), (3, 3), (2, 4)], 3: [(3, 4)], 4: [(4, 4), (3, 6)],
-                 5: [(5, 4), (4, 6), (3, 8)], 6: [(6, 4), (5, 6), (4, 8), (3, 10)]}.items():
+for c, stats in {1: [(2, 2)], 2: [(3, 3), (2, 4)], 3: [(3, 4)], 4: [(4, 4), (3, 6)],
+                 5: [(4, 6), (3, 8)], 6: [(4, 8), (3, 10), (5, 6)]}.items():
     for a, h in stats:
         VANILLA[f"通常{c} {a}/{h}"] = Card(c, a, h)
+# 外した通常: 1コスト 1/2・1/3、2コスト 2/3、5コスト 5/4、6コスト 6/4（同じコストの中で弱い）
 OTHERS = {
-    # 1〜2コストの小さな効果つき（基準の体）
-    "速攻兵1 1/2": Card(1, 1, 2, ability="charge"), "先制兵1 1/2": Card(1, 1, 2, ability="first"),
-    "置き土産1 1/2": Card(1, 1, 2, ability="deathface1"),
-    "速攻兵2 2/3": Card(2, 2, 3, ability="charge"), "先制兵2 2/3": Card(2, 2, 3, ability="first"),
-    "置き土産2 2/3": Card(2, 2, 3, ability="deathface1"), "貫通兵2 2/3": Card(2, 2, 3, ability="trample"),
-    # 1〜2コストの案（第2弾）
-    "猛毒1 1/1": Card(1, 1, 1, ability="poison"), "猛毒1 1/2": Card(1, 1, 2, ability="poison"),
-    "猛毒2 1/2": Card(2, 1, 2, ability="poison"), "猛毒2 2/3": Card(2, 2, 3, ability="poison"),
-    "撤退1 1/2": Card(1, 1, 2, ability="retreat"),  # 撤退は1コストだけ採用（2コスト 2/3 は強すぎた）
-    "直接攻撃1 1/2": Card(1, 1, 2, ability="direct"), "直接攻撃2 2/3": Card(2, 2, 3, ability="direct"),
-    # 速攻＋直接攻撃
-    "速攻直接1 1/1": Card(1, 1, 1, ability="charge_direct"), "速攻直接1 1/2": Card(1, 1, 2, ability="charge_direct"),
-    "速攻直接2 2/2": Card(2, 2, 2, ability="charge_direct"), "速攻直接2 2/3": Card(2, 2, 3, ability="charge_direct"),
-    "ドロー1 1/1": Card(1, 1, 1, ability="messenger"), "ドロー2 1/2": Card(2, 1, 2, ability="messenger"),
-    "ドロー2 2/2": Card(2, 2, 2, ability="messenger"),
-    "攻撃時+1 1/2": Card(1, 1, 2, ability="assault1"), "攻撃時+2 1/2": Card(1, 1, 2, ability="assault2"),
-    "攻撃時+1 2/3": Card(2, 2, 3, ability="assault1"), "攻撃時+2 2/3": Card(2, 2, 3, ability="assault2"),
-    # これまでのカード（3コスト以下はそのまま）
-    "弓兵2 1/1": Card(2, 1, 1, True), "弓兵3 2/2": Card(3, 2, 2, True), "弓兵4 3/3": Card(4, 3, 3, True),
-    "盾兵2 1/5": WALL, "槍兵3 3/4": SPEAR, "伝令3 1/2": MESSENGER, "騎兵3 3/3": CAVALRY, "隊長3 3/4": CAPTAIN,
-    "軍医2 2/3": MEDIC, "補給兵1 1/2": SUPPLY, "剣士2 2/2": SWORDSMAN, "粘体3 3/4": SLIME,
-    "見習い魔術師2 2/2": Card(2, 2, 2, ability="spellgrow"), "抜け殻3 3/3": Card(3, 3, 3, ability="deathtoken"),
-    # 4コスト以上は新しい基準に直した
-    "狂獣4 5/6": Card(4, 5, 6, ability="discard1"), "伏兵5 4/6": Card(5, 4, 6, ability="ambush"),
+    # 1コストのユニット（2種まで）: 撤退と通常1 2/2
+    "撤退1 1/2": Card(1, 1, 2, ability="retreat"),
+    # 2コスト
+    "速攻直接2 2/3": Card(2, 2, 3, ability="charge_direct"), "猛毒2 2/3": Card(2, 2, 3, ability="poison"),
+    "ドロー2 2/2": Card(2, 2, 2, ability="messenger"), "先制兵2 2/3": Card(2, 2, 3, ability="first"),
+    "攻撃時+2 2/3": Card(2, 2, 3, ability="assault2"), "置き土産2 2/3": Card(2, 2, 3, ability="deathface1"),
+    "軍医2 2/3": MEDIC, "見習い魔術師2 2/2": Card(2, 2, 2, ability="spellgrow"),
+    # 3コスト以上
+    "騎兵3 3/3": CAVALRY, "隊長3 3/4": CAPTAIN, "粘体3 3/4": SLIME, "抜け殻3 3/3": Card(3, 3, 3, ability="deathtoken"),
+    "弓兵4 3/3": Card(4, 3, 3, True), "狂獣4 5/6": Card(4, 5, 6, ability="discard1"), "伏兵5 4/6": Card(5, 4, 6, ability="ambush"),
     "将軍6 5/6": Card(6, 5, 6, ability="general"), "巨人7 6/6": Card(7, 6, 6, ability="trample"),
     "竜8 7/6": Card(8, 7, 6, ability="first_trample"),
-    # スペル
-    "2ダメージ1": BOLT2, "2枚引く4": DRAW2, "鼓舞1": BUFF2, "火矢の雨1": RAIN1, "落石2": ROCKFALL, "火炎1": FIREBALL,
-    "生贄0": SACRIFICE, "閃き1": DRAW1, "業火2": Card(2, 0, 0, spell="wipe2"), "魔弾2": GRAVEBOLT, "守りの結界1": SHIELD,
-    "魅了6": STEAL, "死者蘇生4": REANIMATE, "号令2": RALLY,
-    "抹消3": Card(3, 0, 0, spell="destroy"), "抹消4": Card(4, 0, 0, spell="destroy"), "抹消5": Card(5, 0, 0, spell="destroy"),
+    # スペル（これまでのもの）
+    "2ダメージ1": BOLT2, "火炎1": FIREBALL, "火矢の雨1": RAIN1, "鼓舞1": BUFF2, "守りの結界1": SHIELD,
+    "生贄0": SACRIFICE, "業火2": Card(2, 0, 0, spell="wipe2"), "魔弾2": GRAVEBOLT,
+    "2枚引く4": DRAW2, "死者蘇生4": REANIMATE, "抹消5": Card(5, 0, 0, spell="destroy"), "魅了6": STEAL,
+    # 新しい1コストスペルの案（強さを測るため、似たものも入れてある）
+    "火花1": Card(1, 0, 0, spell="dmg1d"),   # 相手のユニット1体に1ダメージ、1枚引く
+    "火花強1": Card(1, 0, 0, spell="dmg2d"),  # 相手のユニット1体に2ダメージ、1枚引く
+    "雷撃1": Card(1, 0, 0, spell="dmg3"),    # 相手のユニット1体に3ダメージ
+    "鍛錬1": Card(1, 0, 0, spell="train2"),  # 自分のユニット1体をずっと +2/+2
+    "奇襲の矢1": Card(1, 0, 0, spell="face3"),  # 相手の本体に3ダメージ
 }
+# 外したカード（理由）
+#  同じ効果で弱いほう: 速攻兵1・2（騎兵3が強い）、先制兵1・剣士2（先制兵2）、置き土産1、猛毒1 1/1・1/2・猛毒2 1/2、
+#   速攻直接1 1/1・1/2・2/2、直接攻撃1、ドロー1 1/1・ドロー2 1/2・伝令3（ドロー2 2/2）、攻撃時+1 1/2・2/3・攻撃時+2 1/2、
+#   弓兵2・3（弓兵4）、貫通兵2・槍兵3（巨人7）、抹消3・4（抹消5。差は誤差の範囲）、閃き1（2枚引く4）
+#  似たカードを減らす: 直接攻撃2（速攻直接2に含まれる）、号令2（鼓舞1と同じ攻撃アップ）、落石2（ほかの単体ダメージと重なる）
+#  1コストのユニットを減らす: 補給兵1、そのほか上の1コスト
+#  スタッツ違い: 盾兵2 1/5（2コストの通常は 3/3・2/4 だけ）
 POOL = {**VANILLA, **OTHERS}
 NAMES = list(POOL)
 
