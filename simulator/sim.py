@@ -266,30 +266,45 @@ class Game:
             self.lines.append(s)
 
     def refresh_auras(self):
-        """隊長の効果を計算し直す（前衛の隊長 -> 隣の列の自分の前衛に攻撃+1）"""
+        """隊長・将軍の効果と、条件つきの増減を計算し直す。倒れたユニットが残っていれば取り除く"""
         for pl in (0, 1):
+            front = self.front[pl]
             for u in self.rear[pl].values():
                 u.aura = 0
-            generals = [u for u in self.front[pl].values() if u.card.ability == "general"]
-            for col, u in self.front[pl].items():
-                u.aura = sum(1 for d in (-1, 1)
-                             if (x := self.front[pl].get(col + d)) is not None and x.card.ability == "captain")
-                u.aura += sum(1 for x in generals if x is not u)
+            caps = [c for c, u in front.items() if u.card.ability == "captain"]
+            gens = [u for u in front.values() if u.card.ability == "general"]
+            if not caps and not gens:
+                for u in front.values():
+                    u.aura = 0
+                continue
+            ng = len(gens)
+            for col, u in front.items():
+                a = (col - 1 in caps) + (col + 1 in caps)  # 隊長: 隣の列の自分の前衛に攻撃+1
+                a += ng - (u.card.ability == "general")      # 将軍: ほかの自分の前衛すべてに攻撃+1
+                u.aura = a
         self._refresh_cond()
 
-    COND = ("lonewolf", "ram", "giantslayer", "commander", "siege", "phalanx")
+    COND = frozenset(("lonewolf", "ram", "giantslayer", "commander", "siege", "phalanx"))
 
     def _refresh_cond(self):
         """条件つきの増減を計算し直す。密集歩兵の耐久が下がって倒れたユニットを取り除き、計算し直す"""
+        cond_ab = self.COND
         while True:
-            if any(u.card.ability in self.COND or u.cond or u.cond_hp
-                   for pl in (0, 1) for zone in (self.front[pl], self.rear[pl]) for u in zone.values()):
+            need = dead = False
+            for zones in (self.front, self.rear):
+                for zone in zones:
+                    for u in zone.values():
+                        if u.cond or u.cond_hp or u.card.ability in cond_ab:
+                            need = True
+                        if u.hp <= 0:
+                            dead = True
+            if need:
                 self._compute_cond()
-            dead = [(pl, row, col) for pl in (0, 1) for row, zone in (("front", self.front[pl]), ("rear", self.rear[pl]))
-                    for col, u in zone.items() if u.hp <= 0]
+                dead = any(u.hp <= 0 for zones in (self.front, self.rear) for zone in zones for u in zone.values())
             if not dead:
                 break
-            for pl, row, col in dead:
+            for pl, row, col in [(pl, row, col) for pl in (0, 1) for row, zone in (("front", self.front[pl]), ("rear", self.rear[pl]))
+                                 for col, u in zone.items() if u.hp <= 0]:
                 zone = (self.front if row == "front" else self.rear)[pl]
                 if col in zone and zone[col].hp <= 0:
                     self.kill(pl, row, col)
@@ -395,15 +410,7 @@ class Game:
             return []
         sp = card.spell and card.spell.removesuffix("_d")
         if sp is None:
-            slots = list(self.legal_slots(p))
-            if card.ability == "javelin":
-                # 投槍兵: 出したとき、隣の列の相手前衛1体に2ダメージ（いなければ何もしない）
-                out = []
-                for row, col in slots:
-                    opts = [c for c in (col - 1, col + 1) if c in self.front[q]]
-                    out += [(row, col, t) for t in opts] or [(row, col, None)]
-                return out
-            return slots
+            return list(self.legal_slots(p))
         if sp in ("treason", "fire2"):
             return [(row, col) for row, zone in (("front", self.front[q]), ("rear", self.rear[q])) for col in zone]
         if sp == "arc":
@@ -764,13 +771,15 @@ class Game:
         if card.ability == "messenger":
             st["messenger"] += 1
             self.draw_card(p)
-        if card.ability == "javelin" and extra is not None:
+        if card.ability == "javelin":
+            # 投槍兵: プレイした時、隣の列（両方）の相手の前衛すべてに2ダメージ
+            # （案は「隣の列の相手前衛1体に3ダメージ」。片側を選ぶ効果はやめ、3は強すぎたので2に）
             q = 1 - p
-            e = self.front[q][extra]
-            e.hp -= 2  # 投槍兵: 2ダメージ（案は3。強すぎたので調整）
-            self.log(f"  投槍 P{q} 列{extra} {e}")
-            if e.hp <= 0:
-                self.kill(q, "front", extra)
+            for c in (col - 1, col + 1):
+                e = self.front[q].get(c)
+                if e is not None:
+                    e.hp -= 2
+                    self.log(f"  投槍 P{q} 列{c} {e}")
         self.refresh_auras()
 
     # ---------- 進行 ----------

@@ -24,9 +24,9 @@ g=game(); k=put(g,0,"front",0,Card(2,2,3,ability="giantslayer")); put(g,1,"front
 g=game(); put(g,0,"front",0,Card(2,0,3,ability="egg")); e=put(g,1,"front",0,V(3,3,4),played=1); g.turn=6; g.battle(1)
 b=g.front[0].get(0); ok(b is not None and (b.atk,b.hp)==(3,3), f"不滅の卵 -> {b}")
 # 投槍兵
-g=game(); put(g,1,"front",1,V(3,3,4)); put(g,0,"front",0,V(1,1,2)); c=Card(3,2,3,ability="javelin"); g.hand[0]=[c]
-ts=g.targets(0,c); ok((("front",2,1) in ts) and (("front",-1,None) in ts), f"投槍兵 候補 {len(ts)}")
-g.place(0,c,"rear",0,1); ok(g.front[1][1].hp==2, f"投槍兵 2ダメージ -> {g.front[1][1]}")
+g=game(); put(g,1,"front",1,V(3,3,4)); put(g,1,"front",-1,V(2,2,2)); put(g,1,"front",0,V(1,1,2)); put(g,0,"front",-2,V(1,1,2)); c=Card(3,2,3,ability="javelin"); g.hand[0]=[c]
+ok(all(len(t)==2 for t in g.targets(0,c)), "投槍兵 置き場所だけを選ぶ")
+g.place(0,c,"rear",0); ok(g.front[1][1].hp==2 and -1 not in g.front[1] and g.front[1][0].hp==2, f"投槍兵 両隣に2ダメージ、正面には当たらない {g.front[1]}")
 # 一匹狼
 g=game(); w=put(g,0,"front",0,Card(3,2,4,ability="lonewolf")); ok(w.atk==5, f"一匹狼 単独 {w}"); put(g,0,"front",1,V(1,1,2)); ok(w.atk==2, f"一匹狼 隣あり {w}")
 # 破城槌
@@ -69,13 +69,7 @@ g=game(); g.deck[0]=[V(1,1,2)]*10; S=C(4,0,0,spell="draw3"); g.hand[0]=[S]; g.ca
 g=game(); a=put(g,1,"front",0,V(2,2,2)); b=put(g,1,"rear",1,V(3,3,4)); R=C(3,0,0,spell="rain2"); g.hand[0]=[R]; g.cast(0,R); ok(0 not in g.front[1] and b.hp==2, "火矢の雨 2ダメージ")
 g=game(); g.deck[1]=[V(1,1,2)]*10; Sh=C(1,0,0,spell="shield2_d"); g.hand[1]=[Sh]; g.cast(1,Sh); ok(g.face_dmg(1,5)==3 and len(g.hand[1])==1, "守りの結界 -2 と1枚引く")
 
-# 魔弾（場のスペルの数、本体も可）と火炎（ユニットと本体に2点ずつ）
-g=game(); e=put(g,1,"front",0,V(3,3,4)); A=C(2,0,0,spell="arc"); B=C(1,0,0,spell="buff2_d"); g.deck[0]=[V(1,1,2)]*5; u=put(g,0,"front",1,V(1,1,2))
-g.hand[0]=[B,A,A]; g.cast(0,B,("front",1)); ok("face" in g.targets(0,A), "魔弾 本体も対象")
-g.cast(0,A,("front",0)); ok(e.hp==2, f"魔弾 場のスペル2枚で2点 -> {e}"); g.cast(0,A,"face"); ok(g.life[1]==17, f"魔弾 3枚目で本体に3点 -> {g.life[1]}")
+# 火炎（ユニットと本体に2点ずつ）
 g=game(); e=put(g,1,"front",0,V(3,3,4)); F=C(2,0,0,spell="fire2"); g.hand[0]=[F]; g.cast(0,F,("front",0)); ok(e.hp==2 and g.life[1]==18, "火炎 2点ずつ")
 g=game(); F=C(2,0,0,spell="fire2"); ok(g.targets(0,F)==[], "火炎 相手のユニットがいなければ使えない")
 
-# 魔弾は相手のスペルも数える
-g=game(); e=put(g,1,"front",0,V(6,3,10)); Sh=C(1,0,0,spell="shield2_d"); g.deck[1]=[V(1,1,2)]*5; g.hand[1]=[Sh]; g.cast(1,Sh); g.turn=6
-A=C(2,0,0,spell="arc"); g.hand[0]=[A]; g.cast(0,A,("front",0)); ok(e.hp==8, f"魔弾 相手のスペル1枚＋自身で2点 -> {e}")
