@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import random
+from collections import defaultdict
 from dataclasses import dataclass
 
 
@@ -152,6 +153,33 @@ class Game:
                       "pierce_dmg": 0, "messenger": 0, "healed": 0}
 
     # ---------- 補助 ----------
+    def clone(self):
+        """AIの読み用に盤面を複製する（ログと集計は持ち越さない。乱数は共有）"""
+        g = Game.__new__(Game)
+        g.cfg, g.ais, g.rng = self.cfg, self.ais, self.rng
+        g.life = list(self.life)
+        g.deck = [list(d) for d in self.deck]
+        g.hand = [list(h) for h in self.hand]
+        m = {}
+
+        def cp(u):
+            v = Unit(u.card, u.hp, u.owner, u.played, u.shots, u.bonus, u.aura)
+            m[id(u)] = v
+            return v
+
+        g.front = [{c: cp(u) for c, u in z.items()} for z in self.front]
+        g.rear = [{c: cp(u) for c, u in z.items()} for z in self.rear]
+        g.turn, g.winner = self.turn, self.winner
+        g.logging, g.lines = False, []
+        g.fatigue = list(self.fatigue)
+        g.rear_archers = []
+        g.spells = list(self.spells)
+        g.buffs = [(m[id(u)], a, t) for u, a, t in self.buffs if id(u) in m]
+        st = defaultdict(int)
+        st.update({"mana": [], "board": [], "dmg_face": [0, 0]})
+        g.stats = st
+        return g
+
     def log(self, s):
         if self.logging:
             self.lines.append(s)
@@ -293,6 +321,14 @@ class Game:
         if self.winner is not None:
             return
 
+        self.battle(p)
+        if self.winner is not None:
+            return
+        self.end_turn(p)
+
+    def battle(self, p):
+        """手番プレイヤー p のバトル（弓兵の先制 -> 前衛戦・本体攻撃）"""
+        q = 1 - p
         hits = []  # (target_unit, dmg, is_archer_shot)
         face = 0
         if self.cfg.archer_first:
@@ -352,6 +388,8 @@ class Game:
             self.winner = p
             return
 
+    def end_turn(self, p):
+        """ターン終了時の処理（軍医の回復、前進、スペルと鼓舞の期限切れ）"""
         # 中央寄せ（前衛だけ、列0に近いユニットから順に詰める）
         if self.cfg.center:
             for pl in (0, 1):
@@ -633,6 +671,104 @@ class GreedyAI:
                 g.cast(p, card, None if row is None else (row, col))
             else:
                 g.place(p, card, row, col)
+            mana -= card.cost
+
+
+class SearchAI:
+    """読みのあるAI。手を1つずつ盤面のコピーで試し、
+    「自分のバトル -> ターン終了 -> 相手が今の盤面のまま殴ってきたバトル -> 相手のターン終了」まで進めて評価する。
+    評価が一番上がる手を選び、上がらなくなったら止める。能力の効果はゲームの処理そのもので評価に入る。
+    相手が次のターンに出すカードは読まない（1手半の読み）"""
+
+    CARD = 1.2  # 手札1枚の価値
+
+    def actions(self, g: Game, p, mana):
+        q = 1 - p
+        for card in dict.fromkeys(g.hand[p]):
+            if card.cost > mana:
+                continue
+            if card.spell == "bolt2":
+                zones = (("front", g.front[q]), ("rear", g.rear[q])) if g.cfg.bolt_rear else (("front", g.front[q]),)
+                for row, zone in zones:
+                    for col in zone:
+                        yield card, (row, col)
+            elif card.spell == "buff2":
+                for row, zone in (("front", g.front[p]), ("rear", g.rear[p])):
+                    for col in zone:
+                        yield card, (row, col)
+            elif card.spell:
+                yield card, None
+            else:
+                for slot in g.legal_slots(p):
+                    yield card, slot
+
+    @staticmethod
+    def apply(g: Game, p, card, target):
+        if card.spell:
+            g.cast(p, card, target)
+        else:
+            g.place(p, card, *target)
+
+    def unit_value(self, g: Game, pl, row, col, u: Unit):
+        v = u.card.atk * 1.0 + u.hp * 0.6
+        ab = u.card.ability
+        if ab == "supply":
+            v += 1.0
+        if row == "rear":
+            if u.card.archer and col in g.front[pl]:
+                v += u.card.atk * 0.5  # 守られた弓兵は次も撃てる
+            if ab == "medic" and col in g.front[pl]:
+                v += 0.8
+        elif ab == "captain":
+            v += 0.5 * sum(1 for d in (-1, 1) if col + d in g.front[pl])
+        return v
+
+    def static_eval(self, g: Game, p):
+        q = 1 - p
+
+        def life(x):
+            return x + min(0, x - 8) * 0.5  # ライフが少ないほど1点が重い
+
+        v = life(g.life[p]) - life(g.life[q])
+        for pl, sign in ((p, 1), (q, -1)):
+            for row, zone in (("front", g.front[pl]), ("rear", g.rear[pl])):
+                for col, u in zone.items():
+                    v += sign * self.unit_value(g, pl, row, col, u)
+            v += sign * self.CARD * len(g.hand[pl])
+            if not g.deck[pl]:
+                v -= sign * (g.fatigue[pl] + 1) * 1.0  # デッキ切れが近い
+        return v
+
+    def evaluate(self, g: Game, p):
+        """g は使い捨てのコピー。手番 p の残りのターンと、相手の次のバトルまで進めて評価する"""
+        q = 1 - p
+        if g.winner is not None:
+            return 1e6 if g.winner == p else -1e6
+        g.battle(p)
+        if g.winner == p:
+            return 1e6
+        g.end_turn(p)
+        g.turn += 1
+        g.battle(q)
+        if g.winner == q:
+            return -1e5 + g.life[q]
+        g.end_turn(q)
+        return self.static_eval(g, p)
+
+    def play(self, g: Game, p, mana):
+        while g.winner is None:
+            base = self.evaluate(g.clone(), p)
+            best = None
+            for card, target in self.actions(g, p, mana):
+                c = g.clone()
+                self.apply(c, p, card, target)
+                sc = self.evaluate(c, p) + g.rng.random() * 0.01
+                if best is None or sc > best[0]:
+                    best = (sc, card, target)
+            if best is None or best[0] <= base + 0.05:
+                return
+            _, card, target = best
+            self.apply(g, p, card, target)
             mana -= card.cost
 
 
