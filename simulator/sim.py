@@ -34,7 +34,7 @@ class Card:
         return f"{'弓' if self.archer else ''}{self.cost}({self.atk}/{self.hp})"
 
 
-DRAW2 = Card(3, 0, 0, spell="draw2")  # 採用: 3コスト・2枚引く
+DRAW2 = Card(2, 0, 0, spell="draw2")  # 採用: 2コスト・2枚引く（同コストのユニットとほぼ釣り合う）
 BOLT2 = Card(1, 0, 0, spell="bolt2")  # 採用: 1コスト・相手のユニット1体（前衛・後衛）に2ダメージ
 
 
@@ -464,17 +464,6 @@ CURRENT_DECK = tuple(
 )
 
 
-# スペル入りの検証用デッキ: CURRENT_DECK の1・2コストユニットを2枚ずつ抜き、引2×2・撃2×2 を入れたもの
-def _spell_deck():
-    deck = list(CURRENT_DECK)
-    for cost in (1, 2, 1, 2):
-        deck.remove(next(x for x in deck if x.cost == cost and not x.archer and not x.spell))
-    return tuple(deck + [DRAW2, DRAW2, BOLT2, BOLT2])
-
-
-CURRENT_SPELL_DECK = _spell_deck()
-
-
 def deck_from(spec: dict) -> tuple:
     """{"v3": 3, "a2": 2, "bolt": 3, "draw": 2} のような指定からデッキを作る（現行スタッツ）
     vN: 通常ユニット N/N+1 / aN: 弓兵 N/N-1 / bolt: 2ダメージ / draw: 2枚引く"""
@@ -494,6 +483,21 @@ def deck_from(spec: dict) -> tuple:
             raise ValueError(key)
         deck += [card] * n
     return tuple(deck)
+
+
+# 旧検証用デッキ（同じカードが5枚入っていて、3枚制限を満たさない。記録用）
+def _old_spell_deck():
+    deck = list(CURRENT_DECK)
+    for cost in (1, 2, 1, 2):
+        deck.remove(next(x for x in deck if x.cost == cost and not x.archer and not x.spell))
+    return tuple(deck + [DRAW2, DRAW2, BOLT2, BOLT2])
+
+
+OLD_SPELL_DECK = _old_spell_deck()
+
+# 検証用デッキ（30枚、同じカード3枚まで）
+CURRENT_SPELL_DECK = deck_from({"v1": 3, "v2": 3, "v3": 3, "v4": 3, "v5": 2, "v6": 2,
+                                "a2": 3, "a3": 3, "a4": 3, "bolt": 3, "draw": 2})
 
 
 def current_rules(**overrides) -> Config:

@@ -2,12 +2,12 @@
 共通: 現行ルール（current_rules）・貪欲AI同士
 """
 from run import run
-from sim import CURRENT_SPELL_DECK, GreedyAI, current_rules, deck_from
+from sim import OLD_SPELL_DECK, GreedyAI, current_rules, deck_from
 
 g = GreedyAI()
 
 DECKS = {
-    "旧検証デッキ（制限違反・30枚）": CURRENT_SPELL_DECK,
+    "旧検証デッキ（制限違反・30枚）": OLD_SPELL_DECK,
     "3枚制限・30枚": deck_from({"v1": 3, "v2": 3, "v3": 3, "v4": 3, "v5": 2, "v6": 2,
                                "a2": 3, "a3": 3, "a4": 3, "bolt": 3, "draw": 2}),
     "3枚制限・20枚": deck_from({"v1": 2, "v2": 3, "v3": 3, "v4": 2, "v5": 1, "v6": 1,
