@@ -16,7 +16,7 @@
 - `recheck_followup.py` … 2枚引くスペルを同コストのユニットと比べ直す、弓兵と2ダメージスペルの関係。`python3 recheck_followup.py 3000`
 - `archer_fix.py` … 弓兵と2ダメージの釣り合いを取る案（弓兵 N/N、2ダメージは前衛だけ）の比較。`python3 archer_fix.py 4000`
 - `new_cards.py` … 追加カード候補の強さ（同じコストの通常ユニットとの入れ替え）。`python3 new_cards.py 4000 [名前の一部…]`
-- `deck_size.py` … 新カード入りデッキ（30・25・20枚）の数値と、枚数の違うデッキの直接対決。`python3 deck_size.py 4000`
+- `deck_size.py` … 新カード入りデッキ（30・25・20枚）の数値と、枚数の違うデッキの直接対決（中身の比率を同じにした比較も含む）。`python3 deck_size.py 4000`
 
 現行ルールは `sim.current_rules()` で呼び出せる（既定のデッキは新カード入りの `STANDARD_DECK_30`。引数で一部だけ変えられる。例: `current_rules(life=25)`）。デッキは `sim.deck_from({"v3": 3, "a2": 2, "bolt": 3, "draw": 2, sim.WALL: 2})` のように作れる（`vN` 通常ユニット N/N+1、`aN` 弓兵 N/N、`aoN` 旧弓兵 N/N-1、カードをそのままキーにしてもよい）。
 
