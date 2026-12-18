@@ -75,3 +75,7 @@ g.hand[0]=[B,A,A]; g.cast(0,B,("front",1)); ok("face" in g.targets(0,A), "魔弾
 g.cast(0,A,("front",0)); ok(e.hp==2, f"魔弾 場のスペル2枚で2点 -> {e}"); g.cast(0,A,"face"); ok(g.life[1]==17, f"魔弾 3枚目で本体に3点 -> {g.life[1]}")
 g=game(); e=put(g,1,"front",0,V(3,3,4)); F=C(2,0,0,spell="fire2"); g.hand[0]=[F]; g.cast(0,F,("front",0)); ok(e.hp==2 and g.life[1]==18, "火炎 2点ずつ")
 g=game(); F=C(2,0,0,spell="fire2"); ok(g.targets(0,F)==[], "火炎 相手のユニットがいなければ使えない")
+
+# 魔弾は相手のスペルも数える
+g=game(); e=put(g,1,"front",0,V(6,3,10)); Sh=C(1,0,0,spell="shield2_d"); g.deck[1]=[V(1,1,2)]*5; g.hand[1]=[Sh]; g.cast(1,Sh); g.turn=6
+A=C(2,0,0,spell="arc"); g.hand[0]=[A]; g.cast(0,A,("front",0)); ok(e.hp==8, f"魔弾 相手のスペル1枚＋自身で2点 -> {e}")

@@ -674,11 +674,11 @@ class Game:
             self.log(f"  P{p} が 鏡像 で {src.card} のコピーを {row} 列{col} に出す")
             self.refresh_auras()
         elif base in ("arc", "fire2"):
-            # 魔弾: 相手のユニット1体か相手の本体に、場に残っている自分のスペルの数（魔弾自身も数える）のダメージ
+            # 魔弾: 相手のユニット1体か相手の本体に、場に残っているスペルの数（両者。魔弾自身も数える）のダメージ
             # 火炎: 相手のユニット1体に2ダメージ、相手の本体に2ダメージ
             q = 1 - p
             if base == "arc":
-                dmg = sum(1 for o, _, _ in self.spells if o == p)
+                dmg = len(self.spells)  # 両者のスペルを数える（相手の前のターンのスペルも、自分のターンには場に残っている）
                 unit_dmg, face = (0, dmg) if target == "face" else (dmg, 0)
             else:
                 unit_dmg, face = 2, 2
