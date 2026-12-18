@@ -12,7 +12,7 @@ ok=lambda c,m: print(("OK " if c else "NG ")+m)
 
 # 後詰兵: 前進で +2/+2
 g=game(); u=put(g,0,"rear",0,Card(2,2,3,ability="reinforce")); g.end_turn(0)
-ok(g.front[0].get(0) is u and (u.atk,u.hp)==(4,5), f"後詰兵 前進で {u}")
+ok(g.front[0].get(0) is u and (u.atk,u.hp)==(3,4), f"後詰兵 前進で +1/+1 {u}")
 # 密集歩兵
 g=game(); m=put(g,0,"front",0,Card(2,2,3,ability="phalanx")); put(g,0,"front",1,V(1,1,2)); a=put(g,0,"front",-1,V(1,1,2))
 ok((m.atk,m.hp)==(4,7), f"密集歩兵 両隣 {m}")
@@ -22,15 +22,15 @@ g=game(); k=put(g,0,"front",0,Card(2,2,3,ability="giantslayer")); put(g,1,"front
 g=game(); k=put(g,0,"front",0,Card(2,2,3,ability="giantslayer")); put(g,1,"front",0,V(3,3,6)); ok(k.atk==2, f"巨人殺し 正面3/6 {k}")
 # 不滅の卵
 g=game(); put(g,0,"front",0,Card(2,0,3,ability="egg")); e=put(g,1,"front",0,V(3,3,4),played=1); g.turn=6; g.battle(1)
-b=g.front[0].get(0); ok(b is not None and (b.atk,b.hp)==(4,4), f"不滅の卵 -> {b}")
+b=g.front[0].get(0); ok(b is not None and (b.atk,b.hp)==(3,3), f"不滅の卵 -> {b}")
 # 投槍兵
 g=game(); put(g,1,"front",1,V(3,3,4)); put(g,0,"front",0,V(1,1,2)); c=Card(3,2,3,ability="javelin"); g.hand[0]=[c]
 ts=g.targets(0,c); ok((("front",2,1) in ts) and (("front",-1,None) in ts), f"投槍兵 候補 {len(ts)}")
-g.place(0,c,"rear",0,1); ok(g.front[1][1].hp==1, f"投槍兵 3ダメージ -> {g.front[1][1]}")
+g.place(0,c,"rear",0,1); ok(g.front[1][1].hp==2, f"投槍兵 2ダメージ -> {g.front[1][1]}")
 # 一匹狼
 g=game(); w=put(g,0,"front",0,Card(3,2,4,ability="lonewolf")); ok(w.atk==5, f"一匹狼 単独 {w}"); put(g,0,"front",1,V(1,1,2)); ok(w.atk==2, f"一匹狼 隣あり {w}")
 # 破城槌
-g=game(); r=put(g,0,"front",0,Card(3,1,5,ability="ram")); ok(r.atk==1,"破城槌 正面なし"); put(g,1,"front",0,V(1,1,2)); ok(r.atk==5, f"破城槌 正面あり {r}")
+g=game(); r=put(g,0,"front",0,Card(3,1,5,ability="ram")); ok(r.atk==1,"破城槌 正面なし"); put(g,1,"front",0,V(1,1,2)); ok(r.atk==4, f"破城槌 正面あり {r}")
 # 狂戦士
 g=game(); z=put(g,0,"front",0,Card(3,2,5,ability="berserk")); z.hp-=3; ok(z.atk==5, f"狂戦士 3ダメージ {z}")
 # 包囲兵
@@ -55,7 +55,14 @@ g=game(); put(g,0,"front",0,Card(5,5,5,ability="calamity")); put(g,0,"front",1,V
 g.turn=6; g.battle(1)
 ok(1 not in g.front[0] and g.front[1].get(0) is None and g.rear[1][3].hp==3, f"災厄の獣 前衛0={g.front[1].get(0)} 自分の列1={g.front[0].get(1)} 後衛={g.rear[1][3]}")
 # 孤高の騎士
-g=game(); K=Card(6,5,6,ability="lone"); ok(g.cost_of(0,K)==3, "孤高の騎士 ユニットなし -3"); put(g,0,"front",0,V(1,1,2)); ok(g.cost_of(0,K)==6, "孤高の騎士 ユニットあり")
+g=game(); K=Card(6,5,6,ability="lone"); ok(g.cost_of(0,K)==4, "孤高の騎士 ユニットなし -2"); put(g,0,"front",0,V(1,1,2)); ok(g.cost_of(0,K)==6, "孤高の騎士 ユニットあり")
 # 災厄の獣を呪文で倒す
 g=game(); put(g,1,"front",0,Card(5,5,5,ability="calamity")); put(g,1,"front",1,V(2,2,2)); D=Card(5,0,0,spell="destroy"); g.hand[0]=[D]; g.cast(0,D,("front",0))
 ok(1 not in g.front[1], f"抹消で災厄の獣 -> 隣も倒れる {g.front[1]}")
+
+# 第5弾: 「1枚引く」つきスペル・3枚引く・火矢の雨2・守りの結界2
+from sim import Card as C
+g=game(); g.deck[0]=[V(1,1,2)]*10; S=C(1,0,0,spell="face3_d"); g.hand[0]=[S]; g.cast(0,S); ok(g.life[1]==17 and len(g.hand[0])==1, f"奇襲の矢+引 ライフ{g.life[1]} 手札{len(g.hand[0])}")
+g=game(); g.deck[0]=[V(1,1,2)]*10; S=C(4,0,0,spell="draw3"); g.hand[0]=[S]; g.cast(0,S); ok(len(g.hand[0])==3, "3枚引く")
+g=game(); a=put(g,1,"front",0,V(2,2,2)); b=put(g,1,"rear",1,V(3,3,4)); R=C(3,0,0,spell="rain2"); g.hand[0]=[R]; g.cast(0,R); ok(0 not in g.front[1] and b.hp==2, "火矢の雨 2ダメージ")
+g=game(); g.deck[1]=[V(1,1,2)]*10; Sh=C(1,0,0,spell="shield2_d"); g.hand[1]=[Sh]; g.cast(1,Sh); ok(g.face_dmg(1,5)==3 and len(g.hand[1])==1, "守りの結界 -2 と1枚引く")

@@ -30,37 +30,40 @@ for c, stats in {1: [(2, 2)], 2: [(3, 3), (2, 4)], 3: [(3, 4)], 4: [(4, 4), (3, 
 # 外した通常: 1コスト 1/2・1/3、2コスト 2/3、5コスト 5/4、6コスト 6/4（同じコストの中で弱い）
 OTHERS = {
     # 1コストのユニット（2種まで）: 撤退と通常1 2/2
-    "撤退1 1/2": Card(1, 1, 2, ability="retreat"),
+    "撤退1 1/1": Card(1, 1, 1, ability="retreat"),  # 第5弾: 撤退は 1/2 だと強すぎた
     # 2コスト
     "速攻直接2 2/3": Card(2, 2, 3, ability="charge_direct"), "猛毒2 2/3": Card(2, 2, 3, ability="poison"),
-    "ドロー2 2/2": Card(2, 2, 2, ability="messenger"), "先制兵2 2/3": Card(2, 2, 3, ability="first"),
-    "攻撃時+2 2/3": Card(2, 2, 3, ability="assault2"), "置き土産2 2/3": Card(2, 2, 3, ability="deathface1"),
-    "軍医2 2/3": MEDIC, "見習い魔術師2 2/2": Card(2, 2, 2, ability="spellgrow"),
+    "ドロー2 1/2": Card(2, 1, 2, ability="messenger"), "先制兵2 2/3": Card(2, 2, 3, ability="first"),  # 第5弾: ドロー2 は 2/2 だと強すぎた
+    "攻撃時+2 2/3": Card(2, 2, 3, ability="assault2"), "置き土産2 3/3": Card(2, 3, 3, ability="deathface1"),  # 第5弾: 体を大きく
+    "軍医2 3/4": Card(2, 3, 4, ability="medic"), "見習い魔術師2 3/3": Card(2, 3, 3, ability="spellgrow"),  # 第5弾: 体を大きく
     # 3コスト以上
-    "騎兵3 3/3": CAVALRY, "隊長3 3/4": CAPTAIN, "粘体3 3/4": SLIME, "抜け殻3 3/3": Card(3, 3, 3, ability="deathtoken"),
-    "弓兵4 3/3": Card(4, 3, 3, True), "狂獣4 5/6": Card(4, 5, 6, ability="discard1"), "伏兵5 4/6": Card(5, 4, 6, ability="ambush"),
+    "騎兵3 3/3": CAVALRY, "隊長3 3/3": Card(3, 3, 3, ability="captain"), "粘体3 3/4": SLIME, "抜け殻3 3/3": Card(3, 3, 3, ability="deathtoken"),  # 第5弾: 隊長は 3/4 だと強すぎた
+    "弓兵4 3/3": Card(4, 3, 3, True), "狂獣4 6/8": Card(4, 6, 8, ability="discard1"), "伏兵5 4/6": Card(5, 4, 6, ability="ambush"),  # 第5弾: 狂獣は 5/6 だと弱すぎた
     "将軍6 5/6": Card(6, 5, 6, ability="general"), "巨人7 6/6": Card(7, 6, 6, ability="trample"),
     "竜8 7/6": Card(8, 7, 6, ability="first_trample"),
     # スペル（これまでのもの）
-    "2ダメージ1": BOLT2, "火炎1": FIREBALL, "火矢の雨1": RAIN1, "鼓舞1": BUFF2, "守りの結界1": SHIELD,
-    "生贄0": SACRIFICE, "業火2": Card(2, 0, 0, spell="wipe2"), "魔弾2": GRAVEBOLT,
-    "2枚引く4": DRAW2, "死者蘇生4": REANIMATE, "抹消5": Card(5, 0, 0, spell="destroy"), "魅了6": STEAL,
+    # 第5弾で強化: 鼓舞・守りの結界は「1枚引く」を付け、結界は1回ごとに-2。火炎は2コストで4点、火矢の雨は3コストで2点、
+    # 業火は3コストで3点、生贄は3枚引く、2枚引くは3枚引くに。2ダメージ1は外した（強くすると雷撃1・火花強と同じになる）
+    "火炎2": Card(2, 0, 0, spell="burn4"), "火矢の雨3": Card(3, 0, 0, spell="rain2"),
+    "鼓舞1": Card(1, 0, 0, spell="buff2_d"), "守りの結界1": Card(1, 0, 0, spell="shield2_d"),
+    "生贄0": Card(0, 0, 0, spell="sac3"), "業火3": Card(3, 0, 0, spell="wipe3"), "魔弾2": GRAVEBOLT,
+    "3枚引く4": Card(4, 0, 0, spell="draw3"), "死者蘇生4": REANIMATE, "抹消5": Card(5, 0, 0, spell="destroy"), "魅了6": STEAL,
     # 新しい1コストスペルの案（強さを測るため、似たものも入れてある）
     "火花1": Card(1, 0, 0, spell="dmg1d"),   # 相手のユニット1体に1ダメージ、1枚引く
-    "火花強1": Card(1, 0, 0, spell="dmg2d"),  # 相手のユニット1体に2ダメージ、1枚引く
+    # 火花強（2ダメージ、1枚引く）は第5弾で外した（強すぎた。火花が釣り合っている）
     "雷撃1": Card(1, 0, 0, spell="dmg3"),    # 相手のユニット1体に3ダメージ
     "鍛錬1": Card(1, 0, 0, spell="train2"),  # 自分のユニット1体をずっと +2/+2
-    "奇襲の矢1": Card(1, 0, 0, spell="face3"),  # 相手の本体に3ダメージ
+    "奇襲の矢1": Card(1, 0, 0, spell="face3_d"),  # 相手の本体に3ダメージ、1枚引く（第5弾で「1枚引く」を付けた）
 }
 # 追加カード案（第1稿）の採用候補16種（強さを測るため）
 OTHERS.update({
-    "後詰兵2 2/3": Card(2, 2, 3, ability="reinforce"),      # 前進したとき +2/+2
+    "後詰兵2 2/3": Card(2, 2, 3, ability="reinforce"),      # 前進したとき +1/+1（第5弾: +2/+2 から）
     "密集歩兵2 2/3": Card(2, 2, 3, ability="phalanx"),      # 隣の列の自分の前衛1体につき +1/+2
-    "巨人殺し2 2/3": Card(2, 2, 3, ability="giantslayer"),  # 正面の相手前衛の元の攻撃が4以上なら攻撃+3
-    "不滅の卵2 0/3": Card(2, 0, 3, ability="egg"),          # 破壊されたとき、その場所に4/4の怪物を出す
-    "投槍兵3 2/3": Card(3, 2, 3, ability="javelin"),        # 出したとき、隣の列の相手前衛1体に3ダメージ
+    "巨人殺し2 2/4": Card(2, 2, 4, ability="giantslayer"),  # 正面の相手前衛の元の攻撃が4以上なら攻撃+3（第5弾: 2/3 から体を大きく）
+    "不滅の卵2 0/3": Card(2, 0, 3, ability="egg"),          # 破壊されたとき、その場所に3/3の怪物を出す（第5弾: 4/4 から）
+    "投槍兵3 2/3": Card(3, 2, 3, ability="javelin"),        # 出したとき、隣の列の相手前衛1体に2ダメージ（第5弾: 3 から）
     "一匹狼3 2/4": Card(3, 2, 4, ability="lonewolf"),       # 隣の列に自分の前衛がいなければ攻撃+3
-    "破城槌3 1/5": Card(3, 1, 5, ability="ram"),            # 正面に相手の前衛がいる間、攻撃+4
+    "破城槌3 1/5": Card(3, 1, 5, ability="ram"),            # 正面に相手の前衛がいる間、攻撃+3（第5弾: +4 から）
     "狂戦士3 2/5": Card(3, 2, 5, ability="berserk"),        # 受けているダメージ1点につき攻撃+1
     "包囲兵3 2/4": Card(3, 2, 4, ability="siege"),          # 正面の相手前衛の攻撃-2
     "反逆3": Card(3, 0, 0, spell="treason"),                # 相手のユニット1体に、その元の攻撃力分のダメージ
@@ -69,7 +72,7 @@ OTHERS.update({
     "鏡像4": Card(4, 0, 0, spell="mirror"),                 # 自分のユニット1体のコピーを場に出す
     "処刑獣4 4/4": Card(4, 4, 4, ability="executioner"),    # 戦闘で相手のユニットを破壊するたび +2/+2
     "災厄の獣5 5/5": Card(5, 5, 5, ability="calamity"),     # 破壊されたとき、すべてのユニットに3ダメージ
-    "孤高の騎士6 5/6": Card(6, 5, 6, ability="lone"),       # 自分のユニットがいなければコスト-3
+    "孤高の騎士6 5/6": Card(6, 5, 6, ability="lone"),       # 自分のユニットがいなければコスト-2（第5弾: -3 から）
 })
 # 外したカード（理由）
 #  同じ効果で弱いほう: 速攻兵1・2（騎兵3が強い）、先制兵1・剣士2（先制兵2）、置き土産1、猛毒1 1/1・1/2・猛毒2 1/2、
