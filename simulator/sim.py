@@ -36,6 +36,7 @@ class Card:
     # "gbN"=相手のユニット1体に「N＋自分の墓地のスペルの数」ダメージ / "shieldN"=場にある間、自分の本体が受けるダメージを1回ごとにN減らす
     # "steal"=正面に自分の前衛がいない相手の前衛1体を奪い、自分の同じ列の前衛に置く
     # "reanimate"=自分の墓地のユニット1体を場に出す / "rallyN"=自分の前衛すべての攻撃+N（相手のターン終了時まで）
+    # "destroy"=相手のユニット1体を破壊する（確定除去）
     spell: str = None
     # ユニットの能力: None / "pierce"=手番の前衛戦で、正面の敵の後ろ（同じ列の後衛）にも同じダメージ
     #                 / "messenger"=出したときに1枚引く
@@ -53,18 +54,20 @@ class Card:
     #                 / "spellgrow"=自分がスペルを使うたびに+1/+1（ずっと）
     #                 / "discard1"=出すとき、ほかの手札を1枚捨てる（捨てられないと出せない）
     #                 / "deathtoken"=破壊されたら、その場所に1/1のトークンを残す / "token"=トークン（墓地に行かない）
+    #                 / "deathface1"=破壊されたとき、相手の本体に1ダメージ
     ability: str = None
 
     def __str__(self):
         if self.spell:
             names = {"draw2": "引2", "loot": "引捨", "bolt2": "撃2", "buff2": "鼓舞", "rain1": "火矢", "volley2": "斉射",
-                     "draw1": "引1", "steal": "奪取", "reanimate": "蘇生"}
+                     "draw1": "引1", "steal": "奪取", "reanimate": "蘇生", "destroy": "抹消"}
             prefix = {"column": "落石", "burn": "火炎", "sac": "生贄", "wipe": "全火", "gb": "墓火", "shield": "守り", "rally": "号令"}
             name = names.get(self.spell) or next(v for k, v in prefix.items() if self.spell.startswith(k)) + self.spell[-1]
             return name + f"({self.cost})"
         marks = {"pierce": "槍", "messenger": "伝", "charge": "騎", "captain": "隊", "medic": "医", "supply": "補",
                  "first": "剣", "trample": "貫", "first_trample": "剣貫", "general": "将", "ambush": "伏",
-                 "spellgrow": "成", "discard1": "捨", "deathtoken": "残", "token": "T"}
+                 "spellgrow": "成", "discard1": "捨", "deathtoken": "残", "token": "T",
+                 "deathface1": "土"}
         mark = "弓" if self.archer else ("再" if (self.ability or "").startswith("regen") else marks.get(self.ability, ""))
         return f"{mark}{self.cost}({self.atk}/{self.hp})"
 
@@ -283,6 +286,14 @@ class Game:
         if u.card.ability == "deathtoken":
             zone[col] = Unit(TOKEN, 1, pl, self.turn)
             self.stats["tokens"] += 1
+        if u.card.ability == "deathface1":
+            # 置き土産: 破壊されたとき、相手の本体に1ダメージ（守りの結界で減る）
+            q = 1 - pl
+            d = self.face_dmg(q, 1)
+            self.life[q] -= d
+            self.stats["dmg_face"][pl] += d
+            if self.life[q] <= 0 and self.winner is None:
+                self.winner = pl
         return u
 
     def discard(self, p, card):
@@ -309,6 +320,8 @@ class Game:
                         if k >= u.hp:
                             break  # 倒せる分より多く振っても意味がない
             return out
+        if sp == "destroy":
+            return [(row, col) for row, zone in (("front", self.front[q]), ("rear", self.rear[q])) for col in zone]
         if sp == "bolt2" or sp.startswith("gb"):
             zones = (("front", self.front[q]), ("rear", self.rear[q])) if (self.cfg.bolt_rear or sp.startswith("gb")) else (("front", self.front[q]),)
             return [(row, col) for row, zone in zones for col in zone]
@@ -502,6 +515,13 @@ class Game:
             self.stats["reanimate_cost"] += c.cost
             self.refresh_auras()
             self.log(f"  P{p} が 死者蘇生 で {c} を {row} 列{col} に出す")
+        elif card.spell == "destroy":
+            q = 1 - p
+            row, col = target
+            u = self.kill(q, row, col)
+            self.refresh_auras()
+            self.stats["destroy_cost"] += u.cost
+            self.log(f"  P{p} が 抹消 で P{q} 列{col} の {u} を破壊")
         elif card.spell.startswith("rally"):
             amt = int(card.spell[5:])
             for u in self.front[p].values():

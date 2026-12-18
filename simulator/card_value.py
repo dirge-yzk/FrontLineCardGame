@@ -1,7 +1,7 @@
 """カードの強さを、ランダムなデッキ同士の大量の試合から回帰で推定する（evolve.py の「勝った側にしか入っていないカード」の数え方より、ほかのカードの影響を差し引ける）。
 python3 card_value.py [試合数] [乱数の種]
 
-- カードプールとスタッツは evolve.py と同じ（新案のスタッツ。通常ユニットは何枚でも、ほかは3枚まで。デッキは20〜30枚）
+- カードプールは cards_v2.py（新しい基準にそろえたもの。通常ユニットは何枚でも、ほかは3枚まで。デッキは20〜30枚）
 - 1試合ごとに新しいランダムなデッキを2つ作り、読みのあるAI同士で1試合
 - ロジスティック回帰: 勝つ確率 = σ( Σ 価値[カード] × (Aの枚数 − Bの枚数)（25枚あたりに換算） + 先手の効果 + 枚数の効果 )
   基準は「通常3 3/4」。価値は「25枚のデッキで、通常3 3/4 を1枚このカードに替えたときの勝率の変化（50%付近）」に直して表示する
@@ -13,7 +13,7 @@ from multiprocessing import Pool
 
 import numpy as np
 
-from evolve import NAMES, POOL, random_deck, to_cards
+from cards_v2 import NAMES, POOL, random_deck, to_cards
 from sim import Game, SearchAI, current_rules
 
 GAMES = int(sys.argv[1]) if len(sys.argv) > 1 else 40000

@@ -1,7 +1,7 @@
 """強いデッキを探す。固定の対戦相手一式（ゲントレット）に対する勝率で強さを測り、1〜2枚ずつ入れ替えて上がれば採用する（山登り）。
 python3 deck_search.py [1回の山登りの手数] [山登りの回数] [乱数の種]
 
-- カードプールとスタッツは evolve.py と同じ。入れ替えの候補は card_value.json（card_value.py の結果）の価値を手がかりに選ぶ
+- カードプールは cards_v2.py（新しい基準にそろえたもの）。入れ替えの候補は card_value.json（card_value.py の結果）の価値を手がかりに選ぶ
   （価値の高いカードほど入れやすく、低いカードほど抜きやすい。ただし確率なので、価値の低いカードも試される）
 - 対戦相手一式: ランダムなデッキ12個（固定）、新案スタッツの通常ユニットだけのデッキ（均等・重め・超重）、
   殿堂入りのデッキ（山登りの途中で25手ごとに、そのときのデッキを加える。前の山登りのデッキも残る）
@@ -18,7 +18,7 @@ import sys
 from collections import Counter
 from multiprocessing import Pool
 
-from evolve import NAMES, POOL, VANILLA, can_add, random_deck, to_cards
+from cards_v2 import NAMES, POOL, VANILLA, can_add, random_deck, to_cards
 from new_stats_hp import MIXES, mix_deck
 from sim import Game, SearchAI, current_rules
 from stat_curve import SHAPES
