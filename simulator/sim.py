@@ -27,7 +27,7 @@ class Card:
     atk: int
     hp: int
     archer: bool = False
-    # None=ユニット / "draw2"=2枚引く / "bolt2"=ユニット1体に2ダメージ
+    # None=ユニット / "draw2"=2枚引く / "bolt2"=ユニット1体に2ダメージ / "loot"=2枚引いて1枚捨てる
     # "buff2"=味方1体の攻撃+2（相手のターン終了時まで） / "rain1"=相手のユニットすべてに1ダメージ
     # "volley2"=相手の後衛すべてに2ダメージ
     spell: str = None
@@ -41,19 +41,20 @@ class Card:
 
     def __str__(self):
         if self.spell:
-            return {"draw2": "引2", "bolt2": "撃2", "buff2": "鼓舞", "rain1": "火矢", "volley2": "斉射"}[self.spell] + f"({self.cost})"
+            return {"draw2": "引2", "loot": "引捨", "bolt2": "撃2", "buff2": "鼓舞", "rain1": "火矢", "volley2": "斉射"}[self.spell] + f"({self.cost})"
         mark = "弓" if self.archer else {"pierce": "槍", "messenger": "伝", "charge": "騎", "captain": "隊", "medic": "医", "supply": "補"}.get(self.ability, "")
         return f"{mark}{self.cost}({self.atk}/{self.hp})"
 
 
-DRAW2 = Card(2, 0, 0, spell="draw2")  # 採用: 2コスト・2枚引く（同コストのユニットとほぼ釣り合う）
+DRAW2 = Card(4, 0, 0, spell="draw2")  # 採用: 4コスト・2枚引く（カード1枚＝2コスト相当。読みのあるAIで同コストのユニットと釣り合う）
+LOOT = Card(2, 0, 0, spell="loot")    # 候補: 2コスト・2枚引いて1枚捨てる
 BOLT2 = Card(1, 0, 0, spell="bolt2")  # 採用: 1コスト・相手のユニット1体（前衛・後衛）に2ダメージ
 # 追加カード（数値は new_cards.py で調整）
 BUFF2 = Card(1, 0, 0, spell="buff2")  # 鼓舞: 味方1体の攻撃+2。スペルが場に残る間（相手のターン終了時まで）続く
 RAIN1 = Card(1, 0, 0, spell="rain1")  # 火矢の雨: 相手のユニットすべてに1ダメージ
 WALL = Card(2, 1, 5)                  # 盾兵: 攻撃を低く、耐久を高く
 SPEAR = Card(3, 3, 4, ability="pierce")  # 槍兵: 手番の前衛戦で、正面の敵の後ろ（後衛）にも同じダメージ
-MESSENGER = Card(3, 2, 3, ability="messenger")  # 伝令: 出したときに1枚引く
+MESSENGER = Card(3, 1, 2, ability="messenger")  # 伝令: 出したときに1枚引く（1コスト分の体＋1枚＝2コスト）
 CAVALRY = Card(3, 3, 3, ability="charge")   # 騎兵: 出したターンでも本体を攻撃できる
 CAPTAIN = Card(3, 3, 4, ability="captain")  # 隊長: 前衛にいる間、隣の列の自分の前衛の攻撃+1
 MEDIC = Card(2, 2, 3, ability="medic")      # 軍医: 後衛にいる間、自分のターン終了時に同じ列の前衛を2回復
@@ -149,7 +150,7 @@ class Game:
         self.stats = {"mana": [], "board": [], "dmg_face": [0, 0], "dmg_archer": 0, "dmg_all": 0,
                       "archer_rear": 0, "archer_front": 0, "rear_placed": 0, "placed": 0,
                       "archer_shots": 0, "archer_kills": 0,
-                      "draw2": 0, "bolt2": 0, "bolt2_kills": 0, "buff2": 0, "rain1": 0, "rain1_kills": 0, "volley2": 0, "volley2_kills": 0,
+                      "draw2": 0, "loot": 0, "bolt2": 0, "bolt2_kills": 0, "buff2": 0, "rain1": 0, "rain1_kills": 0, "volley2": 0, "volley2_kills": 0,
                       "pierce_dmg": 0, "messenger": 0, "healed": 0}
 
     # ---------- 補助 ----------
@@ -245,6 +246,14 @@ class Game:
             for _ in range(2):
                 if not self.draw_card(p):
                     return
+        elif card.spell == "loot":
+            for _ in range(2):
+                if not self.draw_card(p):
+                    return
+            if self.hand[p]:
+                d = self.choose_discard(p)
+                self.hand[p].remove(d)
+                self.log(f"  P{p} が 引捨 を使用（{d} を捨てる）")
         elif card.spell == "bolt2":
             q = 1 - p
             row, col = target
@@ -280,6 +289,11 @@ class Game:
                 if self.rear[q][col].hp <= 0:
                     del self.rear[q][col]
                     self.stats["volley2_kills"] += 1
+
+    def choose_discard(self, p):
+        """捨てるカードを選ぶ（簡易）: 次のターンのマナの見込みから一番遠いコストのカード。同じなら重いほう"""
+        expect = self.cfg.base_mana + self.unit_count() + 1
+        return max(self.hand[p], key=lambda c: (abs(c.cost - expect), c.cost))
 
     def place(self, p, card, row, col):
         assert (row, col) in self.legal_slots(p)
@@ -453,7 +467,7 @@ class RandomAI:
             for c in dict.fromkeys(g.hand[p]):  # 手札の並び順（実行ごとに変わらない）
                 if c.cost > mana:
                     continue
-                if c.spell == "draw2":
+                if c.spell in ("draw2", "loot"):
                     opts.append((c, None))
                 elif c.spell == "bolt2":
                     opts += [(c, ("front", col)) for col in g.front[q]]
@@ -627,7 +641,7 @@ class GreedyAI:
         q = 1 - p
         # 2枚引くスペルは、手札が少なめでデッキに余裕があれば先に使う
         while len(g.hand[p]) <= 5 and len(g.deck[p]) >= 3:
-            d = next((c for c in g.hand[p] if c.spell == "draw2" and c.cost <= mana), None)
+            d = next((c for c in g.hand[p] if c.spell in ("draw2", "loot") and c.cost <= mana), None)
             if d is None:
                 break
             g.cast(p, d)
@@ -637,7 +651,7 @@ class GreedyAI:
         while True:
             best = None
             for card in dict.fromkeys(g.hand[p]):  # 手札の並び順（実行ごとに変わらない）
-                if card.cost > mana or card.spell == "draw2":
+                if card.cost > mana or card.spell in ("draw2", "loot"):
                     continue
                 if card.spell == "bolt2":
                     zones = (("front", g.front[q]), ("rear", g.rear[q])) if g.cfg.bolt_rear else (("front", g.front[q]),)
@@ -782,7 +796,8 @@ CURRENT_DECK = tuple(
 
 def deck_from(spec: dict) -> tuple:
     """{"v3": 3, "a2": 2, "bolt": 3, "draw": 2} のような指定からデッキを作る（現行スタッツ）
-    vN: 通常ユニット N/N+1 / aN: 弓兵 N/N（採用） / aoN: 旧弓兵 N/N-1 / bolt: 2ダメージ / draw: 2枚引く
+    vN: 通常ユニット N/N+1 / aN: 弓兵 N-1/N-1（採用） / anN: 弓兵 N/N（記録用） / aoN: 弓兵 N/N-1（記録用）
+    bolt: 2ダメージ / draw: 2枚引く
     Card をそのままキーにしてもよい"""
     deck = []
     for key, n in spec.items():
@@ -799,9 +814,12 @@ def deck_from(spec: dict) -> tuple:
         elif key.startswith("ao"):
             c = int(key[2:])
             card = Card(c, c, c - 1, True)
+        elif key.startswith("an"):
+            c = int(key[2:])
+            card = Card(c, c, c, True)
         elif key[0] == "a":
             c = int(key[1:])
-            card = Card(c, c, c, True)
+            card = Card(c, c - 1, c - 1, True)
         else:
             raise ValueError(key)
         deck += [card] * n
@@ -822,7 +840,7 @@ OLD_SPELL_DECK = _old_spell_deck()
 OLD_ARCHER_SPELL_DECK = deck_from({"v1": 3, "v2": 3, "v3": 3, "v4": 3, "v5": 2, "v6": 2,
                                    "ao2": 3, "ao3": 3, "ao4": 3, "bolt": 3, "draw": 2})
 
-# 新カードを入れる前の検証用デッキ（30枚、同じカード3枚まで、弓兵 N/N）。新カードの強さを測る基準
+# 新カードを入れる前の検証用デッキ（30枚、同じカード3枚まで、弓兵 N-1/N-1）。新カードの強さを測る基準
 CURRENT_SPELL_DECK = deck_from({"v1": 3, "v2": 3, "v3": 3, "v4": 3, "v5": 2, "v6": 2,
                                 "a2": 3, "a3": 3, "a4": 3, "bolt": 3, "draw": 2})
 

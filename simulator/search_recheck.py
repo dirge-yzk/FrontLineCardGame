@@ -80,9 +80,9 @@ if __name__ == "__main__":
             arch = deck_from({**rest, "a2": 3, "a3": 3, "a4": 3})
             no_arch = deck_from({**rest, "v2": 6, "v3": 6, "v4": 6})
             no_bolt = deck_from({k: v for k, v in rest.items() if k != "bolt"} | {"a2": 3, "a3": 3, "a4": 3, "v1": 6})
-            no_draw = deck_from({k: v for k, v in rest.items() if k != "draw"} | {"a2": 3, "a3": 3, "a4": 3, "v2": 5})
-            rows = [("弓兵 N/N", arch, no_arch), ("2ダメージ", base, no_bolt), ("2枚引く（2コスト）", base, no_draw)]
-            for name, card in (("盾兵 2コスト 1/5", WALL), ("槍兵 3コスト 3/4", SPEAR), ("伝令 3コスト 2/3", MESSENGER),
+            no_draw = deck_from({k: v for k, v in rest.items() if k != "draw"} | {"a2": 3, "a3": 3, "a4": 3, "v4": 5})
+            rows = [("弓兵 N-1/N-1", arch, no_arch), ("2ダメージ", base, no_bolt), ("2枚引く（4コスト）", base, no_draw)]
+            for name, card in (("盾兵 2コスト 1/5", WALL), ("槍兵 3コスト 3/4", SPEAR), ("伝令 3コスト 1/2", MESSENGER),
                                ("鼓舞 1コスト", BUFF2), ("火矢の雨 1コスト", RAIN1), ("騎兵 3コスト 3/3", CAVALRY),
                                ("隊長 3コスト 3/4", CAPTAIN), ("軍医 2コスト 2/3", MEDIC), ("補給兵 1コスト 1/2", SUPPLY)):
                 rows.append((name, with_card(card), base))
