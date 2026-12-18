@@ -1,4 +1,4 @@
-"""戦線カードゲーム 簡易シミュレーター（能力は弓兵のみ・仮ルール）
+"""戦線カードゲーム 簡易シミュレーター（弓兵・盾兵・槍兵・伝令とスペル4種）
 
 ルール（仮）
 - 盤面: 各プレイヤーに前衛行・後衛行。横幅無限。1列につき前衛1・後衛1
@@ -26,16 +26,29 @@ class Card:
     atk: int
     hp: int
     archer: bool = False
-    spell: str = None  # None=ユニット / "draw2"=2枚引く / "bolt2"=ユニット1体に2ダメージ
+    # None=ユニット / "draw2"=2枚引く / "bolt2"=ユニット1体に2ダメージ
+    # "buff2"=味方1体の攻撃+2（相手のターン終了時まで） / "rain1"=相手のユニットすべてに1ダメージ
+    # "volley2"=相手の後衛すべてに2ダメージ
+    spell: str = None
+    # ユニットの能力: None / "pierce"=手番の前衛戦で、正面の敵の後ろ（同じ列の後衛）にも同じダメージ
+    #                 / "messenger"=出したときに1枚引く
+    ability: str = None
 
     def __str__(self):
         if self.spell:
-            return {"draw2": "引2", "bolt2": "撃2"}[self.spell] + f"({self.cost})"
-        return f"{'弓' if self.archer else ''}{self.cost}({self.atk}/{self.hp})"
+            return {"draw2": "引2", "bolt2": "撃2", "buff2": "鼓舞", "rain1": "火矢", "volley2": "斉射"}[self.spell] + f"({self.cost})"
+        mark = "弓" if self.archer else {"pierce": "槍", "messenger": "伝"}.get(self.ability, "")
+        return f"{mark}{self.cost}({self.atk}/{self.hp})"
 
 
 DRAW2 = Card(2, 0, 0, spell="draw2")  # 採用: 2コスト・2枚引く（同コストのユニットとほぼ釣り合う）
 BOLT2 = Card(1, 0, 0, spell="bolt2")  # 採用: 1コスト・相手のユニット1体（前衛・後衛）に2ダメージ
+# 追加カード（数値は new_cards.py で調整）
+BUFF2 = Card(1, 0, 0, spell="buff2")  # 鼓舞: 味方1体の攻撃+2。スペルが場に残る間（相手のターン終了時まで）続く
+RAIN1 = Card(1, 0, 0, spell="rain1")  # 火矢の雨: 相手のユニットすべてに1ダメージ
+WALL = Card(2, 1, 5)                  # 盾兵: 攻撃を低く、耐久を高く
+SPEAR = Card(3, 3, 4, ability="pierce")  # 槍兵: 手番の前衛戦で、正面の敵の後ろ（後衛）にも同じダメージ
+MESSENGER = Card(3, 2, 3, ability="messenger")  # 伝令: 出したときに1枚引く
 
 
 def vanilla(cost, hp_bonus=0):
@@ -80,6 +93,8 @@ class Config:
     fatigue: object = 0
     # スペルを出したターンから相手のターン終了時まで場に残し、マナ計算で1体分として数えるか
     spell_mana: bool = True
+    # 2ダメージで相手の後衛も狙えるか（False なら前衛だけ）
+    bolt_rear: bool = True
 
 
 @dataclass
@@ -89,10 +104,11 @@ class Unit:
     owner: int
     played: int  # 出したターン番号（召喚酔い判定用）
     shots: int = 0  # 後衛から撃った回数（弓兵）
+    bonus: int = 0  # 鼓舞などによる一時的な攻撃の増加
 
     @property
     def atk(self):
-        return self.card.atk
+        return self.card.atk + self.bonus
 
     @property
     def cost(self):
@@ -119,10 +135,12 @@ class Game:
         self.fatigue = [0, 0]
         self.rear_archers: list[Unit] = []
         self.spells: list[tuple[int, int]] = []  # 場に残っているスペル (持ち主, 出したターン)
+        self.buffs: list[tuple[Unit, int, int]] = []  # (対象, 攻撃の増加, 出したターン)
         self.stats = {"mana": [], "board": [], "dmg_face": [0, 0], "dmg_archer": 0, "dmg_all": 0,
                       "archer_rear": 0, "archer_front": 0, "rear_placed": 0, "placed": 0,
                       "archer_shots": 0, "archer_kills": 0,
-                      "draw2": 0, "bolt2": 0, "bolt2_kills": 0}
+                      "draw2": 0, "bolt2": 0, "bolt2_kills": 0, "buff2": 0, "rain1": 0, "rain1_kills": 0, "volley2": 0, "volley2_kills": 0,
+                      "pierce_dmg": 0, "messenger": 0}
 
     # ---------- 補助 ----------
     def log(self, s):
@@ -172,7 +190,7 @@ class Game:
         return True
 
     def cast(self, p, card, target=None):
-        """スペルを使う。target は bolt2 の対象 (row, col)（相手のユニット）"""
+        """スペルを使う。target は bolt2 の対象 (row, col)（相手のユニット）、buff2 の対象（自分のユニット）"""
         self.hand[p].remove(card)
         self.spells.append((p, self.turn))
         self.stats[card.spell] += 1
@@ -191,6 +209,29 @@ class Game:
             if u.hp <= 0:
                 del zone[col]
                 self.stats["bolt2_kills"] += 1
+        elif card.spell == "buff2":
+            row, col = target
+            u = (self.front if row == "front" else self.rear)[p][col]
+            u.bonus += 2
+            self.buffs.append((u, 2, self.turn))
+            self.log(f"  P{p} が 鼓舞 を 列{col} {u} に使用")
+        elif card.spell == "rain1":
+            q = 1 - p
+            self.log(f"  P{p} が 火矢の雨 を使用")
+            for zone in (self.front[q], self.rear[q]):
+                for col in list(zone):
+                    zone[col].hp -= 1
+                    if zone[col].hp <= 0:
+                        del zone[col]
+                        self.stats["rain1_kills"] += 1
+        elif card.spell == "volley2":
+            q = 1 - p
+            self.log(f"  P{p} が 一斉射撃 を使用")
+            for col in list(self.rear[q]):
+                self.rear[q][col].hp -= 2
+                if self.rear[q][col].hp <= 0:
+                    del self.rear[q][col]
+                    self.stats["volley2_kills"] += 1
 
     def place(self, p, card, row, col):
         assert (row, col) in self.legal_slots(p)
@@ -206,6 +247,9 @@ class Game:
             if row == "rear":
                 self.rear_archers.append(u)
         self.log(f"  P{p} が {card} を {'前衛' if row == 'front' else '後衛'} 列{col} に配置")
+        if card.ability == "messenger":
+            st["messenger"] += 1
+            self.draw_card(p)
 
     # ---------- 進行 ----------
     def play_turn(self):
@@ -258,6 +302,11 @@ class Game:
                 hits.append((e, u.atk, False))
                 hits.append((u, e.atk, False))
                 self.log(f"  戦闘 列{col}: P{p} {u} vs P{q} {e}")
+                b = self.rear[q].get(col)
+                if b and u.card.ability == "pierce":
+                    hits.append((b, u.atk, False))
+                    self.stats["pierce_dmg"] += u.atk
+                    self.log(f"  貫通 列{col}: P{p} {u} -> P{q} 後衛 {b}")
             elif u.played != self.turn:
                 face += u.atk
         for col, a in self.rear[p].items():
@@ -300,6 +349,10 @@ class Game:
                 if col not in self.front[pl]:
                     self.front[pl][col] = self.rear[pl].pop(col)
         self.spells = [s for s in self.spells if s[1] == self.turn]
+        for u, amt, t in self.buffs:
+            if t != self.turn:
+                u.bonus -= amt
+        self.buffs = [b for b in self.buffs if b[2] == self.turn]
         self.stats["board"].append(self.unit_count())
 
     def apply_hits(self, hits, count_kills):
@@ -313,6 +366,8 @@ class Game:
                 if count_kills:
                     self.stats["archer_kills"] += 1
                 del self.front[pl][col]
+            for col in [c for c, u in self.rear[pl].items() if u.hp <= 0]:
+                del self.rear[pl][col]
 
     def run(self):
         while self.winner is None and self.turn < self.cfg.turn_cap:
@@ -332,7 +387,13 @@ class RandomAI:
                 if c.spell == "draw2":
                     opts.append((c, None))
                 elif c.spell == "bolt2":
-                    opts += [(c, ("front", col)) for col in g.front[q]] + [(c, ("rear", col)) for col in g.rear[q]]
+                    opts += [(c, ("front", col)) for col in g.front[q]]
+                    if g.cfg.bolt_rear:
+                        opts += [(c, ("rear", col)) for col in g.rear[q]]
+                elif c.spell == "buff2":
+                    opts += [(c, ("front", col)) for col in g.front[p]] + [(c, ("rear", col)) for col in g.rear[p]]
+                elif c.spell in ("rain1", "volley2"):
+                    opts.append((c, None))
                 else:
                     opts += [(c, slot) for slot in g.legal_slots(p)]
             if not opts or g.rng.random() < 0.15:
@@ -370,8 +431,16 @@ class GreedyAI:
                 return s + e.cost * 1.5 + 1.0 + my_front.cost * 0.8 + (my_front.atk * 0.8 if my_front.played != g.turn else 0) + h * 0.3
             if a + my_front.atk >= e.hp:
                 return s + e.cost * 1.5 + a * 0.5 + h * 0.3
+        if card.ability == "messenger":
+            s += 1.5  # 1枚引ける
         if e is not None:
             kill, die = a >= e.hp - (pre if row == "front" else 0), e.atk >= h
+        if row == "front" and e is not None and card.ability == "pierce":
+            b = g.rear[q].get(col)
+            if b is not None:
+                s += (b.cost * 1.5 + 1.0) if a >= b.hp else a * 0.5
+                if b.card.archer:
+                    s += b.atk * 1.0
         if row == "front":
             if e is not None:
                 s += (e.cost * 1.5 + 1.0) if kill else a * 0.5
@@ -419,6 +488,59 @@ class GreedyAI:
                 s += mf.atk * 0.8  # 正面が空き、自分の前衛が本体を殴れる
         return s
 
+    def buff_score(self, g: Game, p, row, col):
+        """鼓舞（攻撃+2）を自分のユニットに使う点数"""
+        q = 1 - p
+        u = (g.front if row == "front" else g.rear)[p][col]
+        e = g.front[q].get(col)
+        s = -1.0
+        if row == "rear":
+            if not u.card.archer or e is None:
+                return s
+            if u.atk < e.hp <= u.atk + 2:
+                return s + e.cost * 1.5 + 1.0
+            return s + 0.3
+        pre = 0
+        ra = g.rear[p].get(col)
+        if g.cfg.archer_first and ra is not None and ra.card.archer:
+            pre = ra.atk
+        if e is not None and e.hp > pre:
+            if u.atk < e.hp - pre <= u.atk + 2:
+                s += e.cost * 1.5 + 1.0
+            else:
+                s += 0.3
+        elif u.played != g.turn:
+            face = sum(x.atk for c, x in g.front[p].items() if c not in g.front[q] and x.played != g.turn)
+            s += 2 * 0.8
+            if face < g.life[q] <= face + 2:
+                s += 50  # とどめ
+        return s
+
+    def rain_score(self, g: Game, p):
+        """火矢の雨（相手のユニットすべてに1ダメージ）の点数"""
+        q = 1 - p
+        s = -1.5
+        for row, zone in (("front", g.front[q]), ("rear", g.rear[q])):
+            for col, u in zone.items():
+                if u.hp <= 1:
+                    s += u.cost * 1.5 + 1.0
+                    if row == "rear" and u.card.archer:
+                        s += u.atk * 1.5
+                else:
+                    s += 0.3
+        return s
+
+    def volley_score(self, g: Game, p):
+        """一斉射撃（相手の後衛すべてに2ダメージ）の点数"""
+        q = 1 - p
+        s = -1.5
+        for col, u in g.rear[q].items():
+            if u.hp <= 2:
+                s += u.cost * 1.5 + 1.0 + (u.atk * 1.5 if u.card.archer else 0)
+            else:
+                s += 0.5
+        return s
+
     def play(self, g: Game, p, mana):
         q = 1 - p
         # 2枚引くスペルは、手札が少なめでデッキに余裕があれば先に使う
@@ -436,11 +558,25 @@ class GreedyAI:
                 if card.cost > mana or card.spell == "draw2":
                     continue
                 if card.spell == "bolt2":
-                    for row, zone in (("front", g.front[q]), ("rear", g.rear[q])):
+                    zones = (("front", g.front[q]), ("rear", g.rear[q])) if g.cfg.bolt_rear else (("front", g.front[q]),)
+                    for row, zone in zones:
                         for col in zone:
                             sc = self.bolt_score(g, p, row, col) + g.rng.random() * 0.01
                             if best is None or sc > best[0]:
                                 best = (sc, card, row, col)
+                    continue
+                if card.spell == "buff2":
+                    for row, zone in (("front", g.front[p]), ("rear", g.rear[p])):
+                        for col in zone:
+                            sc = self.buff_score(g, p, row, col) + g.rng.random() * 0.01
+                            if best is None or sc > best[0]:
+                                best = (sc, card, row, col)
+                    continue
+                if card.spell in ("rain1", "volley2"):
+                    f = self.rain_score if card.spell == "rain1" else self.volley_score
+                    sc = f(g, p) + g.rng.random() * 0.01
+                    if best is None or sc > best[0]:
+                        best = (sc, card, None, None)
                     continue
                 for row, col in g.legal_slots(p):
                     sc = self.score(g, p, card, row, col) + g.rng.random() * 0.01
@@ -450,7 +586,7 @@ class GreedyAI:
                 return
             _, card, row, col = best
             if card.spell:
-                g.cast(p, card, (row, col))
+                g.cast(p, card, None if row is None else (row, col))
             else:
                 g.place(p, card, row, col)
             mana -= card.cost
@@ -466,9 +602,13 @@ CURRENT_DECK = tuple(
 
 def deck_from(spec: dict) -> tuple:
     """{"v3": 3, "a2": 2, "bolt": 3, "draw": 2} のような指定からデッキを作る（現行スタッツ）
-    vN: 通常ユニット N/N+1 / aN: 弓兵 N/N-1 / bolt: 2ダメージ / draw: 2枚引く"""
+    vN: 通常ユニット N/N+1 / aN: 弓兵 N/N（採用） / aoN: 旧弓兵 N/N-1 / bolt: 2ダメージ / draw: 2枚引く
+    Card をそのままキーにしてもよい"""
     deck = []
     for key, n in spec.items():
+        if isinstance(key, Card):
+            deck += [key] * n
+            continue
         if key == "bolt":
             card = BOLT2
         elif key == "draw":
@@ -476,9 +616,12 @@ def deck_from(spec: dict) -> tuple:
         elif key[0] == "v":
             c = int(key[1:])
             card = Card(c, c, c + 1)
+        elif key.startswith("ao"):
+            c = int(key[2:])
+            card = Card(c, c, c - 1, True)
         elif key[0] == "a":
             c = int(key[1:])
-            card = Card(c, c, c - 1, True)
+            card = Card(c, c, c, True)
         else:
             raise ValueError(key)
         deck += [card] * n
@@ -495,15 +638,19 @@ def _old_spell_deck():
 
 OLD_SPELL_DECK = _old_spell_deck()
 
-# 検証用デッキ（30枚、同じカード3枚まで）
+# 3枚制限の検証用デッキ（弓兵が旧スタッツ N/N-1 のころのもの。記録用）
+OLD_ARCHER_SPELL_DECK = deck_from({"v1": 3, "v2": 3, "v3": 3, "v4": 3, "v5": 2, "v6": 2,
+                                   "ao2": 3, "ao3": 3, "ao4": 3, "bolt": 3, "draw": 2})
+
+# 新カードを入れる前の検証用デッキ（30枚、同じカード3枚まで、弓兵 N/N）。新カードの強さを測る基準
 CURRENT_SPELL_DECK = deck_from({"v1": 3, "v2": 3, "v3": 3, "v4": 3, "v5": 2, "v6": 2,
                                 "a2": 3, "a3": 3, "a4": 3, "bolt": 3, "draw": 2})
 
 
 def current_rules(**overrides) -> Config:
-    """採用済みのルール。ライフ20、最初の手札5、ドロー1、先攻1ターン目はマナ2。デッキ枚数は20〜30枚で検討中（検証は30枚）"""
+    """採用済みのルール。ライフ20、最初の手札5、ドロー1、先攻1ターン目はマナ2。デッキ枚数は20〜30枚で自由（検証の既定は30枚）"""
     base = dict(
-        deck=CURRENT_DECK,
+        deck=STANDARD_DECK_30,
         base_mana=3,
         archer_first=True,   # 弓兵は前衛戦の前に撃つ。相手も同じ列に弓兵がいれば撃ち合い
         archer_face=False,   # 弓兵は本体を撃てない
@@ -515,3 +662,16 @@ def current_rules(**overrides) -> Config:
     )
     base.update(overrides)
     return Config(**base)
+
+
+# 新カード入りの検証用デッキ（同じカード3枚まで）。デッキ枚数は20〜30枚で自由
+STANDARD_DECK_30 = deck_from({"v1": 2, "v2": 2, "v3": 2, "v4": 3, "v5": 2, "v6": 2,
+                              "a2": 2, "a3": 2, "a4": 2, WALL: 2, SPEAR: 2, MESSENGER: 2,
+                              "bolt": 2, "draw": 1, BUFF2: 1, RAIN1: 1})
+STANDARD_DECK_25 = deck_from({"v1": 2, "v2": 2, "v3": 1, "v4": 2, "v5": 2, "v6": 1,
+                              "a2": 2, "a3": 2, "a4": 1, WALL: 2, SPEAR: 1, MESSENGER: 2,
+                              "bolt": 2, "draw": 1, BUFF2: 1, RAIN1: 1})
+STANDARD_DECK_20 = deck_from({"v1": 2, "v2": 1, "v3": 1, "v4": 2, "v5": 1, "v6": 1,
+                              "a2": 1, "a3": 1, "a4": 1, WALL: 1, SPEAR: 1, MESSENGER: 2,
+                              "bolt": 2, "draw": 1, BUFF2: 1, RAIN1: 1})
+assert (len(STANDARD_DECK_30), len(STANDARD_DECK_25), len(STANDARD_DECK_20)) == (30, 25, 20)

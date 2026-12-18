@@ -1,5 +1,5 @@
 """同じカード3枚までの制限に合わせたデッキでの再検証。 python3 recheck_3copy.py [試合数]
-共通: 現行ルール（current_rules）・貪欲AI同士
+共通: 現行ルール（current_rules）・貪欲AI同士。弓兵は当時のスタッツ N/N-1
 """
 from run import run
 from sim import OLD_SPELL_DECK, GreedyAI, current_rules, deck_from
@@ -9,9 +9,9 @@ g = GreedyAI()
 DECKS = {
     "旧検証デッキ（制限違反・30枚）": OLD_SPELL_DECK,
     "3枚制限・30枚": deck_from({"v1": 3, "v2": 3, "v3": 3, "v4": 3, "v5": 2, "v6": 2,
-                               "a2": 3, "a3": 3, "a4": 3, "bolt": 3, "draw": 2}),
+                               "ao2": 3, "ao3": 3, "ao4": 3, "bolt": 3, "draw": 2}),
     "3枚制限・20枚": deck_from({"v1": 2, "v2": 3, "v3": 3, "v4": 2, "v5": 1, "v6": 1,
-                               "a2": 1, "a3": 2, "a4": 1, "bolt": 2, "draw": 2}),
+                               "ao2": 1, "ao3": 2, "ao4": 1, "bolt": 2, "draw": 2}),
 }
 
 

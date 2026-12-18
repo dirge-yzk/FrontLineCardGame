@@ -1,6 +1,6 @@
 # 戦線カードゲーム 簡易シミュレーター
 
-ルールを固めるための検証用。カードは能力なしのユニット、弓兵、スペル（2枚引く・2ダメージ）。
+ルールを固めるための検証用。カードは能力なしのユニット、弓兵、盾兵、槍兵、伝令と、スペル（2枚引く・2ダメージ・鼓舞・火矢の雨）。
 
 - `sim.py` … ルールとAI（ルールの仮定は先頭のコメントに記載）
 - `run.py` … 基本の比較（前進ルール2種、AIの強さ確認）。`python3 run.py 2000`
@@ -14,14 +14,17 @@
 - `draw_cost.py` … 2枚引くスペルのコスト（1〜3）比較。`python3 draw_cost.py 4000`
 - `recheck_3copy.py` … 同じカード3枚までの制限に合わせたデッキ（30枚・20枚）での再検証。`python3 recheck_3copy.py 3000`
 - `recheck_followup.py` … 2枚引くスペルを同コストのユニットと比べ直す、弓兵と2ダメージスペルの関係。`python3 recheck_followup.py 3000`
+- `archer_fix.py` … 弓兵と2ダメージの釣り合いを取る案（弓兵 N/N、2ダメージは前衛だけ）の比較。`python3 archer_fix.py 4000`
+- `new_cards.py` … 追加カード候補の強さ（同じコストの通常ユニットとの入れ替え）。`python3 new_cards.py 4000 [名前の一部…]`
+- `deck_size.py` … 新カード入りデッキ（30・25・20枚）の数値と、枚数の違うデッキの直接対決。`python3 deck_size.py 4000`
 
-現行ルールは `sim.current_rules()` で呼び出せる。デッキは `sim.deck_from({"v3": 3, "a2": 2, "bolt": 3, "draw": 2})` のように作れる（引数で一部だけ変えられる。例: `current_rules(life=25)`）。
+現行ルールは `sim.current_rules()` で呼び出せる（既定のデッキは新カード入りの `STANDARD_DECK_30`。引数で一部だけ変えられる。例: `current_rules(life=25)`）。デッキは `sim.deck_from({"v3": 3, "a2": 2, "bolt": 3, "draw": 2, sim.WALL: 2})` のように作れる（`vN` 通常ユニット N/N+1、`aN` 弓兵 N/N、`aoN` 旧弓兵 N/N-1、カードをそのままキーにしてもよい）。
 
 設定は `Config` で変えられる：ライフ、デッキ構成、初期手札、ドロー枚数、
 前進ルール（`both` / `active`）、先手1ターン目のドロー、基本マナ、弓兵が本体を撃てるか、
-弓兵の先制（`archer_first`）、中央寄せ（`center`）、後手のデッキ（`deck2`）、デッキ切れダメージ（`fatigue`）、スペルをマナに数えるか（`spell_mana`）。
-スペルは `sim.DRAW2`（3コスト・2枚引く）と `sim.BOLT2`（1コスト・ユニット1体に2ダメージ）。
-スペル入りの検証用デッキは `sim.CURRENT_SPELL_DECK`（`current_rules(deck=CURRENT_SPELL_DECK)`）。
+弓兵の先制（`archer_first`）、中央寄せ（`center`）、後手のデッキ（`deck2`）、デッキ切れダメージ（`fatigue`）、スペルをマナに数えるか（`spell_mana`）、2ダメージで後衛を狙えるか（`bolt_rear`）。
+スペルは `sim.DRAW2`（2コスト・2枚引く）、`sim.BOLT2`（1コスト・ユニット1体に2ダメージ）、`sim.BUFF2`（1コスト・鼓舞）、`sim.RAIN1`（1コスト・火矢の雨）。能力つきユニットは `sim.WALL`（盾兵 2コスト 1/5）、`sim.SPEAR`（槍兵 3コスト 3/4 貫通）、`sim.MESSENGER`（伝令 3コスト 2/3 出すと1枚引く）。
+検証用デッキは `sim.STANDARD_DECK_30` / `_25` / `_20`（新カード入り）。新カードの強さを測る基準は `sim.CURRENT_SPELL_DECK`（新カードなし・弓兵 N/N）。
 カードは `build_deck` で作る（`hp_bonus=1` で N/N+1、`archer_style="low_hp"` で弓兵の耐久だけ1低くする）。
 
 ## AIについての注意
