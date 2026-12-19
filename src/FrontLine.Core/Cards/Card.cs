@@ -9,7 +9,7 @@ public enum Keyword
     Shooter = 1 << 0,
     /// <summary>先制攻撃：前衛同士の戦闘より先に、正面の前衛を攻撃する（両者のターンで働く）。【射撃】も持てば、射撃も先に撃つ</summary>
     FirstStrike = 1 << 1,
-    /// <summary>貫通：手番の前衛戦で、余ったダメージを同じ列の後衛に、いなければ本体に</summary>
+    /// <summary>貫通：手番の前衛戦で、余ったダメージを同じ列の後衛に。後衛も倒して余れば（後衛がいなければそのまま）本体に</summary>
     Trample = 1 << 2,
     /// <summary>速攻：出したターンでも相手の本体を攻撃できる</summary>
     Charge = 1 << 3,

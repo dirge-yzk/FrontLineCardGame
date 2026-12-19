@@ -1004,7 +1004,7 @@ public sealed class Game
         return d;
     }
 
-    /// <summary>貫通：余ったダメージを同じ列の後衛へ（いなければ本体へ）。本体に入る分を返す</summary>
+    /// <summary>貫通：余ったダメージを同じ列の後衛へ。後衛も倒して余れば（後衛がいなければそのまま）本体へ。本体に入る分を返す</summary>
     private int Trample(int q, int col, Unit u, Unit e, List<Hit> hits)
     {
         if (!u.Card.Has(Keyword.Trample)) return 0;
@@ -1013,7 +1013,8 @@ public sealed class Game
         if (At(q, Row.Rear, col) is { } b)
         {
             hits.Add(new Hit(b, excess, u, false));
-            return 0;
+            excess -= Math.Max(0, b.Hp); // 後衛も倒せば、さらに余ったダメージを本体へ
+            if (excess <= 0) return 0;
         }
         int f = FaceDamage(q, excess);
         if (f > 0) _faceParts?.Add((u, f, _group == 0 ? 1 : _group));

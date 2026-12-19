@@ -1041,6 +1041,35 @@ public partial class CardScenarioTests
         Assert.Equal(6, giant.Hp);
     }
 
+    // 貫通: 後衛も倒せば、さらに余ったダメージを本体へ
+    [Fact, Covers(51)]
+    public void Trample_ExcessThroughRearToFace()
+    {
+        var g = NewGame();
+        Put(g, 0, Row.Front, 0, Get(51)); // 巨人 7
+        Put(g, 1, Row.Front, 0, V(2, 2, 3));
+        Put(g, 1, Row.Rear, 0, V(1, 1, 2));
+        g.Battle(0);
+        Assert.Null(g.At(1, Row.Front, 0));
+        Assert.Null(g.At(1, Row.Rear, 0));
+        Assert.Equal(18, g.Life[1]); // 7-3=4、後衛に2、残り2が本体へ
+    }
+
+    // 道連れ: 前衛と【先制攻撃】を持たない射撃の同時の攻撃で破壊されたら、両方を破壊する
+    [Fact, Covers(16)]
+    public void Poison_DestroysBothSimultaneousAttackers()
+    {
+        var g = NewGame();
+        var shooter = Put(g, 0, Row.Rear, 0, Card.Unit("射撃だけ（試験用）", 5, 2, 9, Keyword.Shooter));
+        var front = Put(g, 0, Row.Front, 0, V(2, 2, 9));
+        Put(g, 1, Row.Front, 0, Get(16)); // 毒蛇 2/3
+        g.Battle(0);
+        Assert.Null(g.At(1, Row.Front, 0));
+        Assert.Null(g.At(0, Row.Rear, 0));
+        Assert.Null(g.At(0, Row.Front, 0));
+        _ = shooter; _ = front;
+    }
+
     // 貫通: 後衛がいなければ本体へ
     [Fact, Covers(51)]
     public void Trample_ExcessGoesToFaceWhenNoRear()
