@@ -44,7 +44,7 @@ public static class CardPool
         SpellCard(101, "修道院", 2, TargetRule.None, "【設置】自分のターン終了時、手札が5枚以下なら、カードを1枚引く。", new Monastery(5)),
         SpellCard(102, "大聖堂", 3, TargetRule.None, "【設置】自分のユニットが破壊されるたび、この設置に祈りを1つ置く。祈りが3つになったら、手札に0コスト 4/8【禁呪】【二段攻撃】の熾天使を加え、この設置を墓地に置く。", new Cathedral(3, Archangel)),
         SpellCard(104, "昇天", 3, TargetRule.EnemyUnit, "対象の相手のユニット1体を破壊する。その持ち主は、そのユニットの攻撃力と同じだけライフを回復する。", new DestroyTargetOwnerHeals()),
-        SpellCard(105, "最後の審判", 5, TargetRule.None, "すべてのユニットをずっと+1/+0する。その後、すべてのユニットに、それぞれの攻撃力と同じダメージを与える。", new DamageAllByOwnAtk()),
+        SpellCard(105, "最後の審判", 5, TargetRule.None, "すべてのユニットを+1/+0する。その後、すべてのユニットに、それぞれの攻撃力と同じダメージを与える。", new DamageAllByOwnAtk()),
         Unit(106, "殉教者", 2, 2, 2, "このユニットが破壊された場合、自分のライフを3回復する。", new HealOnDeath(3)),
         Unit(107, "聖歌隊", 1, 1, 3, Untargetable, "【禁呪】同じ列の他の自分のユニットは【先制攻撃】を持つ。", new GrantToColumn(FirstStrike)),
         Unit(108, "異端審問官", 4, 3, 5, "戦闘で相手のユニットを破壊するたび、自分のライフを2回復し、このユニットのダメージを2取り除く。", new HealOnCombatKill(2)),
@@ -57,7 +57,7 @@ public static class CardPool
         Unit(116, "夜襲者", 4, 3, 4, "前衛にプレイした時、相手の設置を墓地に置く。なければ、正面のユニットに2ダメージを与える。", new RaidOnPlay(2)),
         Unit(117, "艦砲", 6, 2, 3, "自分の戦闘フェイズの初めに、同じ列の相手の前衛に4ダメージを与え、その両隣の相手の前衛と、同じ列の相手の後衛に1ダメージを与える。", new Broadside(4, 1)),
         Unit(118, "大海魔", 7, 6, 9, "前衛にいる間、隣の列の相手の前衛は攻撃できない（射撃・先制攻撃も含む）。", new Tentacles()),
-        Unit(119, "呑海獣", 8, 5, 6, "前衛にプレイした時、正面の相手のユニットを破壊し、その元の攻撃力と耐久力の分だけ、ずっと+X/+Yする。", new Devour()),
+        Unit(119, "呑海獣", 8, 5, 6, "前衛にプレイした時、正面の相手のユニットを破壊し、その元の攻撃力と耐久力の分だけ+X/+Yする。", new Devour()),
     ]);
 
     /// <summary>すべてのカード（ゲームの <see cref="All"/> と、まだゲームに入れていない第三弾）。--sets で絞るときと、No で探すときに使う</summary>
