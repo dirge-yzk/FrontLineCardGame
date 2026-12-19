@@ -522,15 +522,6 @@ public sealed class Market(int minCost, int amount) : Installation, ICostDiscoun
         => 0.5 * g.Hand[owner].Count(c => c.Kind == CardKind.Unit && c.Cost >= minCost);
 }
 
-/// <summary>相手は N 枚引く。商取引（自分の分は Draw）</summary>
-public sealed class OpponentDraws(int count) : SpellEffect
-{
-    public override void Resolve(Game g, int p, Target t)
-    {
-        for (int i = 0; i < count; i++) g.DrawCard(1 - p);
-    }
-}
-
 /// <summary>対象の相手のユニットを -A/-H（永続。攻撃力は0で止まる）。汚染水</summary>
 public sealed class WeakenTarget(int atk, int hp) : SpellEffect
 {

@@ -45,11 +45,11 @@ public partial class CardScenarioTests
     public void PlagueDoctor_WeakensBeforeCounter()
     {
         var g = NewGame();
-        var u = Put(g, 0, Row.Front, 0, Get(165)); // 2/3
+        Put(g, 0, Row.Front, 0, Get(165)); // 2/2
         var e = Put(g, 1, Row.Front, 0, V(4, 4, 4));
         g.Battle(0);
         Assert.Equal((2, 2), (e.Atk, e.Hp));
-        Assert.Equal(1, u.Hp);
+        Assert.Null(g.At(0, Row.Front, 0)); // 2/2 は弱ったあとの反撃 2 で倒れる
     }
 
     // 吹矢使い: 【射撃】【疫病】
@@ -97,7 +97,7 @@ public partial class CardScenarioTests
 
         g = NewGame(6);
         StackDeck(g, 0, 3);
-        var head = Put(g, 0, Row.Front, 0, Get(159)); // 8/8 維持3
+        var head = Put(g, 0, Row.Front, 0, Get(159)); // 7/7 維持3
         Assert.False(head.Has(Keyword.FirstStrike));
         Assert.Equal(3 + 1 - 3, g.StartTurn());
 
@@ -191,7 +191,7 @@ public partial class CardScenarioTests
         Assert.Equal(2, g.CostOf(0, Get(158)));
         Assert.Equal(1, g.CostOf(0, Get(152))); // 剣客 2：5未満なので問屋の -1 だけ
         Cast(g, 0, 153, Target.None); // 大市場：6以上 -3
-        Assert.Equal(1, g.CostOf(0, Get(172))); // 疫病神 7（7−3−2−1 で1）
+        Assert.Equal(1, g.CostOf(0, Get(172))); // 疫病神 6（6−3−2−1 で0 → 1）
         Assert.Equal(2, g.CostOf(0, Get(158))); // 5 は大市場の対象外
         Assert.Equal(0, g.CostOf(0, Get(148))); // スペルは下がらない
         Assert.NotNull(g.InstallationOf(0));
@@ -211,17 +211,6 @@ public partial class CardScenarioTests
         Assert.Single(g.Hand[0]);
     }
 
-    // 商取引: 相手は1枚、自分は3枚引く
-    [Fact, Covers(154)]
-    public void Trade_BothDraw()
-    {
-        var g = NewGame();
-        StackDeck(g, 0, 5);
-        StackDeck(g, 1, 5);
-        Cast(g, 0, 154, Target.None);
-        Assert.Equal((3, 1), (g.Hand[0].Count, g.Hand[1].Count));
-    }
-
     // 大商人: プレイした時、手札が5枚になるまで引く
     [Fact, Covers(158)]
     public void GrandMerchant_DrawsUpToFour()
@@ -237,7 +226,7 @@ public partial class CardScenarioTests
     // 貧民街：ライフの条件と、自分へのダメージ
     // ====================================================================
 
-    // 汚染水: 相手のユニットを -2/-1（永続。攻撃力は0で止まる）。1枚引く
+    // 汚染水: 相手のユニットを -2/-0（永続。攻撃力は0で止まる）。1枚引く
     [Fact, Covers(161)]
     public void TaintedWater_Weakens()
     {
@@ -247,8 +236,8 @@ public partial class CardScenarioTests
         var f = Put(g, 1, Row.Front, 1, V(3, 1, 5));
         Cast(g, 0, 161, Target.Slot(Row.Front, 0));
         Cast(g, 0, 161, Target.Slot(Row.Front, 1));
-        Assert.Equal((1, 4, 4), (e.Atk, e.Hp, e.MaxHp));
-        Assert.Equal((0, 4), (f.Atk, f.Hp));
+        Assert.Equal((1, 5, 5), (e.Atk, e.Hp, e.MaxHp));
+        Assert.Equal((0, 5), (f.Atk, f.Hp));
         Assert.Equal(2, g.Hand[0].Count);
     }
 
