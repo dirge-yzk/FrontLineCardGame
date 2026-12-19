@@ -361,6 +361,39 @@ public partial class CardScenarioTests
         Assert.Equal(20, g.Life[1]);
     }
 
+    // AI：ほかに出す物がなければ、狡猾な罠と量産工場を出す。相手の小さいユニットばかりの時は蝗害を撃つ
+    [Fact, Covers(202), Covers(203), Covers(215)]
+    public void Ai_UsesTrapFactoryAndLocusts()
+    {
+        var g = NewGame();
+        StackDeck(g, 0, 5);
+        StackDeck(g, 1, 5);
+        Put(g, 0, Row.Front, 1, V(3, 3, 3));
+        Put(g, 1, Row.Front, 1, V(3, 3, 3));
+        var trap = Hold(g, 0, Get(202));
+        new SearchAi { Noise = 0 }.Play(g, 0, 2);
+        Assert.DoesNotContain(trap, g.Hand[0]);
+
+        g = NewGame();
+        StackDeck(g, 0, 5);
+        StackDeck(g, 1, 5);
+        Put(g, 0, Row.Front, 1, V(3, 3, 3));
+        Put(g, 1, Row.Front, 1, V(3, 3, 3));
+        var factory = Hold(g, 0, Get(203));
+        new SearchAi { Noise = 0 }.Play(g, 0, 3);
+        Assert.DoesNotContain(factory, g.Hand[0]);
+
+        g = NewGame();
+        StackDeck(g, 0, 5);
+        StackDeck(g, 1, 5);
+        Put(g, 0, Row.Front, 0, V(5, 5, 5));
+        for (int c = -1; c <= 1; c++) Put(g, 1, Row.Front, c, V(1, 1, 1));
+        Put(g, 1, Row.Rear, 0, V(1, 1, 1));
+        var locusts = Hold(g, 0, Get(215));
+        new SearchAi { Noise = 0 }.Play(g, 0, 2);
+        Assert.DoesNotContain(locusts, g.Hand[0]);
+    }
+
     // 第七弾を入れたデッキ同士で、AI同士と人の窓口（GameSession）の両方で、例外なく決着まで進む
     [Fact]
     public void Expansion7_RandomGamesFinish()
