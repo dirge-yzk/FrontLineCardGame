@@ -185,7 +185,7 @@ public partial class CardScenarioTests
         Put(g, 0, Row.Front, 1, V(1, 1, 2));
         Put(g, 1, Row.Front, 0, V(1, 1, 2));
         g.Kill(new Pos(0, Row.Front, 1));
-        Assert.Equal((2, 4, 4), (t.Atk, t.Hp, t.MaxHp));
+        Assert.Equal((2, 5, 5), (t.Atk, t.Hp, t.MaxHp));
         g.Kill(new Pos(1, Row.Front, 0)); // 相手のユニット
         Assert.Equal(2, t.Atk);
 
@@ -296,12 +296,12 @@ public partial class CardScenarioTests
         Put(g, 0, Row.Front, 0, V(1, 1, 2));
         Put(g, 0, Row.Front, 1, V(1, 1, 2));
         g.Kill(new Pos(0, Row.Front, 1)); // 隣の列では育たない
-        Assert.Equal((5, 6), (u.Atk, u.Hp));
+        Assert.Equal((4, 6), (u.Atk, u.Hp));
         g.Kill(new Pos(0, Row.Front, 0));
-        Assert.Equal((7, 8), (u.Atk, u.Hp));
+        Assert.Equal((6, 8), (u.Atk, u.Hp));
         Put(g, 1, Row.Front, 0, V(1, 1, 2));
         g.Kill(new Pos(1, Row.Front, 0)); // 相手のユニットでは育たない
-        Assert.Equal(7, u.Atk);
+        Assert.Equal(6, u.Atk);
     }
 
     // 暴君: プレイした時、他の自分のユニットすべてを破壊し、その数だけ +2/+1。【速攻】

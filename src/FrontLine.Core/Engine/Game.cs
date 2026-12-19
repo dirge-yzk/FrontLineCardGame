@@ -521,7 +521,7 @@ public sealed class Game
     {
         var u = At(pos) ?? throw new InvalidOperationException($"{pos} にユニットがいない");
         Hurt(u, amount);
-        if (u.Hp > 0) return false;
+        if (u.Hp > 0 || u.Card.DefersDeath) return false;
         Kill(pos);
         return true;
     }
@@ -685,6 +685,9 @@ public sealed class Game
     /// <summary>最後に破壊されたユニットの場所（破壊された時に反応する能力が見る。簒奪者）</summary>
     public Pos LastKilledPos { get; private set; }
 
+    /// <summary>前衛のユニットが今のターンに本体を攻撃できるか（召喚酔いがない、または【速攻】。寝返りで奪ったターンは不可）</summary>
+    public bool CanHitFace(Unit u) => (u.Played != Turn || u.Has(Keyword.Charge)) && u.NoFaceTurn != Turn;
+
     /// <summary>p の場にある設置（なければ null）</summary>
     public SpellOnField? InstallationOf(int p)
     {
@@ -766,7 +769,7 @@ public sealed class Game
             ComputeAuras();
             for (int z = 0; z < 4; z++)
                 for (int c = _minCol; c <= _maxCol; c++)
-                    if (_zones[z][c + _offset] is { Hp: <= 0 })
+                    if (_zones[z][c + _offset] is { Hp: <= 0, Card.DefersDeath: false })
                         dead.Add(new Pos(z / 2, (Row)(z % 2), c));
             if (dead.Count == 0) return;
             foreach (var pos in dead)
@@ -985,7 +988,7 @@ public sealed class Game
             if (e is null)
             {
                 // 【二段攻撃】の1回目：正面が空いていれば本体を攻撃する（2回目はふつうの戦闘で）
-                if (u.Has(Keyword.DoubleStrike) && (u.Played != Turn || u.Has(Keyword.Charge)))
+                if (u.Has(Keyword.DoubleStrike) && CanHitFace(u))
                     face += HitFace(q, u, ref faceDealers);
                 continue;
             }
@@ -1030,7 +1033,7 @@ public sealed class Game
                 // 霊薬の凍結・大海魔：攻撃しない。正面の相手からの反撃（相手は攻撃しないので、なし）もない
                 continue;
             }
-            bool canHitFace = u.Played != Turn || u.Has(Keyword.Charge);
+            bool canHitFace = CanHitFace(u);
             if (u.Has(Keyword.Direct))
             {
                 // 直接攻撃：正面のユニットをすり抜けて本体を攻撃する
@@ -1155,7 +1158,7 @@ public sealed class Game
         List<(Unit, Unit)>? done = null;
         foreach (var h in hits)
         {
-            if (h.Source is null || !h.Source.Card.HasCombatKill || h.Damage <= 0 || h.Target.Hp > 0 || h.Source.Hp <= 0) continue;
+            if (h.Source is null || !h.Source.Card.HasCombatKill || h.Damage <= 0 || h.Target.Hp > 0 || h.Target.Card.DefersDeath || h.Source.Hp <= 0) continue;
             done ??= new();
             if (done.Contains((h.Source, h.Target))) continue;
             done.Add((h.Source, h.Target));
@@ -1168,7 +1171,7 @@ public sealed class Game
             {
                 cols.Clear();
                 for (int c = _minCol; c <= _maxCol; c++)
-                    if (At(pl, (Row)r, c) is { Hp: <= 0 }) cols.Add(c);
+                    if (At(pl, (Row)r, c) is { Hp: <= 0, Card.DefersDeath: false }) cols.Add(c);
                 foreach (int c in cols)
                     if (At(pl, (Row)r, c) is { Hp: <= 0 })
                         Kill(new Pos(pl, (Row)r, c));
@@ -1192,6 +1195,9 @@ public sealed class Game
                         ab.OnTurnEnd(this, u, pos, p);
                 }
         if (InstallationOf(p) is { } inst) inst.Card.Spell!.Installation!.OnOwnerTurnEnd(this, p); // 修道院
+        // 破壊をターン終了時まで待つユニット（共生獣）：ターン終了時の回復などの後で、まだ耐久が0以下なら破壊
+        foreach (var (pos, u) in AllUnits().Where(x => x.Unit.Card.DefersDeath && x.Unit.Hp <= 0).ToList())
+            if (At(pos) == u) Kill(pos);
 
         // 前進（手番プレイヤーだけ）：前衛が空いている列の後衛が前へ
         for (int c = _minCol; c <= _maxCol; c++)

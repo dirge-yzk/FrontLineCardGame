@@ -59,6 +59,8 @@ public sealed class Card
     internal readonly bool HasAllyDeath;
     /// <summary>後衛から前進しない（魔術師）</summary>
     public bool NoAdvance { get; }
+    /// <summary>破壊をターン終了時まで待つ（<see cref="Ability.DefersDeath"/>）</summary>
+    public bool DefersDeath { get; }
     /// <summary>出したターンには【射撃】で撃たない（魔術師）</summary>
     public bool HoldsFireOnPlayTurn { get; }
     /// <summary>場にいる間、すべての前衛が受ける戦闘ダメージの増加（能力の合計）</summary>
@@ -88,6 +90,7 @@ public sealed class Card
         HasCombatFaceDamage = abilities.Any(a => a.Overrides(nameof(Ability.OnCombatFaceDamage)));
         HasAllyDeath = abilities.Any(a => a.Overrides(nameof(Ability.OnAllyDeath)));
         NoAdvance = abilities.Any(a => a.NoAdvance);
+        DefersDeath = abilities.Any(a => a.DefersDeath);
         HoldsFireOnPlayTurn = abilities.Any(a => a.HoldsFireOnPlayTurn);
         FrontCombatDamageBonus = abilities.Sum(a => a.FrontCombatDamageBonus);
         BattleAtkBonus = abilities.Sum(a => a.BattleAtkBonus);
@@ -119,8 +122,8 @@ public sealed class Card
     public static Card Unit(string name, int cost, int atk, int hp, string text, params Ability[] abilities)
         => new(name, cost, atk, hp, CardKind.Unit, Keyword.None, abilities, null, text);
 
-    public static Card Token(string name, int atk, int hp, Keyword keywords = Keyword.None, string text = "")
-        => new(name, 0, atk, hp, CardKind.Token, keywords, [], null, text);
+    public static Card Token(string name, int atk, int hp, Keyword keywords = Keyword.None, string text = "", params Ability[] abilities)
+        => new(name, 0, atk, hp, CardKind.Token, keywords, abilities, null, text);
 
     public static Card SpellCard(string name, int cost, TargetRule target, string text, params SpellEffect[] effects)
         => new(name, cost, 0, 0, CardKind.Spell, Keyword.None, [], new SpellDef(target, effects), text);

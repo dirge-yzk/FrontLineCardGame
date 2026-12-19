@@ -51,9 +51,9 @@ public partial class CardScenarioTests
         Assert.Contains(g.Grave[0], c => c.Name == "修道院");
     }
 
-    // 大聖堂: 自分のユニットが破壊されるたびに祈り。2つで手札に大天使を加え、設置は墓地へ。相手のユニットは数えない
+    // 大聖堂: 自分のユニットが破壊されるたびに祈り。3つで手札に大天使を加え、設置は墓地へ。相手のユニットは数えない
     [Fact, Covers(102)]
-    public void Cathedral_TwoDeathsGiveSeraph()
+    public void Cathedral_ThreeDeathsGiveSeraph()
     {
         var g = NewGame();
         Cast(g, 0, 102, Target.None);
@@ -64,7 +64,7 @@ public partial class CardScenarioTests
         g.DamageUnit(new Pos(0, Row.Front, 0), 5);
         Assert.Equal(1, g.Marks[0]);
         Assert.NotNull(g.InstallationOf(0));
-        for (int i = 1; i < 2; i++)
+        for (int i = 1; i < 3; i++)
         {
             Put(g, 0, Row.Front, i, V(1, 1, 1));
             g.DamageUnit(new Pos(0, Row.Front, i), 5);
@@ -167,10 +167,16 @@ public partial class CardScenarioTests
         Assert.Equal(23, g.Life[0]);
     }
 
-    // 聖歌隊: 後衛にいる間、同じ列の自分の前衛は【先制攻撃】。聖歌隊が倒れると外れる
+    // 聖歌隊: 同じ列のもう一方の段の自分のユニットは【先制攻撃】。聖歌隊が倒れると外れる
     [Fact, Covers(107)]
-    public void Choir_GivesFirstStrikeToFront()
+    public void Choir_GivesFirstStrikeToSameColumn()
     {
+        // 前衛にいれば、同じ列の後衛に
+        var h = NewGame();
+        Put(h, 0, Row.Front, 0, Get(107));
+        var rear = Put(h, 0, Row.Rear, 0, V(3, 3, 2));
+        Assert.True(rear.Has(Keyword.FirstStrike));
+
         var g = NewGame();
         Put(g, 0, Row.Rear, 0, Get(107));
         var f = Put(g, 0, Row.Front, 0, V(3, 3, 2));
@@ -196,7 +202,7 @@ public partial class CardScenarioTests
         g.Battle(1);
         Assert.Null(g.At(1, Row.Front, 0));
         Assert.Equal(22, g.Life[0]);
-        Assert.Equal(4, inq.Hp);
+        Assert.Equal(6, inq.Hp); // 2受けて、2取り除く
     }
 
     // 贖罪者: 自分のライフが相手より少ない間、+2/+0【貫通】
@@ -282,21 +288,28 @@ public partial class CardScenarioTests
         Assert.Equal(2, e.Hp);
     }
 
-    // 艦砲: 前衛・後衛どちらでも、戦闘フェイズの初めに同じ列の相手の後衛に4。いなければ本体に2
+    // 艦砲: 前衛・後衛どちらでも、戦闘フェイズの初めに同じ列の相手（後衛がいれば後衛）に4、その周囲1マスに2
     [Fact, Covers(117)]
-    public void Gunboat_HitsRearOrFace()
+    public void Gunboat_HitsUnitAndSplashes()
     {
         var g = NewGame();
-        Put(g, 0, Row.Rear, 0, Get(117));
-        var r = Put(g, 1, Row.Rear, 0, V(3, 1, 5));
+        Put(g, 0, Row.Rear, 1, Get(117));
+        var r = Put(g, 1, Row.Rear, 1, V(3, 0, 9));
+        var left = Put(g, 1, Row.Rear, 0, V(3, 0, 9));
+        var right = Put(g, 1, Row.Rear, 2, V(3, 0, 9));
+        var front = Put(g, 1, Row.Front, 1, V(3, 0, 9));
+        var far = Put(g, 1, Row.Front, 0, V(3, 0, 9)); // 斜めは周囲に入らない
         g.Battle(0);
-        Assert.Equal(1, r.Hp);
-        Assert.Equal(20, g.Life[1]);
+        Assert.Equal(5, r.Hp);
+        Assert.Equal((7, 7, 7, 9), (left.Hp, right.Hp, front.Hp, far.Hp));
 
+        // 後衛がいなければ前衛に4。前衛にいても働く
         g = NewGame();
-        Put(g, 0, Row.Front, 0, Get(117)); // 前衛でも働く（正面は空いているので、本体への攻撃2も加わる）
+        Put(g, 0, Row.Front, 1, Get(117));
+        var f = Put(g, 1, Row.Front, 1, V(3, 0, 9));
         g.Battle(0);
-        Assert.Equal(16, g.Life[1]);
+        Assert.Equal(9 - 4 - 2, f.Hp); // 艦砲4と、艦砲自身の攻撃2
+        Assert.Equal(20, g.Life[1]);
     }
 
     // 大海魔: 前衛にいる間、隣の列の相手の前衛は攻撃できない（正面とはふつうに戦う）

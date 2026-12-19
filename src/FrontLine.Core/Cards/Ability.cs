@@ -91,6 +91,9 @@ public abstract class Ability
     /// <summary>後衛から前進しない。魔術師</summary>
     public virtual bool NoAdvance => false;
 
+    /// <summary>耐久が0以下になってもすぐには破壊されず、ターン終了時にまだ0以下なら破壊される（共生獣）</summary>
+    public virtual bool DefersDeath => false;
+
     /// <summary>出したターンには【射撃】で撃たない。魔術師</summary>
     public virtual bool HoldsFireOnPlayTurn => false;
 

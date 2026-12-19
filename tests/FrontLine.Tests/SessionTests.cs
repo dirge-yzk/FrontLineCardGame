@@ -346,51 +346,22 @@ public class SessionTests
         Assert.Equal([x, y, drawn], s.Game.Hand[0]);
     }
 
-    // 大鬼：捨てる手札を人が選ぶ。枚数が違えば拒否。他の手札が足りなければ、ある分だけ（HumanTurn はターン開始に1枚引く）
+    // 喰札鬼：捨てる手札はランダムなので、人は選ばない
     [Fact]
-    public void Session_OgreDiscardsChosenCards()
+    public void Session_OgreDiscardsRandomly()
     {
-        var keep = V(1, 1, 2);
-        var drop1 = V(2, 2, 3);
-        var drop2 = V(3, 3, 4);
         var s = HumanTurn(g =>
         {
             g.Hand[0].Clear();
-            Hold(g, 0, keep); Hold(g, 0, Get(33)); Hold(g, 0, drop1); Hold(g, 0, drop2);
+            Hold(g, 0, V(1, 1, 2)); Hold(g, 0, Get(33)); Hold(g, 0, V(2, 2, 3)); Hold(g, 0, V(3, 3, 4));
             Put(g, 1, Row.Front, 3, V(1, 1, 2)); // マナを4に
         });
-        Assert.Equal(4, s.Mana);
-        var drawn = s.Game.Hand[0][^1]; // ターン開始に引いた1枚
-        Assert.Equal(2, s.DiscardsRequired(1));
-        Assert.False(s.Play(1, Target.Slot(Row.Front, 3), [2]).Ok);
-        Assert.False(s.Play(1, Target.Slot(Row.Front, 3), [1, 2]).Ok); // 自分自身は捨てられない
-        Assert.True(s.Play(1, Target.Slot(Row.Front, 3), [3, 2]).Ok);
-        Assert.Equal([keep, drawn], s.Game.Hand[0]);
-        Assert.Equal([drop2, drop1], s.Game.Grave[0]);
-
-        s = HumanTurn(g =>
-        {
-            g.Hand[0].Clear();
-            Hold(g, 0, Get(33)); Hold(g, 0, drop1);
-            Put(g, 1, Row.Front, 3, V(1, 1, 2));
-        });
-        Assert.Equal(2, s.DiscardsRequired(0)); // 他の手札は、置いた1枚と引いた1枚の2枚
-        Assert.True(s.Play(0, Target.Slot(Row.Front, 3), [2, 1]).Ok);
-        Assert.Empty(s.Game.Hand[0]);
-
-        // 他の手札が1枚しかなければ、1枚だけ選ぶ
-        s = HumanTurn(g =>
-        {
-            g.Hand[0].Clear();
-            Hold(g, 0, Get(33));
-            Put(g, 1, Row.Front, 3, V(1, 1, 2));
-        });
-        Assert.Equal(1, s.DiscardsRequired(0));
-        Assert.True(s.Play(0, Target.Slot(Row.Front, 3), [1]).Ok);
-        Assert.Empty(s.Game.Hand[0]);
+        Assert.Equal(0, s.DiscardsRequired(1));
+        int before = s.Game.Hand[0].Count;
+        Assert.True(s.Play(1, Target.Slot(Row.Front, 3)).Ok);
+        Assert.Equal(before - 3, s.Game.Hand[0].Count);
     }
 
-    // 戦闘へ：戦闘・ターン終了・CPU の手番を進め、次の人の手番で止まる
     [Fact]
     public void Session_EndPlayRunsBattleAndCpuTurn()
     {

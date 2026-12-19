@@ -879,8 +879,8 @@ public partial class CardScenarioTests
         var s = Put(g, 0, Row.Rear, 0, Get(39));
         var e = Put(g, 1, Row.Front, 0, V(2, 2, 5));
         g.Battle(0);
-        Assert.Equal(1, e.Hp); // 弓兵の攻撃力4
-        Assert.Equal(2, s.Hp);
+        Assert.Equal(2, e.Hp); // 弓兵の攻撃力3
+        Assert.Equal(4, s.Hp);
     }
 
     // 射撃の時機: 【先制攻撃】を持つ射撃（射手トークン）は先に撃つので、倒した相手の前衛は自分の前衛に攻撃しない
@@ -910,17 +910,22 @@ public partial class CardScenarioTests
         _ = mine;
     }
 
-    // 弓兵: 【先制攻撃】を持たないので、射撃は前衛同士の戦闘と同時（相手の前衛も攻撃する）
+    // 弓兵: 後衛にいる間は【先制攻撃】を持つので、先に撃って倒した相手は自分の前衛を攻撃しない。前衛では持たない
     [Fact, Covers(39)]
-    public void Archer_FiresWithFrontCombat()
+    public void Archer_FirstStrikeOnlyInRear()
     {
         var g = NewGame();
-        Put(g, 0, Row.Rear, 0, Get(39));
-        Put(g, 0, Row.Front, 0, V(1, 1, 3));
-        Put(g, 1, Row.Front, 0, V(3, 3, 4));
+        var a = Put(g, 0, Row.Rear, 0, Get(39));
+        var mine = Put(g, 0, Row.Front, 0, V(1, 1, 3));
+        Put(g, 1, Row.Front, 0, V(3, 3, 3));
+        Assert.True(a.Has(Keyword.FirstStrike));
         g.Battle(0);
         Assert.Null(g.At(1, Row.Front, 0));
-        Assert.Null(g.At(0, Row.Front, 0));
+        Assert.Equal(3, mine.Hp);
+
+        g = NewGame();
+        a = Put(g, 0, Row.Front, 0, Get(39));
+        Assert.False(a.Has(Keyword.FirstStrike));
     }
 
     // 射撃: 同じ列の後衛に相手の射撃がいれば、自分の前衛が撃ち返される
@@ -934,10 +939,10 @@ public partial class CardScenarioTests
         var e = Put(g, 1, Row.Front, 0, V(1, 0, 9));
         var es = Put(g, 1, Row.Rear, 0, card);
         g.Battle(0);
-        Assert.Equal(5, e.Hp);
-        Assert.Equal(1, mine.Hp);
-        Assert.Equal(2, s.Hp);
-        Assert.Equal(2, es.Hp);
+        Assert.Equal(6, e.Hp);
+        Assert.Equal(2, mine.Hp);
+        Assert.Equal(4, s.Hp);
+        Assert.Equal(4, es.Hp);
 
         // 違う列の射撃には撃ち返されない
         g = NewGame();
@@ -960,7 +965,7 @@ public partial class CardScenarioTests
         Assert.Equal(20, g.Life[1]);
     }
 
-    // 大鬼: 手札がこれ1枚だけでもプレイでき、何も捨てない
+    // 喰札鬼: 手札がこれ1枚だけでもプレイでき、何も捨てない（育たない）
     [Fact, Covers(33)]
     public void DiscardOnPlay_AloneDiscardsNothing()
     {
@@ -969,24 +974,23 @@ public partial class CardScenarioTests
         Assert.NotEmpty(g.Targets(0, beast));
         g.Place(0, beast, Target.Slot(Row.Front, 0));
         Assert.Empty(g.Grave[0]);
-        Assert.Equal(7, g.At(0, Row.Front, 0)!.Atk);
+        Assert.Equal((5, 8), (g.At(0, Row.Front, 0)!.Atk, g.At(0, Row.Front, 0)!.Hp));
     }
 
-    // 大鬼: 他の手札が1枚なら、その1枚だけ捨ててプレイできる
+    // 喰札鬼: 他の手札が1枚なら、その1枚だけ捨てて +1/+1
     [Fact, Covers(33)]
     public void DiscardOnPlay_DiscardsWhatIsThere()
     {
         var g = NewGame();
         var beast = Hold(g, 0, Get(33));
         var other = Hold(g, 0, V(2, 3, 3));
-
         g.Place(0, beast, Target.Slot(Row.Front, 0));
         Assert.Empty(g.Hand[0]);
         Assert.Equal([other], g.Grave[0]);
-        Assert.Equal(7, g.At(0, Row.Front, 0)!.Atk);
+        Assert.Equal((6, 9), (g.At(0, Row.Front, 0)!.Atk, g.At(0, Row.Front, 0)!.Hp));
     }
 
-    // 大鬼: プレイする時、他の手札を2枚捨てる（3枚目は残る）
+    // 喰札鬼: プレイした時、他の手札からランダムに2枚捨て（3枚目は残る）、+2/+2
     [Fact, Covers(33)]
     public void DiscardOnPlay_DiscardsTwo()
     {
@@ -997,7 +1001,8 @@ public partial class CardScenarioTests
         Hold(g, 0, V(4, 4, 4));
         g.Place(0, beast, Target.Slot(Row.Front, 0));
         Assert.Single(g.Hand[0]);
-        Assert.Equal(2, g.Grave[0].Count);
+        Assert.Equal(2, g.Grave[0].Count); // どれを捨てるかはランダム
+        Assert.Equal((7, 10), (g.At(0, Row.Front, 0)!.Atk, g.At(0, Row.Front, 0)!.Hp));
     }
 
     // 将軍: 前衛にいる間、ほかの自分の前衛すべては +1/+0（後衛と自分には働かない）
@@ -1120,7 +1125,7 @@ public partial class CardScenarioTests
         Put(g, 1, Row.Front, 0, V(2, 2, 3));
         g.Battle(0);
         Assert.Null(g.At(1, Row.Front, 0));
-        Assert.Equal(17, g.Life[1]); // 余り3が1回だけ本体へ
+        Assert.Equal(18, g.Life[1]); // 余り2が1回だけ本体へ
         Assert.Equal(5, d.Hp);
     }
 
@@ -1131,7 +1136,7 @@ public partial class CardScenarioTests
         var g = NewGame();
         PlaceUnit(g, 0, Get(53), Row.Front, 0);
         g.Battle(0);
-        Assert.Equal(14, g.Life[1]);
+        Assert.Equal(15, g.Life[1]);
     }
 
     // 竜: 相手のターンでは先制攻撃だけ働く（貫通は手番の前衛戦だけ）

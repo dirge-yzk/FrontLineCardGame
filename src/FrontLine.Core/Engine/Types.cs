@@ -60,6 +60,8 @@ public sealed class Unit
     public int Owner;
     /// <summary>場に出したターン（召喚酔いの判定）</summary>
     public int Played;
+    /// <summary>このターンは本体を攻撃できない（【速攻】でも）。寝返りで奪ったターン</summary>
+    public int NoFaceTurn = -1;
     /// <summary>一時的な攻撃の増加（鼓舞など。期限は Game の buff 一覧が管理）</summary>
     public int Bonus;
     /// <summary>ずっと続く +N/+N（見習い魔術師、鍛錬など）</summary>
@@ -132,7 +134,7 @@ public sealed class Unit
     public void AddAuraHold() => NextAuraHeld = true;
 
     internal Unit CopyForClone()
-        => new(Card, Hp, Owner, Played) { Id = Id, Bonus = Bonus, Grow = Grow, AuraAtk = AuraAtk, AuraHp = AuraHp, TempKeywords = TempKeywords, AuraKeywords = AuraKeywords, AuraHeld = AuraHeld, Frozen = Frozen, FrontLost = FrontLost };
+        => new(Card, Hp, Owner, Played) { Id = Id, Bonus = Bonus, Grow = Grow, AuraAtk = AuraAtk, AuraHp = AuraHp, TempKeywords = TempKeywords, AuraKeywords = AuraKeywords, AuraHeld = AuraHeld, NoFaceTurn = NoFaceTurn, Frozen = Frozen, FrontLost = FrontLost };
 
     public override string ToString() => $"{Card.Name}({Atk}/{Hp})";
 }

@@ -24,7 +24,7 @@ public static class CardPool
     // ---------------- トークン ----------------
     public static readonly Card Husk = Token(73, "抜け殻", 1, 1);
     public static readonly Card EggBeast = Token(74, "錬成体", 3, 3);
-    public static readonly Card ArcherToken = Token(75, "射手", 2, 2, Shooter | FirstStrike, "【射撃】【先制攻撃】");
+    public static readonly Card ArcherToken = Token(75, "射手", 2, 2, Shooter, "【射撃】後衛にいる間、【先制攻撃】を持つ。", new KeywordInRear(FirstStrike));
     public static readonly Card Bodyguard = Token(77, "用心棒", 4, 5, FirstStrike, "【先制攻撃】").InSet(2);
 
     public static IReadOnlyList<Card> Tokens { get; } = [Husk, EggBeast, ArcherToken, Bodyguard];
@@ -42,12 +42,12 @@ public static class CardPool
     [
         // 宗教
         SpellCard(101, "修道院", 2, TargetRule.None, "【設置】自分のターン終了時、手札が5枚以下なら、カードを1枚引く。", new Monastery(5)),
-        SpellCard(102, "大聖堂", 4, TargetRule.None, "【設置】自分のユニットが破壊されるたび、この設置に祈りを1つ置く。祈りが2つになったら、手札に0コスト 4/8【禁呪】【二段攻撃】の熾天使を加え、この設置を墓地に置く。", new Cathedral(2, Archangel)),
+        SpellCard(102, "大聖堂", 2, TargetRule.None, "【設置】自分のユニットが破壊されるたび、この設置に祈りを1つ置く。祈りが3つになったら、手札に0コスト 4/8【禁呪】【二段攻撃】の熾天使を加え、この設置を墓地に置く。", new Cathedral(3, Archangel)),
         SpellCard(104, "昇天", 3, TargetRule.EnemyUnit, "対象の相手のユニット1体を破壊する。その持ち主は、そのユニットの攻撃力と同じだけライフを回復する。", new DestroyTargetOwnerHeals()),
         SpellCard(105, "最後の審判", 5, TargetRule.None, "すべてのユニットを+1/+0する。その後、すべてのユニットに、それぞれの攻撃力と同じダメージを与える。", new DamageAllByOwnAtk()),
         Unit(106, "殉教者", 2, 2, 2, "このユニットが破壊された場合、自分のライフを3回復する。", new HealOnDeath(3)),
-        Unit(107, "聖歌隊", 2, 1, 3, "後衛にいる間、同じ列の自分の前衛は【先制攻撃】を持つ。", new GrantToFront(FirstStrike)),
-        Unit(108, "異端審問官", 4, 3, 4, "戦闘で相手のユニットを破壊するたび、自分のライフを2回復し、このユニットのダメージを2取り除く。", new HealOnCombatKill(2)),
+        Unit(107, "聖歌隊", 1, 0, 3, "同じ列の他の自分のユニットは【先制攻撃】を持つ。", new GrantToColumn(FirstStrike)),
+        Unit(108, "異端審問官", 4, 3, 6, "戦闘で相手のユニットを破壊するたび、自分のライフを2回復し、このユニットのダメージを2取り除く。", new HealOnCombatKill(2)),
         Unit(109, "贖罪者", 4, 3, 5, "自分のライフが相手より少ない間、+2/+0し、【貫通】を持つ。", new WhileBehind(2, Trample)),
         Unit(110, "聖騎士", 6, 4, 4, FirstStrike | Untargetable, "【先制攻撃】【禁呪】"),
         // 海賊
@@ -55,7 +55,7 @@ public static class CardPool
         SpellCard(113, "焼き討ち", 2, TargetRule.EnemyInstallationOrOwnUnit, "相手の設置1枚か、自分のユニット1体を対象にする。設置なら、墓地に置く。ユニットなら、相手ターンの終了時まで+2/+2する。その後、カードを1枚引く。", new BurnInstallationOrGrow(2), new Draw(1)),
         Unit(115, "銛投げ", 3, 2, 3, Shooter, "【射撃】"),
         Unit(116, "夜襲者", 4, 3, 4, "前衛にプレイした時、相手の設置を墓地に置く。なければ、正面のユニットに2ダメージを与える。", new RaidOnPlay(2)),
-        Unit(117, "艦砲", 4, 2, 3, "自分の戦闘フェイズの初めに、同じ列の相手の後衛に4ダメージを与える。いなければ、相手プレイヤーに2ダメージを与える。", new Broadside(4, 2)),
+        Unit(117, "艦砲", 4, 2, 3, "自分の戦闘フェイズの初めに、同じ列の相手のユニット1体（後衛がいれば後衛）に4ダメージを与え、その周囲1マスの相手のユニットに2ダメージを与える。", new Broadside(4, 2)),
         Unit(118, "大海魔", 7, 6, 9, "前衛にいる間、隣の列の相手の前衛は攻撃できない（射撃・先制攻撃も含む）。", new Tentacles()),
     ]);
 
@@ -74,13 +74,13 @@ public static class CardPool
         SpellCard(84, "吸魂", 3, TargetRule.EnemyUnit, "対象の相手のユニット1体に3ダメージを与える。そのダメージで実際に減らした耐久力と同じだけ、自分のライフを回復する。", new Drain(3)),
         // 陰謀
         Unit(86, "密使", 2, 2, 3, "このユニットが破壊された場合、カードを1枚引く。", new DrawOnDeath(1)),
-        Unit(87, "奸臣", 2, 1, 3, "自分の他のユニットが破壊されるたび、+1/+1する。", new Schemer(1)),
+        Unit(87, "奸臣", 2, 1, 4, Charge, "【速攻】自分の他のユニットが破壊されるたび、+1/+1する。", new Schemer(1)),
         Unit(88, "死士", 3, 3, 1, "このユニットが破壊された場合、同じ列の相手の前衛に5ダメージを与える。", new DeathBlow(5)),
         Unit(89, "落武者", 6, 4, 3, Charge | Retreat, "【速攻】【撤退】"),
         Unit(90, "暗殺者", 4, 4, 1, Poison | FirstStrike, "【道連れ】【先制攻撃】"),
         Unit(91, "毒狩人", 4, 2, 3, Shooter | Poison, "【射撃】【道連れ】"),
         Unit(92, "黒幕", 5, 3, 6, "自分の他のユニットが破壊されるたび、相手プレイヤーに2ダメージを与える。", new Mastermind(2)),
-        Unit(93, "簒奪者", 5, 5, 6, "同じ列の他の自分のユニットが破壊されるたび、+2/+2する。", new Usurp(2)),
+        Unit(93, "簒奪者", 5, 4, 6, "同じ列の他の自分のユニットが破壊されるたび、+2/+2する。", new Usurp(2)),
         Unit(94, "暴君", 7, 5, 8, Charge, "【速攻】プレイした時、他の自分のユニットすべてを破壊し、その数だけ+2/+1する。", new Tyrant(2, 1)),
         SpellCard(95, "毒塗り", 1, TargetRule.OwnUnit, "対象の自分のユニット1体に、相手ターンの終了時まで【道連れ】を与える。カードを1枚引く。", new CoatTarget(0, Poison), new Draw(1)),
         SpellCard(97, "緊急招集", 5, TargetRule.OwnEmptyFront, "自分の空いている前衛1か所に、4/5【先制攻撃】の用心棒を出す。", new SummonToken(Bodyguard)),
@@ -128,14 +128,14 @@ public static class CardPool
         Unit(30, "再生体", 3, 3, 4, "各ターンの終了時に、このユニットのダメージを1取り除く。", new Regen(1)),
         // 4コスト
         Unit(32, "騎兵", 4, 3, 3, Charge, "【速攻】自分の戦闘フェイズの間、+1/+0する。", new Assault(1)),
-        Unit(33, "喰札鬼", 4, 7, 6, Trample, "【貫通】プレイする時、対象の他の手札2枚を捨てる。", new DiscardOnPlay(2)),
+        Unit(33, "喰札鬼", 4, 5, 8, Trample, "【貫通】プレイした時、他の手札からランダムに2枚捨て、捨てた1枚につき+1/+1する。", new RandomDiscardGrow(2, 1, 1)),
         Unit(34, "散棘蜥", 4, 2, 3, "プレイした時、同じ列と隣の列の相手の前衛すべてに2ダメージを与える。", new Javelin(2, withSameCol: true)),
         Unit(35, "鎧喰い", 4, 3, 3, "前衛にプレイした時、正面のユニットに3ダメージを与える。", new FacingDamageOnPlay(3)),
         Unit(36, "戦鬼", 4, 3, 5, "すべての前衛が受ける戦闘ダメージを+2する。", new WarBeast(2)),
         Unit(37, "騎馬兵", 4, 3, 3, FirstStrike, "【先制攻撃】前衛にいて、正面が空いている間、+3/+0する。", new Breaker(3)),
         // 5コスト
         Unit(38, "脱皮獣", 5, 4, 5, "このユニットが破壊された場合、同じ場所に1/1の抜け殻を出す。", new LeaveToken(Husk)),
-        Unit(39, "弓兵", 5, 4, 2, Shooter, "【射撃】"),
+        Unit(39, "弓兵", 5, 3, 4, Shooter, "【射撃】後衛にいる間、【先制攻撃】を持つ。", new KeywordInRear(FirstStrike)),
         Unit(40, "孤狼", 5, 3, 6, "隣の列に自分の前衛がいない間、+3/+0する。", new LoneWolf(3)),
         Unit(41, "破城槌", 5, 2, 7, "前衛にいて、正面にユニットがいる間、+3/+0する。", new Ram(3)),
         Unit(42, "狂戦士", 5, 4, 5, "受けているダメージ1につき、+1/+0する。", new Berserk()),
@@ -147,13 +147,13 @@ public static class CardPool
         // 6コスト以上
         Unit(48, "将軍", 6, 5, 6, "前衛にいる間、ほかの自分の前衛すべてを+1/+0する。", new General(1)),
         Unit(49, "孤高の騎士", 4, 3, 4, "他の自分のユニットがいない間、+2/+2する。", new Lone(2, 2)),
-        Unit(50, "共生獣", 6, 5, 8, "自分がダメージを受けるたび、このユニットも同じダメージを受ける。", new Symbiote()),
+        Unit(50, "共生獣", 6, 5, 8, "自分がダメージを受けるたび、このユニットのダメージを同じだけ取り除く。耐久力が0以下になっても、ターン終了時に正なら破壊されない。", new Symbiote()),
         Unit(51, "巨人", 7, 7, 8, Trample, "【貫通】"),
         Unit(52, "呪禁巨像", 7, 7, 9, Untargetable, "【禁呪】"),
-        Unit(53, "迅雷竜", 7, 6, 5, Charge | FirstStrike | Trample, "【速攻】【先制攻撃】【貫通】"),
+        Unit(53, "迅雷竜", 7, 5, 5, Charge | FirstStrike | Trample, "【速攻】【先制攻撃】【貫通】"),
         Unit(54, "崩地蟲", 7, 6, 8, "プレイした時、他のユニットすべてに2ダメージを与える。", new Quake(2)),
         Unit(55, "皇帝", 7, 5, 6, "プレイした時、他の自分のユニットすべてを+2/+2する。", new RallyAll(2)),
-        Unit(56, "殲滅竜", 9, 9, 9, Trample, "【貫通】プレイした時、相手のユニットすべてと相手プレイヤーに5ダメージを与える。", new ScorchEnemies(5, withFace: true)),
+        Unit(56, "殲滅竜", 10, 10, 10, Trample, "【貫通】プレイした時、相手のユニットすべてと相手プレイヤーに5ダメージを与える。", new ScorchEnemies(5, withFace: true)),
 
         // スペル
         SpellCard(58, "火花", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体に2ダメージを与える。それがキーワード能力を持つなら、さらに2ダメージを与える。その後、カードを1枚引く。", new DamageTargetKeywordBonus(2, 2), new Draw(1)),
@@ -166,7 +166,7 @@ public static class CardPool
         SpellCard(68, "占術", 2, TargetRule.None, "カードを3枚引く。", new Draw(3)),
         SpellCard(69, "自刀", 3, TargetRule.EnemyUnit, "対象の相手のユニット1体に、その攻撃力と同じダメージを与える。", new DamageTargetByItsAtk()),
         SpellCard(70, "抹消", 5, TargetRule.EnemyUnit, "対象の相手のユニット1体を破壊する。", new DestroyTarget()),
-        SpellCard(71, "寝返り", 6, TargetRule.EnemyFrontFacingEmpty, "正面にユニットがいない、対象の相手プレイヤーの前衛1体を奪い、同じ列の自分の前衛に出す。", new StealFront()),
+        SpellCard(71, "寝返り", 6, TargetRule.EnemyFrontFacingEmpty, "正面にユニットがいない、対象の相手プレイヤーの前衛1体を奪い、同じ列の自分の前衛に出す。奪ったターンは、そのユニットは相手プレイヤーを攻撃できない。", new StealFront()),
         SpellCard(72, "焦土", 9, TargetRule.None, "戦場のユニット1体につき、コストを-1する。すべてのユニットを破壊する。", new DiscountPerAnyUnit(), new DestroyAllUnits()),
 
         // ---- 候補（測定用。決めたら消す。No 901〜）：今はなし ----
@@ -224,8 +224,8 @@ public static class CardPool
     private static Card Unit(int no, string name, int cost, int atk, int hp, string text, params Ability[] abilities)
         => Card.Unit(name, cost, atk, hp, text, abilities).Numbered(no);
 
-    private static Card Token(int no, string name, int atk, int hp, Keyword keywords = None, string text = "")
-        => Card.Token(name, atk, hp, keywords, text).Numbered(no);
+    private static Card Token(int no, string name, int atk, int hp, Keyword keywords = None, string text = "", params Ability[] abilities)
+        => Card.Token(name, atk, hp, keywords, text, abilities).Numbered(no);
 
     private static Card SpellCard(int no, string name, int cost, TargetRule target, string text, params SpellEffect[] effects)
         => Card.SpellCard(name, cost, target, text, effects).Numbered(no);

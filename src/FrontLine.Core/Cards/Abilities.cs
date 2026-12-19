@@ -17,6 +17,18 @@ public sealed class DrawOnPlay(int count) : Ability
 }
 
 /// <summary>プレイするとき、他の手札を count 枚捨てる（足りなければある分だけ。手札が他になくてもプレイできる）。喰札鬼</summary>
+/// <summary>プレイした時、他の手札からランダムに N 枚捨て、捨てた1枚につきずっと +A/+H。喰札鬼</summary>
+public sealed class RandomDiscardGrow(int count, int atk, int hp) : Ability
+{
+    public override void OnPlay(Game g, Unit self, Pos pos)
+    {
+        int n = 0;
+        for (; n < count && g.Hand[pos.Player].Count > 0; n++)
+            g.Discard(pos.Player, g.Hand[pos.Player][g.Rng.Next(g.Hand[pos.Player].Count)]);
+        if (n > 0) g.GrowUnit(self, atk * n, hp * n);
+    }
+}
+
 public sealed class DiscardOnPlay(int count) : Ability
 {
     public int Count => count;
@@ -330,7 +342,9 @@ public sealed class Breaker(int amount) : Ability
 /// <summary>自分の本体がダメージを受けるたび、同じダメージを受ける。共生獣</summary>
 public sealed class Symbiote : Ability
 {
-    public override void OnOwnerFaceDamaged(Game g, Unit self, int damage) => g.Hurt(self, damage);
+    // 自分（持ち主）がダメージを受けるたび、このユニットのダメージを同じだけ取り除く。耐久が0以下になっても、ターン終了時に正なら生き残る
+    public override void OnOwnerFaceDamaged(Game g, Unit self, int damage) => g.Heal(self, damage);
+    public override bool DefersDeath => true;
 }
 
 // ---------------- 第7弾 ----------------
@@ -473,12 +487,22 @@ public sealed class HealOnDeath(int amount) : Ability
     public override void OnDeath(Game g, Unit self, Pos pos) => g.HealFace(pos.Player, amount);
 }
 
-/// <summary>後衛にいる間、同じ列の自分の前衛にキーワード能力を与える。聖歌隊（【先制攻撃】）</summary>
-public sealed class GrantToFront(Keyword kw) : Ability
+/// <summary>同じ列のもう一方の段の自分のユニット（前衛にいれば後衛、後衛にいれば前衛）にキーワード能力を与える。聖歌隊（【先制攻撃】）</summary>
+public sealed class GrantToColumn(Keyword kw) : Ability
 {
     public override void Continuous(Game g, Unit self, Pos pos)
     {
-        if (pos.Row == Row.Rear) g.At(pos.Player, Row.Front, pos.Col)?.AddAuraKeywords(kw);
+        var other = pos.Row == Row.Front ? Row.Rear : Row.Front;
+        g.At(pos.Player, other, pos.Col)?.AddAuraKeywords(kw);
+    }
+}
+
+/// <summary>後衛にいる間、キーワード能力を持つ。弓兵・射手（【先制攻撃】：後衛からの射撃を先に撃つ）</summary>
+public sealed class KeywordInRear(Keyword kw) : Ability
+{
+    public override void Continuous(Game g, Unit self, Pos pos)
+    {
+        if (pos.Row == Row.Rear) self.AddAuraKeywords(kw);
     }
 }
 
@@ -516,13 +540,21 @@ public sealed class RaidOnPlay(int damage) : Ability
     }
 }
 
-/// <summary>（前衛・後衛どちらでも）自分の戦闘フェイズの初めに、同じ列の相手の後衛に N ダメージ。いなければ相手プレイヤーに M ダメージ。艦砲</summary>
-public sealed class Broadside(int rearDamage, int faceDamage) : Ability
+/// <summary>
+/// （前衛・後衛どちらでも）自分の戦闘フェイズの初めに、同じ列の相手のユニット1体（後衛がいれば後衛、いなければ前衛）に N ダメージ、
+/// その周囲1マス（同じ段の隣の列と、同じ列のもう一方の段）の相手のユニットに M ダメージ。艦砲
+/// </summary>
+public sealed class Broadside(int main, int splash) : Ability
 {
     public override void OnOwnBattleStart(Game g, Unit self, Pos pos)
     {
-        if (g.At(1 - pos.Player, Row.Rear, pos.Col) is { } e) g.QueueBattleDamage(e, rearDamage, self);
-        else g.QueueBattleFaceDamage(self, faceDamage);
+        int q = 1 - pos.Player;
+        var row = g.At(q, Row.Rear, pos.Col) is not null ? Row.Rear : Row.Front;
+        if (g.At(q, row, pos.Col) is not { } t) return;
+        g.QueueBattleDamage(t, main, self);
+        var other = row == Row.Front ? Row.Rear : Row.Front;
+        foreach (var (r, c) in new[] { (row, pos.Col - 1), (row, pos.Col + 1), (other, pos.Col) })
+            if (g.At(q, r, c) is { } n) g.QueueBattleDamage(n, splash, self);
     }
 }
 

@@ -166,6 +166,7 @@ public sealed class StealFront : SpellEffect
     {
         var u = g.Take(1 - p, Row.Front, t.Col);
         u.Played = g.Turn;
+        u.NoFaceTurn = g.Turn; // 奪ったターンは、【速攻】でも本体を攻撃できない
         g.Put(p, Row.Front, t.Col, u);
         g.Refresh();
     }

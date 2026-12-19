@@ -305,7 +305,7 @@ public partial class CardScenarioTests
         Put(g, 0, Row.Rear, 0, Get(39));
         var e = Put(g, 1, Row.Front, 0, V(3, 0, 9));
         g.Battle(0);
-        Assert.Equal(3, e.Hp); // 4 + 2
+        Assert.Equal(4, e.Hp); // 3 + 2
     }
 
     // 戦争の化身: 戦闘ではないダメージ（棘蜥蜴・投石機）には足さない
@@ -393,81 +393,43 @@ public partial class CardScenarioTests
     // 共生獣
     // ====================================================================
 
-    // 共生獣: 自分の本体が戦闘でダメージを受けると、同じダメージを受ける。相手の本体へのダメージには反応しない
+    // 共生獣: 自分の本体がダメージを受けると、同じだけ自分のダメージを取り除く。相手の本体へのダメージには反応しない
     [Fact, Covers(50)]
-    public void Symbiote_SharesFaceDamageFromBattle()
+    public void Symbiote_HealsWhenOwnerIsDamaged()
     {
         var g = NewGame(6);
         var s = Put(g, 0, Row.Front, 3, Get(50));
+        s.Hp = 3;
         Put(g, 1, Row.Front, 0, V(3, 3, 4), played: 1);
         g.Battle(1);
         Assert.Equal(17, g.Life[0]);
-        Assert.Equal(5, s.Hp);
-
-        g.DamageEnemyFace(0, 2); // 相手（プレイヤー1）の本体へのダメージ
-        Assert.Equal(5, s.Hp);
-    }
-
-    // 共生獣: 本体へのダメージで倒れる（ちょうど0でも）
-    [Fact, Covers(50)]
-    public void Symbiote_DiesFromFaceDamage()
-    {
-        foreach (int hp in new[] { 2, 3 })
-        {
-            var g = NewGame(6);
-            var card = Get(50);
-            var s = Put(g, 0, Row.Front, 3, card);
-            s.Hp = hp;
-            Put(g, 1, Row.Front, 0, V(3, 3, 4), played: 1);
-            g.Battle(1);
-            Assert.Null(g.At(0, Row.Front, 3));
-            Assert.Contains(card, g.Grave[0]);
-        }
-    }
-
-    // 共生獣: 焼き討ち（本体2ダメージ）・爆裂茸・デッキ切れでも同じダメージを受ける
-    [Fact, Covers(50)]
-    public void Symbiote_SharesSpellDeathAndFatigueDamage()
-    {
-        // 焼き討ち: 相手（プレイヤー1）が使う
-        var g = NewGame(6);
-        var s = Put(g, 0, Row.Front, 3, Get(50));
-        Put(g, 0, Row.Front, 0, V(2, 2, 5));
-        Cast(g, 1, 64, Target.Slot(Row.Front, 0));
-        Assert.Equal(18, g.Life[0]);
         Assert.Equal(6, s.Hp);
-
-        // 爆裂茸: 相手の爆裂茸が倒れて、こちらの本体に1ダメージ
-        g = NewGame();
-        s = Put(g, 0, Row.Front, 3, Get(50));
-        Put(g, 1, Row.Front, 0, Get(19));
-        Cast(g, 0, 59, Target.Slot(Row.Front, 0));
-        Assert.Equal(19, g.Life[0]);
-        Assert.Equal(7, s.Hp);
-
-        // デッキ切れ: 1回目 1、2回目 2
-        g = NewGame();
-        s = Put(g, 0, Row.Front, 3, Get(50));
-        g.DrawCard(0);
-        g.DrawCard(0);
-        Assert.Equal(17, g.Life[0]);
-        Assert.Equal(5, s.Hp);
+        g.DamageEnemyFace(0, 2); // 相手（プレイヤー1）の本体へのダメージ
+        Assert.Equal(6, s.Hp);
     }
 
-    // 共生獣: 結界で減らした後のダメージを受ける（本体は3減り、共生獣自身の受けるダメージはさらに1減る。0になれば何も起きない）
+    // 共生獣: 耐久が0以下になってもすぐには破壊されない。ターン終了時に正なら生き残り、0以下なら破壊
     [Fact, Covers(50)]
-    public void Symbiote_SharesOnlyDamageAfterShield()
+    public void Symbiote_DeathWaitsForTurnEnd()
     {
         var g = NewGame();
-        StackDeck(g, 0, 5);
-        var s = Put(g, 0, Row.Front, 3, Get(50));
-        Cast(g, 0, 62, Target.None);
-        g.DamageEnemyFace(1, 5);
-        Assert.Equal(18, g.Life[0]); // 5-3=2
-        Assert.Equal(7, s.Hp); // 2 を共有し、結界で 1 減って 1
-        g.DamageEnemyFace(1, 3);
-        Assert.Equal(18, g.Life[0]);
-        Assert.Equal(7, s.Hp);
+        var card = Get(50);
+        var s = Put(g, 0, Row.Front, 0, card);
+        g.DamageUnit(new Pos(0, Row.Front, 0), 10);
+        g.Refresh();
+        Assert.Same(s, g.At(0, Row.Front, 0));
+        Assert.Equal(-2, s.Hp);
+        g.HurtFace(0, 3); // 自分の本体が3受けて、3取り除く
+        Assert.Equal(1, s.Hp);
+        g.EndTurn(0);
+        Assert.Same(s, g.At(0, Row.Front, 0));
+
+        g = NewGame();
+        s = Put(g, 0, Row.Front, 0, card);
+        g.DamageUnit(new Pos(0, Row.Front, 0), 10);
+        g.EndTurn(0);
+        Assert.Null(g.At(0, Row.Front, 0));
+        Assert.Contains(card, g.Grave[0]);
     }
 
     // ====================================================================
@@ -777,10 +739,10 @@ public partial class CardScenarioTests
     {
         var g = NewGame();
         var d = Get(56);
-        Assert.Equal(9, g.CostOf(0, d));
+        Assert.Equal(10, g.CostOf(0, d));
         for (int c = 0; c < 4; c++) Put(g, 1, Row.Front, c, V(2, 2, 2));
         Put(g, 0, Row.Front, 5, V(3, 3, 4));
-        Assert.Equal(9, g.CostOf(0, d));
+        Assert.Equal(10, g.CostOf(0, d));
     }
 
     // 殲滅竜: プレイした時、相手のユニットすべてと相手プレイヤーに5ダメージ（自分のユニットと自分自身は無傷）
@@ -795,7 +757,7 @@ public partial class CardScenarioTests
         for (int c = 0; c < 4; c++) Assert.Null(g.At(1, Row.Front, c));
         Assert.Equal(3, tough.Hp);
         Assert.Equal(4, mine.Hp);
-        Assert.Equal(9, d.Hp);
+        Assert.Equal(10, d.Hp);
         Assert.Equal(15, g.Life[1]); // 相手プレイヤーにも5ダメージ
         Assert.Equal(20, g.Life[0]);
     }

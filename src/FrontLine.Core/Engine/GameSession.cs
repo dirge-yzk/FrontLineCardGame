@@ -191,7 +191,7 @@ public sealed record GameView(
     {
         var units = g.AllUnits().Select(x => new UnitView(
             x.Unit.Id, x.Unit.Card, x.Pos, x.Unit.Owner, x.Unit.Atk, x.Unit.Hp, x.Unit.MaxHp,
-            CanAttackFace: x.Unit.Played != g.Turn || x.Unit.Has(Keyword.Charge))).ToList();
+            CanAttackFace: g.CanHitFace(x.Unit))).ToList();
         return new GameView(
             g.Turn, g.CurrentPlayer, viewer, mana,
             [g.Life[0], g.Life[1]],
