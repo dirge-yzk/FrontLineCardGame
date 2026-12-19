@@ -112,7 +112,7 @@ public static class CardPool
         Unit(163, "浮浪者", 2, 2, 3, "自分のライフが相手より少ない間、+2/+2する。", new WhileBehindStats(2, 2)),
         Unit(164, "掏摸", 2, 2, 2, "プレイした時、自分のライフが相手より少ないなら、カードを2枚引く。", new DrawIfBehindOnPlay(2)),
         Unit(165, "瘴気使い", 3, 2, 2, Plague | FirstStrike, "【疫病】【先制攻撃】"),
-        SpellCard(166, "闇市", 2, TargetRule.None, "【設置】自分のターン開始時、自分に2ダメージを与える。カードを1枚引き、そのターンのマナを1増やす。", new BlackMarket(2)),
+        SpellCard(166, "闇市", 2, TargetRule.None, "【設置】自分のターン開始時、自分に1ダメージを与える。カードを1枚引き、そのターンのマナを1増やす。", new BlackMarket(1)),
         SpellCard(167, "一揆", 3, TargetRule.None, "自分のライフが相手より少ないなら、その差と同じダメージを相手に与える。", new Uprising()),
         Unit(168, "吹矢使い", 4, 2, 3, Shooter | Plague, "【射撃】【疫病】"),
         Unit(169, "暴徒", 5, 6, 6, Charge, "【速攻】プレイした時、自分に6ダメージを与える。", new SelfDamageOnPlay(6)),
@@ -227,7 +227,7 @@ public static class CardPool
         SpellCard(68, "占術", 2, TargetRule.None, "カードを3枚引く。", new Draw(3)),
         SpellCard(69, "自刀", 3, TargetRule.EnemyUnit, "対象の相手のユニット1体に、その攻撃力と同じダメージを与える。", new DamageTargetByItsAtk()),
         SpellCard(70, "抹消", 5, TargetRule.EnemyUnit, "対象の相手のユニット1体を破壊する。", new DestroyTarget()),
-        SpellCard(71, "寝返り", 6, TargetRule.EnemyFrontFacingEmpty, "正面にユニットがいない、対象の相手プレイヤーの前衛1体を奪い、同じ列の自分の前衛に出す。奪ったターンは、そのユニットは相手プレイヤーを攻撃できない。", new StealFront()),
+        SpellCard(71, "寝返り", 7, TargetRule.EnemyFrontFacingEmpty, "正面にユニットがいない、対象の相手プレイヤーの前衛1体を奪い、同じ列の自分の前衛に出す。奪ったターンは、そのユニットは相手プレイヤーを攻撃できない。", new StealFront()),
         SpellCard(72, "焦土", 9, TargetRule.None, "戦場のユニット1体につき、コストを-1する。すべてのユニットを破壊する。", new DiscountPerAnyUnit(), new DestroyAllUnits()),
 
         // ---- 候補（測定用。決めたら消す。No 901〜）：今はなし ----
