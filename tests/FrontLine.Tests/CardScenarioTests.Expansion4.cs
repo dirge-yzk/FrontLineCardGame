@@ -238,7 +238,7 @@ public partial class CardScenarioTests
         Assert.Equal((4, 4, 3, 4), (same.Atk, adj.Hp, far.Atk, lord.Atk));
     }
 
-    // 体当たり: このターン、自分のユニットは戦闘で今の耐久力と同じダメージ（本体への攻撃も）。【禁呪】には効かない。1枚引く
+    // 盾撃: このターン、自分のユニットは戦闘で今の耐久力と同じダメージ（本体への攻撃も）。【禁呪】には効かない。1枚引く
     [Fact, Covers(138)]
     public void BodySlam_DealsHpInCombat()
     {
@@ -263,7 +263,7 @@ public partial class CardScenarioTests
         g.Battle(0);
         Assert.Equal(0, g.At(1, Row.Front, 0)?.Hp ?? 0);
 
-        // 寝返りで奪ったユニット（持ち主は相手）にも、今いる側の体当たりが効く
+        // 寝返りで奪ったユニット（持ち主は相手）にも、今いる側の盾撃が効く
         g = NewGame();
         StackDeck(g, 0, 3);
         var stolen = new Unit(V(3, 1, 6), 6, 1, 0);
@@ -294,7 +294,7 @@ public partial class CardScenarioTests
         g.Battle(0);
         Assert.Equal(18, g.Life[1]);
 
-        // 体当たりを受けていれば耐久6で撃つ
+        // 盾撃を受けていれば耐久6で撃つ
         g = NewGame();
         StackDeck(g, 0, 3);
         Put(g, 0, Row.Rear, 0, Get(139));

@@ -708,7 +708,7 @@ public sealed class Game
     /// <summary>前衛のユニットが今のターンに本体を攻撃できるか（召喚酔いがない、または【速攻】。寝返りで奪ったターンは不可）</summary>
     public bool CanHitFace(Unit u) => (u.Played != Turn || u.Has(Keyword.Charge)) && u.NoFaceTurn != Turn;
 
-    /// <summary>u が戦闘で与えるダメージ。ふつうは攻撃力。体当たりを受けたユニットは今の耐久力</summary>
+    /// <summary>u が戦闘で与えるダメージ。ふつうは攻撃力。盾撃を受けたユニットは今の耐久力</summary>
     public int CombatDamage(Unit u, int side) => u.HpCombat ? Math.Max(0, u.Hp) : u.Atk;
 
     /// <summary>

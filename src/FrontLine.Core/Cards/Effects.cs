@@ -470,7 +470,7 @@ public sealed class GrowOwnTarget(int atk, int hp) : SpellEffect
     }
 }
 
-/// <summary>今いる自分のユニット（【禁呪】は除く）を、戦闘で攻撃力ではなく今の耐久力と同じダメージを与えるようにする（場にある限り）。体当たり</summary>
+/// <summary>今いる自分のユニット（【禁呪】は除く）を、戦闘で攻撃力ではなく今の耐久力と同じダメージを与えるようにする（場にある限り）。盾撃</summary>
 public sealed class GrantHpCombat : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)

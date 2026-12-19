@@ -81,7 +81,7 @@ public static class CardPool
         Unit(136, "矢狭間", 4, 2, 4, Shooter, "【射撃】同じ列に他の自分のユニットがいる間、+2/+0する。", new WhileColumnShared(2)),
         Unit(137, "射楼", 4, 1, 6, "同じ列の他の自分のユニットを+3/+0する。", new ColumnAura(3, 0, sameCol: true, adjCols: false)),
         SpellCard(147, "籠城", 1, TargetRule.None, "自分のユニットすべてを+0/+2する。カードを1枚引く。", new GrowAllOwn(0, 2), new Draw(1)),
-        SpellCard(138, "体当たり", 1, TargetRule.None, "今いる自分のユニットは、戦闘で、攻撃力ではなく耐久力と同じダメージを与える。カードを1枚引く。", new GrantHpCombat(), new Draw(1)),
+        SpellCard(138, "盾撃", 1, TargetRule.None, "今いる自分のユニットは、戦闘で、攻撃力ではなく耐久力と同じダメージを与える。カードを1枚引く。", new GrantHpCombat(), new Draw(1)),
         Unit(139, "大弩", 5, 2, 6, Shooter | Trample, "【射撃】【貫通】"),
         Unit(141, "城主", 6, 4, 6, "同じ列と隣の列の他の自分のユニットを+1/+1する。", new ColumnAura(1, 1, sameCol: true, adjCols: true)),
         // テーマなし
