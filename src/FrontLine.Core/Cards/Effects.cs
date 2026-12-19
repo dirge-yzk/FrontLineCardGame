@@ -438,9 +438,11 @@ public sealed class BurnInstallationOrGrow(int atk, int hp) : SpellEffect
 // ---------------- 第四弾「遊牧と城塞」（docs/expansion-04.md） ----------------
 
 /// <summary>対象の相手のユニットを、トークンに変える（破壊ではない）。放牧（羊）</summary>
-public sealed class TransformTarget(Card token) : SpellEffect
+public sealed class TransformTarget(Card token, int maxAtk = int.MaxValue) : SpellEffect, ITargetFilter
 {
     public override void Resolve(Game g, int p, Target t) => g.Transform(new Pos(1 - p, t.Row, t.Col), token);
+    /// <summary>攻撃力 maxAtk 以下のユニットだけを対象にできる（放牧は3）</summary>
+    public bool Allows(Unit u) => u.Atk <= maxAtk;
 }
 
 /// <summary>手札からランダムに N 枚捨てる（足りなければある分だけ）。物々交換</summary>

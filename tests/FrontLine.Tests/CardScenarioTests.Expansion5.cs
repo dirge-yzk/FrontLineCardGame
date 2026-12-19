@@ -52,32 +52,35 @@ public partial class CardScenarioTests
         Assert.Null(g.At(0, Row.Front, 0)); // 2/2 は弱ったあとの反撃 2 で倒れる
     }
 
-    // 吹矢使い: 【射撃】【疫病】
+    // 吹矢使い: 前衛にプレイした時、正面のユニットを -2/-2。【疫病】
     [Fact, Covers(168)]
-    public void Blowgunner_ShootsPlague()
+    public void Blowgunner_WeakensFacingOnPlay()
     {
         var g = NewGame();
-        Put(g, 0, Row.Rear, 0, Get(168)); // 2/3
         var e = Put(g, 1, Row.Front, 0, V(3, 3, 5));
-        g.Battle(0);
+        var u = PlaceUnit(g, 0, Get(168), Row.Front, 0);
         Assert.Equal((1, 3, 3), (e.Atk, e.Hp, e.MaxHp));
-        Assert.False(g.At(0, Row.Rear, 0)!.Has(Keyword.FirstStrike));
-    }
-
-    // 狂人: 【疫病】。ライフで負けている間【二段攻撃】
-    [Fact, Covers(170)]
-    public void Madman_DoubleStrikesWhenBehind()
-    {
-        var g = NewGame();
-        Put(g, 0, Row.Front, 0, Get(170)); // 1/4
-        var e = Put(g, 1, Row.Front, 0, V(3, 0, 6));
-        g.Battle(0);
-        Assert.Equal(4, e.Hp);
+        Assert.True(u.Has(Keyword.Plague));
+        Assert.False(u.Has(Keyword.Shooter));
 
         g = NewGame();
-        g.Life[0] = 10;
-        Put(g, 0, Row.Front, 0, Get(170));
-        e = Put(g, 1, Row.Front, 0, V(3, 0, 6));
+        e = Put(g, 1, Row.Front, 0, V(3, 3, 2));
+        PlaceUnit(g, 0, Get(168), Row.Front, 0);
+        Assert.Null(g.At(1, Row.Front, 0)); // 耐久が0になれば倒れる
+
+        g = NewGame();
+        e = Put(g, 1, Row.Front, 0, V(3, 3, 5));
+        PlaceUnit(g, 0, Get(168), Row.Rear, 0);
+        Assert.Equal(5, e.Hp); // 後衛に出したときは何もしない
+    }
+
+    // 狂人: 【疫病】【二段攻撃】
+    [Fact, Covers(170)]
+    public void Madman_DoubleStrikesPlague()
+    {
+        var g = NewGame();
+        Put(g, 0, Row.Front, 0, Get(170)); // 2/4
+        var e = Put(g, 1, Row.Front, 0, V(3, 0, 6));
         g.Battle(0);
         Assert.Equal(2, e.Hp);
     }
@@ -120,14 +123,16 @@ public partial class CardScenarioTests
         Assert.Equal(3 + 1 - 2, g.StartTurn());
     }
 
-    // 金庫番: 自分のターン開始時のマナ +1
+    // 金庫番: プレイした時、次の自分のターン開始時のマナ +3
     [Fact, Covers(155)]
-    public void Treasurer_AddsMana()
+    public void Treasurer_SavesMana()
     {
-        var g = NewGame(6);
+        var g = NewGame();
+        PlaceUnit(g, 0, Get(155), Row.Front, 0);
+        Assert.Equal(3, g.NextTurnMana[0]);
+        g.Turn = 6;
         StackDeck(g, 0, 3);
-        Put(g, 0, Row.Front, 0, Get(155));
-        Assert.Equal(3 + 1 + 1, g.StartTurn());
+        Assert.Equal(3 + 1 + 3, g.StartTurn());
     }
 
     // 闇市: 自分のターン開始時、自分に1ダメージ、1枚多く引き、マナ +1

@@ -5,7 +5,7 @@ using static FrontLine.Tests.TestKit;
 namespace FrontLine.Tests;
 
 /// <summary>
-/// 第四弾「遊牧・城塞」（候補23枚）のカードの効果の試験。盤面の約束は CardScenarioTests と同じ
+/// 第四弾「遊牧と城塞」（候補23枚）のカードの効果の試験。盤面の約束は CardScenarioTests と同じ
 /// （Turn=5 はプレイヤー0の手番）。列0は最初に置いた列で、【側面攻撃】は列0から遠い相手を選ぶ。
 /// </summary>
 public partial class CardScenarioTests
@@ -54,15 +54,28 @@ public partial class CardScenarioTests
         Assert.Null(g.At(0, Row.Front, 1)); // 反撃で相打ち
     }
 
-    // 狼乗り: 【速攻】なので、出したターンに側面攻撃で本体まで届く
+    // 狼乗り: 【側面攻撃】【撤退】。【速攻】はないので出したターンは本体を攻撃しない。破壊されたら手札に戻る
     [Fact, Covers(126)]
-    public void WolfRider_ChargesWithFlank()
+    public void WolfRider_FlanksAndRetreats()
     {
         var g = NewGame();
-        Put(g, 1, Row.Front, 5, V(3, 1, 5)); // 遠くの列
-        PlaceUnit(g, 0, Get(126), Row.Front, 4);
+        PlaceUnit(g, 0, Get(126), Row.Front, 0);
+        g.Battle(0);
+        Assert.Equal(20, g.Life[1]); // 【速攻】はないので、出したターンは本体を攻撃しない
+
+        g = NewGame();
+        Put(g, 1, Row.Front, 5, V(3, 1, 5));
+        var w = Put(g, 0, Row.Front, 4, Get(126));
         g.Battle(0);
         Assert.Equal(2, g.At(1, Row.Front, 5)!.Hp); // 列5は列4より遠いので、そこを攻撃
+        Assert.True(w.Has(Keyword.Retreat));
+
+        g = NewGame();
+        Put(g, 0, Row.Front, 0, Get(126));
+        Put(g, 1, Row.Front, 0, V(5, 5, 5));
+        g.Battle(1);
+        Assert.Null(g.At(0, Row.Front, 0));
+        Assert.Contains(Get(126), g.Hand[0]); // 【撤退】で手札に戻る
     }
 
     // 隼: 【側面攻撃】【先制攻撃】。先に倒すので反撃も受けない
@@ -128,16 +141,18 @@ public partial class CardScenarioTests
         Assert.NotEqual("猟犬", g.At(0, Row.Front, 1)!.Card.Name); // 埋まっている列には出ない
     }
 
-    // 放牧: 相手のユニットを0/1の羊にする（持ち主はそのまま）。破壊ではないので、破壊された時の効果・【撤退】は働かない。【禁呪】は対象にならない
+    // 放牧: 攻撃力3以下の相手のユニットを0/1の羊にする（持ち主はそのまま）。破壊ではないので、破壊された時の効果・【撤退】は働かない。【禁呪】は対象にならない
     [Fact, Covers(145)]
     public void Pasture_TurnsUnitIntoSheep()
     {
         var g = NewGame();
         StackDeck(g, 1, 3);
         var spy = Put(g, 1, Row.Front, 0, Get(86)); // 密使（破壊されたら1枚引く）
-        Put(g, 1, Row.Rear, 0, Get(89)); // 落武者【撤退】
+        Put(g, 1, Row.Rear, 0, Get(14)); // 斥候 2/2【撤退】
         Put(g, 1, Row.Front, 1, Get(110)); // 聖騎士【禁呪】
+        Put(g, 1, Row.Front, 2, Get(89)); // 落武者 4/3：攻撃力4は対象にならない
         Assert.DoesNotContain(Target.Slot(Row.Front, 1), g.Targets(0, Get(145)));
+        Assert.DoesNotContain(Target.Slot(Row.Front, 2), g.Targets(0, Get(145)));
         Cast(g, 0, 145, Target.Slot(Row.Front, 0));
         var sheep = g.At(1, Row.Front, 0)!;
         Assert.Equal(("羊", 0, 1, 1), (sheep.Card.Name, sheep.Atk, sheep.Hp, sheep.Owner));
@@ -214,7 +229,7 @@ public partial class CardScenarioTests
         Assert.Equal(5, g.Clone().At(0, Row.Front, 0)!.MaxHp);
     }
 
-    // 櫓（同じ列 +0/+2）・射楼（同じ列 +3/+0）・城主（同じ列と隣の列 +1/+1）
+    // 櫓（同じ列 +0/+2）・射楼（同じ列に【射撃】）・城主（同じ列と隣の列 +1/+1）
     [Fact, Covers(135), Covers(137), Covers(141)]
     public void ColumnAuras()
     {
@@ -225,10 +240,13 @@ public partial class CardScenarioTests
         Assert.Equal((5, 3, 4), (same.Hp, adj.Hp, tower.Hp));
 
         g = NewGame();
-        Put(g, 0, Row.Rear, 0, Get(137)); // 射楼
-        same = Put(g, 0, Row.Front, 0, V(3, 3, 3));
-        adj = Put(g, 0, Row.Front, 1, V(3, 3, 3));
-        Assert.Equal((6, 3), (same.Atk, adj.Atk));
+        Put(g, 0, Row.Front, 0, Get(137)); // 射楼：同じ列の他の自分のユニットは【射撃】
+        same = Put(g, 0, Row.Rear, 0, V(3, 3, 3));
+        adj = Put(g, 0, Row.Rear, 1, V(3, 3, 3));
+        Assert.Equal((true, false, 3), (same.Has(Keyword.Shooter), adj.Has(Keyword.Shooter), same.Atk));
+        var e = Put(g, 1, Row.Front, 0, V(3, 0, 9));
+        g.Battle(0);
+        Assert.Equal(9 - 1 - 3, e.Hp); // 射楼の1と、後衛から撃つ3
 
         g = NewGame();
         var lord = Put(g, 0, Row.Front, 0, Get(141)); // 城主 4/6

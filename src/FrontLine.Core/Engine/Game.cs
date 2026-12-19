@@ -376,6 +376,9 @@ public sealed class Game
                 break;
             case TargetRule.EnemyUnit:
                 AddUnitSlots(res, q);
+                foreach (var e in card.Spell._effects)
+                    if (e is ITargetFilter f)
+                        res.RemoveAll(t => At(q, t.Row, t.Col) is not { } u || !f.Allows(u));
                 break;
             case TargetRule.EnemyUnitOrFace:
                 res.Add(Target.None); // 相手プレイヤー

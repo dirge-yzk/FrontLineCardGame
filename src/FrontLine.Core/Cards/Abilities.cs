@@ -664,3 +664,13 @@ public sealed class ShrinkPerOwnLife : Ability
         if (l > 0) self.AddAura(-l, -l);
     }
 }
+
+/// <summary>前衛にプレイした時、正面のユニットを -A/-H する（永続。攻撃力は0で止まる）。吹矢使い</summary>
+public sealed class FacingWeakenOnPlay(int atk, int hp) : Ability
+{
+    public override void OnPlay(Game g, Unit self, Pos pos)
+    {
+        if (pos.Row == Row.Front && g.At(1 - pos.Player, Row.Front, pos.Col) is { } e)
+            g.Weaken(e, atk, hp); // 倒れたら、このあとの片付けで取り除く
+    }
+}

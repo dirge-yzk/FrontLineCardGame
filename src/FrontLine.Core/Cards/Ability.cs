@@ -113,6 +113,12 @@ public interface ICostDiscount
     int Discount(Card unit);
 }
 
+/// <summary>スペルの対象にできるユニットを絞る（放牧：攻撃力3以下）。TargetRule.EnemyUnit のときに Game.Targets が使う</summary>
+public interface ITargetFilter
+{
+    bool Allows(Unit u);
+}
+
 public abstract class SpellEffect
 {
     public abstract void Resolve(Game g, int p, Target target);
