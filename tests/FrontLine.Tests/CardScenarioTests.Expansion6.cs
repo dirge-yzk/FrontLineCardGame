@@ -125,6 +125,13 @@ public partial class CardScenarioTests
         g.Hurt(u, 2);
         Assert.Equal(18, g.Life[1]);
 
+        // 本体へのダメージで片付けが走っても（共生獣）、スペルのダメージで落ちない
+        g = NewGame();
+        Put(g, 1, Row.Front, 1, Get(50));
+        Put(g, 1, Row.Front, 0, Get(178));
+        Assert.True(g.DamageUnit(new Pos(1, Row.Front, 0), 9));
+        Assert.Null(g.At(1, Row.Front, 0));
+
         // 【疫病】の -X/-X はダメージではない
         g = NewGame();
         Put(g, 0, Row.Front, 0, Get(160));

@@ -583,6 +583,7 @@ public sealed class Game
     {
         var u = At(pos) ?? throw new InvalidOperationException($"{pos} にユニットがいない");
         Hurt(u, amount);
+        if (At(pos) != u) return u.Hp <= 0; // 生き人形の本体へのダメージで共生獣が働き、片付けで先に破壊された
         if (u.Hp > 0 || u.Card.DefersDeath) return false;
         Kill(pos);
         return true;
