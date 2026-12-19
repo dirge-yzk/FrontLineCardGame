@@ -276,7 +276,7 @@ public static class CardPool
         Unit(51, "巨人", 7, 7, 8, Trample, "【貫通】"),
         Unit(52, "呪禁巨像", 6, 4, 8, Untargetable, "【禁呪】"),
         Unit(53, "迅雷竜", 7, 5, 5, Charge | FirstStrike | Trample, "【速攻】【先制攻撃】【貫通】"),
-        Unit(54, "崩地蟲", 7, 6, 10, Trample, "【貫通】プレイ時、すべてのユニットに2ダメージを与える。", new Quake(2)),
+        Unit(54, "崩地蟲", 7, 6, 10, "【再生:2】プレイ時、すべてのユニットに2ダメージを与える。", new Regen(2), new Quake(2)),
         Unit(55, "皇帝", 7, 3, 4, "プレイ時、自分のユニットすべてを+2/+2する。", new RallyAll(2)),
         Unit(56, "殲滅竜", 10, 10, 10, "プレイ時、相手と相手のユニットすべてに5ダメージを与える。", new ScorchEnemies(5, withFace: true)),
 
