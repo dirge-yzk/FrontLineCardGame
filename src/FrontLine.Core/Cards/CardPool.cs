@@ -24,7 +24,7 @@ public static class CardPool
     // ---------------- トークン ----------------
     public static readonly Card Husk = Token(73, "抜け殻", 1, 1);
     public static readonly Card EggBeast = Token(74, "錬成体", 3, 3);
-    public static readonly Card ArcherToken = Token(75, "射手", 2, 2, Shooter, "【射撃】");
+    public static readonly Card ArcherToken = Token(75, "射手", 2, 2, Shooter | FirstStrike, "【射撃】【先制攻撃】");
     public static readonly Card Bodyguard = Token(77, "用心棒", 4, 5, FirstStrike, "【先制攻撃】").InSet(2);
 
     public static IReadOnlyList<Card> Tokens { get; } = [Husk, EggBeast, ArcherToken, Bodyguard];
@@ -47,14 +47,14 @@ public static class CardPool
         Unit(88, "死士", 3, 2, 3, "前衛にいる間にこのユニットが破壊された場合、正面のユニットに5ダメージを与える。", new DeathBlow(5)),
         Unit(89, "落武者", 6, 4, 3, Charge | Retreat, "【速攻】【撤退】"),
         Unit(90, "暗殺者", 4, 4, 1, Poison | FirstStrike, "【道連れ】【先制攻撃】"),
-        Unit(91, "毒狩人", 4, 2, 3, Shooter | Poison, "【射撃】【道連れ】"),
+        Unit(91, "毒狩人", 4, 2, 3, Shooter | FirstStrike | Poison, "【射撃】【先制攻撃】【道連れ】"),
         Unit(92, "黒幕", 5, 3, 6, "自分の他のユニットが破壊されるたび、相手プレイヤーに2ダメージを与える。", new Mastermind(2)),
         Unit(93, "簒奪者", 5, 5, 6, "同じ列の自分の前衛が相手のターンに破壊されていた場合、前進した時、+3/+3する。", new Usurp(3)),
         Unit(94, "暴君", 7, 7, 9, Charge, "【速攻】プレイする時、対象の他の自分のユニット1体を破壊する。", new Tyrant()),
         SpellCard(95, "毒塗り", 1, TargetRule.OwnUnit, "対象の自分のユニット1体に、相手ターンの終了時まで【道連れ】を与える。カードを1枚引く。", new CoatTarget(0, Poison), new Draw(1)),
         SpellCard(97, "緊急招集", 5, TargetRule.OwnEmptyFront, "自分の空いている前衛1か所に、4/5【先制攻撃】の用心棒を出す。", new SummonToken(Bodyguard)),
         // テーマなし
-        Unit(100, "魔術師", 6, 5, 4, Shooter, "【射撃】前進しない。", new Arcanist()),
+        Unit(100, "魔術師", 6, 5, 4, Shooter | FirstStrike, "【射撃】【先制攻撃】前進しない。", new Arcanist()),
     ]);
 
     private static IReadOnlyList<Card> InSet(int set, Card[] cards)
@@ -104,7 +104,7 @@ public static class CardPool
         Unit(37, "騎馬兵", 4, 3, 3, FirstStrike, "【先制攻撃】前衛にいて、正面が空いている間、+3/+0する。", new Breaker(3)),
         // 5コスト
         Unit(38, "脱皮獣", 5, 4, 5, "このユニットが破壊された場合、同じ場所に1/1の抜け殻を出す。", new LeaveToken(Husk)),
-        Unit(39, "弓兵", 5, 4, 2, Shooter, "【射撃】"),
+        Unit(39, "弓兵", 5, 4, 2, Shooter | FirstStrike, "【射撃】【先制攻撃】"),
         Unit(40, "孤狼", 5, 3, 6, "隣の列に自分の前衛がいない間、+3/+0する。", new LoneWolf(3)),
         Unit(41, "破城槌", 5, 2, 7, "前衛にいて、正面にユニットがいる間、+3/+0する。", new Ram(3)),
         Unit(42, "狂戦士", 5, 4, 5, "受けているダメージ1につき、+1/+0する。", new Berserk()),

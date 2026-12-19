@@ -868,19 +868,8 @@ public sealed class Game
         if (Events is not null) _faceParts ??= new();
         int stamp = ++_battleStamp;
 
-        // 射撃（後衛の射撃は同じ列の相手の前衛を撃つ。相手も同じ列の後衛に射撃がいれば撃ち返す）
-        for (int c = _minCol; c <= _maxCol; c++)
-        {
-            var a = At(p, Row.Rear, c);
-            if (a is null || !a.Card.Has(Keyword.Shooter)) continue;
-            bool holds = a.Frozen > 0 || (a.Card.HoldsFireOnPlayTurn && a.Played == Turn); // 霊薬の凍結
-            if (!holds && At(q, Row.Front, c) is { } e)
-                hits.Add(new Hit(e, a.Atk, a, true));
-            var b = At(q, Row.Rear, c);
-            var f = At(p, Row.Front, c);
-            if (b is not null && b.Card.Has(Keyword.Shooter) && f is not null)
-                hits.Add(new Hit(f, b.Atk, b, true));
-        }
+        // 射撃のうち【先制攻撃】を持つもの：先制攻撃と同じタイミングで撃つ（持たないものは前衛同士の戦闘と同時）
+        Shoot(p, hits, firstStrike: true);
         // 自分の戦闘フェイズの初めの効果（投石機）。射撃と同時に与える
         for (int c = _minCol; c <= _maxCol; c++)
             if (At(p, Row.Rear, c) is { Card.HasOwnBattleStart: true } a)
@@ -927,6 +916,9 @@ public sealed class Game
             EmitStats(); // 前衛同士の戦闘の前に、射撃・先制攻撃の結果の値を出す
         }
         _group = 2;
+
+        // 射撃のうち【先制攻撃】を持たないもの：前衛同士の戦闘と同時に撃つ（先制攻撃で倒れた相手は撃たない）
+        Shoot(p, hits, firstStrike: false);
 
         // 前衛同士の戦闘と本体への攻撃
         for (int c = _minCol; c <= _maxCol; c++)
@@ -980,6 +972,27 @@ public sealed class Game
             foreach (var u in faceDealers)
                 foreach (var ab in u.Card._abilities)
                     ab.OnCombatFaceDamage(this, u, p);
+    }
+
+    /// <summary>
+    /// 射撃：後衛の射撃は同じ列の相手の前衛を撃つ。相手も同じ列の後衛に射撃がいれば撃ち返す。
+    /// firstStrike なら【先制攻撃】を持つ射撃だけ、そうでなければ持たない射撃だけ（撃ち返しも、撃ち返す側の【先制攻撃】で決まる）
+    /// </summary>
+    private void Shoot(int p, List<Hit> hits, bool firstStrike)
+    {
+        int q = 1 - p;
+        for (int c = _minCol; c <= _maxCol; c++)
+        {
+            var a = At(p, Row.Rear, c);
+            if (a is null || !a.Card.Has(Keyword.Shooter)) continue;
+            bool holds = a.Frozen > 0 || (a.Card.HoldsFireOnPlayTurn && a.Played == Turn); // 霊薬の凍結
+            if (!holds && a.Card.Has(Keyword.FirstStrike) == firstStrike && At(q, Row.Front, c) is { } e)
+                hits.Add(new Hit(e, a.Atk, a, true));
+            var b = At(q, Row.Rear, c);
+            var f = At(p, Row.Front, c);
+            if (b is not null && b.Card.Has(Keyword.Shooter) && b.Card.Has(Keyword.FirstStrike) == firstStrike && f is not null)
+                hits.Add(new Hit(f, b.Atk, b, true));
+        }
     }
 
     /// <summary>前衛 u が本体を攻撃する分（守りの結界で減らした後）。ダメージが入れば、本体へのダメージに反応する能力のために u を覚える</summary>

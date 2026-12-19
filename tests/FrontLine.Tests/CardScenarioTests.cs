@@ -883,6 +883,45 @@ public partial class CardScenarioTests
         Assert.Equal(2, s.Hp);
     }
 
+    // 射撃の時機: 【先制攻撃】を持つ射撃（弓兵）は先に撃つので、倒した相手の前衛は自分の前衛に攻撃しない
+    [Fact, Covers(39)]
+    public void Shooter_WithFirstStrikeFiresBeforeFrontCombat()
+    {
+        var g = NewGame();
+        Put(g, 0, Row.Rear, 0, Get(39));
+        var mine = Put(g, 0, Row.Front, 0, V(1, 1, 3));
+        Put(g, 1, Row.Front, 0, V(3, 3, 4));
+        g.Battle(0);
+        Assert.Null(g.At(1, Row.Front, 0));
+        Assert.Equal(3, mine.Hp);
+    }
+
+    // 射撃の時機: 【先制攻撃】を持たない射撃は、前衛同士の戦闘と同時に撃つ（相手の前衛も攻撃する）
+    [Fact]
+    public void Shooter_WithoutFirstStrikeFiresWithFrontCombat()
+    {
+        var g = NewGame();
+        Put(g, 0, Row.Rear, 0, Card.Unit("射撃だけ（試験用）", 5, 4, 2, Keyword.Shooter));
+        var mine = Put(g, 0, Row.Front, 0, V(1, 1, 3));
+        Put(g, 1, Row.Front, 0, V(3, 3, 4));
+        g.Battle(0);
+        Assert.Null(g.At(1, Row.Front, 0));
+        Assert.Null(g.At(0, Row.Front, 0)); // 同時なので、相手の前衛の攻撃も入る
+        _ = mine;
+    }
+
+    // 弓兵: 前衛に出ても【先制攻撃】で殴る
+    [Fact, Covers(39)]
+    public void Archer_FirstStrikeInFront()
+    {
+        var g = NewGame();
+        var s = Put(g, 0, Row.Front, 0, Get(39));
+        Put(g, 1, Row.Front, 0, V(2, 2, 4));
+        g.Battle(0);
+        Assert.Null(g.At(1, Row.Front, 0));
+        Assert.Equal(2, s.Hp);
+    }
+
     // 射撃: 同じ列の後衛に相手の射撃がいれば、自分の前衛が撃ち返される
     [Fact, Covers(39)]
     public void Shooter_EnemyShooterInSameColumnShootsBack()
