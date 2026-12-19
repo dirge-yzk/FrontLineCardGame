@@ -42,6 +42,7 @@ return args.Length == 0 ? Usage() : args[0] switch
     "card-value" => CardValue.Run(args[1..]),
     "card-lens" => CardLens.Run(args[1..]),
     "deck-search" => DeckSearch.Run(args[1..]),
+    "deck-rank" => DeckRank.Run(args[1..]),
     "curve-search" => CurveSearch.Run(args[1..]),
     "meta" => Meta.Run(args[1..]),
     "match" => Match(args[1..]),
