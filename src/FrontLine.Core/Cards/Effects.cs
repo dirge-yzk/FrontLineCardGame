@@ -551,5 +551,6 @@ public sealed class BlackMarket(int damage) : Installation
         return 1;
     }
     public override int TurnStartDraw => 1;
-    public override double AiValue(Game g, int owner) => 1.0;
+    // 評価は相手の戦闘までしか読まないので、この先の数ターンで引く分とマナの分を足す（修道院の 3.0 に、マナの分を上乗せ）
+    public override double AiValue(Game g, int owner) => 3.5;
 }

@@ -112,7 +112,7 @@ public static class CardPool
         Unit(163, "浮浪者", 2, 2, 3, "自分のライフが相手より少ない間、+2/+2する。", new WhileBehindStats(2, 2)),
         Unit(164, "掏摸", 2, 2, 2, "プレイした時、自分のライフが相手より少ないなら、カードを2枚引く。", new DrawIfBehindOnPlay(2)),
         Unit(165, "瘴気使い", 3, 2, 2, Plague | FirstStrike, "【疫病】【先制攻撃】"),
-        SpellCard(166, "闇市", 0, TargetRule.None, "【設置】自分のターン開始時、自分に2ダメージを与える。カードを1枚引き、そのターンのマナを1増やす。", new BlackMarket(2)),
+        SpellCard(166, "闇市", 0, TargetRule.None, "【設置】自分のターン開始時、自分に1ダメージを与える。カードを1枚引き、そのターンのマナを1増やす。", new BlackMarket(1)),
         SpellCard(167, "一揆", 3, TargetRule.None, "自分のライフが相手より少ないなら、その差と同じダメージを相手に与える。", new Uprising()),
         Unit(168, "吹矢使い", 4, 2, 3, Shooter | Plague, "【射撃】【疫病】"),
         Unit(169, "暴徒", 5, 6, 6, Charge, "【速攻】プレイした時、自分に6ダメージを与える。", new SelfDamageOnPlay(6)),
