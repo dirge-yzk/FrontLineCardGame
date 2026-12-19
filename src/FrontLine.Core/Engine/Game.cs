@@ -328,6 +328,7 @@ public sealed class Game
                 for (int c = _minCol; c <= _maxCol; c++)
                     if (At(q, Row.Front, c) is { } f && !f.Card.Has(Keyword.Untargetable))
                         res.Add(Target.Slot(Row.Front, c));
+                if (res.Count == 0) res.Add(Target.None); // 相手の前衛がいなければ、凍結なしで使える（霊薬）
                 break;
             case TargetRule.OwnEmptyFront:
                 foreach (var s in LegalSlots(p))

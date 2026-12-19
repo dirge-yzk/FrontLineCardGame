@@ -25,10 +25,9 @@ public static class CardPool
     public static readonly Card Husk = Token(73, "抜け殻", 1, 1);
     public static readonly Card EggBeast = Token(74, "錬成体", 3, 3);
     public static readonly Card ArcherToken = Token(75, "射手", 2, 2, Shooter, "【射撃】");
-    public static readonly Card Minion = Token(76, "手下", 3, 3).InSet(2);
-    public static readonly Card Bodyguard = Token(77, "用心棒", 5, 5, FirstStrike, "【先制攻撃】").InSet(2);
+    public static readonly Card Bodyguard = Token(77, "用心棒", 4, 5, FirstStrike, "【先制攻撃】").InSet(2);
 
-    public static IReadOnlyList<Card> Tokens { get; } = [Husk, EggBeast, ArcherToken, Minion, Bodyguard];
+    public static IReadOnlyList<Card> Tokens { get; } = [Husk, EggBeast, ArcherToken, Bodyguard];
 
     /// <summary>セットの名前（<see cref="Card.Set"/>）</summary>
     public static string SetName(int set) => set switch { 1 => "基本セット", 2 => "陰謀・錬金術", _ => $"セット{set}" };
@@ -37,31 +36,27 @@ public static class CardPool
     public static IReadOnlyList<Card> Expansion2 { get; } = InSet(2,
     [
         // 錬金術（スペル）
-        SpellCard(78, "大爆成", 5, TargetRule.None, "相手プレイヤーに4ダメージを与える。自分の場に他のスペル1枚につき、さらに2ダメージを与える。", new FacePerOwnSpell(4, 2)),
-        SpellCard(79, "火だるま", 3, TargetRule.OwnUnit, "対象の自分のユニット1体を破壊する。その耐久力と同じダメージを相手プレイヤーに与える。", new Immolate()),
-        SpellCard(80, "腐食液", 2, TargetRule.EnemyUnit, "対象の相手のユニット1体に2ダメージを与える。自分の場に他のスペルが1枚以上あるなら、代わりに5ダメージを与える。", new DamageIfOwnSpell(2, 5)),
-        SpellCard(81, "凍結瓶", 2, TargetRule.EnemyFront, "対象の相手の前衛1体は、このスペルが場にある限り攻撃できない（射撃と先制攻撃も含む）。カードを1枚引く。", new FreezeTarget(), new Draw(1)),
-        SpellCard(82, "霊薬", 2, TargetRule.None, "自分のライフを3回復する。カードを1枚引く。", new HealOwnFace(3), new Draw(1)),
+        SpellCard(78, "大爆成", 4, TargetRule.None, "相手プレイヤーに4ダメージを与える。自分の場に他のスペル1枚につき、さらに2ダメージを与える。", new FacePerOwnSpell(4, 2)),
+        SpellCard(79, "火だるま", 2, TargetRule.OwnUnit, "対象の自分のユニット1体を破壊する。その耐久力と同じダメージを相手プレイヤーに与える。", new Immolate()),
+        SpellCard(80, "腐食液", 2, TargetRule.EnemyUnit, "対象の相手のユニット1体に2ダメージを与える。自分の場に他のスペルが1枚以上あるなら、代わりに破壊する。", new DamageOrDestroyIfOwnSpell(2)),
+        SpellCard(82, "霊薬", 2, TargetRule.EnemyFront, "対象の相手の前衛1体は、このスペルが場にある限り攻撃できない（射撃と先制攻撃も含む）。自分のライフを3回復する。カードを1枚引く。", new FreezeTarget(), new HealOwnFace(3), new Draw(1)),
         SpellCard(83, "膏薬", 1, TargetRule.OwnUnit, "対象の自分のユニット1体のダメージをすべて取り除く。カードを1枚引く。", new HealTargetFully(), new Draw(1)),
         SpellCard(84, "吸魂", 3, TargetRule.EnemyUnit, "対象の相手のユニット1体に4ダメージを与える。そのダメージで実際に減らした耐久力と同じだけ、自分のライフを回復する。", new Drain(4)),
-        SpellCard(85, "複製", 2, TargetRule.SpellOnField, "対象の、場にある他のスペル1枚と同じカードを1枚、手札に加える。同じ名前のカードは対象にできない。", new CopySpell()),
+        SpellCard(85, "複製", 1, TargetRule.SpellOnField, "対象の、場にある他のスペル1枚と同じカードを1枚、手札に加える。同じ名前のカードは対象にできない。", new CopySpell()),
         // 陰謀
         Unit(86, "密使", 2, 2, 3, "このユニットが破壊された場合、カードを1枚引く。", new DrawOnDeath(1)),
         Unit(87, "奸臣", 3, 2, 4, "自分の他のユニットが破壊されるたび、+1/+1する。", new Schemer(1)),
         Unit(88, "死士", 3, 2, 3, "前衛にいる間にこのユニットが破壊された場合、正面のユニットに3ダメージを与える。", new DeathBlow(3)),
-        Unit(89, "落武者", 4, 3, 2, Charge | Retreat, "【速攻】【撤退】"),
+        Unit(89, "落武者", 5, 4, 3, Charge | Retreat, "【速攻】【撤退】"),
         Unit(90, "暗殺者", 4, 3, 2, Poison | FirstStrike, "【道連れ】【先制攻撃】"),
         Unit(91, "毒狩人", 4, 2, 3, Shooter | Poison, "【射撃】【道連れ】"),
-        Unit(92, "黒幕", 5, 3, 6, "自分の他のユニットが破壊されるたび、相手プレイヤーに1ダメージを与える。", new Mastermind(1)),
-        Unit(93, "簒奪者", 5, 4, 5, "同じ列の自分の前衛が相手のターンに破壊されていた場合、前進した時、+3/+3する。", new Usurp(3)),
+        Unit(92, "黒幕", 5, 3, 6, "自分の他のユニットが破壊されるたび、相手プレイヤーに2ダメージを与える。", new Mastermind(2)),
+        Unit(93, "簒奪者", 5, 5, 6, "同じ列の自分の前衛が相手のターンに破壊されていた場合、前進した時、+3/+3する。", new Usurp(3)),
         Unit(94, "暴君", 7, 9, 9, Charge, "【速攻】プレイする時、対象の他の自分のユニット1体を破壊する。", new Tyrant()),
-        SpellCard(95, "毒塗り", 1, TargetRule.OwnUnit, "対象の自分のユニット1体を、相手ターンの終了時まで+2/+0し、【道連れ】を与える。", new CoatTarget(2, Poison)),
-        SpellCard(96, "招集", 2, TargetRule.OwnEmptyFront, "自分の空いている前衛1か所に、3/3の手下を出す。", new SummonToken(Minion)),
-        SpellCard(97, "雇い入れ", 5, TargetRule.OwnEmptyFront, "自分の空いている前衛1か所に、5/5【先制攻撃】の用心棒を出す。", new SummonToken(Bodyguard)),
+        SpellCard(95, "毒塗り", 1, TargetRule.OwnUnit, "対象の自分のユニット1体に、相手ターンの終了時まで【道連れ】を与える。カードを1枚引く。", new CoatTarget(0, Poison), new Draw(1)),
+        SpellCard(97, "緊急招集", 5, TargetRule.OwnEmptyFront, "自分の空いている前衛1か所に、4/5【先制攻撃】の用心棒を出す。", new SummonToken(Bodyguard)),
         // テーマなし
-        Unit(98, "鷹匠", 3, 2, 4, "後衛にいる間、自分の戦闘フェイズの初めに、相手プレイヤーに1ダメージを与える。", new Falconer(1)),
-        Unit(99, "大盾兵", 4, 2, 7, "前衛にいる間、同じ列の自分の後衛を+0/+2する。", new Bulwark(2)),
-        Unit(100, "魔術師", 6, 4, 1, Shooter, "【射撃】前進しない。このユニットは、出したターンには撃たない。", new Arcanist()),
+        Unit(100, "魔術師", 6, 4, 4, Shooter, "【射撃】前進しない。", new Arcanist()),
     ]);
 
     private static IReadOnlyList<Card> InSet(int set, Card[] cards)
@@ -164,7 +159,7 @@ public static class CardPool
     /// 欠番（削除したカードの No）。カードを消したら、その No をここに足す。同じ No を新しいカードに使うと、
     /// 古いデッキのファイルや測定結果が別のカードを指してしまうので、使い回しを禁止する（BuildIndex が弾く）
     /// </summary>
-    public static IReadOnlyList<int> RetiredNos { get; } = [1, 11, 57, 60, 65]; // 1 剣士・11 灰熊（第一弾を70種にするため削除）、57 供犠、60 奇襲、65 特訓（第9弾で削除）
+    public static IReadOnlyList<int> RetiredNos { get; } = [1, 11, 57, 60, 65, 76, 81, 96, 98, 99]; // 1 剣士・11 灰熊（第一弾を70種にするため削除）、57 供犠、60 奇襲、65 特訓（第9弾で削除）。76 手下・81 凍結瓶（霊薬に統合）・96 招集・98 鷹匠・99 大盾兵（第二弾の調整で削除）
 
     private static readonly Dictionary<int, Card> _byNo = BuildIndex();
 

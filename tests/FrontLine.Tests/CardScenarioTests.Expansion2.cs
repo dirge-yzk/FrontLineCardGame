@@ -48,9 +48,9 @@ public partial class CardScenarioTests
         Assert.Equal(16, g.Life[1]);
     }
 
-    // 腐食液: 2ダメージ。自分の場に他のスペルがあれば5ダメージ
+    // 腐食液: 2ダメージ。自分の場に他のスペルがあれば、代わりに破壊する
     [Fact, Covers(80)]
-    public void Corrosion_FiveWithAnotherOwnSpell()
+    public void Corrosion_DestroysWithAnotherOwnSpell()
     {
         var g = NewGame();
         var e = Put(g, 1, Row.Front, 0, V(5, 3, 9));
@@ -64,11 +64,11 @@ public partial class CardScenarioTests
         Assert.Equal(7, e.Hp);
         FieldSpell(g, 0, 62);
         Cast(g, 0, 80, Target.Slot(Row.Front, 0));
-        Assert.Equal(2, e.Hp);
+        Assert.Null(g.At(1, Row.Front, 0));
     }
 
-    // 凍結瓶: 相手の前衛は相手のターン終了時まで攻撃しない（反撃はする）。1枚引く。後衛は対象にできない
-    [Fact, Covers(81)]
+    // 霊薬（凍結）: 相手の前衛は相手のターン終了時まで攻撃しない（反撃はする）。3回復、1枚引く。後衛は対象にできない
+    [Fact, Covers(82)]
     public void FreezeVial_StopsAttackUntilOpponentsTurnEnd()
     {
         var g = NewGame();
@@ -76,10 +76,12 @@ public partial class CardScenarioTests
         var e = Put(g, 1, Row.Front, 0, V(3, 3, 9));
         Put(g, 1, Row.Rear, 1, V(1, 1, 2));
         var mine = Put(g, 0, Row.Front, 0, V(2, 2, 9));
-        var s = Hold(g, 0, Get(81));
+        g.Life[0] = 10;
+        var s = Hold(g, 0, Get(82));
         Assert.Equal([Target.Slot(Row.Front, 0)], g.Targets(0, s)); // 後衛は対象にならない
         g.Cast(0, s, Target.Slot(Row.Front, 0));
         Assert.Single(g.Hand[0]);
+        Assert.Equal(13, g.Life[0]);
         Assert.Equal(1, g.Clone().At(1, Row.Front, 0)!.Frozen); // AI の読みの複製にも残る
 
         g.Battle(0);
@@ -89,19 +91,20 @@ public partial class CardScenarioTests
         g.Turn = 6;
         g.Battle(1);
         Assert.Equal(6, mine.Hp); // 相手の戦闘で攻撃しない
-        Assert.Equal(20, g.Life[0]);
+        Assert.Equal(13, g.Life[0]);
         g.EndTurn(1);
         Assert.Equal(0, e.Frozen); // 相手のターン終了時に切れる
     }
 
-    // 凍結瓶: 凍結された前衛は、正面が【先制攻撃】でも殴られない（攻撃しないので、やり取りが起きない）
-    [Fact, Covers(81)]
+    // 霊薬（凍結）: 凍結された前衛は、正面が【先制攻撃】でも殴られない（攻撃しないので、やり取りが起きない）
+    [Fact, Covers(82)]
     public void FreezeVial_NoExchangeWithFirstStriker()
     {
         var g = NewGame();
         var e = Put(g, 1, Row.Front, 0, V(3, 3, 9));
         var fs = Put(g, 0, Row.Front, 0, Get(17)); // 先斬螂 3/1【先制攻撃】
-        Cast(g, 0, 81, Target.Slot(Row.Front, 0));
+        StackDeck(g, 0, 1);
+        Cast(g, 0, 82, Target.Slot(Row.Front, 0));
         g.EndTurn(0);
         g.Turn = 6;
         g.Battle(1);
@@ -109,13 +112,14 @@ public partial class CardScenarioTests
         Assert.Equal(1, fs.Hp);
     }
 
-    // 霊薬: ライフを3回復（上限20）。1枚引く
+    // 霊薬: ライフを3回復（上限20）。1枚引く。相手の前衛がいなければ対象なしで使える
     [Fact, Covers(82)]
     public void Elixir_HealsFaceUpToStartingLife()
     {
         var g = NewGame();
         StackDeck(g, 0, 2);
         g.Life[0] = 15;
+        Assert.Equal([Target.None], g.Targets(0, Get(82)));
         Cast(g, 0, 82, Target.None);
         Assert.Equal(18, g.Life[0]);
         Cast(g, 0, 82, Target.None);
@@ -233,7 +237,7 @@ public partial class CardScenarioTests
         var g = NewGame();
         PlaceUnit(g, 0, Get(89), Row.Front, 0);
         g.Battle(0);
-        Assert.Equal(17, g.Life[1]);
+        Assert.Equal(16, g.Life[1]);
         g.Kill(new Pos(0, Row.Front, 0));
         Assert.Same(Get(89), Assert.Single(g.Hand[0]));
     }
@@ -274,7 +278,7 @@ public partial class CardScenarioTests
         Assert.Null(g.At(1, Row.Front, 0));
     }
 
-    // 黒幕: 自分の他のユニットが破壊されるたび、相手の本体に1
+    // 黒幕: 自分の他のユニットが破壊されるたび、相手の本体に2
     [Fact, Covers(92)]
     public void Mastermind_PingsFaceWhenAllyDies()
     {
@@ -283,7 +287,7 @@ public partial class CardScenarioTests
         Put(g, 0, Row.Front, 1, V(1, 1, 2));
         Put(g, 0, Row.Front, 2, V(1, 1, 2));
         Cast(g, 1, 67, Target.None); // 乱射（両者に3）。黒幕は耐久6で残る
-        Assert.Equal(18, g.Life[1]);
+        Assert.Equal(16, g.Life[1]); // 2体 × 2
     }
 
     // 焦土は同時の破壊：黒幕も一緒に破壊されるので反応しない
@@ -311,7 +315,7 @@ public partial class CardScenarioTests
         g.Turn = 7;
         g.EndTurn(0);
         Assert.Same(u, g.At(0, Row.Front, 0));
-        Assert.Equal((7, 8), (u.Atk, u.Hp));
+        Assert.Equal((8, 9), (u.Atk, u.Hp));
     }
 
     // 簒奪者: 出したターンの前進や、自分のターンに前衛が倒れた後の前進では育たない
@@ -322,14 +326,14 @@ public partial class CardScenarioTests
         var u = PlaceUnit(g, 0, Get(93), Row.Rear, 0);
         g.EndTurn(0);
         Assert.Same(u, g.At(0, Row.Front, 0));
-        Assert.Equal((4, 5), (u.Atk, u.Hp));
+        Assert.Equal((5, 6), (u.Atk, u.Hp));
 
         g = NewGame();
         u = Put(g, 0, Row.Rear, 0, Get(93));
         Put(g, 0, Row.Front, 0, V(1, 1, 2));
         g.Kill(new Pos(0, Row.Front, 0)); // 自分のターン
         g.EndTurn(0);
-        Assert.Equal(4, u.Atk);
+        Assert.Equal(5, u.Atk);
 
         g = NewGame(6);
         u = Put(g, 0, Row.Rear, 0, Get(93));
@@ -367,20 +371,23 @@ public partial class CardScenarioTests
         Assert.NotNull(g.At(0, Row.Front, 0));
     }
 
-    // 毒塗り: 相手のターン終了時まで +2/+0 と【道連れ】。AI の読みの複製にも残る
+    // 毒塗り: 相手のターン終了時まで【道連れ】。1枚引く。AI の読みの複製にも残る
     [Fact, Covers(95)]
     public void PoisonCoat_TemporaryPoison()
     {
         var g = NewGame();
+        StackDeck(g, 0, 1);
         var u = Put(g, 0, Row.Front, 0, V(2, 2, 3));
         Put(g, 1, Row.Front, 0, V(6, 6, 9));
         Cast(g, 0, 95, Target.Slot(Row.Front, 0));
-        Assert.Equal(4, u.Atk);
+        Assert.Equal(2, u.Atk);
+        Assert.Single(g.Hand[0]); // 1枚引く
         Assert.True(g.Clone().At(0, Row.Front, 0)!.Has(Keyword.Poison));
         g.Battle(0);
         Assert.Null(g.At(1, Row.Front, 0)); // 道連れ
 
         g = NewGame();
+        StackDeck(g, 0, 1);
         u = Put(g, 0, Row.Front, 0, V(2, 2, 3));
         Cast(g, 0, 95, Target.Slot(Row.Front, 0));
         g.EndTurn(0);
@@ -391,30 +398,17 @@ public partial class CardScenarioTests
         Assert.Equal(2, u.Atk);
     }
 
-    // 招集: 自分の空いている前衛に 3/3 の手下（出したターン扱い）。前衛だけが候補
-    [Fact, Covers(96)]
-    public void Muster_SummonsMinionOnEmptyFront()
-    {
-        var g = NewGame();
-        Put(g, 0, Row.Front, 0, V(1, 1, 2));
-        var s = Hold(g, 0, Get(96));
-        var ts = g.Targets(0, s);
-        Assert.All(ts, t => Assert.Equal(Row.Front, t.Row));
-        Assert.DoesNotContain(Target.Slot(Row.Front, 0), ts);
-        g.Cast(0, s, Target.Slot(Row.Front, 1));
-        var m = g.At(0, Row.Front, 1)!;
-        Assert.Equal(CardPool.Minion, m.Card);
-        Assert.Equal(g.Turn, m.Played);
-    }
-
-    // 雇い入れ: 自分の空いている前衛に 5/5【先制攻撃】の用心棒
+    // 緊急招集: 自分の空いている前衛に 4/5【先制攻撃】の用心棒。前衛だけが候補
     [Fact, Covers(97)]
     public void Hire_SummonsBodyguard()
     {
         var g = NewGame();
+        Assert.All(g.Targets(0, Get(97)), t => Assert.Equal(Row.Front, t.Row));
         Cast(g, 0, 97, Target.Slot(Row.Front, 0));
         var b = g.At(0, Row.Front, 0)!;
         Assert.Equal(CardPool.Bodyguard, b.Card);
+        Assert.Equal((4, 5), (b.Atk, b.Hp));
+        Assert.Equal(g.Turn, b.Played);
         Assert.True(b.Has(Keyword.FirstStrike));
     }
 
@@ -422,59 +416,18 @@ public partial class CardScenarioTests
     // テーマなし
     // ====================================================================
 
-    // 鷹匠: 後衛にいる間、自分の戦闘の初めに本体へ1（結界で減る）。前衛では何もしない
-    [Fact, Covers(98)]
-    public void Falconer_PingsFaceFromRear()
-    {
-        var g = NewGame();
-        Put(g, 0, Row.Rear, 0, Get(98));
-        Put(g, 0, Row.Front, 0, V(9, 1, 30));
-        Put(g, 1, Row.Front, 0, V(9, 1, 30));
-        g.Battle(0);
-        Assert.Equal(19, g.Life[1]);
-
-        g = NewGame();
-        Put(g, 0, Row.Rear, 0, Get(98));
-        FieldSpell(g, 1, 62);
-        g.Battle(0);
-        Assert.Equal(20, g.Life[1]);
-
-        g = NewGame();
-        Put(g, 0, Row.Front, 0, Get(98), played: 5);
-        g.Battle(0);
-        Assert.Equal(20, g.Life[1]); // 前衛（出したターンなので本体も攻撃しない）
-    }
-
-    // 大盾兵: 前衛にいる間、同じ列の自分の後衛 +0/+2
-    [Fact, Covers(99)]
-    public void ShieldBearer_BuffsRearBehind()
-    {
-        var g = NewGame();
-        var r = Put(g, 0, Row.Rear, 0, V(1, 1, 2));
-        var side = Put(g, 0, Row.Rear, 1, V(1, 1, 2));
-        Put(g, 0, Row.Front, 0, Get(99));
-        Assert.Equal((4, 4), (r.Hp, r.MaxHp));
-        Assert.Equal(2, side.MaxHp);
-    }
-
-    // 魔術師: 出したターンは撃たない。次の自分のターンから撃つ。前進しない
+    // 魔術師: 【射撃】前進しない（前衛が空いても後衛に残る）
     [Fact, Covers(100)]
-    public void Arcanist_HoldsFireOnPlayTurnAndNeverAdvances()
+    public void Arcanist_NeverAdvances()
     {
         var g = NewGame();
         var m = Put(g, 0, Row.Rear, 0, Get(100), played: 5);
         var e = Put(g, 1, Row.Front, 0, V(5, 1, 9));
         g.Battle(0);
-        Assert.Equal(9, e.Hp);
+        Assert.Equal(5, e.Hp); // 出したターンから撃つ
         g.Kill(new Pos(1, Row.Front, 0));
         g.EndTurn(0);
-        Assert.Same(m, g.At(0, Row.Rear, 0)); // 前衛が空いても前進しない
-
-        g = NewGame(7);
-        Put(g, 0, Row.Rear, 0, Get(100), played: 5);
-        e = Put(g, 1, Row.Front, 0, V(5, 1, 9));
-        g.Battle(0);
-        Assert.Equal(5, e.Hp);
+        Assert.Same(m, g.At(0, Row.Rear, 0));
     }
 
     // セット：第二弾のカードは Set 2。トークンも
@@ -482,8 +435,8 @@ public partial class CardScenarioTests
     public void Expansion2_CardsAreInSetTwo()
     {
         Assert.All(CardPool.Expansion2, c => Assert.Equal(2, c.Set));
-        Assert.Equal(23, CardPool.Expansion2.Count);
-        Assert.Equal(2, CardPool.Minion.Set);
+        Assert.Equal(19, CardPool.Expansion2.Count);
+        Assert.Equal(2, CardPool.Bodyguard.Set);
         Assert.Equal(1, Get(59).Set);
         Assert.Equal(67, CardPool.All.Count(c => c.Set == 1));
     }

@@ -406,11 +406,10 @@ public sealed class Bulwark(int hp) : Ability
     }
 }
 
-/// <summary>前進しない。出したターンには【射撃】で撃たない。魔術師</summary>
+/// <summary>前進しない。魔術師</summary>
 public sealed class Arcanist : Ability
 {
     public override bool NoAdvance => true;
-    public override bool HoldsFireOnPlayTurn => true;
 }
 
 /// <summary>破壊された時、カードを N 枚引く（場所の側のプレイヤーが引く）。密使</summary>

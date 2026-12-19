@@ -229,6 +229,18 @@ public sealed class DamageIfOwnSpell(int damage, int boosted) : SpellEffect
     }
 }
 
+/// <summary>対象の相手のユニットに N ダメージ。自分の場に他のスペルが1枚以上あるなら、代わりに破壊する。腐食液</summary>
+public sealed class DamageOrDestroyIfOwnSpell(int damage) : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        var pos = new Pos(1 - p, t.Row, t.Col);
+        if (g.OwnSpellsOnField(p) > 1) g.Kill(pos);
+        else g.DamageUnit(pos, damage);
+        g.Refresh();
+    }
+}
+
 /// <summary>対象の自分のユニットを破壊し、その耐久（破壊する直前の値）と同じダメージを相手の本体に与える。火だるま</summary>
 public sealed class Immolate : SpellEffect
 {
@@ -245,7 +257,10 @@ public sealed class Immolate : SpellEffect
 /// <summary>対象の相手の前衛は、相手のターン終了時まで攻撃できない（射撃と先制攻撃も。反撃はする）。凍結瓶</summary>
 public sealed class FreezeTarget : SpellEffect
 {
-    public override void Resolve(Game g, int p, Target t) => g.Freeze(g.At(1 - p, t.Row, t.Col)!);
+    public override void Resolve(Game g, int p, Target t)
+    {
+        if (t.Kind == TargetKind.Slot && g.At(1 - p, t.Row, t.Col) is { } u) g.Freeze(u); // 相手の前衛がいなければ凍結はなし
+    }
 }
 
 /// <summary>自分のライフを N 回復する（初期ライフまで）。霊薬</summary>
@@ -295,7 +310,7 @@ public sealed class CoatTarget(int atk, Keyword keyword) : SpellEffect
     public override void Resolve(Game g, int p, Target t)
     {
         var u = g.At(p, t.Row, t.Col)!;
-        g.AddBuff(u, atk);
+        if (atk != 0) g.AddBuff(u, atk);
         g.AddTempKeyword(u, keyword);
     }
 }

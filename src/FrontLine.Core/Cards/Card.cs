@@ -159,7 +159,7 @@ public enum TargetRule
     EnemyFrontFacingEmpty,
     /// <summary>キーワード能力（【】の付くもの）を持つ相手のユニット1体</summary>
     EnemyKeywordUnit,
-    /// <summary>相手の前衛1体</summary>
+    /// <summary>相手の前衛1体。いなければ対象なしで使える（霊薬の凍結）</summary>
     EnemyFront,
     /// <summary>自分の空いている前衛1か所（トークンを出すスペル）。空きがなければ対象なしで使える（何も出ない）</summary>
     OwnEmptyFront,
