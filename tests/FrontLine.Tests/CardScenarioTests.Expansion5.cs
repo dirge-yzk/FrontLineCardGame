@@ -130,16 +130,16 @@ public partial class CardScenarioTests
         Assert.Equal(3 + 1 + 1, g.StartTurn());
     }
 
-    // 闇市: 自分のターン開始時、自分に1ダメージ、1枚多く引き、マナ +1
+    // 闇市: 自分のターン開始時、自分に2ダメージ、1枚多く引き、マナ +1
     [Fact, Covers(166)]
     public void BlackMarket_TradesLifeForCardAndMana()
     {
         var g = NewGame(6);
         StackDeck(g, 0, 5);
         FieldSpell(g, 0, 166);
-        Assert.Equal(0, Get(166).Cost);
+        Assert.Equal(2, Get(166).Cost);
         Assert.Equal(3 + 1 + 1, g.StartTurn());
-        Assert.Equal(19, g.Life[0]);
+        Assert.Equal(18, g.Life[0]);
         Assert.Equal(2, g.Hand[0].Count);
     }
 

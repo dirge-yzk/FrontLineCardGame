@@ -499,7 +499,7 @@ public partial class CardScenarioTests
         g.EndTurn(1);
 
         g.Events = new();
-        Assert.Equal(3 + 4, g.StartTurn()); // ターン7（プレイヤー0）：魔力の泉自身は数えず +4
+        Assert.Equal(3 + 5, g.StartTurn()); // ターン7（プレイヤー0）：魔力の泉自身は数えず +5
         Assert.Null(g.At(0, Row.Front, 0));
         Assert.Contains(card, g.Grave[0]);
         Assert.Equal(0, g.CountUnits(0));
@@ -507,7 +507,7 @@ public partial class CardScenarioTests
         int started = g.Events.FindIndex(e => e is TurnStarted);
         int destroyed = g.Events.FindIndex(e => e is UnitDestroyed);
         Assert.True(started >= 0 && destroyed > started);
-        Assert.Equal(7, ((TurnStarted)g.Events[started]).Mana);
+        Assert.Equal(8, ((TurnStarted)g.Events[started]).Mana);
 
         g.EndTurn(0);
         g.StartTurn();
@@ -547,7 +547,7 @@ public partial class CardScenarioTests
         g.EndTurn(0);
         g.StartTurn();
         g.EndTurn(1);
-        Assert.Equal(3 + 1 + 8, g.StartTurn()); // 基本 + 通常ユニット1体 + 魔力の泉2体の +8
+        Assert.Equal(3 + 1 + 10, g.StartTurn()); // 基本 + 通常ユニット1体 + 魔力の泉2体の +10
         Assert.Equal(1, g.CountUnits(0));
 
         // 補給兵がいれば、そのマナも足される
@@ -559,7 +559,7 @@ public partial class CardScenarioTests
         g.EndTurn(0);
         g.StartTurn();
         g.EndTurn(1);
-        Assert.Equal(3 + 1 + 1 + 4, g.StartTurn());
+        Assert.Equal(3 + 1 + 1 + 5, g.StartTurn());
     }
 
     // 魔力の泉: 盤面の複製（AIの先読み）でも同じように割れる。元の盤面は変わらない
@@ -574,7 +574,7 @@ public partial class CardScenarioTests
         c.EndTurn(0);
         c.StartTurn();
         c.EndTurn(1);
-        Assert.Equal(3 + 4, c.StartTurn());
+        Assert.Equal(3 + 5, c.StartTurn());
         Assert.Null(c.At(0, Row.Front, 0));
         Assert.NotNull(g.At(0, Row.Front, 0)); // 元は場に残っている
         Assert.Equal(5, g.Turn);
