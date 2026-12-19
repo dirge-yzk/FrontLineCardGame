@@ -51,7 +51,7 @@ public static class CardPool
         Unit(110, "聖騎士", 6, 4, 4, FirstStrike | Untargetable, "【先制攻撃】【禁呪】"),
         // 海賊
         SpellCard(112, "鬨の声", 2, TargetRule.None, "【設置】自分の前衛すべてを+1/+0する。", new WarCry(1)),
-        SpellCard(113, "焼き討ち", 2, TargetRule.EnemyInstallationOrOwnUnit, "相手の設置1枚か、自分のユニット1体を対象にする。設置なら、墓地に置く。ユニットなら、相手ターンの終了時まで+2/+2する。その後、カードを1枚引く。", new BurnInstallationOrGrow(2), new Draw(1)),
+        SpellCard(113, "焼き討ち", 2, TargetRule.EnemyInstallationOrOwnUnit, "相手の設置1枚か、自分のユニット1体を対象にする。設置なら、墓地に置く。ユニットなら、+2/+2する。その後、カードを1枚引く。", new BurnInstallationOrGrow(2), new Draw(1)),
         Unit(115, "銛投げ", 3, 2, 3, Shooter, "【射撃】"),
         Unit(116, "夜襲者", 4, 3, 4, "前衛にプレイした時、相手の設置を墓地に置く。なければ、正面のユニットに2ダメージを与える。", new RaidOnPlay(2)),
         Unit(117, "艦砲", 6, 2, 3, "自分の戦闘フェイズの初めに、同じ列の相手の前衛に4ダメージを与え、その両隣の相手の前衛と、同じ列の相手の後衛に1ダメージを与える。", new Broadside(4, 1)),
@@ -83,7 +83,7 @@ public static class CardPool
         Unit(135, "櫓", 3, 1, 4, Shooter, "【射撃】同じ列の他の自分のユニットを+0/+2する。", new ColumnAura(0, 2, sameCol: true, adjCols: false)),
         Unit(136, "矢狭間", 4, 2, 4, Shooter, "【射撃】同じ列に他の自分のユニットがいる間、+2/+0する。", new WhileColumnShared(2)),
         Unit(137, "射楼", 4, 1, 6, "同じ列の他の自分のユニットを+3/+0する。", new ColumnAura(3, 0, sameCol: true, adjCols: false)),
-        SpellCard(138, "体当たり", 1, TargetRule.None, "このターン、自分のユニットは、戦闘で、攻撃力ではなく耐久力と同じダメージを与える。カードを1枚引く。", new HpCombatThisTurn(), new Draw(1)),
+        SpellCard(138, "体当たり", 1, TargetRule.None, "今いる自分のユニットは、戦闘で、攻撃力ではなく耐久力と同じダメージを与える。カードを1枚引く。", new GrantHpCombat(), new Draw(1)),
         Unit(139, "大弩", 5, 2, 6, Shooter | Trample, "【射撃】【貫通】"),
         Unit(141, "城主", 6, 4, 6, "同じ列と隣の列の他の自分のユニットを+1/+1する。", new ColumnAura(1, 1, sameCol: true, adjCols: true)),
         // テーマなし
@@ -112,7 +112,7 @@ public static class CardPool
         Unit(92, "黒幕", 5, 3, 6, "自分の他のユニットが破壊されるたび、相手プレイヤーに2ダメージを与える。", new Mastermind(2)),
         Unit(93, "簒奪者", 5, 4, 6, "同じ列の他の自分のユニットが破壊されるたび、+2/+2する。", new Usurp(2)),
         Unit(94, "暴君", 7, 5, 8, Charge, "【速攻】プレイした時、他の自分のユニットすべてを破壊し、その数だけ+2/+1する。", new Tyrant(2, 1)),
-        SpellCard(95, "毒塗り", 1, TargetRule.OwnUnit, "対象の自分のユニット1体に、相手ターンの終了時まで【道連れ】を与える。カードを1枚引く。", new CoatTarget(0, Poison), new Draw(1)),
+        SpellCard(95, "毒塗り", 1, TargetRule.OwnUnit, "対象の自分のユニット1体に、【道連れ】を与える。カードを1枚引く。", new CoatTarget(0, Poison), new Draw(1)),
         SpellCard(97, "緊急招集", 5, TargetRule.OwnEmptyFront, "自分の空いている前衛1か所に、4/5【先制攻撃】の用心棒を出す。", new SummonToken(Bodyguard)),
         // テーマなし
         Unit(100, "魔術師", 6, 5, 5, Shooter, "【射撃】前進しない。", new Arcanist()),
@@ -188,7 +188,7 @@ public static class CardPool
         // スペル
         SpellCard(58, "火花", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体に1ダメージを与える。それがキーワード能力を持つなら、さらに2ダメージを与える。その後、カードを1枚引く。", new DamageTargetKeywordBonus(1, 2), new Draw(1)),
         SpellCard(59, "雷撃", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体に4ダメージを与える。", new DamageTarget(4)),
-        SpellCard(61, "鼓舞", 1, TargetRule.OwnUnit, "対象の自分のユニット1体を、相手ターンの終了時まで+3/+0する。その後、カードを1枚引く。", new BuffTarget(3), new Draw(1)),
+        SpellCard(61, "鼓舞", 1, TargetRule.OwnUnit, "対象の自分のユニット1体を+3/+0する。その後、カードを1枚引く。", new BuffTarget(3), new Draw(1)),
         SpellCard(62, "結界", 1, TargetRule.None, "このスペルが場にある限り、自分が受けるダメージをすべて3軽減し、自分のユニットが受けるダメージをすべて1軽減する。このスペルが場を離れた時、カードを1枚引く。", new ShieldWhileOnField(3), new ShieldUnitsWhileOnField(1), new DrawOnLeave(1)),
         Unit(63, "魔力の泉", 3, 0, 4, "自分のターンの開始時、このユニットを破壊し、そのターンのマナを+4する。", new ManaWell(4)),
         SpellCard(64, "火炎壺", 2, TargetRule.EnemyUnit, "対象の相手のユニット1体に2ダメージを与える。その後、相手プレイヤーに2ダメージを与える。", new DamageTarget(2), new DamageEnemyFace(2)),

@@ -1204,9 +1204,9 @@ public partial class CardScenarioTests
         Assert.Null(g.At(1, Row.Rear, 1));
     }
 
-    // 鼓舞: 自分のユニット1体は、相手のターン終了時まで +3/+0。カードを1枚引く
+    // 鼓舞: 自分のユニット1体を +3/+0（場にある限り）。カードを1枚引く
     [Fact, Covers(61)]
-    public void Inspire_PlusThreeUntilOpponentsTurnEnd()
+    public void Inspire_PlusThree()
     {
         var g = NewGame();
         StackDeck(g, 0, 5);
@@ -1218,8 +1218,8 @@ public partial class CardScenarioTests
         Assert.Equal(4, u.Atk); // 自分のターン終了では残る
         g.Turn = 6;
         g.EndTurn(1);
-        Assert.Equal(1, u.Atk); // 相手のターン終了で切れる
-        Assert.Empty(g.Buffs);
+        Assert.Equal(4, u.Atk); // 切れない
+        Assert.Equal(4, g.Clone().At(0, Row.Front, 0)!.Atk);
     }
 
     // 鼓舞: 相手のターンの戦闘でも、反撃の攻撃力が上がっている

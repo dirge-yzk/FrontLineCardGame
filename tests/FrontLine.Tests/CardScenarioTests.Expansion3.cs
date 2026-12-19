@@ -254,8 +254,8 @@ public partial class CardScenarioTests
         g.EndTurn(0);
         g.Turn = 6;
         g.EndTurn(1);
-        Assert.Equal(2, u.Atk);
-        Assert.Equal(3, u.Hp);
+        Assert.Equal(4, u.Atk); // 場にある限り続く
+        Assert.Equal(5, u.Hp);
     }
 
     // 銛投げ: 【先制攻撃】を持たない射撃。前衛同士の戦闘と同時に撃つ

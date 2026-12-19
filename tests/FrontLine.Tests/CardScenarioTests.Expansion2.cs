@@ -306,7 +306,7 @@ public partial class CardScenarioTests
 
     // 毒塗り: 相手のターン終了時まで【道連れ】。1枚引く。AI の読みの複製にも残る
     [Fact, Covers(95)]
-    public void PoisonCoat_TemporaryPoison()
+    public void PoisonCoat_GrantsPoison()
     {
         var g = NewGame();
         StackDeck(g, 0, 1);
@@ -324,10 +324,10 @@ public partial class CardScenarioTests
         u = Put(g, 0, Row.Front, 0, V(2, 2, 3));
         Cast(g, 0, 95, Target.Slot(Row.Front, 0));
         g.EndTurn(0);
-        Assert.True(u.Has(Keyword.Poison)); // 相手のターンの間は続く
         g.Turn = 6;
         g.EndTurn(1);
-        Assert.False(u.Has(Keyword.Poison));
+        Assert.True(u.Has(Keyword.Poison)); // 場にある限り続く
+        Assert.True(g.Clone().At(0, Row.Front, 0)!.Has(Keyword.Poison));
         Assert.Equal(2, u.Atk);
     }
 

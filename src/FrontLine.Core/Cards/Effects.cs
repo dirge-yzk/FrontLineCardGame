@@ -142,11 +142,11 @@ public sealed class DrawOnLeave(int count) : SpellEffect
     public override void Resolve(Game g, int p, Target t) { }
 }
 
-/// <summary>対象の自分のユニットの攻撃 +N（相手のターン終了時まで）。鼓舞</summary>
+/// <summary>対象の自分のユニットの攻撃 +N（場にある限り）。鼓舞</summary>
 public sealed class BuffTarget(int atk) : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
-        => g.AddBuff(g.At(p, t.Row, t.Col)!, atk);
+        => g.GrowUnit(g.At(p, t.Row, t.Col)!, atk, 0);
 }
 
 /// <summary>対象の自分のユニットを、ずっと +N/+N。鍛錬</summary>
@@ -309,14 +309,14 @@ public sealed class CopySpell : SpellEffect
         => t.Kind == TargetKind.Spell && t.Col < g.Spells.Count ? 0.25 * g.Spells[t.Col].Card.Cost : 0;
 }
 
-/// <summary>対象の自分のユニットを、相手のターン終了時まで +atk/+0 し、キーワード能力を与える。毒塗り</summary>
+/// <summary>対象の自分のユニットを +atk/+0 し、キーワード能力を与える（場にある限り）。毒塗り</summary>
 public sealed class CoatTarget(int atk, Keyword keyword) : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
     {
         var u = g.At(p, t.Row, t.Col)!;
-        if (atk != 0) g.AddBuff(u, atk);
-        g.AddTempKeyword(u, keyword);
+        if (atk != 0) g.GrowUnit(u, atk, 0);
+        g.GrantKeyword(u, keyword);
     }
 }
 
@@ -420,13 +420,13 @@ public sealed class DamageAllByOwnAtk : SpellEffect
     }
 }
 
-/// <summary>対象が相手の設置なら墓地に置く。自分のユニットなら、相手のターン終了時まで +N/+N。焼き討ち</summary>
+/// <summary>対象が相手の設置なら墓地に置く。自分のユニットなら +N/+N（場にある限り）。焼き討ち</summary>
 public sealed class BurnInstallationOrGrow(int grow) : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
     {
         if (t.Kind == TargetKind.Spell) g.RemoveInstallation(1 - p);
-        else if (g.At(p, t.Row, t.Col) is { } u) g.AddTempGrow(u, grow);
+        else if (g.At(p, t.Row, t.Col) is { } u) g.GrowUnit(u, grow);
         g.Refresh();
     }
 }
@@ -482,13 +482,16 @@ public sealed class GrowOwnTarget(int atk, int hp) : SpellEffect
     }
 }
 
-/// <summary>このターン、自分のユニットは戦闘で攻撃力ではなく今の耐久力と同じダメージを与える（処理は Game.CombatDamage）。体当たり</summary>
-public sealed class HpCombatThisTurn : SpellEffect
+/// <summary>今いる自分のユニット（【禁呪】は除く）を、戦闘で攻撃力ではなく今の耐久力と同じダメージを与えるようにする（場にある限り）。体当たり</summary>
+public sealed class GrantHpCombat : SpellEffect
 {
-    public override void Resolve(Game g, int p, Target t) => g.HpCombatTurn[p] = g.Turn;
+    public override void Resolve(Game g, int p, Target t)
+    {
+        foreach (var (_, u) in g.UnitsOf(p))
+            if (!u.Has(Keyword.Untargetable)) u.HpCombat = true;
+    }
 
-    // 評価は戦闘を読まないので、このターンに増える戦闘のダメージ（耐久が攻撃を上回る分）を足す。すでに使ったターンは0
+    // 評価は戦闘を読まないので、耐久が攻撃を上回る分を足す
     public override double AiValue(Game g, int p, Target t)
-        => g.HpCombatTurn[p] == g.Turn ? 0
-         : 0.5 * g.AllUnits().Where(x => x.Pos.Player == p && !x.Unit.Has(Keyword.Untargetable)).Sum(x => Math.Max(0, x.Unit.Hp - x.Unit.Atk)) - 1.0;
+        => 0.5 * g.UnitsOf(p).Where(x => !x.Unit.HpCombat && !x.Unit.Has(Keyword.Untargetable)).Sum(x => Math.Max(0, x.Unit.Hp - x.Unit.Atk));
 }

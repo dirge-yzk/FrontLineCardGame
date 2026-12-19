@@ -265,26 +265,28 @@ public partial class CardScenarioTests
 
     // 体当たり: このターン、自分のユニットは戦闘で今の耐久力と同じダメージ（本体への攻撃も）。【禁呪】には効かない。1枚引く
     [Fact, Covers(138)]
-    public void BodySlam_DealsHpInCombatThisTurn()
+    public void BodySlam_DealsHpInCombat()
     {
         var g = NewGame();
         StackDeck(g, 0, 3);
-        Cast(g, 0, 138, Target.None);
-        Assert.Single(g.Hand[0]);
         Put(g, 0, Row.Front, 0, V(3, 1, 6));
         var e = Put(g, 1, Row.Front, 0, V(3, 0, 9));
         Put(g, 0, Row.Front, 1, V(3, 1, 5));
         Put(g, 0, Row.Front, 2, Get(110)); // 聖騎士 4/4【禁呪】
         var e2 = Put(g, 1, Row.Front, 2, V(3, 0, 9));
+        Cast(g, 0, 138, Target.None);
+        Assert.Single(g.Hand[0]);
+        Put(g, 0, Row.Front, 3, V(3, 1, 5)); // 後から出したユニットには効かない
         g.Battle(0);
         Assert.Equal(3, e.Hp);
-        Assert.Equal(15, g.Life[1]);
+        Assert.Equal(14, g.Life[1]); // 5 + 1
         Assert.Equal(5, e2.Hp);
 
-        // 次の自分のターンには効かない
+        // 次の自分のターンにも効く（場にある限り。複製にも引き継ぐ）
+        g = g.Clone();
         g.Turn = 7;
         g.Battle(0);
-        Assert.Equal(2, e.Hp);
+        Assert.Equal(0, g.At(1, Row.Front, 0)?.Hp ?? 0);
 
         // 寝返りで奪ったユニット（持ち主は相手）にも、今いる側の体当たりが効く
         g = NewGame();
@@ -317,12 +319,12 @@ public partial class CardScenarioTests
         g.Battle(0);
         Assert.Equal(18, g.Life[1]);
 
-        // 体当たりのターンなら耐久6で撃つ
+        // 体当たりを受けていれば耐久6で撃つ
         g = NewGame();
         StackDeck(g, 0, 3);
-        Cast(g, 0, 138, Target.None);
         Put(g, 0, Row.Rear, 0, Get(139));
         Put(g, 1, Row.Front, 1, V(3, 0, 1));
+        Cast(g, 0, 138, Target.None);
         g.Battle(0);
         Assert.Equal(14, g.Life[1]);
     }

@@ -76,7 +76,8 @@ public class EngineTests
         Put(g, 1, Row.Front, 0, V(3, 3, 5));
         g.Hand[0].Add(V(1, 1, 1));
         g.Grave[1].Add(V(1, 1, 1));
-        Cast(g, 0, 61, Target.Slot(Row.Front, 0)); // 一時的な効果 +3/+0 と、場のスペル
+        g.AddBuff(a, 3); // 一時的な効果 +3/+0
+        g.Spells.Add(new SpellOnField(0, g.Turn, Get(61))); // 場のスペル
         Assert.Equal(6, a.Atk);
 
         var before = Snap(g, a);
@@ -125,7 +126,8 @@ public class EngineTests
         var g = NewGame();
         StackDeck(g, 0, 6);
         var a = Put(g, 0, Row.Front, 0, V(2, 2, 4));
-        Cast(g, 0, 61, Target.Slot(Row.Front, 0));
+        g.AddBuff(a, 3);
+        g.Spells.Add(new SpellOnField(0, g.Turn, Get(61)));
         var c1 = g.Clone();
         var c2 = g.Clone();
         var c3 = c1.Clone();
