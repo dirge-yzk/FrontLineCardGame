@@ -1,0 +1,52 @@
+#deck:not([hidden]){display:grid;grid-template-columns:228px 1fr 260px;grid-template-rows:78px 1fr;height:100%;background:#1d140eba}
+#deck header,#deck h2,.filters,#summary{display:flex;align-items:center;gap:12px}
+#deck header{grid-column:1/-1;background:#16130ff5;border-bottom:1px solid #927451;padding:0 28px;gap:18px}
+#deck h1,#deck h2{font:bold 23px 'Yu Mincho',serif;margin:0;letter-spacing:2px}
+#deck h2{flex:none;height:74px;font-size:21px}
+#deck h2 small{letter-spacing:0;color:#dacaac}
+#notice{margin-left:auto;color:#e7cfaa;font-size:16px}
+#save{background:#843929;border-color:#e5ad79;min-width:96px}
+#deck button:disabled{opacity:.48}
+#deck section{min-height:0;display:flex;flex-direction:column;padding:0 22px 20px}
+#deck .detail{align-items:center;padding:0 10px;background:#231c16a1}
+#deck aside{position:static;width:198px;margin-top:30px}
+#deck aside .card{width:100%;height:232px}
+#deck aside .stats{font-size:17px}
+#deck aside .desc{font-size:17px;line-height:1.75;padding:20px 13px}
+.collection{background:#14110ed9;border-inline:1px solid #806344}
+#deck input,#deck select{font:16px "Yu Gothic UI";color:#fff4de;border-radius:4px;background:#29231e;border:1px solid #746246;padding:9px 14px;margin-left:auto}
+#deck input{width:290px}
+#deck input::placeholder{color:#c0b5a6}
+.filters{padding-bottom:15px}
+.filters button{font-size:16px;padding:8px 17px}
+.filters [aria-pressed=true]{background:#e3c28f;color:#281e14;font-weight:bold}
+#catalog,#picks{min-height:0;overflow-y:auto;scrollbar-color:#94734d #241e18;scrollbar-width:thin;overscroll-behavior:contain;padding:2px 8px 4px 2px}
+#catalog button,.columns{display:grid;grid-template-columns:58px 126px 1fr 94px 58px;gap:12px;align-items:center;text-align:center}
+.columns{padding:9px 16px 9px 2px;color:#dfc396;font-size:15px;border-block:1px solid #745d42}
+#catalog button{min-height:41px;width:100%;padding:6px 0;font-size:17px;border:0;border-radius:0;border-bottom:1px solid #534534;background:#251f19;box-shadow:none;outline-offset:-1px}
+#catalog .effect,.columns span:nth-child(3){text-align:left}
+#catalog .effect{font-size:15px;line-height:1.45;color:#e0d4c2;line-break:strict}
+#catalog button:nth-child(even){background:#302820}
+#catalog button span:nth-child(2),.columns span:nth-child(2){text-align:left}
+.manaValue{color:#abe0ff;font:bold 19px Georgia}
+#catalog button.current,#picks .current{background:#463926;border-color:#edc487}
+#catalog button.in-deck{background:#254644;box-shadow:inset 4px 0 #7cc9b1}
+#catalog button.in-deck.current{background:#335956}
+.values{color:#ffcf72;font:bold 19px Georgia;white-space:nowrap}
+.values i{font-style:normal;color:#978975}
+.values b{color:#abe0ff}
+#deck .roster{background:#211b16ef;padding-inline:12px}
+#total{margin-left:auto;font:18px "Yu Gothic UI";letter-spacing:0;color:#f7cf92}
+#summary{border-block:1px solid #745d42;justify-content:center;height:44px;margin-bottom:8px;font-size:15px;color:#ddc7a6}
+#picks{flex:1;padding-right:4px}
+#picks p,#catalog p{text-align:center;grid-column:1/-1;line-height:2;color:#d4c6af}
+#deck #savedDecks{margin-left:10px;width:282px;text-align:right}
+#deck .collection{padding-inline:14px}
+#deck .roster h2{font-size:18px;letter-spacing:1px}
+#total{font-size:16px}
+#picks button{display:grid;align-items:center;grid-template-columns:34px 1fr 30px;width:100%;gap:5px;min-height:40px;padding:4px 0;font-size:16px;border:0;border-radius:0;background:transparent;box-shadow:none;border-bottom:1px solid #594832;outline-offset:-1px}
+#picks button span:nth-child(2){text-align:left}
+#catalog .spell{color:#dac4ec;font-size:15px}
+.copies,#picks b{color:#ffdc99;font:bold 19px Georgia}
+.copies.zero{color:#988f80;font-weight:normal}
+#nameError{color:#ffa88a}

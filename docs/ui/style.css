@@ -1,0 +1,75 @@
+#top:not([hidden]){
+  height:100%;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
+  padding-left:116px;
+  background:linear-gradient(90deg,#110f0df7 0%,#15120ff0 30%,#19130e 37.5%,#1e140e55 50%,transparent 65%),
+    linear-gradient(0deg,#110d0866,transparent 40%),url(shield-sample.png) right center/auto 100% no-repeat
+}
+#top button{
+  width:385px;padding:25px 20px;border:0;border-bottom:1px solid #d3b48177;border-radius:0;
+  font:40px Georgia,serif;text-align:left;letter-spacing:1px;background:none;box-shadow:none
+}
+#top button:first-child{border-top:1px solid #d3b48177}
+#top button:disabled,#top small{color:#a39a8c}
+#top small{font-size:16px;vertical-align:middle;letter-spacing:0}
+#top button:hover:enabled,#top button:focus-visible{
+  outline:none;color:#ffdc94;box-shadow:inset 4px 0 #e4bb72;background:linear-gradient(90deg,#bb833c38,transparent)
+}
+*{box-sizing:border-box}
+body{margin:0;background:#16110d;color:#fff8e6;font:17px "Yu Gothic UI",sans-serif}
+main{width:1440px;height:900px;margin:auto;position:relative;overflow:hidden;background:linear-gradient(#130e0cc4,transparent 24%,transparent 73%,#140f0deb),radial-gradient(ellipse,#2715051c,#160d0677),url(waste.png) center/cover}
+button,dialog{font:inherit;cursor:pointer;color:inherit;border:1px solid #cbb99588;background:#1d1915ed;border-radius:5px;padding:10px 16px;box-shadow:0 4px 10px #13080055}
+button:hover:enabled,button:focus-visible{border-color:#ffdc91;outline:1px solid #ffe2a9}
+button:disabled{cursor:default;color:#c2bcb1}
+#menu,#actions,#me,#cpu,#undo,#pool,#field,#hand,#info,aside,#line{position:absolute}
+#menu{top:28px;left:32px}
+#actions{top:24px;right:30px;text-align:right;text-shadow:0 1px 4px black}
+#go{display:block;margin-bottom:9px;background:linear-gradient(#873a29,#602116);border:2px solid #e5c293;font:bold 21px "Yu Gothic UI";min-width:190px;padding:13px}
+#go b{margin-left:20px;color:#ffdc9a}
+#cpu,#me{left:36px;display:flex;gap:15px;align-items:center;text-shadow:1px 2px 4px #000}
+#cpu{top:112px}
+#me{bottom:53px}
+.art{background-image:url(atlas.png);background-size:306% 306%;background-position:var(--pos)}
+.portrait{width:90px;height:90px;border:2px solid var(--team);border-radius:50%;box-shadow:0 3px 12px #0007}
+#cpu{--team:#f6957d}
+#me{--team:#8bcfff}
+.life{font:bold 32px Georgia;color:var(--team)}
+small{font:15px "Yu Gothic UI";color:#f1e7d4}
+#line{height:2px;background:#fff1cbcc;box-shadow:0 1px 4px #2e1506;left:255px;right:112px;top:449px}
+#pool{right:55px;top:405px;width:90px;height:90px;text-align:center;background:radial-gradient(ellipse at 40% 0,#3b89a7,#132739 78%);border:2px solid #bbdfea;border-radius:50%;box-shadow:0 4px 12px #120c07a1;padding-top:7px;cursor:help}
+#pool b{font:bold 37px Georgia;display:block}
+#field{width:896px;left:272px;top:180px;display:flex}
+.lane{width:128px;display:grid;grid-template-rows:120px 120px 36px 120px 120px;gap:6px;text-align:center;align-items:center;justify-items:center}
+.mid{color:#fff3cc;line-height:18px;font-size:20px;text-shadow:0 2px 4px #261602}
+.pan{position:absolute;top:249px;padding:0 12px;font-size:28px}
+.cell{height:120px;width:110px;display:grid;place-items:center}
+.place{width:100%;height:100%;background:#ffdd7e36;border:2px solid #ffe7a0;box-shadow:inset 0 0 25px #ffd06166,0 0 10px #ffe8a255;font-weight:bold;text-shadow:0 2px 3px #331b06}
+.place:is(:hover,.over){background:#ffe79877}
+.tile,.card{position:relative;padding:0;border:2px solid #d3bb91;box-shadow:0 5px 12px #180d07a1;display:block}
+.tile{width:100px;height:110px;border-color:#89cffe}
+.enemy .tile{border-color:#ff927b}
+.stats{position:absolute;inset:auto 0 0;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(transparent,#100f0ef5 42%);padding:20px 4px 4px;text-shadow:0 2px 3px black;font:bold 16px "Yu Mincho",serif}
+.stats b,.cost{font:bold 23px/28px Georgia;min-width:26px;text-align:center;color:#ffcf72}
+.stats b:last-child{color:#abe0ff}
+.stats b:empty{min-width:0}
+#field{transform-origin:center;transition:transform .22s ease}
+@media(prefers-reduced-motion:reduce){#field,.card{transition:none}}
+.cost{position:absolute;top:-6px;left:-6px;border-radius:50%;background:#18435c;border:1px solid #b4e2ff;color:white;width:31px;box-shadow:0 1px 4px #0008}
+aside{left:38px;top:283px;width:193px;text-align:center;pointer-events:none}
+aside .card{width:193px;height:229px}
+aside div.desc{background:#181410de;padding:14px 11px;font-size:16px;line-height:1.6}
+.desc b{display:block;color:#f5d197;margin-bottom:4px}
+#hand{bottom:12px;left:270px;width:900px;display:flex;align-items:end;justify-content:center;gap:12px}
+.card{width:136px;height:161px;background-color:#1a1815;transition:transform .15s}
+.card .stats{font-size:19px}
+#hand .card:enabled{cursor:grab}
+#hand .card:hover,#hand .selected{transform:translateY(-9px);border-color:#fff2c1;box-shadow:0 0 13px #ffee92a1}
+#hand .card:disabled{filter:saturate(.5) brightness(.75);color:white}
+#undo{right:38px;bottom:43px}
+#info{top:120px;left:50%;transform:translateX(-50%);text-shadow:0 2px 4px black;pointer-events:none}
+#info:not(:empty){padding:8px 17px;background:#24190fc9;border-radius:4px}
+dialog{position:absolute;cursor:default;padding:36px;text-align:center;background:#211c18;border-color:#c39e69}
+dialog::backdrop{background:#0c0906a6}
+.close{float:right}
+h1{font:32px Georgia;letter-spacing:6px}
+#home button:not(.close){display:block;width:100%;margin:12px 0}
+dialog p{color:#dacbb4;font-size:15px}
