@@ -267,7 +267,7 @@ public class SessionTests
         g = NewGame();
         g.Events = new();
         g.DrawCard(0);
-        Assert.Equal([typeof(Fatigued), typeof(FaceDamaged)], g.Events.Select(e => e.GetType()).ToList());
+        Assert.Equal([typeof(Fatigued), typeof(FaceDamaged), typeof(NextTurnManaAdded)], g.Events.Select(e => e.GetType()).ToList()); // 引けなかった分のマナは次の自分のターンに
 
         g = NewGame();
         var slime = Put(g, 0, Row.Front, 0, Get(30));

@@ -468,6 +468,22 @@ public class EngineTests
         Assert.Equal(1, g.Winner);
     }
 
+    /// <summary>デッキ切れ：受けたダメージと同じだけマナを得る。ターン開始時の引きならそのターンに、それ以外は次の自分のターンに</summary>
+    [Fact]
+    public void Fatigue_GivesManaEqualToDamage()
+    {
+        var g = NewGame(4); // 次は Turn 5 = プレイヤー0。盤面は空、デッキも空
+        int normal = Rules.Current.BaseMana;
+        Assert.Equal(normal + 1, g.StartTurn()); // 1点受けて、マナ+1
+        Assert.Equal(19, g.Life[0]);
+        g.DrawCard(0); // ターンの途中で引けなかった（2点）
+        Assert.Equal(17, g.Life[0]);
+        Assert.Equal(2, g.NextTurnMana[0]);
+        g.Turn++;
+        Assert.Equal(normal + 2 + 3, g.StartTurn()); // 次の自分のターン：繰り越しの2 ＋ 今回の3
+        Assert.Equal(0, g.NextTurnMana[0]);
+    }
+
     /// <summary>破壊された時に出たトークンは、同じスペルのダメージを受けない（倒れる対象は先に決まっている）</summary>
     [Fact]
     public void CleanupOrder_TokensLeftByDeathSurviveTheSameSpell()

@@ -436,7 +436,12 @@ public sealed class Game
         Fatigue[p]++;
         Events?.Add(new Fatigued(p, Fatigue[p]));
         HurtFace(p, Fatigue[p]);
+        // 引けなかった時は、受けたダメージと同じだけマナを得る。ターン開始時のドローの分はそのターンのマナに（StartTurn が先に足す）、
+        // それ以外（スペルや設置で引く）は次の自分のターンのマナに足す
+        if (!_turnStartDraw) AddNextTurnMana(p, Fatigue[p]);
     }
+
+    private bool _turnStartDraw;
 
     private static Card Pop(List<Card> list)
     {
@@ -850,12 +855,17 @@ public sealed class Game
                     }
         if (Turn == 1 && Rules.FirstTurnMana is int m)
             mana = m;
+        // デッキ切れ：引けない分は、受けるダメージ（1,2,3…）と同じだけ、このターンのマナを足す
+        for (int k = 1, short_ = draws - Deck[p].Count; k <= short_; k++)
+            mana += Fatigue[p] + k;
         Events?.Add(new TurnStarted(Turn, p, mana));
         foreach (var (pos, u) in bursting)
             if (At(pos) == u) Kill(pos);
         if (bursting.Count > 0) Refresh(); // 孤高の騎士などの「他のユニットがいない間」を割れた後の盤面で計算し直す
+        _turnStartDraw = true;
         for (int i = 0; i < draws; i++)
             DrawCard(p);
+        _turnStartDraw = false;
         EmitStats();
         return IsOver ? -1 : mana;
     }
