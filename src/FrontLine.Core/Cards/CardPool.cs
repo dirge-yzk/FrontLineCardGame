@@ -32,7 +32,7 @@ public static class CardPool
     private static IReadOnlyList<Card>? _tokens;
 
     /// <summary>セットの名前（<see cref="Card.Set"/>）</summary>
-    public static string SetName(int set) => set switch { 1 => "栄光と暗黒", 2 => "陰謀と錬金", 3 => "信仰と略奪", 4 => "遊牧と城塞", 5 => "繁栄と没落", 6 => "道化と狂気", _ => $"セット{set}" };
+    public static string SetName(int set) => set switch { 1 => "栄光と暗黒", 2 => "陰謀と錬金", 3 => "信仰と略奪", 4 => "遊牧と城塞", 5 => "繁栄と没落", 6 => "道化と狂気", ExSet1 => "EX1", _ => $"セット{set}" };
 
     // ---------------- 第三弾「信仰と略奪」（docs/expansion-03.md） ----------------
 
@@ -140,8 +140,22 @@ public static class CardPool
         Unit(192, "眠れる神", 30, 12, 10, Trample, "【貫通】ターン数1につき、コストを-1する。すべてのユニットを-2/-0する。", new CheaperPerTurn(30), new WeakenAll(2)),
     ]);
 
-    /// <summary>すべてのカード（第六弾もゲームに入れたので <see cref="All"/> と同じ）。--sets で絞るときと、No で探すときに使う</summary>
-    public static IReadOnlyList<Card> Everything => All;
+    // ---------------- EX1弾（docs/expansion-ex1.md。候補4枚。数値はユーザーの案のまま。確定するまで All には入れない） ----------------
+
+    public const int ExSet1 = 101;
+
+    public static IReadOnlyList<Card> ExpansionEx1 => _ex1 ??= InSet(ExSet1,
+    [
+        SpellCard(195, "調和", 1, TargetRule.None, "手札とデッキのコストが奇数のカードをすべて消滅させる。手札から消滅させた1枚につき、カードを1枚引く。", new Harmony()),
+        SpellCard(196, "事前準備", 2, TargetRule.None, "デッキに0コスト 4/5【先制攻撃】の用心棒を3枚加える。カードを1枚引く。", new ShuffleIntoDeck(Bodyguard, 3), new Draw(1)),
+        SpellCard(197, "魂の花", 3, TargetRule.None, "【設置】自分が敗北する時、代わりに墓地に置かれ、ライフを1にし、このターンを終了する。自分の次のターン終了時、自分は敗北する。", new SoulFlower()),
+        SpellCard(198, "仮面舞踏会", 4, TargetRule.None, "カードを6枚引き、手札からランダムに2枚を相手の手札に加える。自分と相手のデッキを入れ替える。", new Masquerade(6, 2)),
+    ]);
+    private static IReadOnlyList<Card>? _ex1;
+
+    /// <summary>すべてのカード（ゲームに入れたもの＋候補の EX1弾）。--sets で絞るときと、No で探すときに使う</summary>
+    public static IReadOnlyList<Card> Everything => _everything ??= [.. All, .. ExpansionEx1];
+    private static IReadOnlyList<Card>? _everything;
 
     // ---------------- 第二弾「陰謀と錬金」（docs/expansion-02.md。数値は測定前の案） ----------------
     public static IReadOnlyList<Card> Expansion2 { get; } = InSet(2,

@@ -26,7 +26,7 @@ public sealed class SearchAi : IPlayerAi
 
     public void Play(Game g, int p, int mana)
     {
-        while (!g.IsOver)
+        while (!g.IsOver && !g.TurnCut)
         {
             double baseScore = Evaluate(g.Clone(), p, W);
             Card? bestCard = null;
@@ -39,7 +39,7 @@ public sealed class SearchAi : IPlayerAi
                 c.Play(p, card, target);
                 // このターンのマナが増える手（金貨袋）と、コストを下げる手（大市場）は、続けて出す1枚まで読む
                 double follow = double.NegativeInfinity;
-                if (!c.IsOver && (c.ManaGain[p] > 0 || HasDiscount(card)))
+                if (!c.IsOver && !c.TurnCut && (c.ManaGain[p] > 0 || HasDiscount(card)))
                 {
                     left += c.ManaGain[p];
                     foreach (var (c2, t2) in Actions(c, p, left))
@@ -83,7 +83,7 @@ public sealed class SearchAi : IPlayerAi
             int left = mana - g1.CostOf(p, c1);
             g1.Play(p, c1, t1);
             left += g1.TakeManaGain(p);
-            if (g1.IsOver) continue;
+            if (g1.IsOver || g1.TurnCut) continue;
             foreach (var (c2, t2) in Actions(g1, p, left))
             {
                 var g2 = g1.Clone();
@@ -129,7 +129,9 @@ public sealed class SearchAi : IPlayerAi
         if (g.IsOver) return Terminal(g, p, -1e5 + g.Life[q]);
         g.EndTurn(q);
         if (g.IsOver) return Terminal(g, p, -1e5 + g.Life[q]);
-        return StaticEval(g, p, w);
+        // 魂の花で敗北が予約された側は、相手を倒さない限り負ける
+        double doom = (g.DoomTurn[p] > 0 ? -5e4 : 0) + (g.DoomTurn[q] > 0 ? 5e4 : 0);
+        return StaticEval(g, p, w) + doom;
     }
 
     /// <summary>引き分けの評価（勝ちと負けの間。盤面の評価の 0 付近は五分の局面）</summary>
@@ -186,7 +188,7 @@ public sealed class RandomAi : IPlayerAi
 {
     public void Play(Game g, int p, int mana)
     {
-        while (!g.IsOver)
+        while (!g.IsOver && !g.TurnCut)
         {
             var opts = SearchAi.Actions(g, p, mana).ToList();
             if (opts.Count == 0 || g.Rng.NextDouble() < 0.15) return;

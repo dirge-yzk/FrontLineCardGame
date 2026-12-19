@@ -568,3 +568,58 @@ public sealed class RewindAll : SpellEffect
         g.Refresh();
     }
 }
+
+// ---------------- EX1弾（docs/expansion-ex1.md。候補。数値はユーザーの案のまま） ----------------
+
+/// <summary>手札とデッキのコストが奇数のカードをすべて消滅させる（墓地に置かない）。手札から消滅させた1枚につき1枚引く。調和</summary>
+public sealed class Harmony : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        var fromHand = g.Hand[p].Where(c => c.Cost % 2 == 1).ToList();
+        foreach (var c in fromHand)
+        {
+            g.Hand[p].Remove(c);
+            g.Events?.Add(new CardDiscarded(p, c));
+        }
+        g.Deck[p].RemoveAll(c => c.Cost % 2 == 1);
+        for (int i = 0; i < fromHand.Count; i++) g.DrawCard(p);
+    }
+}
+
+/// <summary>デッキのランダムな位置に、トークンを N 枚加える。事前準備</summary>
+public sealed class ShuffleIntoDeck(Card card, int count) : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        for (int i = 0; i < count; i++)
+            g.Deck[p].Insert(g.Rng.Next(g.Deck[p].Count + 1), card);
+    }
+}
+
+/// <summary>【設置】敗北の代わりに、墓地に置かれ、ライフを1にし、ターンを終える（Game.CheckSoulFlower）。魂の花</summary>
+public sealed class SoulFlower : Installation
+{
+}
+
+/// <summary>N 枚引き、手札からランダムに M 枚を相手の手札に加える。自分と相手のデッキを入れ替える（デッキ切れの回数は入れ替えない）。仮面舞踏会</summary>
+public sealed class Masquerade(int draw, int give) : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        int q = 1 - p;
+        for (int i = 0; i < draw; i++) g.DrawCard(p);
+        for (int i = 0; i < give && g.Hand[p].Count > 0; i++)
+        {
+            var c = g.Hand[p][g.Rng.Next(g.Hand[p].Count)];
+            g.Hand[p].Remove(c);
+            g.Events?.Add(new CardDiscarded(p, c));
+            g.GiveCard(q, c);
+        }
+        var mine = g.Deck[p].ToList();
+        g.Deck[p].Clear();
+        g.Deck[p].AddRange(g.Deck[q]);
+        g.Deck[q].Clear();
+        g.Deck[q].AddRange(mine);
+    }
+}

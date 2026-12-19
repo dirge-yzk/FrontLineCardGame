@@ -31,6 +31,10 @@ public sealed class Game
 
     public readonly int[] Life = new int[2];
     public readonly int[] Fatigue = new int[2];
+    /// <summary>このターンを途中で終える（魂の花）。プレイと戦闘を飛ばしてターン終了へ。EndTurn で戻す</summary>
+    public bool TurnCut;
+    /// <summary>このターンの終了時に敗北するプレイヤーのターン数（魂の花。0 ならなし）</summary>
+    public readonly int[] DoomTurn = new int[2];
     /// <summary>次の自分のターン開始時に足すマナ（魔力の泉）。そのターンの開始時に使い切る</summary>
     public readonly int[] NextTurnMana = new int[2];
     /// <summary>このターンに増えたマナ（金貨袋）。手番の側（AI・GameSession）が TakeManaGain で受け取って使えるマナに足す</summary>
@@ -102,6 +106,8 @@ public sealed class Game
         Rng = src.Rng;
         Array.Copy(src.Life, Life, 2);
         Array.Copy(src.Fatigue, Fatigue, 2);
+        Array.Copy(src.DoomTurn, DoomTurn, 2);
+        TurnCut = src.TurnCut;
         Array.Copy(src.NextTurnMana, NextTurnMana, 2);
         Array.Copy(src.ManaGain, ManaGain, 2);
         Array.Copy(src.Marks, Marks, 2);
@@ -445,6 +451,25 @@ public sealed class Game
     {
         if (card.IsSpell) Cast(p, card, target);
         else Place(p, card, target);
+        CheckSoulFlower();
+    }
+
+    /// <summary>
+    /// 魂の花：ライフが0以下のプレイヤーに魂の花があれば、敗北の代わりに、花を墓地に置き、ライフを1にし、このターンを終える。
+    /// そのプレイヤーの次のターンの終了時に敗北する。処理（プレイ1回・戦闘・ターン開始・ターン終了）の終わりに、決着の判定の前に呼ぶ
+    /// </summary>
+    public void CheckSoulFlower()
+    {
+        for (int p = 0; p < 2; p++)
+        {
+            if (Life[p] > 0 || InstallationOf(p)?.Card.Spell!.Installation is not FrontLine.Core.Cards.Effects.SoulFlower) continue;
+            RemoveInstallation(p);
+            int h = 1 - Life[p];
+            Life[p] = 1;
+            Events?.Add(new FaceHealed(p, h, 1));
+            DoomTurn[p] = Turn + (CurrentPlayer == p ? 2 : 1);
+            TurnCut = true;
+        }
     }
 
     /// <summary>ユニットをプレイする</summary>
@@ -1016,6 +1041,7 @@ public sealed class Game
         for (int i = 0; i < draws; i++)
             DrawCard(p);
         _turnStartDraw = false;
+        CheckSoulFlower(); // デッキ切れ・闇市で0以下になった時
         EmitStats();
         return IsOver ? -1 : mana;
     }
@@ -1025,7 +1051,7 @@ public sealed class Game
         int mana = StartTurn();
         if (mana < 0) return;
         int p = CurrentPlayer;
-        Ais[p].Play(this, p, mana);
+        if (!TurnCut) Ais[p].Play(this, p, mana);
         if (IsOver) return;
         Battle(p);
         if (IsOver) return;
@@ -1059,6 +1085,7 @@ public sealed class Game
     /// <summary>手番 p の戦闘フェイズ。射撃と先制攻撃 → 前衛同士の戦闘と本体への攻撃（それぞれ同時に解決）</summary>
     public void Battle(int p)
     {
+        if (TurnCut) return; // 魂の花でターンが終わった
         // 攻撃時+N：この戦闘の間だけ
         List<(Unit, int)>? boosted = null;
         for (int r = 0; r < 2; r++)
@@ -1090,6 +1117,7 @@ public sealed class Game
                     u.Bonus -= n;
         }
         Events?.Add(new BattleEnded(p));
+        CheckSoulFlower();
         EmitStats();
     }
 
@@ -1502,6 +1530,15 @@ public sealed class Game
             else i++;
         }
         if (growExpired) Refresh();
+        // 魂の花で予約された敗北
+        for (int x = 0; x < 2; x++)
+            if (DoomTurn[x] == Turn)
+            {
+                DoomTurn[x] = 0;
+                HurtFace(x, Math.Max(1, Life[x]));
+            }
+        CheckSoulFlower();
+        TurnCut = false;
         Events?.Add(new TurnEnded(p));
         EmitStats();
     }

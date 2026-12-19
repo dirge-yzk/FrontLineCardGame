@@ -72,13 +72,14 @@ public sealed class GameSession
             int mana = Game.StartTurn();
             if (mana < 0) { Finish(); return; }
             int p = Game.CurrentPlayer;
+            if (Game.TurnCut) { Game.EndTurn(p); continue; } // 魂の花：ターン開始時に終わった
             if (p == Human)
             {
                 Mana = mana;
                 Phase = SessionPhase.HumanPlay;
                 return;
             }
-            Game.Ais[p].Play(Game, p, mana);
+            if (!Game.TurnCut) Game.Ais[p].Play(Game, p, mana);
             if (Game.IsOver) { Finish(); return; }
             Game.Battle(p);
             if (Game.IsOver) { Finish(); return; }
@@ -160,6 +161,7 @@ public sealed class GameSession
     private string? Check(int handIndex)
     {
         if (Phase != SessionPhase.HumanPlay) return "人のプレイフェイズではない";
+        if (Game.TurnCut) return "このターンは終わった（魂の花）";
         if (handIndex < 0 || handIndex >= Game.Hand[Human].Count) return "手札の位置が正しくない";
         var card = HandCard(handIndex);
         if (Game.CostOf(Human, card) > Mana) return "マナが足りない";
