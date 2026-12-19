@@ -282,6 +282,17 @@ public partial class CardScenarioTests
         Assert.Equal((7, 8), (u.Atk, u.Hp));
     }
 
+    // 簒奪者: 前衛が空いている列の後衛に出すと、出したターンの終了時に前進して +3/+3（前進は出したターンかを見ない）
+    [Fact, Covers(93)]
+    public void Usurper_AdvancesOnPlayTurnIfFrontIsEmpty()
+    {
+        var g = NewGame();
+        var u = PlaceUnit(g, 0, Get(93), Row.Rear, 0);
+        g.EndTurn(0);
+        Assert.Same(u, g.At(0, Row.Front, 0));
+        Assert.Equal((7, 8), (u.Atk, u.Hp));
+    }
+
     // 暴君: プレイする時、他の自分のユニット1体（自動なら価値の一番低いもの）を破壊する。いなければ何もしない。【速攻】
     [Fact, Covers(94)]
     public void Tyrant_SacrificesWeakestAllyAndCharges()
