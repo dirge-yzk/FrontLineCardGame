@@ -141,7 +141,7 @@ public partial class CardScenarioTests
         Assert.Equal(2, g.Hand[0].Count);
     }
 
-    // 吸魂: 4ダメージ。実際に減らした耐久だけ回復する
+    // 吸魂: 3ダメージ。実際に減らした耐久だけ回復する
     [Fact, Covers(84)]
     public void SoulDrain_HealsByDamageActuallyDealt()
     {
@@ -157,25 +157,8 @@ public partial class CardScenarioTests
         var e = Put(g, 1, Row.Front, 0, V(5, 3, 9));
         FieldSpell(g, 1, 62); // 相手の結界でユニットへのダメージ -1
         Cast(g, 0, 84, Target.Slot(Row.Front, 0));
-        Assert.Equal(6, e.Hp);
-        Assert.Equal(13, g.Life[0]);
-    }
-
-    // 複製: 場の他のスペル（相手のも）と同じカードを手札に加える。同じ名前は対象にできない
-    [Fact, Covers(85)]
-    public void Duplicate_CopiesSpellOnField()
-    {
-        var g = NewGame();
-        FieldSpell(g, 1, 59);
-        FieldSpell(g, 1, 59); // 同じカードは1回だけ候補になる
-        FieldSpell(g, 0, 85); // 複製は対象にできない
-        FieldSpell(g, 0, 82);
-        var s = Hold(g, 0, Get(85));
-        var ts = g.Targets(0, s);
-        Assert.Equal([Target.Spell(0), Target.Spell(3)], ts);
-        Assert.True(Get(85).Spell!.Effects[0].AiValue(g, 0, Target.Spell(3)) > 0);
-        g.Cast(0, s, Target.Spell(0));
-        Assert.Same(Get(59), Assert.Single(g.Hand[0]));
+        Assert.Equal(7, e.Hp);
+        Assert.Equal(12, g.Life[0]);
     }
 
     // ====================================================================
@@ -436,7 +419,7 @@ public partial class CardScenarioTests
     public void Expansion2_CardsAreInSetTwo()
     {
         Assert.All(CardPool.Expansion2, c => Assert.Equal(2, c.Set));
-        Assert.Equal(18, CardPool.Expansion2.Count);
+        Assert.Equal(17, CardPool.Expansion2.Count);
         Assert.Equal(2, CardPool.Bodyguard.Set);
         Assert.Equal(1, Get(59).Set);
         Assert.Equal(64, CardPool.All.Count(c => c.Set == 1));

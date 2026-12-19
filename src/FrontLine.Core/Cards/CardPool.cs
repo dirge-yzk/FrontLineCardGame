@@ -40,8 +40,7 @@ public static class CardPool
         SpellCard(79, "火だるま", 1, TargetRule.OwnUnit, "対象の自分のユニット1体を破壊する。その耐久力と同じダメージを相手プレイヤーに与える。", new Immolate()),
         SpellCard(80, "腐食液", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体に2ダメージを与える。自分の場に他のスペルが1枚以上あるなら、代わりに破壊する。", new DamageOrDestroyIfOwnSpell(2)),
         SpellCard(82, "霊薬", 2, TargetRule.EnemyFront, "対象の相手の前衛1体は、このスペルが場にある限り攻撃できない（射撃と先制攻撃も含む）。自分のライフを3回復する。カードを1枚引く。", new FreezeTarget(), new HealOwnFace(3), new Draw(1)),
-        SpellCard(84, "吸魂", 3, TargetRule.EnemyUnit, "対象の相手のユニット1体に4ダメージを与える。そのダメージで実際に減らした耐久力と同じだけ、自分のライフを回復する。", new Drain(4)),
-        SpellCard(85, "複製", 0, TargetRule.SpellOnField, "対象の、場にある他のスペル1枚と同じカードを1枚、手札に加える。同じ名前のカードは対象にできない。", new CopySpell()),
+        SpellCard(84, "吸魂", 3, TargetRule.EnemyUnit, "対象の相手のユニット1体に3ダメージを与える。そのダメージで実際に減らした耐久力と同じだけ、自分のライフを回復する。", new Drain(3)),
         // 陰謀
         Unit(86, "密使", 2, 2, 3, "このユニットが破壊された場合、カードを1枚引く。", new DrawOnDeath(1)),
         Unit(87, "奸臣", 3, 2, 4, "自分の他のユニットが破壊されるたび、+1/+1する。", new Schemer(1)),
@@ -102,7 +101,7 @@ public static class CardPool
         Unit(34, "散棘蜥", 4, 2, 3, "プレイした時、同じ列と隣の列の相手の前衛すべてに2ダメージを与える。", new Javelin(2, withSameCol: true)),
         Unit(35, "鎧喰い", 4, 3, 3, "前衛にプレイした時、正面のユニットに3ダメージを与える。", new FacingDamageOnPlay(3)),
         Unit(36, "戦鬼", 4, 3, 5, "すべての前衛が受ける戦闘ダメージを+2する。", new WarBeast(2)),
-        Unit(37, "騎馬兵", 4, 4, 3, FirstStrike, "【先制攻撃】前衛にいて、正面が空いている間、+3/+0する。", new Breaker(3)),
+        Unit(37, "騎馬兵", 4, 3, 3, FirstStrike, "【先制攻撃】前衛にいて、正面が空いている間、+3/+0する。", new Breaker(3)),
         // 5コスト
         Unit(38, "脱皮獣", 5, 4, 5, "このユニットが破壊された場合、同じ場所に1/1の抜け殻を出す。", new LeaveToken(Husk)),
         Unit(39, "弓兵", 5, 4, 2, Shooter, "【射撃】"),
@@ -120,7 +119,7 @@ public static class CardPool
         Unit(50, "共生獣", 6, 5, 8, "自分がダメージを受けるたび、このユニットも同じダメージを受ける。", new Symbiote()),
         Unit(51, "巨人", 7, 7, 8, Trample, "【貫通】"),
         Unit(52, "呪禁巨像", 7, 7, 9, Untargetable, "【禁呪】"),
-        Unit(53, "迅雷竜", 8, 8, 7, Charge | FirstStrike | Trample, "【速攻】【先制攻撃】【貫通】"),
+        Unit(53, "迅雷竜", 7, 7, 7, Charge | FirstStrike | Trample, "【速攻】【先制攻撃】【貫通】"),
         Unit(54, "崩地蟲", 7, 6, 8, "プレイした時、他のユニットすべてに2ダメージを与える。", new Quake(2)),
         Unit(55, "皇帝", 7, 5, 6, "プレイした時、他の自分のユニットすべてを+2/+2する。", new RallyAll(2)),
         Unit(56, "殲滅竜", 9, 9, 9, Trample, "【貫通】プレイした時、相手のユニットすべてと相手プレイヤーに5ダメージを与える。", new ScorchEnemies(5, withFace: true)),
@@ -156,7 +155,7 @@ public static class CardPool
     /// 欠番（削除したカードの No）。カードを消したら、その No をここに足す。同じ No を新しいカードに使うと、
     /// 古いデッキのファイルや測定結果が別のカードを指してしまうので、使い回しを禁止する（BuildIndex が弾く）
     /// </summary>
-    public static IReadOnlyList<int> RetiredNos { get; } = [1, 11, 13, 31, 57, 60, 65, 67, 76, 81, 83, 96, 98, 99]; // 1 剣士・11 灰熊（第一弾を70種にするため削除）、57 供犠、60 奇襲、65 特訓（第9弾で削除）。76 手下・81 凍結瓶（霊薬に統合）・96 招集・98 鷹匠・99 大盾兵（第二弾の調整で削除）。13 壁傀儡・31 略奪者・67 乱射・83 膏薬（第二弾のテストプレイ前に削除）
+    public static IReadOnlyList<int> RetiredNos { get; } = [1, 11, 13, 31, 57, 60, 65, 67, 76, 81, 83, 85, 96, 98, 99]; // 1 剣士・11 灰熊（第一弾を70種にするため削除）、57 供犠、60 奇襲、65 特訓（第9弾で削除）。76 手下・81 凍結瓶（霊薬に統合）・96 招集・98 鷹匠・99 大盾兵（第二弾の調整で削除）。13 壁傀儡・31 略奪者・67 乱射・83 膏薬・85 複製（第二弾のテストプレイ前に削除）
 
     private static readonly Dictionary<int, Card> _byNo = BuildIndex();
 

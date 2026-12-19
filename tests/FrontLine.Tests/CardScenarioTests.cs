@@ -1035,7 +1035,7 @@ public partial class CardScenarioTests
         Put(g, 1, Row.Front, 0, V(2, 2, 3));
         g.Battle(0);
         Assert.Null(g.At(1, Row.Front, 0));
-        Assert.Equal(15, g.Life[1]); // 余り5が1回だけ本体へ
+        Assert.Equal(16, g.Life[1]); // 余り4が1回だけ本体へ
         Assert.Equal(7, d.Hp);
     }
 
@@ -1046,7 +1046,7 @@ public partial class CardScenarioTests
         var g = NewGame();
         PlaceUnit(g, 0, Get(53), Row.Front, 0);
         g.Battle(0);
-        Assert.Equal(12, g.Life[1]);
+        Assert.Equal(13, g.Life[1]);
     }
 
     // 竜: 相手のターンでは先制攻撃だけ働く（貫通は手番の前衛戦だけ）

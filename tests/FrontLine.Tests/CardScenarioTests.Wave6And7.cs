@@ -351,14 +351,14 @@ public partial class CardScenarioTests
     {
         var g = NewGame();
         var k = Put(g, 0, Row.Front, 0, Get(37));
-        Assert.Equal(7, k.Atk);
+        Assert.Equal(6, k.Atk);
         Put(g, 1, Row.Front, 0, V(1, 1, 2));
-        Assert.Equal(4, k.Atk);
+        Assert.Equal(3, k.Atk);
 
         g = NewGame();
         k = Put(g, 0, Row.Front, 0, Get(37));
         Put(g, 1, Row.Rear, 0, V(1, 1, 2)); // 正面の後衛は関係ない
-        Assert.Equal(7, k.Atk);
+        Assert.Equal(6, k.Atk);
     }
 
     // 騎馬兵: 後衛にいる間は働かない。正面が空いたら上がる
@@ -367,23 +367,23 @@ public partial class CardScenarioTests
     {
         var g = NewGame();
         var r = Put(g, 0, Row.Rear, 0, Get(37));
-        Assert.Equal(4, r.Atk);
+        Assert.Equal(3, r.Atk);
 
         g = NewGame();
         var k = Put(g, 0, Row.Front, 0, Get(37));
         Put(g, 1, Row.Front, 0, V(1, 1, 2));
-        Assert.Equal(4, k.Atk);
+        Assert.Equal(3, k.Atk);
         Cast(g, 0, 59, Target.Slot(Row.Front, 0));
-        Assert.Equal(7, k.Atk);
+        Assert.Equal(6, k.Atk);
     }
 
-    // 騎馬兵: 【先制攻撃】で、耐久4以下の正面を反撃なしで倒す
+    // 騎馬兵: 【先制攻撃】で、耐久3以下の正面を反撃なしで倒す
     [Fact, Covers(37)]
     public void Cavalry_FirstStrike()
     {
         var g = NewGame();
         var k = Put(g, 0, Row.Front, 0, Get(37));
-        Put(g, 1, Row.Front, 0, V(3, 3, 4));
+        Put(g, 1, Row.Front, 0, V(3, 3, 3));
         g.Battle(0);
         Assert.Null(g.At(1, Row.Front, 0));
         Assert.Equal(3, k.Hp);
