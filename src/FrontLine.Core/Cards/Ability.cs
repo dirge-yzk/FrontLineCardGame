@@ -107,6 +107,12 @@ public abstract class Ability
 /// スペルの効果1つ分。スペルは効果を並べた順に解決する（例: 2ダメージ → 1枚引く）。
 /// 対象は <see cref="SpellDef.Target"/> で選んだもの（対象なしのスペルでは <see cref="Target.None"/>）
 /// </summary>
+/// <summary>場にある限り、持ち主の手札のユニットのコストを下げる（手付金・大市場・問屋）。判定はカードに書かれたコスト</summary>
+public interface ICostDiscount
+{
+    int Discount(Card unit);
+}
+
 public abstract class SpellEffect
 {
     public abstract void Resolve(Game g, int p, Target target);

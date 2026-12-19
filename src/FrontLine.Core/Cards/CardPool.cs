@@ -32,7 +32,7 @@ public static class CardPool
     private static IReadOnlyList<Card>? _tokens;
 
     /// <summary>セットの名前（<see cref="Card.Set"/>）</summary>
-    public static string SetName(int set) => set switch { 1 => "栄光と影", 2 => "陰謀と錬金", 3 => "信仰と略奪", 4 => "遊牧・城塞", _ => $"セット{set}" };
+    public static string SetName(int set) => set switch { 1 => "栄光と影", 2 => "陰謀と錬金", 3 => "信仰と略奪", 4 => "遊牧・城塞", 5 => "商会・貧民街（仮）", _ => $"セット{set}" };
 
     // ---------------- 第三弾「信仰と略奪」（docs/expansion-03.md） ----------------
 
@@ -89,8 +89,43 @@ public static class CardPool
         SpellCard(142, "物々交換", 0, TargetRule.None, "手札からランダムに2枚捨てる。その後、カードを4枚引く。", new DiscardRandom(2), new Draw(4)),
     ]);
 
-    /// <summary>すべてのカード（第四弾もゲームに入れたので <see cref="All"/> と同じ）。--sets で絞るときと、No で探すときに使う</summary>
-    public static IReadOnlyList<Card> Everything => All;
+    // ---------------- 第五弾「商会・貧民街」（docs/expansion-05.md。候補25枚、数値は測定前の案） ----------------
+    // まだゲーム（All）には入れない。シミュレーターの --sets=1,2,3,4,5 で測るときだけ使う
+
+    public static IReadOnlyList<Card> Expansion5 { get; } = InSet(5,
+    [
+        // 商会
+        SpellCard(148, "金貨袋", 0, TargetRule.None, "このターンのマナを2増やす。", new GainManaThisTurn(2)),
+        SpellCard(149, "質入れ", 0, TargetRule.OwnUnit, "対象の自分のユニット1体を手札に戻す。このターンのマナを、そのユニットのコストと同じだけ増やす。", new Pawn()),
+        SpellCard(150, "手付金", 1, TargetRule.None, "このスペルが場にある限り、自分のコスト5以上のユニットのコストを2減らす。カードを1枚引く。", new DiscountWhileOnField(5, 2), new Draw(1)),
+        Unit(151, "行商人", 2, 2, 2, "プレイした時、カードを1枚引く。", new DrawOnPlay(1)),
+        Unit(152, "剣客", 2, 4, 4, "【維持コスト1】", new Upkeep(1)),
+        SpellCard(153, "大市場", 2, TargetRule.None, "【設置】自分のコスト6以上のユニットのコストを2減らす。", new Market(6, 2)),
+        SpellCard(154, "商取引", 2, TargetRule.None, "相手はカードを1枚引く。自分はカードを3枚引く。", new OpponentDraws(1), new Draw(3)),
+        Unit(155, "金庫番", 3, 1, 6, "自分のターン開始時、そのターンのマナを1増やす。", new Supply(1)),
+        Unit(156, "傭兵団", 4, 6, 7, "次の自分のターン開始時のマナを2減らす。", new NextTurnManaOnPlay(-2)),
+        Unit(157, "問屋", 5, 4, 5, "場にある限り、自分のユニットのコストを1減らす。", new DiscountUnits(1)),
+        Unit(158, "大商人", 5, 3, 5, "プレイした時、自分の手札が4枚になるまでカードを引く。", new DrawUpToOnPlay(4)),
+        Unit(159, "傭兵頭", 5, 8, 8, FirstStrike, "【先制攻撃】【維持コスト2】", new Upkeep(2)),
+        // 貧民街
+        Unit(160, "溝鼠", 1, 1, 3, Plague, "【疫病】"),
+        SpellCard(161, "汚染水", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体を-3/-1する。カードを1枚引く。", new WeakenTarget(3, 1), new Draw(1)),
+        SpellCard(162, "飢饉", 1, TargetRule.None, "自分に4ダメージ、相手に2ダメージを与える。カードを1枚引く。その後、自分のライフが相手より少ないなら、さらに1枚引く。", new Famine(4, 2)),
+        Unit(163, "浮浪者", 2, 2, 3, "自分のライフが相手より少ない間、+2/+2する。", new WhileBehindStats(2, 2)),
+        Unit(164, "掏摸", 2, 2, 2, "プレイした時、自分のライフが相手より少ないなら、カードを2枚引く。", new DrawIfBehindOnPlay(2)),
+        Unit(165, "疫医", 3, 2, 3, Plague | FirstStrike, "【疫病】【先制攻撃】"),
+        SpellCard(166, "闇市", 3, TargetRule.None, "【設置】自分のターン開始時、自分に2ダメージを与える。カードを1枚引き、そのターンのマナを1増やす。", new BlackMarket(2)),
+        SpellCard(167, "一揆", 3, TargetRule.None, "自分のライフが相手より少ないなら、その差と同じダメージを相手に与える。", new Uprising()),
+        Unit(168, "吹矢使い", 4, 2, 3, Shooter | FirstStrike | Plague, "【射撃】【先制攻撃】【疫病】"),
+        Unit(169, "暴徒", 4, 6, 6, Charge, "【速攻】プレイした時、自分に3ダメージを与える。", new SelfDamageOnPlay(3)),
+        Unit(170, "狂人", 4, 1, 4, Plague, "【疫病】自分のライフが相手より少ない間、【二段攻撃】を持つ。", new WhileBehind(0, DoubleStrike)),
+        Unit(171, "顔役", 5, 4, 6, "自分のターン終了時、自分のライフが相手より少ないなら、カードを1枚引く。", new DrawAtTurnEndIfBehind()),
+        Unit(172, "疫病神", 7, 20, 20, Trample, "【貫通】自分のライフ1点につき、-1/-1する。", new ShrinkPerOwnLife()),
+    ]);
+
+    /// <summary>すべてのカード（ゲームの <see cref="All"/> と、まだゲームに入れていない第五弾の候補）。--sets で絞るときと、No で探すときに使う</summary>
+    public static IReadOnlyList<Card> Everything => _everything ??= [.. All, .. Expansion5];
+    private static IReadOnlyList<Card>? _everything;
 
     // ---------------- 第二弾「陰謀と錬金」（docs/expansion-02.md。数値は測定前の案） ----------------
     public static IReadOnlyList<Card> Expansion2 { get; } = InSet(2,

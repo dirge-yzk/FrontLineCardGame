@@ -35,8 +35,23 @@ public sealed class SearchAi : IPlayerAi
             foreach (var (card, target) in Actions(g, p, mana))
             {
                 var c = g.Clone();
+                int left = mana - g.CostOf(p, card);
                 c.Play(p, card, target);
-                double sc = Evaluate(c, p, W) + g.Rng.NextDouble() * Noise;
+                // このターンのマナが増える手（金貨袋・質入れ）と、コストを下げる手（手付金・大市場・問屋）は、続けて出す1枚まで読む
+                double follow = double.NegativeInfinity;
+                if (!c.IsOver && (c.ManaGain[p] > 0 || HasDiscount(card)))
+                {
+                    left += c.ManaGain[p];
+                    foreach (var (c2, t2) in Actions(c, p, left))
+                    {
+                        var d = c.Clone();
+                        d.Play(p, c2, t2);
+                        double f = Evaluate(d, p, W);
+                        if (c2.IsSpell) foreach (var e in c2.Spell!._effects) f += e.AiValue(c, p, t2);
+                        if (f > follow) follow = f;
+                    }
+                }
+                double sc = Math.Max(Evaluate(c, p, W), follow) + g.Rng.NextDouble() * Noise;
                 if (card.IsSpell)
                     foreach (var e in card.Spell!._effects)
                         sc += e.AiValue(g, p, target);
@@ -52,6 +67,7 @@ public sealed class SearchAi : IPlayerAi
             int cost = g.CostOf(p, bestCard);
             g.Play(p, bestCard, bestTarget);
             mana -= cost;
+            mana += g.TakeManaGain(p);
         }
     }
 
@@ -66,6 +82,7 @@ public sealed class SearchAi : IPlayerAi
             var g1 = g.Clone();
             int left = mana - g1.CostOf(p, c1);
             g1.Play(p, c1, t1);
+            left += g1.TakeManaGain(p);
             if (g1.IsOver) continue;
             foreach (var (c2, t2) in Actions(g1, p, left))
             {
@@ -79,6 +96,9 @@ public sealed class SearchAi : IPlayerAi
         g.Play(p, first, firstTarget);
         return true;
     }
+
+    private static bool HasDiscount(Card card)
+        => card.IsSpell ? card.Spell!._effects.Any(e => e is ICostDiscount) : card._abilities.Any(ab => ab is ICostDiscount);
 
     /// <summary>今のマナで出せる手（手札の同じカードは1回だけ、手札の並び順）</summary>
     public static IEnumerable<(Card Card, Target Target)> Actions(Game g, int p, int mana)
@@ -169,6 +189,7 @@ public sealed class RandomAi : IPlayerAi
             int cost = g.CostOf(p, card);
             g.Play(p, card, target);
             mana -= cost;
+            mana += g.TakeManaGain(p);
         }
     }
 }

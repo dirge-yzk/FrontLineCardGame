@@ -33,6 +33,8 @@ public sealed class Game
     public readonly int[] Fatigue = new int[2];
     /// <summary>次の自分のターン開始時に足すマナ（魔力の泉）。そのターンの開始時に使い切る</summary>
     public readonly int[] NextTurnMana = new int[2];
+    /// <summary>このターンに増えたマナ（金貨袋・質入れ）。手番の側（AI・GameSession）が TakeManaGain で受け取って使えるマナに足す</summary>
+    public readonly int[] ManaGain = new int[2];
     /// <summary>設置の上の印の数（大聖堂の祈り・宝の地図の宝）。設置が場を離れると0に戻る</summary>
     public readonly int[] Marks = new int[2];
     public readonly List<Card>[] Deck;
@@ -101,6 +103,7 @@ public sealed class Game
         Array.Copy(src.Life, Life, 2);
         Array.Copy(src.Fatigue, Fatigue, 2);
         Array.Copy(src.NextTurnMana, NextTurnMana, 2);
+        Array.Copy(src.ManaGain, ManaGain, 2);
         Array.Copy(src.Marks, Marks, 2);
         _lastUnitId = src._lastUnitId;
         Deck = [new List<Card>(src.Deck[0]), new List<Card>(src.Deck[1])];
@@ -305,8 +308,64 @@ public sealed class Game
         int c = card.Cost;
         foreach (var ab in card._abilities)
             c += ab.CostDelta(this, p);
-        return Math.Max(0, c);
+        c = Math.Max(0, c);
+        if (card.Kind == CardKind.Unit)
+        {
+            int d = Discount(p, card);
+            if (d > 0) c = Math.Min(c, Math.Max(1, c - d)); // 軽減しても1より下げない（もともと0のものは0）
+        }
+        return c;
     }
+
+    /// <summary>場にある軽減（手付金・大市場・問屋）の合計。判定はカードに書かれたコスト。重なる</summary>
+    public int Discount(int p, Card unit)
+    {
+        int d = 0;
+        foreach (var s in Spells)
+            if (s.Owner == p)
+                foreach (var e in s.Card.Spell!._effects)
+                    if (e is ICostDiscount cd) d += cd.Discount(unit);
+        for (int r = 0; r < 2; r++)
+            for (int c = _minCol; c <= _maxCol; c++)
+                if (At(p, (Row)r, c) is { } u)
+                    foreach (var ab in u.Card._abilities)
+                        if (ab is ICostDiscount cd) d += cd.Discount(unit);
+        return d;
+    }
+
+    /// <summary>このターンのマナを増やす（金貨袋・質入れ）</summary>
+    public void GainMana(int p, int amount) => ManaGain[p] += amount;
+
+    /// <summary>このターンに増えたマナを受け取る（手番の側が、使えるマナに足す）</summary>
+    public int TakeManaGain(int p)
+    {
+        int m = ManaGain[p];
+        ManaGain[p] = 0;
+        return m;
+    }
+
+    /// <summary>
+    /// 自分のユニットを持ち主の手札に戻す（質入れ）。ダメージと強化はなくなる。トークンは消える。破壊ではない
+    /// </summary>
+    public void ReturnToHand(Pos pos)
+    {
+        var u = Take(pos.Player, pos.Row, pos.Col);
+        Events?.Add(new UnitDestroyed(u.Id, pos, !u.Card.IsToken));
+        for (int i = _buffs.Count - 1; i >= 0; i--)
+            if (_buffs[i].Unit == u) _buffs.RemoveAt(i);
+        if (!u.Card.IsToken) Hand[u.Owner].Add(u.Card);
+        Refresh();
+    }
+
+    /// <summary>永続の -A/-H（疫病・汚染水）。攻撃力は0で止める（それより下の分は捨てる）</summary>
+    public void Weaken(Unit u, int atk, int hp)
+    {
+        int a = Math.Min(atk, u.Atk);
+        GrowUnit(u, -a, -hp);
+    }
+
+    /// <summary>p のライフが相手より少ないか（同じでは満たさない）。貧民街</summary>
+    public bool Behind(int p) => Life[p] < Life[1 - p];
 
     /// <summary>コスト以外の条件でプレイできるか</summary>
     public bool CanPlay(int p, Card card)
@@ -894,6 +953,7 @@ public sealed class Game
     {
         Turn++;
         int p = CurrentPlayer;
+        ManaGain[0] = ManaGain[1] = 0;
         // 魔力の泉：このターンの開始時に割れるユニット。マナには数えず（自身の +1 もなし）、割れた時のマナを足す。破壊は TurnStarted の後
         var bursting = UnitsOf(p).Where(x => x.Unit.Card._abilities.Any(ab => ab.DiesAtTurnStart(this, x.Unit))).ToList();
         int burst = bursting.Sum(x => x.Unit.Card._abilities.Sum(ab => ab.BurstMana));
@@ -911,6 +971,13 @@ public sealed class Game
                     }
         if (Turn == 1 && Rules.FirstTurnMana is int m)
             mana = m;
+        // 設置のターン開始時（闇市：自分にダメージ、引く、マナ）
+        if (InstallationOf(p) is { } inst)
+        {
+            mana += inst.Card.Spell!.Installation!.OnOwnerTurnStart(this, p);
+            draws += inst.Card.Spell!.Installation!.TurnStartDraw;
+        }
+        mana = Math.Max(0, mana); // 維持コスト・傭兵団でも0より下がらない
         // デッキ切れ：引けない分は、受けるダメージ（1,2,3…）と同じだけ、このターンのマナを足す
         for (int k = 1, short_ = draws - Deck[p].Count; k <= short_; k++)
             mana += Fatigue[p] + k;
@@ -1229,8 +1296,13 @@ public sealed class Game
         {
             var h = hits[i];
             int d = Math.Max(0, h.Damage - UnitShield(h.Target));
-            h.Target.Hp -= d;
-            Events?.Add(new UnitDamaged(h.Target.Id, d, (h.Source ?? h.Origin)?.Id, _group, h.Target.Hp));
+            if (d > 0 && h.Source is not null && h.Source.Has(Keyword.Plague))
+                Weaken(h.Target, d, d); // 【疫病】：ダメージの代わりに -d/-d（受ける前の攻撃力で反撃するのは、Hit を先に作っているため）
+            else
+            {
+                h.Target.Hp -= d;
+                Events?.Add(new UnitDamaged(h.Target.Id, d, (h.Source ?? h.Origin)?.Id, _group, h.Target.Hp));
+            }
             hits[i] = h with { Damage = d };
         }
         // 道連れ：戦闘で破壊されたら、それにダメージを与えたユニットも破壊する

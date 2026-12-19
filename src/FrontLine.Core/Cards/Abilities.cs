@@ -619,3 +619,82 @@ public sealed class ColumnAura(int atk, int hp, bool sameCol, bool adjCols) : Ab
         }
     }
 }
+
+// ---------------- 第五弾「商会・貧民街」（docs/expansion-05.md。候補25枚、数値は測定前の案） ----------------
+
+/// <summary>【維持コストX】自分のターン開始時、そのターンのマナを X 減らす（0より下がらない。Game.StartTurn）。剣客・傭兵頭</summary>
+public sealed class Upkeep(int mana) : Ability
+{
+    public int Mana => mana;
+    public override int TurnStartMana(Game g, Unit self) => -mana;
+}
+
+/// <summary>プレイした時、次の自分のターン開始時のマナを N 減らす。傭兵団</summary>
+public sealed class NextTurnManaOnPlay(int mana) : Ability
+{
+    public override void OnPlay(Game g, Unit self, Pos pos) => g.AddNextTurnMana(pos.Player, mana);
+}
+
+/// <summary>場にある限り、自分の手札のユニットのコストを N 減らす。問屋</summary>
+public sealed class DiscountUnits(int amount) : Ability, ICostDiscount
+{
+    public int Discount(Card unit) => amount;
+}
+
+/// <summary>プレイした時、自分の手札が N 枚になるまで引く。大商人</summary>
+public sealed class DrawUpToOnPlay(int hand) : Ability
+{
+    public override void OnPlay(Game g, Unit self, Pos pos)
+    {
+        int p = pos.Player;
+        for (int n = g.Hand[p].Count; n < hand && !g.IsOver; n++) g.DrawCard(p);
+    }
+}
+
+/// <summary>自分のライフが相手より少ない間、+A/+H。浮浪者</summary>
+public sealed class WhileBehindStats(int atk, int hp) : Ability
+{
+    public override void Continuous(Game g, Unit self, Pos pos)
+    {
+        if (g.Behind(pos.Player)) self.AddAura(atk, hp);
+    }
+}
+
+/// <summary>プレイした時、自分のライフが相手より少ないなら N 枚引く。掏摸</summary>
+public sealed class DrawIfBehindOnPlay(int count) : Ability
+{
+    public override void OnPlay(Game g, Unit self, Pos pos)
+    {
+        if (!g.Behind(pos.Player)) return;
+        for (int i = 0; i < count; i++) g.DrawCard(pos.Player);
+    }
+}
+
+/// <summary>プレイした時、自分に N ダメージ。暴徒</summary>
+public sealed class SelfDamageOnPlay(int damage) : Ability
+{
+    public override void OnPlay(Game g, Unit self, Pos pos)
+    {
+        g.HurtFace(pos.Player, g.FaceDamage(pos.Player, damage));
+        g.Refresh();
+    }
+}
+
+/// <summary>自分のターン終了時、自分のライフが相手より少ないなら1枚引く。顔役</summary>
+public sealed class DrawAtTurnEndIfBehind : Ability
+{
+    public override void OnTurnEnd(Game g, Unit self, Pos pos, int active)
+    {
+        if (active == pos.Player && g.Behind(pos.Player)) g.DrawCard(pos.Player);
+    }
+}
+
+/// <summary>自分のライフ1点につき -1/-1。疫病神（ライフ20以上なら 0/0 で破壊される）</summary>
+public sealed class ShrinkPerOwnLife : Ability
+{
+    public override void Continuous(Game g, Unit self, Pos pos)
+    {
+        int l = Math.Max(0, g.Life[pos.Player]);
+        if (l > 0) self.AddAura(-l, -l);
+    }
+}

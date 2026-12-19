@@ -152,6 +152,7 @@ public sealed class GameSession
             Game.PendingDiscards = null;
         }
         Mana -= cost;
+        Mana += Game.TakeManaGain(Human); // 金貨袋・質入れ
         if (Game.IsOver) Finish();
         return PlayResult.Success;
     }

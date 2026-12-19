@@ -351,6 +351,10 @@ public abstract class Installation : SpellEffect
     public bool HasContinuous => GetType().GetMethod(nameof(Continuous))!.DeclaringType != typeof(Installation);
     /// <summary>読みのあるAIの盤面の評価に足す、この設置の価値（盤面に出ない分）</summary>
     public virtual double AiValue(Game g, int owner) => 0;
+    /// <summary>持ち主のターン開始時（闇市）。マナの増減を返す</summary>
+    public virtual int OnOwnerTurnStart(Game g, int owner) => 0;
+    /// <summary>持ち主のターン開始時に、ふだんに足して引く枚数（闇市）</summary>
+    public virtual int TurnStartDraw => 0;
 }
 
 /// <summary>自分のターン終了時、手札が N 枚以下ならカードを1枚引く。修道院</summary>
@@ -479,4 +483,95 @@ public sealed class GrantHpCombat : SpellEffect
             if (!u.Has(Keyword.Untargetable)) u.HpCombat = true;
     }
     // AI の価値は、盤面の評価（SearchAi.UnitValue）が攻撃の値を耐久力で数えることで決まる
+}
+
+// ---------------- 第五弾「商会・貧民街」（docs/expansion-05.md。候補25枚、数値は測定前の案） ----------------
+
+/// <summary>このターンのマナを N 増やす。金貨袋</summary>
+public sealed class GainManaThisTurn(int amount) : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t) => g.GainMana(p, amount);
+}
+
+/// <summary>対象の自分のユニットを手札に戻し、このターンのマナをそのカードのコストだけ増やす（トークンは消え、増えない）。質入れ</summary>
+public sealed class Pawn : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        if (g.At(p, t.Row, t.Col) is not { } u) return;
+        int mana = u.Card.IsToken ? 0 : u.Card.Cost;
+        g.ReturnToHand(new Pos(p, t.Row, t.Col));
+        g.GainMana(p, mana);
+    }
+}
+
+/// <summary>このスペルが場にある限り、自分のコスト min 以上のユニットのコストを N 減らす。手付金</summary>
+public sealed class DiscountWhileOnField(int minCost, int amount) : SpellEffect, ICostDiscount
+{
+    public override void Resolve(Game g, int p, Target t) { }
+    public int Discount(Card unit) => unit.Cost >= minCost ? amount : 0;
+}
+
+/// <summary>【設置】自分のコスト min 以上のユニットのコストを N 減らす。大市場</summary>
+public sealed class Market(int minCost, int amount) : Installation, ICostDiscount
+{
+    public int Discount(Card unit) => unit.Cost >= minCost ? amount : 0;
+
+    // 手札で軽減を受けるユニット1枚につき少し（出したターンの分は、AI の続けて出す読みで見る）
+    public override double AiValue(Game g, int owner)
+        => 0.5 * g.Hand[owner].Count(c => c.Kind == CardKind.Unit && c.Cost >= minCost);
+}
+
+/// <summary>相手は N 枚引く。商取引（自分の分は Draw）</summary>
+public sealed class OpponentDraws(int count) : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        for (int i = 0; i < count; i++) g.DrawCard(1 - p);
+    }
+}
+
+/// <summary>対象の相手のユニットを -A/-H（永続。攻撃力は0で止まる）。汚染水</summary>
+public sealed class WeakenTarget(int atk, int hp) : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        if (g.At(1 - p, t.Row, t.Col) is { } u) g.Weaken(u, atk, hp);
+        g.Refresh();
+    }
+}
+
+/// <summary>自分に self、相手に enemy のダメージ。1枚引き、その後自分のライフが相手より少ないならさらに1枚引く。飢饉</summary>
+public sealed class Famine(int self, int enemy) : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        g.HurtFace(p, g.FaceDamage(p, self));
+        g.DamageEnemyFace(p, enemy);
+        g.DrawCard(p);
+        if (g.Behind(p)) g.DrawCard(p);
+        g.Refresh();
+    }
+}
+
+/// <summary>自分のライフが相手より少ないなら、その差と同じダメージを相手に与える。一揆</summary>
+public sealed class Uprising : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        if (g.Behind(p)) g.DamageEnemyFace(p, g.Life[1 - p] - g.Life[p]);
+        g.Refresh();
+    }
+}
+
+/// <summary>【設置】自分のターン開始時、自分に N ダメージ、1枚引き、そのターンのマナ +1。闇市</summary>
+public sealed class BlackMarket(int damage) : Installation
+{
+    public override int OnOwnerTurnStart(Game g, int owner)
+    {
+        g.HurtFace(owner, g.FaceDamage(owner, damage));
+        return 1;
+    }
+    public override int TurnStartDraw => 1;
+    public override double AiValue(Game g, int owner) => 1.0;
 }
