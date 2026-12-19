@@ -541,19 +541,16 @@ public sealed class RaidOnPlay(int damage) : Ability
 }
 
 /// <summary>
-/// （前衛・後衛どちらでも）自分の戦闘フェイズの初めに、同じ列の相手のユニット1体（後衛がいれば後衛、いなければ前衛）に N ダメージ、
-/// その周囲1マス（同じ段の隣の列と、同じ列のもう一方の段）の相手のユニットに M ダメージ。艦砲
+/// （前衛・後衛どちらでも）自分の戦闘フェイズの初めに、同じ列の相手の前衛に N ダメージ、
+/// その両隣の相手の前衛と、同じ列の相手の後衛に M ダメージ（同じ列の前衛がいなくても、まわりには撃つ）。艦砲
 /// </summary>
 public sealed class Broadside(int main, int splash) : Ability
 {
     public override void OnOwnBattleStart(Game g, Unit self, Pos pos)
     {
         int q = 1 - pos.Player;
-        var row = g.At(q, Row.Rear, pos.Col) is not null ? Row.Rear : Row.Front;
-        if (g.At(q, row, pos.Col) is not { } t) return;
-        g.QueueBattleDamage(t, main, self);
-        var other = row == Row.Front ? Row.Rear : Row.Front;
-        foreach (var (r, c) in new[] { (row, pos.Col - 1), (row, pos.Col + 1), (other, pos.Col) })
+        if (g.At(q, Row.Front, pos.Col) is { } t) g.QueueBattleDamage(t, main, self);
+        foreach (var (r, c) in new[] { (Row.Front, pos.Col - 1), (Row.Front, pos.Col + 1), (Row.Rear, pos.Col) })
             if (g.At(q, r, c) is { } n) g.QueueBattleDamage(n, splash, self);
     }
 }

@@ -449,8 +449,8 @@ public class EngineTests
         var g = NewGame();
         g.Life[0] = 2;   // 爆裂茸で 1 → デッキ切れで 1 点 → 0
         var kaboom = Put(g, 1, Row.Front, 0, Get(19));
-        kaboom.Hp = 2;
-        Cast(g, 0, 58, Target.Slot(Row.Front, 0)); // 火花：2ダメージで倒す → 爆裂茸で自分が1ダメージ。その後に1枚引く
+        kaboom.Hp = 1;
+        Cast(g, 0, 58, Target.Slot(Row.Front, 0)); // 火花：1ダメージで倒す → 爆裂茸で自分が1ダメージ。その後に1枚引く
         Assert.Equal(1, g.Fatigue[0]);  // 倒されて決着がついても、引く処理は最後まで進み、デッキ切れになる
         Assert.Equal(0, g.Life[0]);
         Assert.True(g.IsOver);

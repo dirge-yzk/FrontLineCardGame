@@ -42,11 +42,11 @@ public static class CardPool
     [
         // 宗教
         SpellCard(101, "修道院", 2, TargetRule.None, "【設置】自分のターン終了時、手札が5枚以下なら、カードを1枚引く。", new Monastery(5)),
-        SpellCard(102, "大聖堂", 2, TargetRule.None, "【設置】自分のユニットが破壊されるたび、この設置に祈りを1つ置く。祈りが3つになったら、手札に0コスト 4/8【禁呪】【二段攻撃】の熾天使を加え、この設置を墓地に置く。", new Cathedral(3, Archangel)),
+        SpellCard(102, "大聖堂", 3, TargetRule.None, "【設置】自分のユニットが破壊されるたび、この設置に祈りを1つ置く。祈りが3つになったら、手札に0コスト 4/8【禁呪】【二段攻撃】の熾天使を加え、この設置を墓地に置く。", new Cathedral(3, Archangel)),
         SpellCard(104, "昇天", 3, TargetRule.EnemyUnit, "対象の相手のユニット1体を破壊する。その持ち主は、そのユニットの攻撃力と同じだけライフを回復する。", new DestroyTargetOwnerHeals()),
         SpellCard(105, "最後の審判", 5, TargetRule.None, "すべてのユニットを+1/+0する。その後、すべてのユニットに、それぞれの攻撃力と同じダメージを与える。", new DamageAllByOwnAtk()),
         Unit(106, "殉教者", 2, 2, 2, "このユニットが破壊された場合、自分のライフを3回復する。", new HealOnDeath(3)),
-        Unit(107, "聖歌隊", 1, 0, 3, "同じ列の他の自分のユニットは【先制攻撃】を持つ。", new GrantToColumn(FirstStrike)),
+        Unit(107, "聖歌隊", 1, 1, 3, Untargetable, "【禁呪】同じ列の他の自分のユニットは【先制攻撃】を持つ。", new GrantToColumn(FirstStrike)),
         Unit(108, "異端審問官", 4, 3, 6, "戦闘で相手のユニットを破壊するたび、自分のライフを2回復し、このユニットのダメージを2取り除く。", new HealOnCombatKill(2)),
         Unit(109, "贖罪者", 4, 3, 5, "自分のライフが相手より少ない間、+2/+0し、【貫通】を持つ。", new WhileBehind(2, Trample)),
         Unit(110, "聖騎士", 6, 4, 4, FirstStrike | Untargetable, "【先制攻撃】【禁呪】"),
@@ -55,7 +55,7 @@ public static class CardPool
         SpellCard(113, "焼き討ち", 2, TargetRule.EnemyInstallationOrOwnUnit, "相手の設置1枚か、自分のユニット1体を対象にする。設置なら、墓地に置く。ユニットなら、相手ターンの終了時まで+2/+2する。その後、カードを1枚引く。", new BurnInstallationOrGrow(2), new Draw(1)),
         Unit(115, "銛投げ", 3, 2, 3, Shooter, "【射撃】"),
         Unit(116, "夜襲者", 4, 3, 4, "前衛にプレイした時、相手の設置を墓地に置く。なければ、正面のユニットに2ダメージを与える。", new RaidOnPlay(2)),
-        Unit(117, "艦砲", 4, 2, 3, "自分の戦闘フェイズの初めに、同じ列の相手のユニット1体（後衛がいれば後衛）に4ダメージを与え、その周囲1マスの相手のユニットに2ダメージを与える。", new Broadside(4, 2)),
+        Unit(117, "艦砲", 5, 2, 3, "自分の戦闘フェイズの初めに、同じ列の相手の前衛に4ダメージを与え、その両隣の相手の前衛と、同じ列の相手の後衛に2ダメージを与える。", new Broadside(4, 2)),
         Unit(118, "大海魔", 7, 6, 9, "前衛にいる間、隣の列の相手の前衛は攻撃できない（射撃・先制攻撃も含む）。", new Tentacles()),
     ]);
 
@@ -110,7 +110,7 @@ public static class CardPool
         Unit(14, "斥候", 2, 2, 2, Retreat, "【撤退】"),
         // 2コスト
         Unit(15, "刺客", 2, 2, 3, Charge | Direct, "【速攻】【直接攻撃】"),
-        Unit(16, "毒蛇", 2, 2, 3, Poison, "【道連れ】"),
+        Unit(16, "毒蛇", 2, 2, 2, Poison, "【道連れ】"),
         Unit(17, "先斬螂", 2, 3, 1, FirstStrike, "【先制攻撃】"),
         Unit(18, "突進猪", 2, 1, 3, "自分の戦闘フェイズの間、+4/+0する。", new Assault(4)),
         Unit(19, "爆裂茸", 2, 3, 3, "このユニットが破壊された場合、相手プレイヤーに1ダメージを与える。", new DeathFace(1)),
@@ -128,7 +128,7 @@ public static class CardPool
         Unit(30, "再生体", 3, 3, 4, "各ターンの終了時に、このユニットのダメージを1取り除く。", new Regen(1)),
         // 4コスト
         Unit(32, "騎兵", 4, 3, 3, Charge, "【速攻】自分の戦闘フェイズの間、+1/+0する。", new Assault(1)),
-        Unit(33, "喰札鬼", 4, 5, 8, Trample, "【貫通】プレイした時、他の手札からランダムに2枚捨て、捨てた1枚につき+1/+1する。", new RandomDiscardGrow(2, 1, 1)),
+        Unit(33, "喰札鬼", 4, 5, 5, Trample, "【貫通】プレイした時、他の手札からランダムに2枚捨て、捨てた1枚につき+1/+1する。", new RandomDiscardGrow(2, 1, 1)),
         Unit(34, "散棘蜥", 4, 2, 3, "プレイした時、同じ列と隣の列の相手の前衛すべてに2ダメージを与える。", new Javelin(2, withSameCol: true)),
         Unit(35, "鎧喰い", 4, 3, 3, "前衛にプレイした時、正面のユニットに3ダメージを与える。", new FacingDamageOnPlay(3)),
         Unit(36, "戦鬼", 4, 3, 5, "すべての前衛が受ける戦闘ダメージを+2する。", new WarBeast(2)),
@@ -147,7 +147,7 @@ public static class CardPool
         // 6コスト以上
         Unit(48, "将軍", 6, 5, 6, "前衛にいる間、ほかの自分の前衛すべてを+1/+0する。", new General(1)),
         Unit(49, "孤高の騎士", 4, 3, 4, "他の自分のユニットがいない間、+2/+2する。", new Lone(2, 2)),
-        Unit(50, "共生獣", 6, 5, 8, "自分がダメージを受けるたび、このユニットのダメージを同じだけ取り除く。耐久力が0以下になっても、ターン終了時に正なら破壊されない。", new Symbiote()),
+        Unit(50, "共生獣", 6, 4, 6, "自分がダメージを受けるたび、このユニットのダメージを同じだけ取り除く。耐久力が0以下になっても、ターン終了時に正なら破壊されない。", new Symbiote()),
         Unit(51, "巨人", 7, 7, 8, Trample, "【貫通】"),
         Unit(52, "呪禁巨像", 7, 7, 9, Untargetable, "【禁呪】"),
         Unit(53, "迅雷竜", 7, 5, 5, Charge | FirstStrike | Trample, "【速攻】【先制攻撃】【貫通】"),
@@ -156,7 +156,7 @@ public static class CardPool
         Unit(56, "殲滅竜", 10, 10, 10, Trample, "【貫通】プレイした時、相手のユニットすべてと相手プレイヤーに5ダメージを与える。", new ScorchEnemies(5, withFace: true)),
 
         // スペル
-        SpellCard(58, "火花", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体に2ダメージを与える。それがキーワード能力を持つなら、さらに2ダメージを与える。その後、カードを1枚引く。", new DamageTargetKeywordBonus(2, 2), new Draw(1)),
+        SpellCard(58, "火花", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体に1ダメージを与える。それがキーワード能力を持つなら、さらに3ダメージを与える。その後、カードを1枚引く。", new DamageTargetKeywordBonus(1, 3), new Draw(1)),
         SpellCard(59, "雷撃", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体に4ダメージを与える。", new DamageTarget(4)),
         SpellCard(61, "鼓舞", 1, TargetRule.OwnUnit, "対象の自分のユニット1体を、相手ターンの終了時まで+3/+0する。その後、カードを1枚引く。", new BuffTarget(3), new Draw(1)),
         SpellCard(62, "結界", 1, TargetRule.None, "このスペルが場にある限り、自分が受けるダメージをすべて3軽減し、自分のユニットが受けるダメージをすべて1軽減する。このスペルが場を離れた時、カードを1枚引く。", new ShieldWhileOnField(3), new ShieldUnitsWhileOnField(1), new DrawOnLeave(1)),

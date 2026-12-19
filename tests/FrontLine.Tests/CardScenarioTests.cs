@@ -974,7 +974,7 @@ public partial class CardScenarioTests
         Assert.NotEmpty(g.Targets(0, beast));
         g.Place(0, beast, Target.Slot(Row.Front, 0));
         Assert.Empty(g.Grave[0]);
-        Assert.Equal((5, 8), (g.At(0, Row.Front, 0)!.Atk, g.At(0, Row.Front, 0)!.Hp));
+        Assert.Equal((5, 5), (g.At(0, Row.Front, 0)!.Atk, g.At(0, Row.Front, 0)!.Hp));
     }
 
     // 喰札鬼: 他の手札が1枚なら、その1枚だけ捨てて +1/+1
@@ -987,7 +987,7 @@ public partial class CardScenarioTests
         g.Place(0, beast, Target.Slot(Row.Front, 0));
         Assert.Empty(g.Hand[0]);
         Assert.Equal([other], g.Grave[0]);
-        Assert.Equal((6, 9), (g.At(0, Row.Front, 0)!.Atk, g.At(0, Row.Front, 0)!.Hp));
+        Assert.Equal((6, 6), (g.At(0, Row.Front, 0)!.Atk, g.At(0, Row.Front, 0)!.Hp));
     }
 
     // 喰札鬼: プレイした時、他の手札からランダムに2枚捨て（3枚目は残る）、+2/+2
@@ -1002,7 +1002,7 @@ public partial class CardScenarioTests
         g.Place(0, beast, Target.Slot(Row.Front, 0));
         Assert.Single(g.Hand[0]);
         Assert.Equal(2, g.Grave[0].Count); // どれを捨てるかはランダム
-        Assert.Equal((7, 10), (g.At(0, Row.Front, 0)!.Atk, g.At(0, Row.Front, 0)!.Hp));
+        Assert.Equal((7, 7), (g.At(0, Row.Front, 0)!.Atk, g.At(0, Row.Front, 0)!.Hp));
     }
 
     // 将軍: 前衛にいる間、ほかの自分の前衛すべては +1/+0（後衛と自分には働かない）
@@ -1153,7 +1153,7 @@ public partial class CardScenarioTests
         Assert.Equal(20, g.Life[0]);
     }
 
-    // 火花: 相手のユニット1体に2ダメージ、カードを1枚引く。対象は相手のユニットだけ
+    // 火花: 相手のユニット1体に1ダメージ、カードを1枚引く。対象は相手のユニットだけ
     [Fact, Covers(58)]
     public void Spark_DamagesEnemyUnitAndDraws()
     {
@@ -1164,11 +1164,11 @@ public partial class CardScenarioTests
         var s = Hold(g, 0, Get(58));
         Assert.Equal([Target.Slot(Row.Front, 0)], g.Targets(0, s));
         g.Cast(0, s, Target.Slot(Row.Front, 0));
-        Assert.Equal(3, e.Hp);
+        Assert.Equal(4, e.Hp);
         Assert.Single(g.Hand[0]);
     }
 
-    // 火花: 対象がキーワード能力を持つなら、さらに2ダメージ（合わせて4）。持たなければ2のまま
+    // 火花: 対象がキーワード能力を持つなら、さらに3ダメージ（合わせて4）。持たなければ1のまま
     [Fact, Covers(58)]
     public void Spark_ExtraDamageToKeywordUnit()
     {
@@ -1179,7 +1179,7 @@ public partial class CardScenarioTests
         Cast(g, 0, 58, Target.Slot(Row.Front, 0));
         Assert.Equal(4, kw.Hp); // 8 - 4
         Cast(g, 0, 58, Target.Slot(Row.Front, 1));
-        Assert.Equal(4, plain.Hp); // 6 - 2
+        Assert.Equal(5, plain.Hp); // 6 - 1
         Assert.Equal(2, g.Hand[0].Count);
 
         // 倒れたら、その後の1枚も引く

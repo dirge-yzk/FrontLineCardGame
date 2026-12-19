@@ -415,7 +415,7 @@ public partial class CardScenarioTests
         var g = NewGame();
         var card = Get(50);
         var s = Put(g, 0, Row.Front, 0, card);
-        g.DamageUnit(new Pos(0, Row.Front, 0), 10);
+        g.DamageUnit(new Pos(0, Row.Front, 0), 8);
         g.Refresh();
         Assert.Same(s, g.At(0, Row.Front, 0));
         Assert.Equal(-2, s.Hp);

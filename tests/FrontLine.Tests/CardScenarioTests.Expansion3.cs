@@ -288,28 +288,27 @@ public partial class CardScenarioTests
         Assert.Equal(2, e.Hp);
     }
 
-    // 艦砲: 前衛・後衛どちらでも、戦闘フェイズの初めに同じ列の相手（後衛がいれば後衛）に4、その周囲1マスに2
+    // 艦砲: 前衛・後衛どちらでも、戦闘フェイズの初めに同じ列の相手の前衛に4、その両隣の前衛と同じ列の後衛に2
     [Fact, Covers(117)]
-    public void Gunboat_HitsUnitAndSplashes()
+    public void Gunboat_HitsFrontAndSplashes()
     {
         var g = NewGame();
         Put(g, 0, Row.Rear, 1, Get(117));
-        var r = Put(g, 1, Row.Rear, 1, V(3, 0, 9));
-        var left = Put(g, 1, Row.Rear, 0, V(3, 0, 9));
-        var right = Put(g, 1, Row.Rear, 2, V(3, 0, 9));
         var front = Put(g, 1, Row.Front, 1, V(3, 0, 9));
-        var far = Put(g, 1, Row.Front, 0, V(3, 0, 9)); // 斜めは周囲に入らない
+        var left = Put(g, 1, Row.Front, 0, V(3, 0, 9));
+        var right = Put(g, 1, Row.Front, 2, V(3, 0, 9));
+        var rear = Put(g, 1, Row.Rear, 1, V(3, 0, 9));
+        var diag = Put(g, 1, Row.Rear, 0, V(3, 0, 9)); // 後衛の隣には当たらない
         g.Battle(0);
-        Assert.Equal(5, r.Hp);
-        Assert.Equal((7, 7, 7, 9), (left.Hp, right.Hp, front.Hp, far.Hp));
+        Assert.Equal(5, front.Hp);
+        Assert.Equal((7, 7, 7, 9), (left.Hp, right.Hp, rear.Hp, diag.Hp));
 
-        // 後衛がいなければ前衛に4。前衛にいても働く
+        // 同じ列の前衛がいなくても、後衛と両隣には当たる。前衛にいても働く
         g = NewGame();
         Put(g, 0, Row.Front, 1, Get(117));
-        var f = Put(g, 1, Row.Front, 1, V(3, 0, 9));
+        rear = Put(g, 1, Row.Rear, 1, V(3, 0, 9));
         g.Battle(0);
-        Assert.Equal(9 - 4 - 2, f.Hp); // 艦砲4と、艦砲自身の攻撃2
-        Assert.Equal(20, g.Life[1]);
+        Assert.Equal(7, rear.Hp);
     }
 
     // 大海魔: 前衛にいる間、隣の列の相手の前衛は攻撃できない（正面とはふつうに戦う）
