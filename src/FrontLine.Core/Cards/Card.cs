@@ -23,6 +23,11 @@ public enum Keyword
     Untargetable = 1 << 7,
     /// <summary>【二段攻撃】自分の戦闘で2回攻撃する。1回目は先制攻撃と同じ（反撃なし）、2回目はふつうの戦闘。正面が空いていれば本体を2回攻撃する。大天使</summary>
     DoubleStrike = 1 << 8,
+    /// <summary>
+    /// 【側面攻撃】自分の戦闘で、同じ列と両隣の列の相手の前衛のうち、列0から最も遠いものを攻撃する（2体なら正面、空いていれば本体）。
+    /// 正面以外を攻撃したとき、相手が【側面攻撃】を持たなければ反撃を受けない。【射撃】も持てば、後衛から同じ決まりで撃つ（本体は撃たない）。第四弾
+    /// </summary>
+    Flank = 1 << 9,
 }
 
 public enum CardKind { Unit, Spell, Token }
@@ -174,6 +179,8 @@ public enum TargetRule
     SpellOnField,
     /// <summary>相手の設置1枚か、自分のユニット1体。焼き討ち</summary>
     EnemyInstallationOrOwnUnit,
+    /// <summary>自分の前衛1体。遠征</summary>
+    OwnFront,
 }
 
 public sealed class SpellDef

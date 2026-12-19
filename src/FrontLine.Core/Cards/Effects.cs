@@ -351,6 +351,8 @@ public abstract class Installation : SpellEffect
     public bool HasContinuous => GetType().GetMethod(nameof(Continuous))!.DeclaringType != typeof(Installation);
     /// <summary>読みのあるAIの盤面の評価に足す、この設置の価値（盤面に出ない分）</summary>
     public virtual double AiValue(Game g, int owner) => 0;
+    /// <summary>持ち主のユニットが、戦闘で攻撃力ではなく今の耐久力と同じダメージを与える（鉄壁）</summary>
+    public virtual bool CombatByHp => false;
 }
 
 /// <summary>自分のターン終了時、手札が N 枚以下ならカードを1枚引く。修道院</summary>
@@ -429,4 +431,59 @@ public sealed class BurnInstallationOrGrow(int grow) : SpellEffect
         else if (g.At(p, t.Row, t.Col) is { } u) g.AddTempGrow(u, grow);
         g.Refresh();
     }
+}
+
+// ---------------- 第四弾「遊牧・城塞」（docs/expansion-04.md。候補23枚、数値は測定前の案） ----------------
+
+/// <summary>対象の自分の前衛の両隣の列の空いている前衛に、トークンを1体ずつ出す。遠征（猟犬）</summary>
+public sealed class FlankTokensAroundTarget(Card token) : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        if (t.Kind != TargetKind.Slot) return;
+        g.Summon(p, Row.Front, t.Col - 1, token);
+        g.Summon(p, Row.Front, t.Col + 1, token);
+        g.Refresh();
+    }
+}
+
+/// <summary>手札をすべて捨て、捨てた枚数と同じだけ引く。荷下ろし</summary>
+public sealed class DiscardHandRedraw : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        int n = g.Hand[p].Count;
+        foreach (var c in g.Hand[p].ToList()) g.Discard(p, c);
+        for (int i = 0; i < n; i++) g.DrawCard(p);
+    }
+}
+
+/// <summary>手札からランダムに N 枚捨てる（足りなければある分だけ）。物々交換</summary>
+public sealed class DiscardRandom(int count) : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        for (int i = 0; i < count && g.Hand[p].Count > 0; i++)
+            g.Discard(p, g.Hand[p][g.Rng.Next(g.Hand[p].Count)]);
+    }
+}
+
+/// <summary>対象の自分のユニットを +A/+H（期限なし）。補強</summary>
+public sealed class GrowOwnTarget(int atk, int hp) : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        if (g.At(p, t.Row, t.Col) is { } u) g.GrowUnit(u, atk, hp);
+        g.Refresh();
+    }
+}
+
+/// <summary>自分のユニットは、戦闘で攻撃力ではなく今の耐久力と同じダメージを与える（処理は Game.CombatDamage）。鉄壁</summary>
+public sealed class IronWall : Installation
+{
+    public override bool CombatByHp => true;
+
+    // 耐久が攻撃を上回る分（これから出すユニットにも効く分を少し足す）
+    public override double AiValue(Game g, int owner)
+        => 1.0 + 0.5 * g.AllUnits().Where(x => x.Pos.Player == owner && !x.Unit.Has(Keyword.Untargetable)).Sum(x => Math.Max(0, x.Unit.Hp - x.Unit.Atk));
 }

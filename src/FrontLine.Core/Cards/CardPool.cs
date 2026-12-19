@@ -30,10 +30,9 @@ public static class CardPool
     public static IReadOnlyList<Card> Tokens { get; } = [Husk, EggBeast, ArcherToken, Bodyguard];
 
     /// <summary>セットの名前（<see cref="Card.Set"/>）</summary>
-    public static string SetName(int set) => set switch { 1 => "栄光と影", 2 => "陰謀と錬金", 3 => "信仰と略奪", _ => $"セット{set}" };
+    public static string SetName(int set) => set switch { 1 => "栄光と影", 2 => "陰謀と錬金", 3 => "信仰と略奪", 4 => "遊牧・城塞（仮）", _ => $"セット{set}" };
 
-    // ---------------- 第三弾「信仰と略奪」（docs/expansion-03.md。数値は測定前の案） ----------------
-    // まだゲーム（All）には入れない。シミュレーターの --sets=1,2,3 で測るときだけ使う（絵がまだないため）
+    // ---------------- 第三弾「信仰と略奪」（docs/expansion-03.md） ----------------
 
     /// <summary>大聖堂が手札に加える 0 コストのユニット（デッキには入れられない）。旧 大天使</summary>
     public static readonly Card Archangel = Unit(111, "熾天使", 0, 4, 8, Untargetable | DoubleStrike, "【禁呪】【二段攻撃】大聖堂が手札に加える。").InSet(3);
@@ -60,8 +59,45 @@ public static class CardPool
         Unit(119, "呑海獣", 8, 5, 7, "前衛にプレイした時、正面の相手のユニットを破壊し、その攻撃力と耐久力の分だけ+X/+Yする。", new Devour()),
     ]);
 
-    /// <summary>すべてのカード（第三弾もゲームに入れたので <see cref="All"/> と同じ）。--sets で絞るときと、No で探すときに使う</summary>
-    public static IReadOnlyList<Card> Everything => All;
+    // ---------------- 第四弾「遊牧・城塞」（docs/expansion-04.md。候補23枚、数値は測定前の案） ----------------
+    // まだゲーム（All）には入れない。シミュレーターの --sets=1,2,3,4 で測るときだけ使う
+
+    public static readonly Card Hound = Token(143, "猟犬", 1, 1).InSet(4);
+    public static readonly Card Rampart = Token(144, "石塁", 0, 3).InSet(4);
+
+    public static IReadOnlyList<Card> Expansion4 { get; } = InSet(4,
+    [
+        // 遊牧
+        Unit(120, "物見", 2, 1, 2, Flank, "【側面攻撃】"),
+        Unit(121, "牧童", 2, 1, 1, "プレイした時、両隣の列の空いている前衛に、1/1の猟犬を1体ずつ出す。", new FlankTokensOnPlay(Hound)),
+        SpellCard(122, "遠征", 2, TargetRule.OwnFront, "対象の自分の前衛1体の両隣の列の空いている前衛に、1/1の猟犬を1体ずつ出す。カードを1枚引く。", new FlankTokensAroundTarget(Hound), new Draw(1)),
+        SpellCard(123, "荷下ろし", 1, TargetRule.None, "手札をすべて捨てる。その後、捨てた枚数と同じだけカードを引く。", new DiscardHandRedraw()),
+        Unit(124, "馬賊", 3, 2, 3, Flank, "【側面攻撃】"),
+        Unit(125, "騎射", 4, 2, 3, Shooter | Flank, "【射撃】【側面攻撃】"),
+        Unit(126, "狼乗り", 4, 3, 3, Flank | Charge, "【側面攻撃】【速攻】"),
+        Unit(127, "野営地", 4, 0, 5, "自分のターン終了時、両隣の列の空いている前衛に、1/1の猟犬を1体ずつ出す。", new FlankTokensOnTurnEnd(Hound)),
+        Unit(128, "族長", 5, 3, 4, "自分のユニットがいる列1つにつき、+1/+0する。", new PerOwnColumn(1)),
+        Unit(129, "隼", 5, 3, 5, Flank | FirstStrike, "【側面攻撃】【先制攻撃】"),
+        Unit(130, "大汗", 7, 5, 6, Flank | Trample, "【側面攻撃】【貫通】"),
+        // 城塞
+        Unit(131, "石工", 2, 2, 2, "プレイした時、同じ列の空いているところに、0/3の石塁を出す。", new TokenInColumnOnPlay(Rampart)),
+        Unit(132, "跳ね橋", 2, 0, 4, "同じ列に他の自分のユニットがいる間、+3/+0する。", new WhileColumnShared(3)),
+        SpellCard(133, "補強", 2, TargetRule.OwnUnit, "対象の自分のユニット1体を+0/+4する。カードを1枚引く。", new GrowOwnTarget(0, 4), new Draw(1)),
+        Unit(134, "石垣", 3, 1, 5, "隣の列の自分のユニットを+0/+2する。", new ColumnAura(0, 2, sameCol: false, adjCols: true)),
+        Unit(135, "櫓", 3, 1, 4, Shooter, "【射撃】同じ列の他の自分のユニットを+0/+2する。", new ColumnAura(0, 2, sameCol: true, adjCols: false)),
+        Unit(136, "矢狭間", 4, 2, 4, Shooter, "【射撃】同じ列に他の自分のユニットがいる間、+2/+0する。", new WhileColumnShared(2)),
+        Unit(137, "射楼", 4, 1, 6, "同じ列の他の自分のユニットを+3/+0する。", new ColumnAura(3, 0, sameCol: true, adjCols: false)),
+        SpellCard(138, "鉄壁", 4, TargetRule.None, "【設置】自分のユニットは、戦闘で、攻撃力ではなく耐久力と同じダメージを与える。", new IronWall()),
+        Unit(139, "大弩", 5, 2, 6, Shooter | Trample, "【射撃】【貫通】"),
+        Unit(140, "砲塔", 5, 1, 8, Shooter, "【射撃】"),
+        Unit(141, "城主", 6, 4, 6, "同じ列と隣の列の他の自分のユニットを+1/+1する。", new ColumnAura(1, 1, sameCol: true, adjCols: true)),
+        // テーマなし
+        SpellCard(142, "物々交換", 1, TargetRule.None, "カードを3枚引く。その後、手札からランダムに2枚捨てる。", new Draw(3), new DiscardRandom(2)),
+    ]);
+
+    /// <summary>すべてのカード（ゲームの <see cref="All"/> と、まだゲームに入れていない第四弾の候補）。--sets で絞るときと、No で探すときに使う</summary>
+    public static IReadOnlyList<Card> Everything => _everything ??= [.. All, .. Expansion4];
+    private static IReadOnlyList<Card>? _everything;
 
     // ---------------- 第二弾「陰謀と錬金」（docs/expansion-02.md。数値は測定前の案） ----------------
     public static IReadOnlyList<Card> Expansion2 { get; } = InSet(2,
@@ -197,7 +233,7 @@ public static class CardPool
     {
         var d = new Dictionary<int, Card>();
         var names = new HashSet<string>();
-        foreach (var c in Everything.Concat(Tokens).Append(Archangel))
+        foreach (var c in Everything.Concat(Tokens).Append(Archangel).Append(Hound).Append(Rampart))
         {
             if (c.No <= 0 || !d.TryAdd(c.No, c))
                 throw new InvalidOperationException($"カードの No が正しくないか重なっている: {c.No} {c.Name}");

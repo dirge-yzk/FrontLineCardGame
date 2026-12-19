@@ -325,6 +325,11 @@ public sealed class Game
             case TargetRule.OwnUnit:
                 AddUnitSlots(res, p);
                 break;
+            case TargetRule.OwnFront:
+                for (int c = _minCol; c <= _maxCol; c++)
+                    if (At(p, Row.Front, c) is { } f && !f.Has(Keyword.Untargetable))
+                        res.Add(Target.Slot(Row.Front, c));
+                break;
             case TargetRule.EnemyInstallationOrOwnUnit:
                 AddUnitSlots(res, p);
                 for (int i = 0; i < Spells.Count; i++)
@@ -688,6 +693,39 @@ public sealed class Game
     /// <summary>前衛のユニットが今のターンに本体を攻撃できるか（召喚酔いがない、または【速攻】。寝返りで奪ったターンは不可）</summary>
     public bool CanHitFace(Unit u) => (u.Played != Turn || u.Has(Keyword.Charge)) && u.NoFaceTurn != Turn;
 
+    /// <summary>u が戦闘で与えるダメージ。ふつうは攻撃力。持ち主の場に鉄壁があれば今の耐久力（【禁呪】のユニットには効かない）</summary>
+    public int CombatDamage(Unit u)
+        => !u.Has(Keyword.Untargetable) && InstallationOf(u.Owner) is { } s && s.Card.Spell!.Installation!.CombatByHp ? Math.Max(0, u.Hp) : u.Atk;
+
+    /// <summary>
+    /// 【側面攻撃】で攻撃する相手の列：同じ列と両隣の列の、相手 q の前衛のうち列0から最も遠いもの。最も遠いものが2体なら正面（空いていれば null＝本体）。
+    /// 相手の前衛がいなければ null（本体）
+    /// </summary>
+    public int? FlankCol(int q, int c)
+    {
+        int? best = null;
+        int bd = -1;
+        bool tie = false;
+        for (int k = c - 1; k <= c + 1; k++)
+        {
+            if (At(q, Row.Front, k) is null) continue;
+            int d = Math.Abs(k);
+            if (d > bd) { bd = d; best = k; tie = false; }
+            else if (d == bd) tie = true;
+        }
+        if (tie) return At(q, Row.Front, c) is not null ? c : null;
+        return best;
+    }
+
+    /// <summary>前衛 u（列 c）が攻撃する相手と、その列と、反撃を受けるか。【側面攻撃】でなければ正面（反撃あり）</summary>
+    private (Unit? E, int Col, bool Counter) Opponent(int q, int c, Unit u)
+    {
+        if (!u.Has(Keyword.Flank)) return (At(q, Row.Front, c), c, true);
+        if (FlankCol(q, c) is not int k) return (null, c, true);
+        var e = At(q, Row.Front, k)!;
+        return (e, k, k == c || e.Has(Keyword.Flank));
+    }
+
     /// <summary>p の場にある設置（なければ null）</summary>
     public SpellOnField? InstallationOf(int p)
     {
@@ -959,7 +997,7 @@ public sealed class Game
         int stamp = ++_battleStamp;
 
         // 射撃のうち【先制攻撃】を持つもの：先制攻撃と同じタイミングで撃つ（持たないものは前衛同士の戦闘と同時）
-        Shoot(p, hits, firstStrike: true);
+        face += Shoot(p, hits, firstStrike: true);
         // 自分の戦闘フェイズの初めの効果（投石機）。射撃と同時に与える
         for (int c = _minCol; c <= _maxCol; c++)
             if (At(p, Row.Rear, c) is { Card.HasOwnBattleStart: true } a)
@@ -983,7 +1021,7 @@ public sealed class Game
         {
             var u = At(p, Row.Front, c);
             if (u is null) continue;
-            var e = At(q, Row.Front, c);
+            var (e, ec, counter) = Opponent(q, c, u);
             if (u.Has(Keyword.Direct)) continue;
             if (u.CantAttack) continue; // 霊薬の凍結・大海魔：攻撃しないので、先制攻撃のやり取りも起きない（通常の相手と同じ）
             if (e is null)
@@ -996,18 +1034,18 @@ public sealed class Game
             if (u.Has(Keyword.DoubleStrike))
             {
                 // 【二段攻撃】の1回目：先制攻撃と同じ（反撃なし）。攻撃済みの印は付けず、ふつうの戦闘でもう一度攻撃する
-                hits.Add(new Hit(e, u.Atk, u, true));
-                face += Trample(q, c, u, e, hits);
+                hits.Add(new Hit(e, CombatDamage(u), u, true));
+                face += Trample(q, ec, u, e, hits);
             }
             else if (u.Has(Keyword.FirstStrike))
             {
-                hits.Add(new Hit(e, u.Atk, u, true));
+                hits.Add(new Hit(e, CombatDamage(u), u, true));
                 u.StruckStamp = stamp;
-                face += Trample(q, c, u, e, hits);
+                face += Trample(q, ec, u, e, hits);
             }
-            if (e.Has(Keyword.FirstStrike))
+            if (counter && e.Has(Keyword.FirstStrike))
             {
-                hits.Add(new Hit(u, e.Atk, e, true));
+                hits.Add(new Hit(u, CombatDamage(e), e, true));
                 e.StruckStamp = stamp;
             }
         }
@@ -1021,14 +1059,14 @@ public sealed class Game
         _group = 2;
 
         // 射撃のうち【先制攻撃】を持たないもの：前衛同士の戦闘と同時に撃つ（先制攻撃で倒れた相手は撃たない）
-        Shoot(p, hits, firstStrike: false);
+        face += Shoot(p, hits, firstStrike: false);
 
         // 前衛同士の戦闘と本体への攻撃
         for (int c = _minCol; c <= _maxCol; c++)
         {
             var u = At(p, Row.Front, c);
             if (u is null) continue;
-            var e = At(q, Row.Front, c);
+            var (e, ec, counter) = Opponent(q, c, u);
             if (u.CantAttack)
             {
                 // 霊薬の凍結・大海魔：攻撃しない。正面の相手からの反撃（相手は攻撃しないので、なし）もない
@@ -1045,11 +1083,11 @@ public sealed class Game
             {
                 if (u.StruckStamp != stamp)
                 {
-                    hits.Add(new Hit(e, u.Atk, u, true));
-                    face += Trample(q, c, u, e, hits);
+                    hits.Add(new Hit(e, CombatDamage(u), u, true));
+                    face += Trample(q, ec, u, e, hits);
                 }
-                if (e.StruckStamp != stamp)
-                    hits.Add(new Hit(u, e.Atk, e, true));
+                if (counter && e.StruckStamp != stamp)
+                    hits.Add(new Hit(u, CombatDamage(e), e, true));
             }
             else if (u.StruckStamp != stamp && canHitFace)
             {
@@ -1081,27 +1119,60 @@ public sealed class Game
     /// 射撃：後衛の射撃は同じ列の相手の前衛を撃つ。相手も同じ列の後衛に射撃がいれば撃ち返す。
     /// firstStrike なら【先制攻撃】を持つ射撃だけ、そうでなければ持たない射撃だけ（撃ち返しも、撃ち返す側の【先制攻撃】で決まる）
     /// </summary>
-    private void Shoot(int p, List<Hit> hits, bool firstStrike)
+    private int Shoot(int p, List<Hit> hits, bool firstStrike)
     {
         int q = 1 - p;
+        int face = 0;
         for (int c = _minCol; c <= _maxCol; c++)
         {
             var a = At(p, Row.Rear, c);
             if (a is null || !a.Has(Keyword.Shooter)) continue;
             bool holds = a.CantAttack || (a.Card.HoldsFireOnPlayTurn && a.Played == Turn); // 霊薬の凍結・大海魔
-            if (!holds && a.Has(Keyword.FirstStrike) == firstStrike && At(q, Row.Front, c) is { } e)
-                hits.Add(new Hit(e, a.Atk, a, true));
+            if (!holds && a.Has(Keyword.FirstStrike) == firstStrike)
+            {
+                if (a.Has(Keyword.Flank))
+                {
+                    // 【射撃】【側面攻撃】：同じ列と両隣の列の前衛のうち、列0から最も遠いもの（本体は撃たない）
+                    if (FlankCol(q, c) is int k) hits.Add(new Hit(At(q, Row.Front, k)!, CombatDamage(a), a, true));
+                }
+                else if (a.Has(Keyword.Trample))
+                    face += PiercingShot(q, c, a, hits);
+                else if (At(q, Row.Front, c) is { } e)
+                    hits.Add(new Hit(e, CombatDamage(a), a, true));
+            }
             var b = At(q, Row.Rear, c);
             var f = At(p, Row.Front, c);
             if (b is not null && b.Has(Keyword.Shooter) && b.Has(Keyword.FirstStrike) == firstStrike && f is not null)
-                hits.Add(new Hit(f, b.Atk, b, true));
+                hits.Add(new Hit(f, CombatDamage(b), b, true));
         }
+        return face;
+    }
+
+    /// <summary>【射撃】【貫通】：同じ列の前衛 → 後衛 → 本体の順に、余ったダメージを送る（空いていれば次へ）。本体に入る分を返す</summary>
+    private int PiercingShot(int q, int c, Unit a, List<Hit> hits)
+    {
+        int rest = CombatDamage(a);
+        if (At(q, Row.Front, c) is { } e)
+        {
+            hits.Add(new Hit(e, rest, a, true));
+            rest -= Math.Max(0, e.Hp);
+            if (rest <= 0) return 0;
+        }
+        if (At(q, Row.Rear, c) is { } b)
+        {
+            hits.Add(new Hit(b, rest, a, false));
+            rest -= Math.Max(0, b.Hp);
+            if (rest <= 0) return 0;
+        }
+        int f = FaceDamage(q, rest);
+        if (f > 0) _faceParts?.Add((a, f, _group == 0 ? 1 : _group));
+        return f;
     }
 
     /// <summary>前衛 u が本体を攻撃する分（守りの結界で減らした後）。ダメージが入れば、本体へのダメージに反応する能力のために u を覚える</summary>
     private int HitFace(int q, Unit u, ref List<Unit>? dealers)
     {
-        int d = FaceDamage(q, u.Atk);
+        int d = FaceDamage(q, CombatDamage(u));
         if (d > 0 && u.Card.HasCombatFaceDamage) (dealers ??= new()).Add(u);
         if (d > 0) _faceParts?.Add((u, d, 2));
         return d;
@@ -1111,7 +1182,7 @@ public sealed class Game
     private int Trample(int q, int col, Unit u, Unit e, List<Hit> hits)
     {
         if (!u.Has(Keyword.Trample)) return 0;
-        int excess = u.Atk - Math.Max(0, e.Hp);
+        int excess = CombatDamage(u) - Math.Max(0, e.Hp);
         if (excess <= 0) return 0;
         if (At(q, Row.Rear, col) is { } b)
         {
