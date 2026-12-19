@@ -483,21 +483,14 @@ public sealed class GrantToFront(Keyword kw) : Ability
     }
 }
 
-/// <summary>前衛にいる間、隣の列の自分の前衛にキーワード能力を与える。甲板長（【速攻】）</summary>
-public sealed class GrantToAdjacentFronts(Keyword kw) : Ability
-{
-    public override void Continuous(Game g, Unit self, Pos pos)
-    {
-        if (pos.Row != Row.Front) return;
-        g.At(pos.Player, Row.Front, pos.Col - 1)?.AddAuraKeywords(kw);
-        g.At(pos.Player, Row.Front, pos.Col + 1)?.AddAuraKeywords(kw);
-    }
-}
-
-/// <summary>戦闘で相手のユニットを破壊するたび（相手のターンの反撃も）、自分のライフを N 回復する。異端審問官</summary>
+/// <summary>戦闘で相手のユニットを破壊するたび（相手のターンの反撃も）、自分のライフを N 回復し、このユニットのダメージを N 取り除く。異端審問官</summary>
 public sealed class HealOnCombatKill(int amount) : Ability
 {
-    public override void OnCombatKill(Game g, Unit self, Unit victim) => g.HealFace(self.Owner, amount);
+    public override void OnCombatKill(Game g, Unit self, Unit victim)
+    {
+        g.HealFace(self.Owner, amount);
+        g.Heal(self, amount);
+    }
 }
 
 /// <summary>自分のライフが相手より少ない間、+N/+0 し、キーワード能力を得る。贖罪者（+2/+0、【貫通】）</summary>
@@ -524,14 +517,13 @@ public sealed class RaidOnPlay(int damage) : Ability
     }
 }
 
-/// <summary>後衛にいる間、自分の戦闘フェイズの初めに、同じ列の相手の後衛に N ダメージ。いなければ相手プレイヤーに N ダメージ。艦砲</summary>
-public sealed class Broadside(int damage) : Ability
+/// <summary>（前衛・後衛どちらでも）自分の戦闘フェイズの初めに、同じ列の相手の後衛に N ダメージ。いなければ相手プレイヤーに M ダメージ。艦砲</summary>
+public sealed class Broadside(int rearDamage, int faceDamage) : Ability
 {
     public override void OnOwnBattleStart(Game g, Unit self, Pos pos)
     {
-        if (pos.Row != Row.Rear) return;
-        if (g.At(1 - pos.Player, Row.Rear, pos.Col) is { } e) g.QueueBattleDamage(e, damage, self);
-        else g.QueueBattleFaceDamage(self, damage);
+        if (g.At(1 - pos.Player, Row.Rear, pos.Col) is { } e) g.QueueBattleDamage(e, rearDamage, self);
+        else g.QueueBattleFaceDamage(self, faceDamage);
     }
 }
 

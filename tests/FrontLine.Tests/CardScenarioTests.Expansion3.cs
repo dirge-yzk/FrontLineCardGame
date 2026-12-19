@@ -20,7 +20,7 @@ public partial class CardScenarioTests
     // 設置
     // ====================================================================
 
-    // 修道院: 設置は相手のターン終了時にも消えない。自分のターン終了時、手札が1枚以下なら1枚引く
+    // 修道院: 設置は相手のターン終了時にも消えない。自分のターン終了時、手札が5枚以下なら1枚引く
     [Fact, Covers(101)]
     public void Monastery_StaysAndDrawsWhenHandIsSmall()
     {
@@ -33,9 +33,10 @@ public partial class CardScenarioTests
         g.Turn = 6;
         g.EndTurn(1);
         Assert.NotNull(g.InstallationOf(0)); // 相手のターン終了時にも残る
+        for (int i = 0; i < 4; i++) Hold(g, 0, V(1, 1, 1));
         g.Turn = 7;
         g.EndTurn(0);
-        Assert.Equal(2, g.Hand[0].Count); // 2枚なので引かない
+        Assert.Equal(6, g.Hand[0].Count); // 6枚なので引かない
     }
 
     // 設置は1人1枚：新しく出すと、古いものは墓地へ（建て替え）。場のスペルとしてマナにも数える
@@ -50,16 +51,20 @@ public partial class CardScenarioTests
         Assert.Contains(g.Grave[0], c => c.Name == "修道院");
     }
 
-    // 大聖堂: 自分のユニットが破壊されるたびに祈り。3つで手札に大天使を加え、設置は墓地へ。相手のユニットは数えない
+    // 大聖堂: 自分のユニットが破壊されるたびに祈り。2つで手札に大天使を加え、設置は墓地へ。相手のユニットは数えない
     [Fact, Covers(102)]
-    public void Cathedral_ThreeDeathsGiveArchangel()
+    public void Cathedral_TwoDeathsGiveSeraph()
     {
         var g = NewGame();
         Cast(g, 0, 102, Target.None);
         var e = Put(g, 1, Row.Front, 0, V(1, 1, 1));
         g.DamageUnit(new Pos(1, Row.Front, 0), 5);
         Assert.Equal(0, g.Marks[0]);
-        for (int i = 0; i < 3; i++)
+        Put(g, 0, Row.Front, 0, V(1, 1, 1));
+        g.DamageUnit(new Pos(0, Row.Front, 0), 5);
+        Assert.Equal(1, g.Marks[0]);
+        Assert.NotNull(g.InstallationOf(0));
+        for (int i = 1; i < 2; i++)
         {
             Put(g, 0, Row.Front, i, V(1, 1, 1));
             g.DamageUnit(new Pos(0, Row.Front, i), 5);
@@ -68,6 +73,7 @@ public partial class CardScenarioTests
         Assert.Null(g.InstallationOf(0));
         Assert.Equal(0, g.Marks[0]);
         Assert.Equal(0, CardPool.Archangel.Cost);
+        Assert.Equal("熾天使", CardPool.Archangel.Name);
     }
 
     // 鬨の声: 自分の前衛すべて +1/+0。後衛と【禁呪】には効かない。墓地に置かれたら外れる
@@ -81,7 +87,7 @@ public partial class CardScenarioTests
         Cast(g, 0, 112, Target.None);
         Assert.Equal(3, f.Atk);
         Assert.Equal(2, r.Atk);
-        Assert.Equal(5, k.Atk);
+        Assert.Equal(4, k.Atk);
         g.RemoveInstallation(0);
         g.Refresh();
         Assert.Equal(2, f.Atk);
@@ -91,7 +97,7 @@ public partial class CardScenarioTests
     // 宗教
     // ====================================================================
 
-    // 大天使【二段攻撃】: 正面が空いていれば本体に2回。1回目で正面を倒せば、2回目は本体
+    // 熾天使【二段攻撃】: 正面が空いていれば本体に2回。1回目で正面を倒せば、2回目は本体
     [Fact, Covers(102)]
     public void Archangel_DoubleStrike()
     {
@@ -124,21 +130,6 @@ public partial class CardScenarioTests
         Assert.Equal(20, g.Life[1]);
     }
 
-    // 巡礼: 1枚引く。自分の場に設置があれば、さらにライフを2回復
-    [Fact, Covers(103)]
-    public void Pilgrimage_DrawsAndHealsWithInstallation()
-    {
-        var g = NewGame();
-        StackDeck(g, 0, 3);
-        g.Life[0] = 10;
-        Cast(g, 0, 103, Target.None);
-        Assert.Single(g.Hand[0]);
-        Assert.Equal(10, g.Life[0]);
-        Cast(g, 0, 101, Target.None);
-        Cast(g, 0, 103, Target.None);
-        Assert.Equal(12, g.Life[0]);
-    }
-
     // 昇天: 相手のユニットを破壊し、その持ち主は攻撃力の分だけ回復する
     [Fact, Covers(104)]
     public void Ascension_DestroysAndOwnerHeals()
@@ -150,7 +141,7 @@ public partial class CardScenarioTests
         Assert.Equal(25, g.Life[1]);
     }
 
-    // 最後の審判: すべてのユニットに、それぞれの攻撃力と同じダメージ。【禁呪】には効かない
+    // 最後の審判: すべてのユニットをずっと +1/+0 してから、それぞれの攻撃力と同じダメージ。【禁呪】には効かない
     [Fact, Covers(105)]
     public void LastJudgment_DamagesByOwnAtk()
     {
@@ -159,9 +150,11 @@ public partial class CardScenarioTests
         Put(g, 1, Row.Front, 0, V(5, 5, 4));
         var k = Put(g, 1, Row.Front, 1, Get(110));
         Cast(g, 0, 105, Target.None);
-        Assert.Equal(2, a.Hp);
+        Assert.Equal(1, a.Hp);  // 攻撃力1 → 2 にしてから2ダメージ
+        Assert.Equal(2, a.Atk);
         Assert.Null(g.At(1, Row.Front, 0));
-        Assert.Equal(5, k.Hp);
+        Assert.Equal(4, k.Hp);
+        Assert.Equal(4, k.Atk);
     }
 
     // 殉教者: 破壊されたら、自分のライフを3回復
@@ -192,17 +185,18 @@ public partial class CardScenarioTests
         Assert.False(f.Has(Keyword.FirstStrike));
     }
 
-    // 異端審問官: 戦闘で相手を倒すたび2回復（相手のターンの反撃でも）
+    // 異端審問官: 戦闘で相手を倒すたび、ライフを2回復し、自分のダメージも2取り除く（相手のターンの反撃でも）
     [Fact, Covers(108)]
     public void Inquisitor_HealsOnCombatKill()
     {
         var g = NewGame();
-        Put(g, 0, Row.Front, 0, Get(108));
-        Put(g, 1, Row.Front, 0, V(1, 1, 2));
+        var inq = Put(g, 0, Row.Front, 0, Get(108));
+        Put(g, 1, Row.Front, 0, V(1, 2, 2));
         g.Turn = 6;
         g.Battle(1);
         Assert.Null(g.At(1, Row.Front, 0));
         Assert.Equal(22, g.Life[0]);
+        Assert.Equal(4, inq.Hp);
     }
 
     // 贖罪者: 自分のライフが相手より少ない間、+2/+0【貫通】
@@ -258,19 +252,6 @@ public partial class CardScenarioTests
         Assert.Equal(3, u.Hp);
     }
 
-    // 甲板長: 前衛にいる間、隣の列の自分の前衛は【速攻】（出したターンでも本体を攻撃できる）
-    [Fact, Covers(114)]
-    public void Bosun_GivesChargeToAdjacent()
-    {
-        var g = NewGame();
-        Put(g, 0, Row.Front, 0, Get(114));
-        Put(g, 1, Row.Front, 0, V(9, 0, 9));
-        Put(g, 0, Row.Front, 1, V(3, 3, 3), played: 5);
-        Put(g, 0, Row.Front, 2, V(3, 3, 3), played: 5); // 隣ではない
-        g.Battle(0);
-        Assert.Equal(17, g.Life[1]);
-    }
-
     // 銛投げ: 【先制攻撃】を持たない射撃。前衛同士の戦闘と同時に撃つ
     [Fact, Covers(115)]
     public void Harpooner_FiresWithFrontCombat()
@@ -301,21 +282,21 @@ public partial class CardScenarioTests
         Assert.Equal(2, e.Hp);
     }
 
-    // 艦砲: 後衛から、戦闘フェイズの初めに同じ列の相手の後衛に2。いなければ本体に2
+    // 艦砲: 前衛・後衛どちらでも、戦闘フェイズの初めに同じ列の相手の後衛に4。いなければ本体に2
     [Fact, Covers(117)]
     public void Gunboat_HitsRearOrFace()
     {
         var g = NewGame();
         Put(g, 0, Row.Rear, 0, Get(117));
-        var r = Put(g, 1, Row.Rear, 0, V(3, 1, 4));
+        var r = Put(g, 1, Row.Rear, 0, V(3, 1, 5));
         g.Battle(0);
-        Assert.Equal(2, r.Hp);
+        Assert.Equal(1, r.Hp);
         Assert.Equal(20, g.Life[1]);
 
         g = NewGame();
-        Put(g, 0, Row.Rear, 0, Get(117));
+        Put(g, 0, Row.Front, 0, Get(117)); // 前衛でも働く（正面は空いているので、本体への攻撃2も加わる）
         g.Battle(0);
-        Assert.Equal(18, g.Life[1]);
+        Assert.Equal(16, g.Life[1]);
     }
 
     // 大海魔: 前衛にいる間、隣の列の相手の前衛は攻撃できない（正面とはふつうに戦う）

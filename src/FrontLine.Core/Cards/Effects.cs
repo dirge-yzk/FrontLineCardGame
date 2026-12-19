@@ -360,7 +360,7 @@ public sealed class Monastery(int maxHand) : Installation
         if (g.Hand[owner].Count <= maxHand) g.DrawCard(owner);
     }
 
-    public override double AiValue(Game g, int owner) => 2.5; // この先の数ターンで引く分（手札1枚は 1.2）
+    public override double AiValue(Game g, int owner) => 3.0; // この先の数ターンで引く分（手札1枚は 1.2）
 }
 
 /// <summary>自分のユニットが破壊されるたび祈りを1つ。N 個になったら、手札にカードを加えて、この設置を墓地に置く。大聖堂</summary>
@@ -391,18 +391,6 @@ public sealed class WarCry(int amount) : Installation
     public override double AiValue(Game g, int owner) => 1.5; // これから出す前衛にも効く分（今の前衛の分は盤面の評価に出る）
 }
 
-/// <summary>自分の場に設置があれば、自分のライフを N 回復する。巡礼</summary>
-public sealed class HealIfInstallation(int amount) : SpellEffect
-{
-    public override void Resolve(Game g, int p, Target t)
-    {
-        if (g.InstallationOf(p) is not null) g.HealFace(p, amount);
-    }
-
-    /// <summary>引き直し（手札の枚数は変わらない）にも少し価値を置く。0 だと設置のない時に一度もプレイしない</summary>
-    public override double AiValue(Game g, int p, Target target) => 0.3;
-}
-
 /// <summary>対象の相手のユニットを破壊する。その持ち主は、そのユニットの攻撃力と同じだけライフを回復する。昇天</summary>
 public sealed class DestroyTargetOwnerHeals : SpellEffect
 {
@@ -416,11 +404,14 @@ public sealed class DestroyTargetOwnerHeals : SpellEffect
     }
 }
 
-/// <summary>すべてのユニットに、それぞれの攻撃力と同じダメージ（同時。【禁呪】には効かない）。最後の審判</summary>
+/// <summary>すべてのユニットをずっと +1/+0 してから、それぞれの攻撃力と同じダメージ（同時。【禁呪】には効かない）。最後の審判</summary>
 public sealed class DamageAllByOwnAtk : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
     {
+        foreach (var (_, u) in g.AllUnits().ToList())
+            if (!u.Has(Keyword.Untargetable)) u.Bonus += 1;
+        g.Refresh();
         var hits = g.AllUnits().Where(x => !x.Unit.Has(Keyword.Untargetable)).Select(x => (x.Unit, x.Unit.Atk)).ToList();
         foreach (var (u, d) in hits)
             g.Hurt(u, d);

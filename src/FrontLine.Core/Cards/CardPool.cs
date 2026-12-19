@@ -35,29 +35,27 @@ public static class CardPool
     // ---------------- 第三弾「宗教・海賊」（docs/expansion-03.md。数値は測定前の案） ----------------
     // まだゲーム（All）には入れない。シミュレーターの --sets=1,2,3 で測るときだけ使う（絵がまだないため）
 
-    /// <summary>大聖堂が手札に加える 0 コストのユニット（デッキには入れられない）</summary>
-    public static readonly Card Archangel = Unit(111, "大天使", 0, 4, 8, Untargetable | DoubleStrike, "【禁呪】【二段攻撃】大聖堂が手札に加える。").InSet(3);
+    /// <summary>大聖堂が手札に加える 0 コストのユニット（デッキには入れられない）。旧 大天使</summary>
+    public static readonly Card Archangel = Unit(111, "熾天使", 0, 4, 8, Untargetable | DoubleStrike, "【禁呪】【二段攻撃】大聖堂が手札に加える。").InSet(3);
 
     public static IReadOnlyList<Card> Expansion3 { get; } = InSet(3,
     [
         // 宗教
-        SpellCard(101, "修道院", 2, TargetRule.None, "【設置】自分のターン終了時、手札が1枚以下なら、カードを1枚引く。", new Monastery(1)),
-        SpellCard(102, "大聖堂", 4, TargetRule.None, "【設置】自分のユニットが破壊されるたび、この設置に祈りを1つ置く。祈りが3つになったら、手札に0コスト 4/8【禁呪】【二段攻撃】の大天使を加え、この設置を墓地に置く。", new Cathedral(3, Archangel)),
-        SpellCard(103, "巡礼", 1, TargetRule.None, "カードを1枚引く。自分の場に設置があれば、さらに自分のライフを2回復する。", new Draw(1), new HealIfInstallation(2)),
+        SpellCard(101, "修道院", 2, TargetRule.None, "【設置】自分のターン終了時、手札が5枚以下なら、カードを1枚引く。", new Monastery(5)),
+        SpellCard(102, "大聖堂", 4, TargetRule.None, "【設置】自分のユニットが破壊されるたび、この設置に祈りを1つ置く。祈りが2つになったら、手札に0コスト 4/8【禁呪】【二段攻撃】の熾天使を加え、この設置を墓地に置く。", new Cathedral(2, Archangel)),
         SpellCard(104, "昇天", 3, TargetRule.EnemyUnit, "対象の相手のユニット1体を破壊する。その持ち主は、そのユニットの攻撃力と同じだけライフを回復する。", new DestroyTargetOwnerHeals()),
-        SpellCard(105, "最後の審判", 5, TargetRule.None, "すべてのユニットに、それぞれの攻撃力と同じダメージを与える。", new DamageAllByOwnAtk()),
+        SpellCard(105, "最後の審判", 5, TargetRule.None, "すべてのユニットを+1/+0する。その後、すべてのユニットに、それぞれの攻撃力と同じダメージを与える。", new DamageAllByOwnAtk()),
         Unit(106, "殉教者", 2, 2, 2, "このユニットが破壊された場合、自分のライフを3回復する。", new HealOnDeath(3)),
-        Unit(107, "聖歌隊", 3, 1, 4, "後衛にいる間、同じ列の自分の前衛は【先制攻撃】を持つ。", new GrantToFront(FirstStrike)),
-        Unit(108, "異端審問官", 4, 3, 4, "戦闘で相手のユニットを破壊するたび、自分のライフを2回復する。", new HealOnCombatKill(2)),
+        Unit(107, "聖歌隊", 2, 1, 3, "後衛にいる間、同じ列の自分の前衛は【先制攻撃】を持つ。", new GrantToFront(FirstStrike)),
+        Unit(108, "異端審問官", 4, 3, 4, "戦闘で相手のユニットを破壊するたび、自分のライフを2回復し、このユニットのダメージを2取り除く。", new HealOnCombatKill(2)),
         Unit(109, "贖罪者", 4, 3, 5, "自分のライフが相手より少ない間、+2/+0し、【貫通】を持つ。", new WhileBehind(2, Trample)),
-        Unit(110, "聖騎士", 6, 5, 5, FirstStrike | Untargetable, "【先制攻撃】【禁呪】"),
+        Unit(110, "聖騎士", 6, 4, 4, FirstStrike | Untargetable, "【先制攻撃】【禁呪】"),
         // 海賊
-        SpellCard(112, "鬨の声", 3, TargetRule.None, "【設置】自分の前衛すべてを+1/+0する。", new WarCry(1)),
+        SpellCard(112, "鬨の声", 2, TargetRule.None, "【設置】自分の前衛すべてを+1/+0する。", new WarCry(1)),
         SpellCard(113, "焼き討ち", 2, TargetRule.EnemyInstallationOrOwnUnit, "相手の設置1枚か、自分のユニット1体を対象にする。設置なら、墓地に置く。ユニットなら、相手ターンの終了時まで+2/+2する。その後、カードを1枚引く。", new BurnInstallationOrGrow(2), new Draw(1)),
-        Unit(114, "甲板長", 3, 2, 3, "前衛にいる間、隣の列の自分の前衛は【速攻】を持つ。", new GrantToAdjacentFronts(Charge)),
         Unit(115, "銛投げ", 3, 2, 3, Shooter, "【射撃】"),
         Unit(116, "夜襲者", 4, 3, 4, "前衛にプレイした時、相手の設置を墓地に置く。なければ、正面のユニットに2ダメージを与える。", new RaidOnPlay(2)),
-        Unit(117, "艦砲", 4, 2, 3, "後衛にいる間、自分の戦闘フェイズの初めに、同じ列の相手の後衛に2ダメージを与える。いなければ、相手プレイヤーに2ダメージを与える。", new Broadside(2)),
+        Unit(117, "艦砲", 4, 2, 3, "自分の戦闘フェイズの初めに、同じ列の相手の後衛に4ダメージを与える。いなければ、相手プレイヤーに2ダメージを与える。", new Broadside(4, 2)),
         Unit(118, "大海魔", 7, 6, 9, "前衛にいる間、隣の列の相手の前衛は攻撃できない（射撃・先制攻撃も含む）。", new Tentacles()),
     ]);
 
@@ -191,7 +189,7 @@ public static class CardPool
     /// 欠番（削除したカードの No）。カードを消したら、その No をここに足す。同じ No を新しいカードに使うと、
     /// 古いデッキのファイルや測定結果が別のカードを指してしまうので、使い回しを禁止する（BuildIndex が弾く）
     /// </summary>
-    public static IReadOnlyList<int> RetiredNos { get; } = [1, 11, 13, 31, 57, 60, 65, 67, 76, 81, 83, 85, 96, 98, 99]; // 1 剣士・11 灰熊（第一弾を70種にするため削除）、57 供犠、60 奇襲、65 特訓（第9弾で削除）。76 手下・81 凍結瓶（霊薬に統合）・96 招集・98 鷹匠・99 大盾兵（第二弾の調整で削除）。13 壁傀儡・31 略奪者・67 乱射・83 膏薬・85 複製（第二弾のテストプレイ前に削除）
+    public static IReadOnlyList<int> RetiredNos { get; } = [1, 11, 13, 31, 57, 60, 65, 67, 76, 81, 83, 85, 96, 98, 99, 103, 114]; // 1 剣士・11 灰熊（第一弾を70種にするため削除）、57 供犠、60 奇襲、65 特訓（第9弾で削除）。76 手下・81 凍結瓶（霊薬に統合）・96 招集・98 鷹匠・99 大盾兵（第二弾の調整で削除）。13 壁傀儡・31 略奪者・67 乱射・83 膏薬・85 複製（第二弾のテストプレイ前に削除）。103 巡礼・114 甲板長（第三弾の1回目の測定の後に削除）
 
     private static readonly Dictionary<int, Card> _byNo = BuildIndex();
 
