@@ -95,30 +95,29 @@ public static class CardPool
     public static IReadOnlyList<Card> Expansion5 { get; } = InSet(5,
     [
         // 商会
-        SpellCard(148, "金貨袋", 0, TargetRule.None, "このターンのマナを2増やす。", new GainManaThisTurn(2)),
+        SpellCard(148, "金貨袋", 0, TargetRule.None, "このターンのマナを3増やす。", new GainManaThisTurn(3)),
         SpellCard(149, "質入れ", 0, TargetRule.OwnUnit, "対象の自分のユニット1体を手札に戻す。このターンのマナを、そのユニットのコストと同じだけ増やす。", new Pawn()),
         SpellCard(150, "手付金", 1, TargetRule.None, "このスペルが場にある限り、自分のコスト5以上のユニットのコストを2減らす。カードを1枚引く。", new DiscountWhileOnField(5, 2), new Draw(1)),
         Unit(151, "行商人", 2, 2, 2, "プレイした時、カードを1枚引く。", new DrawOnPlay(1)),
-        Unit(152, "剣客", 2, 4, 4, "【維持コスト1】", new Upkeep(1)),
-        SpellCard(153, "大市場", 2, TargetRule.None, "【設置】自分のコスト6以上のユニットのコストを2減らす。", new Market(6, 2)),
+        Unit(152, "剣客", 2, 4, 4, "【維持コスト2】", new Upkeep(2)),
+        SpellCard(153, "大市場", 2, TargetRule.None, "【設置】自分のコスト6以上のユニットのコストを3減らす。", new Market(6, 3)),
         SpellCard(154, "商取引", 2, TargetRule.None, "相手はカードを1枚引く。自分はカードを3枚引く。", new OpponentDraws(1), new Draw(3)),
         Unit(155, "金庫番", 3, 1, 6, "自分のターン開始時、そのターンのマナを1増やす。", new Supply(1)),
-        Unit(156, "傭兵団", 4, 6, 7, "次の自分のターン開始時のマナを2減らす。", new NextTurnManaOnPlay(-2)),
+        Unit(156, "民兵", 3, 5, 5, "次の自分のターン開始時のマナを2減らす。", new NextTurnManaOnPlay(-2)),
         Unit(157, "問屋", 5, 4, 5, "場にある限り、自分のユニットのコストを1減らす。", new DiscountUnits(1)),
-        Unit(158, "大商人", 5, 3, 5, "プレイした時、自分の手札が4枚になるまでカードを引く。", new DrawUpToOnPlay(4)),
-        Unit(159, "傭兵頭", 5, 8, 8, FirstStrike, "【先制攻撃】【維持コスト2】", new Upkeep(2)),
+        Unit(158, "大商人", 5, 3, 5, "プレイした時、自分の手札が5枚になるまでカードを引く。", new DrawUpToOnPlay(5)),
+        Unit(159, "傭兵団", 5, 8, 8, "【維持コスト3】", new Upkeep(3)),
         // 貧民街
-        Unit(160, "溝鼠", 1, 1, 3, Plague, "【疫病】"),
-        SpellCard(161, "汚染水", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体を-3/-1する。カードを1枚引く。", new WeakenTarget(3, 1), new Draw(1)),
-        SpellCard(162, "飢饉", 1, TargetRule.None, "自分に4ダメージ、相手に2ダメージを与える。カードを1枚引く。その後、自分のライフが相手より少ないなら、さらに1枚引く。", new Famine(4, 2)),
+        Unit(160, "溝鼠", 1, 2, 3, Plague, "【疫病】"),
+        SpellCard(161, "汚染水", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体を-2/-1する。カードを1枚引く。", new WeakenTarget(2, 1), new Draw(1)),
         Unit(163, "浮浪者", 2, 2, 3, "自分のライフが相手より少ない間、+2/+2する。", new WhileBehindStats(2, 2)),
         Unit(164, "掏摸", 2, 2, 2, "プレイした時、自分のライフが相手より少ないなら、カードを2枚引く。", new DrawIfBehindOnPlay(2)),
-        Unit(165, "疫医", 3, 2, 3, Plague | FirstStrike, "【疫病】【先制攻撃】"),
-        SpellCard(166, "闇市", 3, TargetRule.None, "【設置】自分のターン開始時、自分に2ダメージを与える。カードを1枚引き、そのターンのマナを1増やす。", new BlackMarket(2)),
+        Unit(165, "瘴気使い", 3, 2, 3, Plague | FirstStrike, "【疫病】【先制攻撃】"),
+        SpellCard(166, "闇市", 0, TargetRule.None, "【設置】自分のターン開始時、自分に2ダメージを与える。カードを1枚引き、そのターンのマナを1増やす。", new BlackMarket(2)),
         SpellCard(167, "一揆", 3, TargetRule.None, "自分のライフが相手より少ないなら、その差と同じダメージを相手に与える。", new Uprising()),
-        Unit(168, "吹矢使い", 4, 2, 3, Shooter | FirstStrike | Plague, "【射撃】【先制攻撃】【疫病】"),
-        Unit(169, "暴徒", 4, 6, 6, Charge, "【速攻】プレイした時、自分に3ダメージを与える。", new SelfDamageOnPlay(3)),
-        Unit(170, "狂人", 4, 1, 4, Plague, "【疫病】自分のライフが相手より少ない間、【二段攻撃】を持つ。", new WhileBehind(0, DoubleStrike)),
+        Unit(168, "吹矢使い", 4, 2, 3, Shooter | Plague, "【射撃】【疫病】"),
+        Unit(169, "暴徒", 4, 6, 6, Charge, "【速攻】プレイした時、自分に6ダメージを与える。", new SelfDamageOnPlay(6)),
+        Unit(170, "狂人", 4, 2, 4, Plague, "【疫病】自分のライフが相手より少ない間、【二段攻撃】を持つ。", new WhileBehind(0, DoubleStrike)),
         Unit(171, "顔役", 5, 4, 6, "自分のターン終了時、自分のライフが相手より少ないなら、カードを1枚引く。", new DrawAtTurnEndIfBehind()),
         Unit(172, "疫病神", 7, 20, 20, Trample, "【貫通】自分のライフ1点につき、-1/-1する。", new ShrinkPerOwnLife()),
     ]);
@@ -254,7 +253,7 @@ public static class CardPool
     /// 欠番（削除したカードの No）。カードを消したら、その No をここに足す。同じ No を新しいカードに使うと、
     /// 古いデッキのファイルや測定結果が別のカードを指してしまうので、使い回しを禁止する（BuildIndex が弾く）
     /// </summary>
-    public static IReadOnlyList<int> RetiredNos { get; } = [1, 11, 13, 31, 57, 60, 65, 67, 76, 81, 83, 85, 91, 96, 98, 99, 103, 114, 120, 127, 128, 131, 132, 140, 144, 122, 123, 134]; // 1 剣士・11 灰熊（第一弾を70種にするため削除）、57 供犠、60 奇襲、65 特訓（第9弾で削除）。76 手下・81 凍結瓶（霊薬に統合）・96 招集・98 鷹匠・99 大盾兵（第二弾の調整で削除）。13 壁傀儡・31 略奪者・67 乱射・83 膏薬・85 複製（第二弾のテストプレイ前に削除）。103 巡礼・114 甲板長（第三弾の1回目の測定の後に削除）。91 毒狩人（弾を16枚にするため削除）。120 物見・127 野営地・128 族長・131 石工・132 跳ね橋・140 砲塔・144 石塁（第四弾の候補。1回目の測定の後に削除）。122 遠征・123 荷下ろし・134 石垣（第四弾の候補。2回目の測定の後に削除）
+    public static IReadOnlyList<int> RetiredNos { get; } = [1, 11, 13, 31, 57, 60, 65, 67, 76, 81, 83, 85, 91, 96, 98, 99, 103, 114, 120, 127, 128, 131, 132, 140, 144, 122, 123, 134, 162]; // 1 剣士・11 灰熊（第一弾を70種にするため削除）、57 供犠、60 奇襲、65 特訓（第9弾で削除）。76 手下・81 凍結瓶（霊薬に統合）・96 招集・98 鷹匠・99 大盾兵（第二弾の調整で削除）。13 壁傀儡・31 略奪者・67 乱射・83 膏薬・85 複製（第二弾のテストプレイ前に削除）。103 巡礼・114 甲板長（第三弾の1回目の測定の後に削除）。91 毒狩人（弾を16枚にするため削除）。120 物見・127 野営地・128 族長・131 石工・132 跳ね橋・140 砲塔・144 石塁（第四弾の候補。1回目の測定の後に削除）。122 遠征・123 荷下ろし・134 石垣（第四弾の候補。2回目の測定の後に削除）。162 飢饉（第五弾の候補。1回目の測定の後に削除）
 
     private static readonly Dictionary<int, Card> _byNo = BuildIndex();
 

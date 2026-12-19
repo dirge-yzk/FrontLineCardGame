@@ -541,19 +541,6 @@ public sealed class WeakenTarget(int atk, int hp) : SpellEffect
     }
 }
 
-/// <summary>自分に self、相手に enemy のダメージ。1枚引き、その後自分のライフが相手より少ないならさらに1枚引く。飢饉</summary>
-public sealed class Famine(int self, int enemy) : SpellEffect
-{
-    public override void Resolve(Game g, int p, Target t)
-    {
-        g.HurtFace(p, g.FaceDamage(p, self));
-        g.DamageEnemyFace(p, enemy);
-        g.DrawCard(p);
-        if (g.Behind(p)) g.DrawCard(p);
-        g.Refresh();
-    }
-}
-
 /// <summary>自分のライフが相手より少ないなら、その差と同じダメージを相手に与える。一揆</summary>
 public sealed class Uprising : SpellEffect
 {

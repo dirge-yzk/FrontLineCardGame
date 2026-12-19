@@ -22,20 +22,20 @@ public partial class CardScenarioTests
         Put(g, 0, Row.Front, 0, Get(160)); // 1/3
         var e = Put(g, 1, Row.Front, 0, V(3, 3, 5));
         g.Battle(0);
-        Assert.Equal((2, 4, 4), (e.Atk, e.Hp, e.MaxHp));
-        Assert.Null(g.At(0, Row.Front, 0)); // 反撃は -1/-1 を受ける前の 3
+        Assert.Equal((1, 3, 3), (e.Atk, e.Hp, e.MaxHp));
+        Assert.Null(g.At(0, Row.Front, 0)); // 反撃は -2/-2 を受ける前の 3
 
         g = NewGame();
         Put(g, 0, Row.Front, 0, Get(160));
         g.Battle(0);
-        Assert.Equal(19, g.Life[1]);
+        Assert.Equal(18, g.Life[1]);
 
         // 攻撃力は0で止まる（その後の強化はそのまま効く）
         g = NewGame();
         Put(g, 0, Row.Front, 0, Get(160));
-        e = Put(g, 1, Row.Front, 0, V(3, 0, 5));
+        e = Put(g, 1, Row.Front, 0, V(3, 1, 5));
         g.Battle(0);
-        Assert.Equal((0, 4), (e.Atk, e.Hp));
+        Assert.Equal((0, 3), (e.Atk, e.Hp));
         g.GrowUnit(e, 2, 0);
         Assert.Equal(2, e.Atk);
     }
@@ -52,7 +52,7 @@ public partial class CardScenarioTests
         Assert.Equal(1, u.Hp);
     }
 
-    // 吹矢使い: 【射撃】【先制攻撃】【疫病】
+    // 吹矢使い: 【射撃】【疫病】
     [Fact, Covers(168)]
     public void Blowgunner_ShootsPlague()
     {
@@ -61,6 +61,7 @@ public partial class CardScenarioTests
         var e = Put(g, 1, Row.Front, 0, V(3, 3, 5));
         g.Battle(0);
         Assert.Equal((1, 3, 3), (e.Atk, e.Hp, e.MaxHp));
+        Assert.False(g.At(0, Row.Rear, 0)!.Has(Keyword.FirstStrike));
     }
 
     // 狂人: 【疫病】。ライフで負けている間【二段攻撃】
@@ -71,14 +72,14 @@ public partial class CardScenarioTests
         Put(g, 0, Row.Front, 0, Get(170)); // 1/4
         var e = Put(g, 1, Row.Front, 0, V(3, 0, 6));
         g.Battle(0);
-        Assert.Equal(5, e.Hp);
+        Assert.Equal(4, e.Hp);
 
         g = NewGame();
         g.Life[0] = 10;
         Put(g, 0, Row.Front, 0, Get(170));
         e = Put(g, 1, Row.Front, 0, V(3, 0, 6));
         g.Battle(0);
-        Assert.Equal(4, e.Hp);
+        Assert.Equal(2, e.Hp);
     }
 
     // ====================================================================
@@ -92,13 +93,13 @@ public partial class CardScenarioTests
         var g = NewGame(6);
         StackDeck(g, 0, 3);
         Put(g, 0, Row.Front, 0, Get(152)); // 4/4 維持1
-        Assert.Equal(3 + 1 - 1, g.StartTurn());
+        Assert.Equal(3 + 1 - 2, g.StartTurn());
 
         g = NewGame(6);
         StackDeck(g, 0, 3);
-        var head = Put(g, 0, Row.Front, 0, Get(159)); // 8/8【先制攻撃】維持2
-        Assert.True(head.Has(Keyword.FirstStrike));
-        Assert.Equal(3 + 1 - 2, g.StartTurn());
+        var head = Put(g, 0, Row.Front, 0, Get(159)); // 8/8 維持3
+        Assert.False(head.Has(Keyword.FirstStrike));
+        Assert.Equal(3 + 1 - 3, g.StartTurn());
 
         g = NewGame(6);
         StackDeck(g, 0, 3);
@@ -136,6 +137,7 @@ public partial class CardScenarioTests
         var g = NewGame(6);
         StackDeck(g, 0, 5);
         FieldSpell(g, 0, 166);
+        Assert.Equal(0, Get(166).Cost);
         Assert.Equal(3 + 1 + 1, g.StartTurn());
         Assert.Equal(18, g.Life[0]);
         Assert.Equal(2, g.Hand[0].Count);
@@ -147,7 +149,7 @@ public partial class CardScenarioTests
     {
         var g = NewGame();
         Cast(g, 0, 148, Target.None);
-        Assert.Equal(2, g.TakeManaGain(0));
+        Assert.Equal(3, g.TakeManaGain(0));
         Assert.Equal(0, g.TakeManaGain(0));
     }
 
@@ -188,8 +190,8 @@ public partial class CardScenarioTests
         Assert.Single(g.Hand[0]);
         Assert.Equal(2, g.CostOf(0, Get(158)));
         Assert.Equal(1, g.CostOf(0, Get(152))); // 剣客 2：5未満なので問屋の -1 だけ
-        Cast(g, 0, 153, Target.None); // 大市場：6以上 -2
-        Assert.Equal(7 - 2 - 2 - 1, g.CostOf(0, Get(172))); // 疫病神 7
+        Cast(g, 0, 153, Target.None); // 大市場：6以上 -3
+        Assert.Equal(1, g.CostOf(0, Get(172))); // 疫病神 7（7−3−2−1 で1）
         Assert.Equal(2, g.CostOf(0, Get(158))); // 5 は大市場の対象外
         Assert.Equal(0, g.CostOf(0, Get(148))); // スペルは下がらない
         Assert.NotNull(g.InstallationOf(0));
@@ -220,7 +222,7 @@ public partial class CardScenarioTests
         Assert.Equal((3, 1), (g.Hand[0].Count, g.Hand[1].Count));
     }
 
-    // 大商人: プレイした時、手札が4枚になるまで引く
+    // 大商人: プレイした時、手札が5枚になるまで引く
     [Fact, Covers(158)]
     public void GrandMerchant_DrawsUpToFour()
     {
@@ -228,44 +230,26 @@ public partial class CardScenarioTests
         StackDeck(g, 0, 8);
         Hold(g, 0, V(1, 1, 1));
         PlaceUnit(g, 0, Get(158), Row.Front, 0);
-        Assert.Equal(4, g.Hand[0].Count);
+        Assert.Equal(5, g.Hand[0].Count);
     }
 
     // ====================================================================
     // 貧民街：ライフの条件と、自分へのダメージ
     // ====================================================================
 
-    // 汚染水: 相手のユニットを -3/-1（永続。攻撃力は0で止まる）。1枚引く
+    // 汚染水: 相手のユニットを -2/-1（永続。攻撃力は0で止まる）。1枚引く
     [Fact, Covers(161)]
     public void TaintedWater_Weakens()
     {
         var g = NewGame();
         StackDeck(g, 0, 3);
-        var e = Put(g, 1, Row.Front, 0, V(3, 4, 5));
-        var f = Put(g, 1, Row.Front, 1, V(3, 2, 5));
+        var e = Put(g, 1, Row.Front, 0, V(3, 3, 5));
+        var f = Put(g, 1, Row.Front, 1, V(3, 1, 5));
         Cast(g, 0, 161, Target.Slot(Row.Front, 0));
         Cast(g, 0, 161, Target.Slot(Row.Front, 1));
         Assert.Equal((1, 4, 4), (e.Atk, e.Hp, e.MaxHp));
         Assert.Equal((0, 4), (f.Atk, f.Hp));
         Assert.Equal(2, g.Hand[0].Count);
-    }
-
-    // 飢饉: 自分に4、相手に2。1枚引き、その後ライフで負けていればさらに1枚
-    [Fact, Covers(162)]
-    public void Famine_HurtsBothAndDraws()
-    {
-        var g = NewGame();
-        StackDeck(g, 0, 5);
-        Cast(g, 0, 162, Target.None);
-        Assert.Equal((16, 18), (g.Life[0], g.Life[1]));
-        Assert.Equal(2, g.Hand[0].Count);
-
-        g = NewGame();
-        StackDeck(g, 0, 5);
-        g.Life[1] = 10;
-        Cast(g, 0, 162, Target.None);
-        Assert.Equal((16, 8), (g.Life[0], g.Life[1]));
-        Assert.Single(g.Hand[0]);
     }
 
     // 浮浪者: ライフで負けている間 +2/+2（同じライフでは満たさない）
@@ -312,7 +296,7 @@ public partial class CardScenarioTests
     {
         var g = NewGame();
         PlaceUnit(g, 0, Get(169), Row.Front, 0);
-        Assert.Equal(17, g.Life[0]);
+        Assert.Equal(14, g.Life[0]);
         g.Battle(0);
         Assert.Equal(14, g.Life[1]);
     }
