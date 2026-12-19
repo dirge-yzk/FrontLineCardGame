@@ -36,27 +36,26 @@ public static class CardPool
     public static IReadOnlyList<Card> Expansion2 { get; } = InSet(2,
     [
         // 錬金術（スペル）
-        SpellCard(78, "大爆成", 4, TargetRule.None, "相手プレイヤーに4ダメージを与える。自分の場に他のスペル1枚につき、さらに2ダメージを与える。", new FacePerOwnSpell(4, 2)),
-        SpellCard(79, "火だるま", 2, TargetRule.OwnUnit, "対象の自分のユニット1体を破壊する。その耐久力と同じダメージを相手プレイヤーに与える。", new Immolate()),
-        SpellCard(80, "腐食液", 2, TargetRule.EnemyUnit, "対象の相手のユニット1体に2ダメージを与える。自分の場に他のスペルが1枚以上あるなら、代わりに破壊する。", new DamageOrDestroyIfOwnSpell(2)),
+        SpellCard(78, "大爆成", 3, TargetRule.EnemyUnitOrFace, "相手のユニット1体か相手プレイヤーに4ダメージを与える。自分の場に他のスペル1枚につき、さらに2ダメージを与える。", new FacePerOwnSpell(4, 2)),
+        SpellCard(79, "火だるま", 1, TargetRule.OwnUnit, "対象の自分のユニット1体を破壊する。その耐久力と同じダメージを相手プレイヤーに与える。", new Immolate()),
+        SpellCard(80, "腐食液", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体に2ダメージを与える。自分の場に他のスペルが1枚以上あるなら、代わりに破壊する。", new DamageOrDestroyIfOwnSpell(2)),
         SpellCard(82, "霊薬", 2, TargetRule.EnemyFront, "対象の相手の前衛1体は、このスペルが場にある限り攻撃できない（射撃と先制攻撃も含む）。自分のライフを3回復する。カードを1枚引く。", new FreezeTarget(), new HealOwnFace(3), new Draw(1)),
-        SpellCard(83, "膏薬", 1, TargetRule.OwnUnit, "対象の自分のユニット1体のダメージをすべて取り除く。カードを1枚引く。", new HealTargetFully(), new Draw(1)),
         SpellCard(84, "吸魂", 3, TargetRule.EnemyUnit, "対象の相手のユニット1体に4ダメージを与える。そのダメージで実際に減らした耐久力と同じだけ、自分のライフを回復する。", new Drain(4)),
-        SpellCard(85, "複製", 1, TargetRule.SpellOnField, "対象の、場にある他のスペル1枚と同じカードを1枚、手札に加える。同じ名前のカードは対象にできない。", new CopySpell()),
+        SpellCard(85, "複製", 0, TargetRule.SpellOnField, "対象の、場にある他のスペル1枚と同じカードを1枚、手札に加える。同じ名前のカードは対象にできない。", new CopySpell()),
         // 陰謀
         Unit(86, "密使", 2, 2, 3, "このユニットが破壊された場合、カードを1枚引く。", new DrawOnDeath(1)),
         Unit(87, "奸臣", 3, 2, 4, "自分の他のユニットが破壊されるたび、+1/+1する。", new Schemer(1)),
-        Unit(88, "死士", 3, 2, 3, "前衛にいる間にこのユニットが破壊された場合、正面のユニットに3ダメージを与える。", new DeathBlow(3)),
-        Unit(89, "落武者", 5, 4, 3, Charge | Retreat, "【速攻】【撤退】"),
-        Unit(90, "暗殺者", 4, 3, 2, Poison | FirstStrike, "【道連れ】【先制攻撃】"),
+        Unit(88, "死士", 3, 2, 3, "前衛にいる間にこのユニットが破壊された場合、正面のユニットに5ダメージを与える。", new DeathBlow(5)),
+        Unit(89, "落武者", 6, 4, 3, Charge | Retreat, "【速攻】【撤退】"),
+        Unit(90, "暗殺者", 4, 4, 1, Poison | FirstStrike, "【道連れ】【先制攻撃】"),
         Unit(91, "毒狩人", 4, 2, 3, Shooter | Poison, "【射撃】【道連れ】"),
         Unit(92, "黒幕", 5, 3, 6, "自分の他のユニットが破壊されるたび、相手プレイヤーに2ダメージを与える。", new Mastermind(2)),
         Unit(93, "簒奪者", 5, 5, 6, "同じ列の自分の前衛が相手のターンに破壊されていた場合、前進した時、+3/+3する。", new Usurp(3)),
-        Unit(94, "暴君", 7, 9, 9, Charge, "【速攻】プレイする時、対象の他の自分のユニット1体を破壊する。", new Tyrant()),
+        Unit(94, "暴君", 7, 7, 9, Charge, "【速攻】プレイする時、対象の他の自分のユニット1体を破壊する。", new Tyrant()),
         SpellCard(95, "毒塗り", 1, TargetRule.OwnUnit, "対象の自分のユニット1体に、相手ターンの終了時まで【道連れ】を与える。カードを1枚引く。", new CoatTarget(0, Poison), new Draw(1)),
         SpellCard(97, "緊急招集", 5, TargetRule.OwnEmptyFront, "自分の空いている前衛1か所に、4/5【先制攻撃】の用心棒を出す。", new SummonToken(Bodyguard)),
         // テーマなし
-        Unit(100, "魔術師", 6, 4, 4, Shooter, "【射撃】前進しない。", new Arcanist()),
+        Unit(100, "魔術師", 6, 5, 4, Shooter, "【射撃】前進しない。", new Arcanist()),
     ]);
 
     private static IReadOnlyList<Card> InSet(int set, Card[] cards)
@@ -74,7 +73,7 @@ public static class CardPool
         Vanilla(4, "斧手", 4, 4, 4), Vanilla(5, "岩蟹", 4, 3, 6),
         Vanilla(6, "猛虎", 5, 4, 6), Vanilla(7, "樹人", 5, 3, 8),
         Vanilla(8, "古参", 6, 4, 8), Vanilla(9, "門衛", 6, 3, 10), Vanilla(10, "荒鷲", 6, 5, 6),
-        Vanilla(12, "玄武", 7, 6, 12), Vanilla(13, "壁傀儡", 7, 5, 14), // 7コストは大きく（第9弾）
+        Vanilla(12, "玄武", 7, 6, 12), // 7コストは大きく（第9弾）
 
         // 1コスト
         Unit(2, "針鼠", 2, 2, 4, "相手の戦闘フェイズの間、+1/+0する。", new Guard(1)),
@@ -85,26 +84,25 @@ public static class CardPool
         Unit(17, "先斬螂", 2, 3, 1, FirstStrike, "【先制攻撃】"),
         Unit(18, "突進猪", 2, 1, 3, "自分の戦闘フェイズの間、+4/+0する。", new Assault(4)),
         Unit(19, "爆裂茸", 2, 3, 3, "このユニットが破壊された場合、相手プレイヤーに1ダメージを与える。", new DeathFace(1)),
-        Unit(20, "軍医", 2, 3, 4, "後衛にいる間、自分ターンの終了時に、同じ列の自分の前衛のダメージを2取り除く。", new Medic(2)),
-        Unit(21, "魔喰い", 2, 3, 3, "自分がスペルをプレイするたび、+1/+1する。", new SpellGrow(1)),
-        Unit(22, "進撃者", 2, 2, 3, "前進した時、+1/+1する。", new Reinforce(1)),
-        Unit(23, "方陣", 2, 2, 3, "前衛にいる間、隣の列の自分の前衛1体につき、+1/+2する。", new Phalanx(1, 2)),
-        Unit(24, "巨人殺し", 2, 2, 4, "前衛にいて、正面のユニットの攻撃力が4以上の間、+3/+0する。", new GiantSlayer(4, 3)),
+        Unit(20, "軍医", 2, 3, 4, "自分ターンの終了時に、同じ列の他の自分のユニットのダメージを2取り除く。", new Medic(2)),
+        Unit(21, "魔喰らい", 2, 3, 3, "自分がスペルをプレイするたび、+1/+1する。", new SpellGrow(1)),
+        Unit(22, "旗持ち", 2, 2, 3, "前進した時、+1/+1する。", new Reinforce(1)),
+        Unit(23, "方陣", 2, 2, 3, "隣の列の自分のユニット1体につき、+1/+2する。", new Phalanx(1, 2)),
+        Unit(24, "英雄", 2, 2, 4, "正面のユニットの攻撃力が4以上の間、+3/+0する。", new GiantSlayer(4, 3)),
         Unit(25, "錬成卵", 2, 0, 3, "このユニットが破壊された場合、同じ場所に3/3の錬成体を出す。", new LeaveToken(EggBeast)),
         Unit(26, "転位魔", 2, 2, 3, "プレイした時、同じ列の相手プレイヤーの前衛と後衛を入れ替える。片方だけなら、もう一方の場所へ動かす。", new Breach()),
-        Unit(27, "前哨", 2, 2, 3, "前衛にプレイした時、正面が空いていれば、カードを1枚引く。", new ScoutDraw(1)),
+        Unit(27, "前哨", 2, 2, 3, "プレイした時、正面が空いていれば、カードを1枚引く。", new ScoutDraw(1)),
         Unit(28, "補給兵", 3, 1, 4, "戦場にいる限り、自分のターン開始時に引くカードを+1枚、マナを+1する。", new Supply(1, 1)),
         // 3コスト
-        Unit(29, "伍長", 3, 3, 3, "前衛にいる間、隣の列の自分の前衛を+1/+0する。", new Captain(1)),
+        Unit(29, "伍長", 3, 3, 3, "隣の列の自分の前衛を+1/+0する。", new Captain(1)),
         Unit(30, "再生体", 3, 3, 4, "各ターンの終了時に、このユニットのダメージを1取り除く。", new Regen(1)),
-        Unit(31, "略奪者", 3, 3, 4, "相手プレイヤーを攻撃してダメージを与えるたび、カードを1枚引く。", new Plunder(1)),
         // 4コスト
         Unit(32, "騎兵", 4, 3, 3, Charge, "【速攻】自分の戦闘フェイズの間、+1/+0する。", new Assault(1)),
         Unit(33, "喰札鬼", 4, 7, 6, Trample, "【貫通】プレイする時、対象の他の手札2枚を捨てる。", new DiscardOnPlay(2)),
         Unit(34, "散棘蜥", 4, 2, 3, "プレイした時、同じ列と隣の列の相手の前衛すべてに2ダメージを与える。", new Javelin(2, withSameCol: true)),
         Unit(35, "鎧喰い", 4, 3, 3, "前衛にプレイした時、正面のユニットに3ダメージを与える。", new FacingDamageOnPlay(3)),
         Unit(36, "戦鬼", 4, 3, 5, "すべての前衛が受ける戦闘ダメージを+2する。", new WarBeast(2)),
-        Unit(37, "騎馬兵", 4, 4, 3, "前衛にいて、正面が空いている間、+3/+0する。", new Breaker(3)),
+        Unit(37, "騎馬兵", 4, 4, 3, FirstStrike, "【先制攻撃】前衛にいて、正面が空いている間、+3/+0する。", new Breaker(3)),
         // 5コスト
         Unit(38, "脱皮獣", 5, 4, 5, "このユニットが破壊された場合、同じ場所に1/1の抜け殻を出す。", new LeaveToken(Husk)),
         Unit(39, "弓兵", 5, 4, 2, Shooter, "【射撃】"),
@@ -112,7 +110,7 @@ public static class CardPool
         Unit(41, "破城槌", 5, 2, 7, "前衛にいて、正面にユニットがいる間、+3/+0する。", new Ram(3)),
         Unit(42, "狂戦士", 5, 4, 5, "受けているダメージ1につき、+1/+0する。", new Berserk()),
         Unit(43, "指揮官", 5, 3, 5, "後衛にいる間、同じ列の自分の前衛を+3/+0する。", new Commander(3)),
-        Unit(44, "処刑人", 5, 3, 6, "戦闘で相手プレイヤーのユニットを破壊するたび、+2/+2する。", new Executioner(2)),
+        Unit(44, "処刑人", 5, 3, 6, "戦闘で相手のユニットを破壊するたび、+2/+2する。", new Executioner(2)),
         Unit(45, "死爆蟲", 5, 5, 5, "このユニットが破壊された場合、すべてのユニットに2ダメージを与える。", new Calamity(2)),
         Unit(46, "弩手部隊", 4, 2, 3, "前衛にプレイした時、同じ列の後衛が空いていれば、そこに【射撃】を持つ2/2の射手を出す。", new RearToken(ArcherToken)),
         Unit(47, "投石機", 5, 3, 4, "後衛にいる間、自分の戦闘フェイズの初めに、同じ列と隣の列の相手の前衛すべてに2ダメージを与える。", new Mortar(2)),
@@ -129,16 +127,15 @@ public static class CardPool
 
         // スペル
         SpellCard(58, "火花", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体に2ダメージを与える。それがキーワード能力を持つなら、さらに2ダメージを与える。その後、カードを1枚引く。", new DamageTargetKeywordBonus(2, 2), new Draw(1)),
-        SpellCard(59, "雷撃", 1, TargetRule.EnemyUnit, "対象の相手プレイヤーのユニット1体に4ダメージを与える。", new DamageTarget(4)),
+        SpellCard(59, "雷撃", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体に4ダメージを与える。", new DamageTarget(4)),
         SpellCard(61, "鼓舞", 1, TargetRule.OwnUnit, "対象の自分のユニット1体を、相手ターンの終了時まで+3/+0する。その後、カードを1枚引く。", new BuffTarget(3), new Draw(1)),
         SpellCard(62, "結界", 1, TargetRule.None, "このスペルが場にある限り、自分が受けるダメージをすべて3軽減し、自分のユニットが受けるダメージをすべて1軽減する。このスペルが場を離れた時、カードを1枚引く。", new ShieldWhileOnField(3), new ShieldUnitsWhileOnField(1), new DrawOnLeave(1)),
         Unit(63, "魔力の泉", 3, 0, 4, "自分のターンの開始時、このユニットを破壊し、そのターンのマナを+4する。", new ManaWell(4)),
-        SpellCard(64, "火攻", 2, TargetRule.EnemyUnit, "対象の相手プレイヤーのユニット1体に2ダメージを与える。その後、相手プレイヤーに2ダメージを与える。", new DamageTarget(2), new DamageEnemyFace(2)),
-        SpellCard(66, "斉射", 4, TargetRule.None, "相手プレイヤーのユニットすべてに3ダメージを与える。", new DamageEnemyUnits(3)),
-        SpellCard(67, "乱射", 3, TargetRule.None, "すべてのユニットに3ダメージを与える。", new DamageAllUnits(3)),
+        SpellCard(64, "火炎壺", 2, TargetRule.EnemyUnit, "対象の相手のユニット1体に2ダメージを与える。その後、相手プレイヤーに2ダメージを与える。", new DamageTarget(2), new DamageEnemyFace(2)),
+        SpellCard(66, "掃射", 4, TargetRule.None, "相手のユニットすべてに3ダメージを与える。", new DamageEnemyUnits(3)),
         SpellCard(68, "占術", 2, TargetRule.None, "カードを3枚引く。", new Draw(3)),
-        SpellCard(69, "自滅", 3, TargetRule.EnemyUnit, "対象の相手プレイヤーのユニット1体に、その攻撃力と同じダメージを与える。", new DamageTargetByItsAtk()),
-        SpellCard(70, "抹消", 5, TargetRule.EnemyUnit, "対象の相手プレイヤーのユニット1体を破壊する。", new DestroyTarget()),
+        SpellCard(69, "自刀", 3, TargetRule.EnemyUnit, "対象の相手のユニット1体に、その攻撃力と同じダメージを与える。", new DamageTargetByItsAtk()),
+        SpellCard(70, "抹消", 5, TargetRule.EnemyUnit, "対象の相手のユニット1体を破壊する。", new DestroyTarget()),
         SpellCard(71, "寝返り", 6, TargetRule.EnemyFrontFacingEmpty, "正面にユニットがいない、対象の相手プレイヤーの前衛1体を奪い、同じ列の自分の前衛に出す。", new StealFront()),
         SpellCard(72, "焦土", 9, TargetRule.None, "戦場のユニット1体につき、コストを-1する。すべてのユニットを破壊する。", new DiscountPerAnyUnit(), new DestroyAllUnits()),
 
@@ -159,7 +156,7 @@ public static class CardPool
     /// 欠番（削除したカードの No）。カードを消したら、その No をここに足す。同じ No を新しいカードに使うと、
     /// 古いデッキのファイルや測定結果が別のカードを指してしまうので、使い回しを禁止する（BuildIndex が弾く）
     /// </summary>
-    public static IReadOnlyList<int> RetiredNos { get; } = [1, 11, 57, 60, 65, 76, 81, 96, 98, 99]; // 1 剣士・11 灰熊（第一弾を70種にするため削除）、57 供犠、60 奇襲、65 特訓（第9弾で削除）。76 手下・81 凍結瓶（霊薬に統合）・96 招集・98 鷹匠・99 大盾兵（第二弾の調整で削除）
+    public static IReadOnlyList<int> RetiredNos { get; } = [1, 11, 13, 31, 57, 60, 65, 67, 76, 81, 83, 96, 98, 99]; // 1 剣士・11 灰熊（第一弾を70種にするため削除）、57 供犠、60 奇襲、65 特訓（第9弾で削除）。76 手下・81 凍結瓶（霊薬に統合）・96 招集・98 鷹匠・99 大盾兵（第二弾の調整で削除）。13 壁傀儡・31 略奪者・67 乱射・83 膏薬（第二弾のテストプレイ前に削除）
 
     private static readonly Dictionary<int, Card> _byNo = BuildIndex();
 

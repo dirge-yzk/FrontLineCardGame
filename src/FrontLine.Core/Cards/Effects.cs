@@ -216,7 +216,11 @@ public sealed class DestroyAllUnits : SpellEffect
 public sealed class FacePerOwnSpell(int damage, int per) : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
-        => g.DamageEnemyFace(p, damage + per * (g.OwnSpellsOnField(p) - 1));
+    {
+        int n = damage + per * (g.OwnSpellsOnField(p) - 1);
+        if (t.Kind == TargetKind.Slot) { g.DamageUnit(new Pos(1 - p, t.Row, t.Col), n); g.Refresh(); } // 相手のユニット
+        else g.DamageEnemyFace(p, n);
+    }
 }
 
 /// <summary>対象の相手のユニットに N ダメージ。自分の場に他のスペルが1枚以上あるなら、代わりに boosted ダメージ。腐食液</summary>
@@ -269,7 +273,7 @@ public sealed class HealOwnFace(int amount) : SpellEffect
     public override void Resolve(Game g, int p, Target t) => g.HealFace(p, amount);
 }
 
-/// <summary>対象の自分のユニットのダメージをすべて取り除く。膏薬</summary>
+/// <summary>対象の自分のユニットのダメージをすべて取り除く。旧 膏薬（今は使っていない）</summary>
 public sealed class HealTargetFully : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)

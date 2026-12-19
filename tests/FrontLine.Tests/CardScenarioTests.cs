@@ -86,16 +86,17 @@ public partial class CardScenarioTests
     }
 
     // 巨人殺し: 正面の相手の前衛の元の攻撃力が4以上なら +3/+0
-    // 密集歩兵: 後衛にいる間は、隣の列に自分の前衛がいても上がらない
+    // 方陣: 後衛にいても上がる。隣の列の後衛も数える（同じ列は数えない）
     [Fact, Covers(23)]
-    public void Phalanx_NoBoostInRear()
+    public void Phalanx_CountsRearAndWorksFromRear()
     {
         var g = NewGame();
         var m = Put(g, 0, Row.Rear, 0, Get(23));
         Put(g, 0, Row.Front, 1, V(1, 1, 2));
-        Put(g, 0, Row.Front, -1, V(1, 1, 2));
-        Assert.Equal(2, m.Atk);
-        Assert.Equal(3, m.Hp);
+        Put(g, 0, Row.Rear, -1, V(1, 1, 2));
+        Put(g, 0, Row.Front, 0, V(1, 1, 2));
+        Assert.Equal(4, m.Atk);
+        Assert.Equal(7, m.Hp);
     }
 
     // 巨人殺し: 正面の前衛の今の攻撃力を見る（修正で4以上になれば上がり、4未満に下がれば上がらない）
@@ -131,6 +132,16 @@ public partial class CardScenarioTests
         k = Put(g, 0, Row.Front, 0, Get(24));
         Put(g, 1, Row.Front, 0, V(3, 3, 6));
         Assert.Equal(2, k.Atk);
+    }
+
+    // 英雄: 後衛にいても、同じ列の相手の前衛の攻撃力が4以上なら +3/+0
+    [Fact, Covers(24)]
+    public void Hero_WorksFromRear()
+    {
+        var g = NewGame();
+        var k = Put(g, 0, Row.Rear, 0, Get(24));
+        Put(g, 1, Row.Front, 0, V(4, 4, 4));
+        Assert.Equal(5, k.Atk);
     }
 
     // 不滅の卵: 破壊されたら、その場所に 3/3 の怪物トークンを出す
@@ -466,7 +477,7 @@ public partial class CardScenarioTests
         Assert.Equal(7, mine.Hp); // 0 未満にはならない
 
         // 乱射（スペルのダメージ）でも1減る
-        Cast(g, 1, 67, Target.None);
+        CastCard(g, 1, AreaThree, Target.None);
         Assert.Equal(5, mine.Hp); // 3-1=2
         Assert.Equal(3, theirs.Hp);
     }
@@ -750,7 +761,7 @@ public partial class CardScenarioTests
         Assert.False(g.IsDraw);
     }
 
-    // 軍医: 後衛にいる間、自分のターン終了時に、同じ列の自分の前衛のダメージを2取り除く（最大耐久まで）
+    // 軍医: 自分のターン終了時に、同じ列の他の自分のユニットのダメージを2取り除く（最大耐久まで）
     [Fact, Covers(20)]
     public void Medic_HealsFrontInSameColumnAtOwnTurnEnd()
     {
@@ -767,6 +778,18 @@ public partial class CardScenarioTests
         Assert.Equal(1, other.Hp); // ほかの列は癒さない
         g.EndTurn(0);
         Assert.Equal(4, f.Hp); // 最大耐久を超えない
+    }
+
+    // 軍医: 前衛にいても、同じ列の後衛を癒す
+    [Fact, Covers(20)]
+    public void Medic_HealsRearFromFront()
+    {
+        var g = NewGame();
+        Put(g, 0, Row.Front, 0, Get(20));
+        var r = Put(g, 0, Row.Rear, 0, V(3, 3, 4));
+        r.Hp = 1;
+        g.EndTurn(0);
+        Assert.Equal(3, r.Hp);
     }
 
     // 見習い魔術師: 自分がスペルをプレイするたび、ずっと +1/+1（相手のスペルでは育たない）
@@ -802,14 +825,16 @@ public partial class CardScenarioTests
         Assert.Equal(1, far.Atk);
     }
 
-    // 隊長: 後衛にいる間は働かない
+    // 伍長: 後衛にいても、隣の列の自分の前衛を +1/+0（隣の後衛には働かない）
     [Fact, Covers(29)]
-    public void Captain_NoEffectFromRear()
+    public void Captain_WorksFromRear()
     {
         var g = NewGame();
         Put(g, 0, Row.Rear, 0, Get(29));
         var n = Put(g, 0, Row.Front, 1, V(1, 1, 2));
-        Assert.Equal(1, n.Atk);
+        var r = Put(g, 0, Row.Rear, 1, V(1, 1, 2));
+        Assert.Equal(2, n.Atk);
+        Assert.Equal(1, r.Atk);
     }
 
     // 粘体: 毎ターン終了時（両者のターン）に、ダメージを1取り除く
@@ -1123,14 +1148,14 @@ public partial class CardScenarioTests
     }
 
     // 業火: すべてのユニットに3ダメージ（自分のも）
-    [Fact, Covers(67)]
+    [Fact]
     public void Inferno_ThreeDamageToEveryUnit()
     {
         var g = NewGame();
         Put(g, 0, Row.Front, 0, V(3, 3, 3));
         var ef = Put(g, 1, Row.Front, 0, V(3, 3, 4));
         Put(g, 1, Row.Rear, 0, V(2, 2, 2));
-        Cast(g, 0, 67, Target.None);
+        CastCard(g, 0, AreaThree, Target.None);
         Assert.Null(g.At(0, Row.Front, 0));
         Assert.Equal(1, ef.Hp);
         Assert.Null(g.At(1, Row.Rear, 0));

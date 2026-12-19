@@ -163,6 +163,8 @@ public enum TargetRule
     EnemyFront,
     /// <summary>自分の空いている前衛1か所（トークンを出すスペル）。空きがなければ対象なしで使える（何も出ない）</summary>
     OwnEmptyFront,
+    /// <summary>相手のユニット1体か、相手プレイヤー（Target.None）。大爆成</summary>
+    EnemyUnitOrFace,
     /// <summary>場にある、このカードと名前の違うスペル1枚（自分のでも相手のでも）。複製</summary>
     SpellOnField,
 }

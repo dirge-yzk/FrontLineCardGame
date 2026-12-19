@@ -33,6 +33,20 @@ public partial class CardScenarioTests
         Assert.Equal(3, g.OwnSpellsOnField(0)); // 大爆成自身も場に残る
     }
 
+    // 大爆成: 相手のユニットにも撃てる（相手プレイヤーか、相手のユニット1体）
+    [Fact, Covers(78)]
+    public void Detonation_CanHitEnemyUnit()
+    {
+        var g = NewGame();
+        var e = Put(g, 1, Row.Rear, 0, V(5, 5, 9));
+        Assert.Contains(Target.None, g.Targets(0, Get(78)));
+        Assert.Contains(Target.Slot(Row.Rear, 0), g.Targets(0, Get(78)));
+        FieldSpell(g, 0, 62);
+        Cast(g, 0, 78, Target.Slot(Row.Rear, 0));
+        Assert.Equal(9 - 6, e.Hp);
+        Assert.Equal(20, g.Life[1]);
+    }
+
     // 火だるま: 自分のユニットを破壊し、その時の耐久と同じダメージを本体に。【禁呪】は対象にできない
     [Fact, Covers(79)]
     public void Immolate_DestroysOwnUnitAndHitsFaceByHp()
@@ -127,19 +141,6 @@ public partial class CardScenarioTests
         Assert.Equal(2, g.Hand[0].Count);
     }
 
-    // 膏薬: 自分のユニットのダメージをすべて取り除く。1枚引く
-    [Fact, Covers(83)]
-    public void Salve_RemovesAllDamage()
-    {
-        var g = NewGame();
-        StackDeck(g, 0, 1);
-        var u = Put(g, 0, Row.Front, 0, V(4, 3, 6));
-        u.Hp = 2;
-        Cast(g, 0, 83, Target.Slot(Row.Front, 0));
-        Assert.Equal(6, u.Hp);
-        Assert.Single(g.Hand[0]);
-    }
-
     // 吸魂: 4ダメージ。実際に減らした耐久だけ回復する
     [Fact, Covers(84)]
     public void SoulDrain_HealsByDamageActuallyDealt()
@@ -213,7 +214,7 @@ public partial class CardScenarioTests
         Assert.Equal(0, t.Hp); // 生き返らない
     }
 
-    // 死士: 前衛で破壊されたら正面のユニットに3。後衛では何もしない
+    // 死士: 前衛で破壊されたら正面のユニットに5。後衛では何もしない
     [Fact, Covers(88)]
     public void Deathsworn_HitsFacingWhenDiesInFront()
     {
@@ -221,7 +222,7 @@ public partial class CardScenarioTests
         Put(g, 0, Row.Front, 0, Get(88));
         var e = Put(g, 1, Row.Front, 0, V(5, 3, 9));
         g.Kill(new Pos(0, Row.Front, 0));
-        Assert.Equal(6, e.Hp);
+        Assert.Equal(4, e.Hp);
 
         g = NewGame();
         Put(g, 0, Row.Rear, 0, Get(88));
@@ -251,7 +252,7 @@ public partial class CardScenarioTests
         Put(g, 1, Row.Front, 0, V(2, 4, 3));
         g.Battle(0);
         Assert.Null(g.At(1, Row.Front, 0));
-        Assert.Equal(2, a.Hp);
+        Assert.Equal(1, a.Hp);
 
         g = NewGame();
         Put(g, 0, Row.Front, 0, Get(90));
@@ -286,7 +287,7 @@ public partial class CardScenarioTests
         Put(g, 0, Row.Rear, 0, Get(92));
         Put(g, 0, Row.Front, 1, V(1, 1, 2));
         Put(g, 0, Row.Front, 2, V(1, 1, 2));
-        Cast(g, 1, 67, Target.None); // 乱射（両者に3）。黒幕は耐久6で残る
+        CastCard(g, 1, AreaThree, Target.None); // 乱射（両者に3）。黒幕は耐久6で残る
         Assert.Equal(16, g.Life[1]); // 2体 × 2
     }
 
@@ -356,7 +357,7 @@ public partial class CardScenarioTests
         Assert.Null(g.At(0, Row.Front, 0));
         Assert.Same(big, g.At(0, Row.Front, 1));
         g.Battle(0);
-        Assert.Equal(20 - 9 - 5, g.Life[1]); // 速攻で出したターンに本体へ
+        Assert.Equal(20 - 7 - 5, g.Life[1]); // 速攻で出したターンに本体へ
 
         g = NewGame();
         var small = Put(g, 0, Row.Front, 0, V(1, 1, 2));
@@ -424,7 +425,7 @@ public partial class CardScenarioTests
         var m = Put(g, 0, Row.Rear, 0, Get(100), played: 5);
         var e = Put(g, 1, Row.Front, 0, V(5, 1, 9));
         g.Battle(0);
-        Assert.Equal(5, e.Hp); // 出したターンから撃つ
+        Assert.Equal(4, e.Hp); // 出したターンから撃つ
         g.Kill(new Pos(1, Row.Front, 0));
         g.EndTurn(0);
         Assert.Same(m, g.At(0, Row.Rear, 0));
@@ -435,9 +436,9 @@ public partial class CardScenarioTests
     public void Expansion2_CardsAreInSetTwo()
     {
         Assert.All(CardPool.Expansion2, c => Assert.Equal(2, c.Set));
-        Assert.Equal(19, CardPool.Expansion2.Count);
+        Assert.Equal(18, CardPool.Expansion2.Count);
         Assert.Equal(2, CardPool.Bodyguard.Set);
         Assert.Equal(1, Get(59).Set);
-        Assert.Equal(67, CardPool.All.Count(c => c.Set == 1));
+        Assert.Equal(64, CardPool.All.Count(c => c.Set == 1));
     }
 }

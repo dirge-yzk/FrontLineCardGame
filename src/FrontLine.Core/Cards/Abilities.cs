@@ -57,14 +57,12 @@ public sealed class Captain(int amount) : Ability
 {
     public override void Continuous(Game g, Unit self, Pos pos)
     {
-        if (pos.Row != Row.Front) return;
-        g.At(pos.Player, Row.Front, pos.Col - 1)?.AddAura(amount);
+        g.At(pos.Player, Row.Front, pos.Col - 1)?.AddAura(amount); // 伍長自身はどこにいてもよい
         g.At(pos.Player, Row.Front, pos.Col + 1)?.AddAura(amount);
     }
 
     public override double AiValue(Game g, Unit self, Pos pos)
     {
-        if (pos.Row != Row.Front) return 0;
         int n = (g.At(pos.Player, Row.Front, pos.Col - 1) is null ? 0 : 1) + (g.At(pos.Player, Row.Front, pos.Col + 1) is null ? 0 : 1);
         return 0.5 * n;
     }
@@ -101,12 +99,12 @@ public sealed class Ram(int amount) : Ability
     }
 }
 
-/// <summary>前衛にいて、正面の相手の前衛の攻撃力が threshold 以上の間、攻撃 +N。巨人殺し</summary>
+/// <summary>正面（同じ列の相手の前衛）の攻撃力が threshold 以上の間、攻撃 +N。英雄</summary>
 public sealed class GiantSlayer(int threshold, int amount) : Ability
 {
     public override void Continuous(Game g, Unit self, Pos pos)
     {
-        if (pos.Row == Row.Front && g.At(1 - pos.Player, Row.Front, pos.Col) is { } e && e.Atk >= threshold)
+        if (g.At(1 - pos.Player, Row.Front, pos.Col) is { } e && e.Atk >= threshold) // 後衛にいても、同じ列の相手の前衛を見る
             self.AddAura(amount);
     }
 }
@@ -116,8 +114,9 @@ public sealed class Phalanx(int atk, int hp) : Ability
 {
     public override void Continuous(Game g, Unit self, Pos pos)
     {
-        if (pos.Row != Row.Front) return;
-        int k = (g.At(pos.Player, Row.Front, pos.Col - 1) is null ? 0 : 1) + (g.At(pos.Player, Row.Front, pos.Col + 1) is null ? 0 : 1);
+        int k = 0; // 隣の列の自分のユニット（前衛・後衛とも）。方陣自身はどこにいてもよい
+        for (int r = 0; r < 2; r++)
+            k += (g.At(pos.Player, (Row)r, pos.Col - 1) is null ? 0 : 1) + (g.At(pos.Player, (Row)r, pos.Col + 1) is null ? 0 : 1);
         self.AddAura(atk * k, hp * k);
     }
 }
@@ -181,13 +180,15 @@ public sealed class Medic(int amount) : Ability
 {
     public override void OnTurnEnd(Game g, Unit self, Pos pos, int active)
     {
-        if (pos.Row != Row.Rear || pos.Player != active) return;
-        if (g.At(pos.Player, Row.Front, pos.Col) is { } f && f.Hp < f.MaxHp)
+        if (pos.Player != active) return;
+        // 同じ列の、もう一方の段にいる自分のユニット（どこにいても効く）
+        var other = pos.Row == Row.Front ? Row.Rear : Row.Front;
+        if (g.At(pos.Player, other, pos.Col) is { } f && f.Hp < f.MaxHp)
             g.Heal(f, amount);
     }
 
     public override double AiValue(Game g, Unit self, Pos pos)
-        => pos.Row == Row.Rear && g.At(pos.Player, Row.Front, pos.Col) is not null ? 0.8 : 0;
+        => g.At(pos.Player, pos.Row == Row.Front ? Row.Rear : Row.Front, pos.Col) is not null ? 0.8 : 0;
 }
 
 /// <summary>毎ターン終了時（両者のターン）に、ダメージを N 取り除く。粘体（再生）</summary>
@@ -250,7 +251,7 @@ public sealed class ScoutDraw(int count) : Ability
 {
     public override void OnPlay(Game g, Unit self, Pos pos)
     {
-        if (pos.Row != Row.Front || g.At(1 - pos.Player, Row.Front, pos.Col) is not null) return;
+        if (g.At(1 - pos.Player, Row.Front, pos.Col) is not null) return; // 後衛にプレイしても、同じ列の相手の前衛を見る
         for (int i = 0; i < count; i++) g.DrawCard(pos.Player);
     }
 }
@@ -268,7 +269,7 @@ public sealed class Breach : Ability
     }
 }
 
-/// <summary>戦闘で相手の本体にダメージを与えるたび、カードを N 枚引く。略奪者</summary>
+/// <summary>戦闘で相手の本体にダメージを与えるたび、カードを N 枚引く。旧 略奪者（今は使っていない）</summary>
 public sealed class Plunder(int count) : Ability
 {
     public override void OnCombatFaceDamage(Game g, Unit self, int controller)

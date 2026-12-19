@@ -54,6 +54,16 @@ internal static class TestKit
         for (int i = 0; i < n; i++) g.Deck[p].Add(V(1, 1, 2));
     }
 
+    /// <summary>すべてのユニットに3ダメージを与える、プールにないスペル（範囲のダメージの試験用。旧 乱射）</summary>
+    public static readonly Card AreaThree = Card.SpellCard("全体に3（試験用）", 3, TargetRule.None, "すべてのユニットに3ダメージを与える。", new FrontLine.Core.Cards.Effects.DamageAllUnits(3));
+
+    /// <summary>プールにないスペルを手札に加えて使う</summary>
+    public static void CastCard(Game g, int p, Card card, Target target)
+    {
+        Hold(g, p, card);
+        g.Cast(p, card, target);
+    }
+
     /// <summary>手札にスペルを加えて使う（コストの支払いは試験の対象外）</summary>
     public static void Cast(Game g, int p, int spellNo, Target target)
     {

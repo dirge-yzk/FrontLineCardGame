@@ -315,6 +315,10 @@ public sealed class Game
             case TargetRule.EnemyUnit:
                 AddUnitSlots(res, q);
                 break;
+            case TargetRule.EnemyUnitOrFace:
+                res.Add(Target.None); // 相手プレイヤー
+                AddUnitSlots(res, q);
+                break;
             case TargetRule.OwnUnit:
                 AddUnitSlots(res, p);
                 break;
@@ -701,7 +705,7 @@ public sealed class Game
         }
     }
 
-    /// <summary>常在効果を計算し直す。効果がほかのユニットの攻撃力を参照する（巨人殺し）ので、値が変わらなくなるまで繰り返す（上限あり）</summary>
+    /// <summary>常在効果を計算し直す。効果がほかのユニットの攻撃力を参照する（英雄）ので、値が変わらなくなるまで繰り返す（上限あり）</summary>
     private void ComputeAuras()
     {
         for (int i = 0; i < 8 && ComputeAurasOnce(); i++) { }
@@ -971,7 +975,7 @@ public sealed class Game
             HurtFace(q, face, null, log: false);
             Stats.FaceDamage[p] += face;
         }
-        // 戦闘で本体にダメージを与えた時（略奪者）。ライフが0以下になっていても、戦闘の処理として最後まで行う
+        // 戦闘で本体にダメージを与えた時（旧 略奪者）。ライフが0以下になっていても、戦闘の処理として最後まで行う
         if (faceDealers is not null)
             foreach (var u in faceDealers)
                 foreach (var ab in u.Card._abilities)

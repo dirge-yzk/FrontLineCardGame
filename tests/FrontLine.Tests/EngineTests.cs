@@ -335,7 +335,7 @@ public class EngineTests
         var g = NewGame();
         PlaceScrambled(g, 0);
         PlaceScrambled(g, 1);
-        Cast(g, 0, 67, Target.None);
+        CastCard(g, 0, AreaThree, Target.None);
         Assert.Equal(0, g.UnitCount());
         Assert.Equal(ExpectedGraveNames, g.Grave[0].Select(c => c.Name));
         Assert.Equal(ExpectedGraveNames, g.Grave[1].Select(c => c.Name));
@@ -382,7 +382,7 @@ public class EngineTests
         var egg1 = Put(g, 1, Row.Front, 0, Get(19));
         if (how == "inferno")
         {
-            Cast(g, 0, 67, Target.None);
+            CastCard(g, 0, AreaThree, Target.None);
         }
         else
         {
@@ -476,7 +476,7 @@ public class EngineTests
         var husk = Get(38);
         Put(g, 0, Row.Front, 0, husk).Hp = 3; // 業火の3ダメージで倒れるように削っておく
         Put(g, 0, Row.Front, 1, husk).Hp = 3;
-        Cast(g, 0, 67, Target.None);
+        CastCard(g, 0, AreaThree, Target.None);
         Assert.Same(CardPool.Husk, g.At(0, Row.Front, 0)!.Card);
         Assert.Same(CardPool.Husk, g.At(0, Row.Front, 1)!.Card);
         Assert.Equal(2, g.Grave[0].Count);

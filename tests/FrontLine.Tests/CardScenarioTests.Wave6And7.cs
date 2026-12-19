@@ -98,9 +98,9 @@ public partial class CardScenarioTests
         Assert.Equal(4, g.Deck[0].Count);
     }
 
-    // 先遣隊: 正面に相手の前衛がいれば引かない／後衛に出したら（正面が空いていても）引かない
+    // 前哨: 正面に相手の前衛がいれば引かない／後衛に出しても、正面（同じ列の相手の前衛）が空いていれば引く
     [Fact, Covers(27)]
-    public void Scout_NoDrawWhenFacingEnemyOrFromRear()
+    public void Scout_NoDrawWhenFacingEnemy_DrawsFromRear()
     {
         var g = NewGame();
         StackDeck(g, 0, 5);
@@ -113,93 +113,12 @@ public partial class CardScenarioTests
         StackDeck(g, 0, 5);
         Put(g, 1, Row.Front, 1, V(1, 1, 2));
         PlaceUnit(g, 0, Get(27), Row.Rear, 0);
-        Assert.Equal(5, g.Deck[0].Count);
+        Assert.Equal(4, g.Deck[0].Count);
     }
 
     // ====================================================================
     // 略奪者
     // ====================================================================
-
-    // 略奪者: 戦闘で本体にダメージを与えると1枚引く（ほかのユニットが本体に当てた分では引かない）
-    [Fact, Covers(31)]
-    public void Plunder_DrawsOnFaceDamageInBattle()
-    {
-        var g = NewGame();
-        StackDeck(g, 0, 5);
-        Put(g, 0, Row.Front, 0, Get(31));
-        Put(g, 0, Row.Front, 1, V(1, 1, 2));
-        g.Battle(0);
-        Assert.Equal(16, g.Life[1]); // 3 + 1
-        Assert.Single(g.Hand[0]); // 2体が当てても、引くのは略奪者の1枚だけ
-    }
-
-    // 略奪者: 正面に相手の前衛がいれば本体には当たらないので引かない
-    [Fact, Covers(31)]
-    public void Plunder_NoDrawWhenBlocked()
-    {
-        var g = NewGame();
-        StackDeck(g, 0, 5);
-        Put(g, 0, Row.Front, 0, Get(31));
-        Put(g, 1, Row.Front, 0, V(1, 1, 9));
-        g.Battle(0);
-        Assert.Equal(20, g.Life[1]);
-        Assert.Empty(g.Hand[0]);
-    }
-
-    // 略奪者: 守りの結界でダメージが0になったら引かない（減らしても1以上残れば引く）
-    [Fact, Covers(31)]
-    public void Plunder_ShieldAbsorbingAllDamageDrawsNothing()
-    {
-        var g = NewGame();
-        StackDeck(g, 0, 5);
-        StackDeck(g, 1, 5);
-        var pl = Put(g, 0, Row.Front, 0, Get(31));
-        pl.Grow += 1; // 4/5
-        Cast(g, 1, 62, Target.None); // 4 - 3 = 1 は通る
-        g.Battle(0);
-        Assert.Equal(19, g.Life[1]);
-        Assert.Single(g.Hand[0]);
-
-        g = NewGame();
-        StackDeck(g, 0, 5);
-        StackDeck(g, 1, 5);
-        Put(g, 0, Row.Front, 0, Get(31));
-        Cast(g, 1, 62, Target.None); // 3 - 3 → 0
-        g.Battle(0);
-        Assert.Equal(20, g.Life[1]);
-        Assert.Empty(g.Hand[0]);
-    }
-
-    // 略奪者: 魅了で奪われたら、引くのは奪った側（場に置いている側）。元の持ち主は引かない
-    [Fact, Covers(31)]
-    public void Plunder_StolenUnitDrawsForController()
-    {
-        var g = NewGame(3);
-        StackDeck(g, 0, 5);
-        StackDeck(g, 1, 5);
-        Put(g, 1, Row.Front, 0, Get(31));
-        Cast(g, 0, 71, Target.Column(0)); // 奪ったターンは本体を攻撃できないので、次の自分のターンまで進める
-        g.Turn = 5;
-        var stolen = g.At(0, Row.Front, 0)!;
-        Assert.Equal(1, stolen.Owner);
-        g.Battle(0);
-        Assert.Equal(17, g.Life[1]);
-        Assert.Single(g.Hand[0]);
-        Assert.Empty(g.Hand[1]);
-    }
-
-    // 略奪者: 本体を倒す戦闘でも、戦闘の処理として最後まで進めて1枚引く
-    [Fact, Covers(31)]
-    public void Plunder_DrawsEvenWhenFaceAttackIsLethal()
-    {
-        var g = NewGame();
-        StackDeck(g, 0, 5);
-        g.Life[1] = 3;
-        Put(g, 0, Row.Front, 0, Get(31));
-        g.Battle(0);
-        Assert.Equal(0, g.Winner);
-        Assert.Single(g.Hand[0]);
-    }
 
     // ====================================================================
     // 鎧喰らい
@@ -456,6 +375,18 @@ public partial class CardScenarioTests
         Assert.Equal(4, k.Atk);
         Cast(g, 0, 59, Target.Slot(Row.Front, 0));
         Assert.Equal(7, k.Atk);
+    }
+
+    // 騎馬兵: 【先制攻撃】で、耐久4以下の正面を反撃なしで倒す
+    [Fact, Covers(37)]
+    public void Cavalry_FirstStrike()
+    {
+        var g = NewGame();
+        var k = Put(g, 0, Row.Front, 0, Get(37));
+        Put(g, 1, Row.Front, 0, V(3, 3, 4));
+        g.Battle(0);
+        Assert.Null(g.At(1, Row.Front, 0));
+        Assert.Equal(3, k.Hp);
     }
 
     // ====================================================================
@@ -736,7 +667,7 @@ public partial class CardScenarioTests
         var theirs = Put(g, 1, Row.Front, 0, Get(52));
         var mine = Put(g, 0, Row.Front, 3, Get(52));
         var other = Put(g, 1, Row.Rear, 0, V(3, 3, 5));
-        Cast(g, 0, 67, Target.None); // 乱射
+        CastCard(g, 0, AreaThree, Target.None); // 乱射
         Assert.Equal(9, theirs.Hp);
         Assert.Equal(9, mine.Hp);
         Assert.Equal(2, other.Hp); // ほかのユニットには当たる
