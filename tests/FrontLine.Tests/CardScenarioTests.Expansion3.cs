@@ -202,7 +202,7 @@ public partial class CardScenarioTests
         g.Battle(1);
         Assert.Null(g.At(1, Row.Front, 0));
         Assert.Equal(22, g.Life[0]);
-        Assert.Equal(6, inq.Hp); // 2受けて、2取り除く
+        Assert.Equal(5, inq.Hp); // 2受けて、2取り除く
     }
 
     // 贖罪者: 自分のライフが相手より少ない間、+2/+0【貫通】

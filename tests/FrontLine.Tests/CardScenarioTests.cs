@@ -1168,7 +1168,7 @@ public partial class CardScenarioTests
         Assert.Single(g.Hand[0]);
     }
 
-    // 火花: 対象がキーワード能力を持つなら、さらに3ダメージ（合わせて4）。持たなければ1のまま
+    // 火花: 対象がキーワード能力を持つなら、さらに2ダメージ（合わせて3）。持たなければ1のまま
     [Fact, Covers(58)]
     public void Spark_ExtraDamageToKeywordUnit()
     {
@@ -1177,7 +1177,7 @@ public partial class CardScenarioTests
         var kw = Put(g, 1, Row.Front, 0, Get(51)); // 【貫通】の巨人 7/8
         var plain = Put(g, 1, Row.Front, 1, V(3, 3, 6));
         Cast(g, 0, 58, Target.Slot(Row.Front, 0));
-        Assert.Equal(4, kw.Hp); // 8 - 4
+        Assert.Equal(5, kw.Hp); // 8 - 3
         Cast(g, 0, 58, Target.Slot(Row.Front, 1));
         Assert.Equal(5, plain.Hp); // 6 - 1
         Assert.Equal(2, g.Hand[0].Count);
