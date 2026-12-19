@@ -9,19 +9,19 @@ public static class KeywordHelp
 {
     public static IReadOnlyList<(Keyword Flag, string Name, string Description)> All { get; } =
     [
-        (Keyword.Charge, "速攻", "プレイしたターンに、相手プレイヤーを攻撃できる。"),
+        (Keyword.Charge, "速攻", "プレイしたターンに、相手を攻撃できる。"),
         (Keyword.FirstStrike, "先制攻撃", "先制攻撃ラウンドで攻撃する。"),
         (Keyword.DoubleStrike, "二段攻撃", "先制攻撃ラウンドと攻撃ラウンドで攻撃する。"),
-        (Keyword.Trample, "貫通", "戦闘でユニットを破壊した場合、余剰ダメージを後衛に与える。さらに余剰ダメージを相手プレイヤーに与える。"),
-        (Keyword.Shooter, "射撃", "後衛にいる時でもユニットを攻撃できる。"),
+        (Keyword.Trample, "貫通", "戦闘でユニットを破壊した場合、余剰ダメージを後衛に与える。さらに余剰ダメージを相手に与える。"),
+        (Keyword.Shooter, "射撃", "後衛からもユニットを攻撃できる。"),
         (Keyword.Flank, "側面攻撃", "正面と両隣の前衛のうち、最も中央から離れたユニットを攻撃する。"),
-        (Keyword.Direct, "直接攻撃", "ユニットを攻撃せず、相手プレイヤーを攻撃する。"),
-        (Keyword.Poison, "道連れ", "戦闘で破壊された時、ダメージを与えたユニットを破壊する。"),
-        (Keyword.Retreat, "撤退", "破壊された場合、手札に戻る。"),
+        (Keyword.Direct, "直接攻撃", "ユニットを攻撃せず、相手を攻撃する。"),
+        (Keyword.Poison, "道連れ", "戦闘で破壊時、ダメージを与えたユニットを破壊する。"),
+        (Keyword.Retreat, "撤退", "破壊時、手札に戻る。"),
         (Keyword.Untargetable, "禁呪", "スペルの影響を受けない。"),
         (Keyword.Plague, "疫病", "-X/-Xの形で戦闘ダメージを与える。"),
-        (Keyword.None, "維持コスト", "自分ターンの開始時、マナをX支払う。"),
-        (Keyword.None, "再生", "各ターンの終了時、ダメージをX取り除く。"),
+        (Keyword.None, "維持コスト", "自分のターン開始時、マナをX支払う。"),
+        (Keyword.None, "再生", "各ターン終了時、ダメージをX取り除く。"),
         (Keyword.None, "能力なし", "デッキに何枚でも入れられる。"),
     ];
 
