@@ -126,9 +126,9 @@ public partial class CardScenarioTests
         Assert.Equal(1, fs.Hp);
     }
 
-    // 霊薬: ライフを3回復（上限20）。1枚引く。相手の前衛がいなければ対象なしで使える
+    // 霊薬: ライフを3回復（上限なし。初期ライフの20を超えてもよい）。1枚引く。相手の前衛がいなければ対象なしで使える
     [Fact, Covers(82)]
-    public void Elixir_HealsFaceUpToStartingLife()
+    public void Elixir_HealsFaceWithoutCap()
     {
         var g = NewGame();
         StackDeck(g, 0, 2);
@@ -137,7 +137,7 @@ public partial class CardScenarioTests
         Cast(g, 0, 82, Target.None);
         Assert.Equal(18, g.Life[0]);
         Cast(g, 0, 82, Target.None);
-        Assert.Equal(20, g.Life[0]);
+        Assert.Equal(21, g.Life[0]);
         Assert.Equal(2, g.Hand[0].Count);
     }
 

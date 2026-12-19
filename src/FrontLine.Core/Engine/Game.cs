@@ -567,10 +567,10 @@ public sealed class Game
         Events?.Add(new NextTurnManaAdded(p, amount, NextTurnMana[p]));
     }
 
-    /// <summary>pl の本体のライフを N 回復する（初期ライフを超えない）。実際に増えた分を返す</summary>
+    /// <summary>pl の本体のライフを N 回復する（上限なし。初期ライフを超えてもよい）。実際に増えた分を返す</summary>
     public int HealFace(int pl, int amount)
     {
-        int h = Math.Min(Rules.Life, Life[pl] + amount) - Life[pl];
+        int h = amount;
         if (h <= 0) return 0;
         Life[pl] += h;
         Events?.Add(new FaceHealed(pl, h, Life[pl]));
@@ -1036,11 +1036,14 @@ public sealed class Game
             for (int i = 0; i < hits.Count; i++)
                 if (hits[i] is { Source: not null, Front: true, Damage: > 0 } h)
                     hits[i] = h with { Damage = h.Damage + bonus };
-        foreach (var h in hits)
+        // 軽減して0になったダメージは「与えなかった」として扱う（道連れ・戦闘で破壊した時の効果は働かない）
+        for (int i = 0; i < hits.Count; i++)
         {
+            var h = hits[i];
             int d = Math.Max(0, h.Damage - UnitShield(h.Target));
             h.Target.Hp -= d;
             Events?.Add(new UnitDamaged(h.Target.Id, d, (h.Source ?? h.Origin)?.Id, _group, h.Target.Hp));
+            hits[i] = h with { Damage = d };
         }
         // 道連れ：戦闘で破壊されたら、それにダメージを与えたユニットも破壊する
         foreach (var h in hits)

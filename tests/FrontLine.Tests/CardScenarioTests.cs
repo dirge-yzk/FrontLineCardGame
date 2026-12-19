@@ -1055,6 +1055,22 @@ public partial class CardScenarioTests
         Assert.Equal(18, g.Life[1]); // 7-3=4、後衛に2、残り2が本体へ
     }
 
+    // 道連れ: 軽減して0になったダメージは「与えなかった」ので、そのユニットは道連れにならない
+    [Fact, Covers(16)]
+    public void Poison_ZeroDamageAfterShieldDoesNotCount()
+    {
+        var g = NewGame();
+        StackDeck(g, 1, 5);
+        var weak = Put(g, 0, Row.Rear, 0, Card.Unit("射撃1（試験用）", 2, 1, 9, Keyword.Shooter));
+        Put(g, 0, Row.Front, 0, V(4, 4, 9));
+        Put(g, 1, Row.Front, 0, Get(16)); // 毒蛇 2/3
+        CastCard(g, 1, Get(62), Target.None); // 相手の結界：相手のユニットが受けるダメージ -1
+        g.Battle(0);
+        Assert.Null(g.At(1, Row.Front, 0)); // 前衛の 4-1=3 で倒れる。射撃は 1-1=0
+        Assert.Null(g.At(0, Row.Front, 0)); // 前衛は道連れ
+        Assert.Same(weak, g.At(0, Row.Rear, 0)); // 0ダメージの射撃は道連れにならない
+    }
+
     // 道連れ: 前衛と【先制攻撃】を持たない射撃の同時の攻撃で破壊されたら、両方を破壊する
     [Fact, Covers(16)]
     public void Poison_DestroysBothSimultaneousAttackers()
