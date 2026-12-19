@@ -99,9 +99,6 @@ public sealed class Unit
     /// <summary>常在効果で攻撃できない（大海魔。Game が常在効果の計算のたびに決め直す）</summary>
     public bool AuraHeld;
     internal bool NextAuraHeld;
-    /// <summary>除外して預かっているカードと、その持ち主（時空装置。破壊された時に同じ場所へ出す）</summary>
-    public Card? Held;
-    public int HeldOwner;
     /// <summary>攻撃できない（凍結か、常在効果）。射撃と先制攻撃も。反撃と撃ち返しはする</summary>
     public bool CantAttack => Frozen > 0 || AuraHeld;
 
@@ -142,7 +139,7 @@ public sealed class Unit
     public void AddAuraHold() => NextAuraHeld = true;
 
     internal Unit CopyForClone()
-        => new(Card, Hp, Owner, Played) { Id = Id, Bonus = Bonus, Grow = Grow, AuraAtk = AuraAtk, AuraHp = AuraHp, TempKeywords = TempKeywords, GrantedKeywords = GrantedKeywords, HpCombat = HpCombat, AuraKeywords = AuraKeywords, AuraHeld = AuraHeld, NoFaceTurn = NoFaceTurn, Frozen = Frozen, FrontLost = FrontLost, Held = Held, HeldOwner = HeldOwner };
+        => new(Card, Hp, Owner, Played) { Id = Id, Bonus = Bonus, Grow = Grow, AuraAtk = AuraAtk, AuraHp = AuraHp, TempKeywords = TempKeywords, GrantedKeywords = GrantedKeywords, HpCombat = HpCombat, AuraKeywords = AuraKeywords, AuraHeld = AuraHeld, NoFaceTurn = NoFaceTurn, Frozen = Frozen, FrontLost = FrontLost };
 
     public override string ToString() => $"{Card.Name}({Atk}/{Hp})";
 }

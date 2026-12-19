@@ -28,7 +28,7 @@ public static class CardPool
     public static readonly Card Bodyguard = Token(77, "用心棒", 4, 5, FirstStrike, "【先制攻撃】").InSet(2);
 
     // 第四弾のトークン（猟犬・羊）は後ろで定義するので、初めて使うときに作る
-    public static IReadOnlyList<Card> Tokens => _tokens ??= [Husk, EggBeast, ArcherToken, Bodyguard, Hound, Sheep, ChronoDevice, MirrorImage];
+    public static IReadOnlyList<Card> Tokens => _tokens ??= [Husk, EggBeast, ArcherToken, Bodyguard, Hound, Sheep, MirrorImage];
     private static IReadOnlyList<Card>? _tokens;
 
     /// <summary>セットの名前（<see cref="Card.Set"/>）</summary>
@@ -113,9 +113,8 @@ public static class CardPool
         Unit(172, "疫病神", 8, 20, 20, Trample, "【貫通】自分のライフ1点につき、-1/-1する。", new ShrinkPerOwnLife()),
     ]);
 
-    // ---------------- 第六弾「道化と狂気」（docs/expansion-06.md。候補。数値は測定前の案。16枚に絞るまで All には入れない） ----------------
+    // ---------------- 第六弾「道化と狂気」（docs/expansion-06.md。16枚。results/expansion6 の2回目の測定の後に確定） ----------------
 
-    public static readonly Card ChronoDevice = Token(193, "時空装置", 0, 1, Untargetable, "【禁呪】ダメージを受けない。置かれた側のターン終了時、破壊され、除外したユニットを同じ場所に出す。", new ChronoDevice()).InSet(6);
     /// <summary>写し鏡が出す鏡像の見本（実際の鏡像は、対象と同じ攻撃力と耐久力で、使うたびに作る）</summary>
     public static readonly Card MirrorImage = Token(194, "鏡像", 0, 1, None, "【能力なし】対象と同じ攻撃力と耐久力を持つ。").InSet(6);
 
@@ -127,7 +126,6 @@ public static class CardPool
         Unit(175, "玉乗り", 2, 2, 4, "攻撃後、中央から遠い方の隣の列へ移る。", new MoveOutwardAfterAttack()),
         Unit(176, "綱渡り", 2, 2, 3, "中央から1列離れるごとに、+1/+0する。", new AtkPerColumnDistance(int.MaxValue)),
         Unit(177, "妖刀", 2, 7, 3, "攻撃後、正面が空いていれば、そこへ移り、相手のユニットになる。", new DefectAfterAttack()),
-        Unit(178, "生き人形", 2, 7, 4, "ダメージを受けた時、自分も同じダメージを受ける。", new LinkedDamage()),
         Unit(179, "人間大砲", 3, 0, 2, "前進時、相手に5ダメージを与え、破壊される。", new CannonOnAdvance(5)),
         Unit(180, "軽業師", 2, 3, 2, "正面の相手の前衛を飛び越え、同じ列の相手の後衛を攻撃する。後衛がいなければ、相手を攻撃する。", new Vault()),
         Unit(181, "不死の棺", 3, 5, 5, "【再生:5】自分の戦場で破壊時、相手の同じ列の空いている場所に出て、相手のユニットになる。", new Regen(5), new DefectOnDeath()),
@@ -135,7 +133,6 @@ public static class CardPool
         SpellCard(183, "魂の天秤", 5, TargetRule.None, "自分と相手のライフを入れ替える。", new SwapLife()),
         // 深淵
         SpellCard(184, "時間の巻き戻し", 1, TargetRule.None, "すべてのユニットのダメージを取り除き、強化と弱体化をすべてなくす。カードを1枚引く。", new RewindAll(), new Draw(1)),
-        SpellCard(185, "時間からの影", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体を除外し、その場所に時空装置を出す。", new ExileUntilTurnEnd()),
         Unit(186, "時の番人", 3, 2, 3, "ターン数が5以上、10以上、15以上なら、それぞれ+1/+1する。", new GrowWithTurns(5, 10, 15)),
         Unit(187, "虚空", 4, 4, 4, "すべてのユニットは【貫通】を持つ。", new AllTrample()),
         Unit(188, "異界の捕食者", 5, 3, 5, "ユニットと戦う時、その耐久力と同じ攻撃力で戦う。", new MatchHp()),
@@ -143,9 +140,8 @@ public static class CardPool
         Unit(192, "眠れる神", 30, 12, 10, Trample, "【貫通】ターン数1につき、コストを-1する。すべてのユニットを-2/-0する。", new CheaperPerTurn(30), new WeakenAll(2)),
     ]);
 
-    /// <summary>すべてのカード（ゲームに入れたもの＋候補の第六弾）。--sets で絞るときと、No で探すときに使う</summary>
-    public static IReadOnlyList<Card> Everything => _everything ??= [.. All, .. Expansion6];
-    private static IReadOnlyList<Card>? _everything;
+    /// <summary>すべてのカード（第六弾もゲームに入れたので <see cref="All"/> と同じ）。--sets で絞るときと、No で探すときに使う</summary>
+    public static IReadOnlyList<Card> Everything => All;
 
     // ---------------- 第二弾「陰謀と錬金」（docs/expansion-02.md。数値は測定前の案） ----------------
     public static IReadOnlyList<Card> Expansion2 { get; } = InSet(2,
@@ -258,6 +254,7 @@ public static class CardPool
         .. Expansion3,
         .. Expansion4,
         .. Expansion5,
+        .. Expansion6,
     ];
 
     /// <summary>
@@ -275,7 +272,7 @@ public static class CardPool
     /// 欠番（削除したカードの No）。カードを消したら、その No をここに足す。同じ No を新しいカードに使うと、
     /// 古いデッキのファイルや測定結果が別のカードを指してしまうので、使い回しを禁止する（BuildIndex が弾く）
     /// </summary>
-    public static IReadOnlyList<int> RetiredNos { get; } = [1, 11, 13, 31, 57, 60, 65, 67, 76, 81, 83, 85, 91, 96, 98, 99, 103, 114, 120, 127, 128, 131, 132, 140, 144, 122, 123, 134, 162, 154, 149, 150, 151, 157, 163, 164, 171, 190, 191]; // 1 剣士・11 灰熊（第一弾を70種にするため削除）、57 供犠、60 奇襲、65 特訓（第9弾で削除）。76 手下・81 凍結瓶（霊薬に統合）・96 招集・98 鷹匠・99 大盾兵（第二弾の調整で削除）。13 壁傀儡・31 略奪者・67 乱射・83 膏薬・85 複製（第二弾のテストプレイ前に削除）。103 巡礼・114 甲板長（第三弾の1回目の測定の後に削除）。91 毒狩人（弾を16枚にするため削除）。120 物見・127 野営地・128 族長・131 石工・132 跳ね橋・140 砲塔・144 石塁（第四弾の候補。1回目の測定の後に削除）。122 遠征・123 荷下ろし・134 石垣（第四弾の候補。2回目の測定の後に削除）。162 飢饉（第五弾の候補。1回目の測定の後に削除）。154 商取引（第五弾の候補。2回目の測定の後に削除）。149 質入れ・150 手付金・151 行商人・157 問屋・163 浮浪者・164 掏摸・171 顔役（第五弾を16枚に絞るため削除）。190 時空の神・191 深海の王（第六弾の候補。1回目の測定の後に削除）
+    public static IReadOnlyList<int> RetiredNos { get; } = [1, 11, 13, 31, 57, 60, 65, 67, 76, 81, 83, 85, 91, 96, 98, 99, 103, 114, 120, 127, 128, 131, 132, 140, 144, 122, 123, 134, 162, 154, 149, 150, 151, 157, 163, 164, 171, 190, 191, 178, 185, 193]; // 1 剣士・11 灰熊（第一弾を70種にするため削除）、57 供犠、60 奇襲、65 特訓（第9弾で削除）。76 手下・81 凍結瓶（霊薬に統合）・96 招集・98 鷹匠・99 大盾兵（第二弾の調整で削除）。13 壁傀儡・31 略奪者・67 乱射・83 膏薬・85 複製（第二弾のテストプレイ前に削除）。103 巡礼・114 甲板長（第三弾の1回目の測定の後に削除）。91 毒狩人（弾を16枚にするため削除）。120 物見・127 野営地・128 族長・131 石工・132 跳ね橋・140 砲塔・144 石塁（第四弾の候補。1回目の測定の後に削除）。122 遠征・123 荷下ろし・134 石垣（第四弾の候補。2回目の測定の後に削除）。162 飢饉（第五弾の候補。1回目の測定の後に削除）。154 商取引（第五弾の候補。2回目の測定の後に削除）。149 質入れ・150 手付金・151 行商人・157 問屋・163 浮浪者・164 掏摸・171 顔役（第五弾を16枚に絞るため削除）。190 時空の神・191 深海の王（第六弾の候補。1回目の測定の後に削除）。178 生き人形・185 時間からの影・193 時空装置（第六弾を16枚に絞るため削除）
 
     private static readonly Dictionary<int, Card> _byNo = BuildIndex();
 

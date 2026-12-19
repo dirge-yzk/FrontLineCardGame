@@ -568,21 +568,3 @@ public sealed class RewindAll : SpellEffect
         g.Refresh();
     }
 }
-
-/// <summary>対象の相手のユニット1体を除外し、その場所に時空装置を出す。時空装置は置かれた側のターン終了時に破壊され、除外したユニットを同じ場所に出す。時間からの影</summary>
-public sealed class ExileUntilTurnEnd : SpellEffect
-{
-    public override void Resolve(Game g, int p, Target t)
-    {
-        int q = 1 - p;
-        if (g.At(q, t.Row, t.Col) is null) return;
-        var pos = new Pos(q, t.Row, t.Col);
-        var u = g.Take(q, t.Row, t.Col);
-        g.Events?.Add(new UnitDestroyed(u.Id, pos, false));
-        var device = CardPool.ChronoDevice;
-        g.Put(q, t.Row, t.Col, new Unit(device, device.Hp, q, g.Turn) { Held = u.Card, HeldOwner = u.Owner });
-        g.Refresh();
-    }
-
-    // AI の評価は相手のターン終了まで進めるので、戻ってきた後の盤面で数えられる（ここで足し引きしない）
-}

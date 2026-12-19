@@ -5,7 +5,7 @@ using static FrontLine.Tests.TestKit;
 namespace FrontLine.Tests;
 
 /// <summary>
-/// 第六弾「道化と狂気」（候補）のカードの効果の試験。盤面の約束は CardScenarioTests と同じ
+/// 第六弾「道化と狂気」のカードの効果の試験。盤面の約束は CardScenarioTests と同じ
 /// （Turn=5 はプレイヤー0の手番）。
 /// </summary>
 public partial class CardScenarioTests
@@ -107,37 +107,6 @@ public partial class CardScenarioTests
         Assert.Same(u, g.At(1, Row.Front, 0));
         g.DamageUnit(new Pos(1, Row.Front, 0), 5);
         Assert.Contains(Get(177), g.Grave[0]);
-    }
-
-    // 生き人形: 受けたダメージを、今いる側のプレイヤーも受ける（戦闘とスペル）
-    [Fact, Covers(178)]
-    public void LivingDoll_SharesDamageWithSide()
-    {
-        var g = NewGame();
-        Put(g, 0, Row.Front, 0, Get(178));
-        Put(g, 1, Row.Front, 0, V(3, 3, 9));
-        g.Battle(0);
-        Assert.Equal(17, g.Life[0]);
-        Assert.Equal(20, g.Life[1]);
-
-        g = NewGame();
-        var u = Put(g, 1, Row.Front, 0, Get(178));
-        g.Hurt(u, 2);
-        Assert.Equal(18, g.Life[1]);
-
-        // 本体へのダメージで片付けが走っても（共生獣）、スペルのダメージで落ちない
-        g = NewGame();
-        Put(g, 1, Row.Front, 1, Get(50));
-        Put(g, 1, Row.Front, 0, Get(178));
-        Assert.True(g.DamageUnit(new Pos(1, Row.Front, 0), 9));
-        Assert.Null(g.At(1, Row.Front, 0));
-
-        // 【疫病】の -X/-X はダメージではない
-        g = NewGame();
-        Put(g, 0, Row.Front, 0, Get(160));
-        Put(g, 1, Row.Front, 0, Get(178));
-        g.Battle(0);
-        Assert.Equal(20, g.Life[1]);
     }
 
     // 人間大砲: 後衛から前進した時、相手に5ダメージを与えて自分を破壊する。前衛に出しても撃たない
@@ -276,39 +245,6 @@ public partial class CardScenarioTests
         Assert.Equal(hand + 1, g.Hand[0].Count); // 1枚引いた（使ったスペルは手札から出ている）
     }
 
-    // 時間からの影: 対象を除外して時空装置を置く。置かれた側のターン終了時に、元のユニットが新しく戻る
-    [Fact, Covers(185)]
-    public void ShadowOutOfTime_ExilesUntilTurnEnd()
-    {
-        var g = NewGame();
-        var e = Put(g, 1, Row.Front, 0, V(3, 4, 4));
-        g.Hurt(e, 2);
-        g.GrowUnit(e, 1);
-        Cast(g, 0, 185, Target.Slot(Row.Front, 0));
-        var d = g.At(1, Row.Front, 0)!;
-        Assert.Equal("時空装置", d.Card.Name);
-        // 時空装置はダメージを受けない
-        Put(g, 0, Row.Front, 0, V(3, 5, 5));
-        g.Battle(0);
-        Assert.Same(d, g.At(1, Row.Front, 0));
-        g.EndTurn(0); // 使った側のターン終了では戻らない
-        Assert.Same(d, g.At(1, Row.Front, 0));
-        g.Turn = 6;
-        g.EndTurn(1);
-        var back = g.At(1, Row.Front, 0)!;
-        Assert.Equal((4, 4, 1), (back.Atk, back.Hp, back.Owner));
-        Assert.Empty(g.Grave[1]);
-
-        // 複製しても預かったカードを持っている
-        g = NewGame();
-        Put(g, 1, Row.Front, 0, V(3, 4, 4));
-        Cast(g, 0, 185, Target.Slot(Row.Front, 0));
-        var c = g.Clone();
-        c.Turn = 6;
-        c.EndTurn(1);
-        Assert.Equal(4, c.At(1, Row.Front, 0)!.Atk);
-    }
-
     // 時の番人: ターン5以上・10以上・15以上でそれぞれ +1/+1
     [Fact, Covers(186)]
     public void Timekeeper_GrowsWithTurns()
@@ -423,12 +359,12 @@ public partial class CardScenarioTests
         Assert.DoesNotContain(KeywordHelp.For(Get(152)), h => h.Name == "能力なし");
     }
 
-    // 第六弾は候補なので All には入らず、Everything と --sets=6 で使う
+    // 第六弾は16枚で確定し、ゲームに入れた
     [Fact]
-    public void Expansion6_IsCandidateOnly()
+    public void Expansion6_IsFinal()
     {
+        Assert.Equal(16, CardPool.Expansion6.Count);
         Assert.All(CardPool.Expansion6, c => Assert.Equal(6, c.Set));
-        Assert.DoesNotContain(CardPool.Expansion6[0], CardPool.All);
-        Assert.Contains(CardPool.Expansion6[0], CardPool.Everything);
+        Assert.All(CardPool.Expansion6, c => Assert.Contains(c, CardPool.All));
     }
 }

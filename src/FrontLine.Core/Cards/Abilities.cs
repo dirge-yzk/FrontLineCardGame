@@ -745,12 +745,6 @@ public sealed class DefectAfterAttack : Ability
     }
 }
 
-/// <summary>このユニットが受けたダメージを、今いる側のプレイヤーも受ける。生き人形</summary>
-public sealed class LinkedDamage : Ability
-{
-    public override bool LinksDamageToSide => true;
-}
-
 /// <summary>後衛から前衛に移った時、相手プレイヤーに N ダメージを与え、このユニットを破壊する。人間大砲</summary>
 public sealed class CannonOnAdvance(int damage) : Ability
 {
@@ -859,20 +853,3 @@ public sealed class WeakenAll(int amount) : Ability
     }
 }
 
-/// <summary>ダメージを受けない。持ち主（置かれた側）のターン終了時に破壊され、預かったユニットを同じ場所に出す。時空装置</summary>
-public sealed class ChronoDevice : Ability
-{
-    public override bool TakesNoDamage => true;
-
-    public override void OnTurnEnd(Game g, Unit self, Pos pos, int active)
-    {
-        if (active == pos.Player && g.At(pos) == self) g.Kill(pos);
-    }
-
-    public override void OnDeath(Game g, Unit self, Pos pos)
-    {
-        // 戻ったユニットは新しく出たものとして扱う（ダメージ・強化はなくなり、プレイした時の効果は働かない）
-        if (self.Held is { } card && g.At(pos) is null)
-            g.Put(pos.Player, pos.Row, pos.Col, new Unit(card, card.Hp, self.HeldOwner, g.Turn));
-    }
-}

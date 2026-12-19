@@ -586,7 +586,6 @@ public sealed class Game
     {
         var u = At(pos) ?? throw new InvalidOperationException($"{pos} にユニットがいない");
         Hurt(u, amount);
-        if (At(pos) != u) return u.Hp <= 0; // 生き人形の本体へのダメージで共生獣が働き、片付けで先に破壊された
         if (u.Hp > 0 || u.Card.DefersDeath) return false;
         Kill(pos);
         return true;
@@ -595,11 +594,9 @@ public sealed class Game
     /// <summary>ユニットに戦闘以外のダメージを与える（破壊は呼び出し元の片付けで）。耐久を減らす処理はすべてここか戦闘を通す（イベントの記録のため）</summary>
     public void Hurt(Unit u, int amount, Unit? source = null)
     {
-        amount = u.Card.TakesNoDamage ? 0 : Math.Max(0, amount - UnitShield(u));
+        amount = Math.Max(0, amount - UnitShield(u));
         u.Hp -= amount;
         Events?.Add(new UnitDamaged(u.Id, amount, source?.Id, _group, u.Hp));
-        if (amount > 0 && u.Card.LinksDamageToSide && SideOf(u) is int side and >= 0)
-            HurtFace(side, amount, source?.Id); // 生き人形：今いる側のプレイヤーも同じダメージを受ける
     }
 
     /// <summary>u のいる側のプレイヤーの場にある、ユニットへのダメージを減らすスペルの合計（なければ0）</summary>
@@ -670,6 +667,7 @@ public sealed class Game
         int atk0 = u.Bonus + u.Grow, hp0 = u.Grow;
         u.Bonus = 0;
         u.Grow = 0;
+        u.Hp -= hp0; // 永続の +N/+N を外す（UnitGrew の分。このあとの回復で最大まで戻す）
         u.TempKeywords = Keyword.None;
         u.GrantedKeywords = Keyword.None;
         u.HpCombat = false;
@@ -1379,26 +1377,19 @@ public sealed class Game
                 if (hits[i] is { Source: not null, Front: true, Damage: > 0 } h)
                     hits[i] = h with { Damage = h.Damage + bonus };
         // 軽減して0になったダメージは「与えなかった」として扱う（道連れ・戦闘で破壊した時の効果は働かない）
-        List<(int, int, int?)>? linked = null;
         for (int i = 0; i < hits.Count; i++)
         {
             var h = hits[i];
-            int d = h.Target.Card.TakesNoDamage ? 0 : Math.Max(0, h.Damage - UnitShield(h.Target));
+            int d = Math.Max(0, h.Damage - UnitShield(h.Target));
             if (d > 0 && h.Source is not null && h.Source.Has(Keyword.Plague))
                 Weaken(h.Target, d, d); // 【疫病】：ダメージの代わりに -d/-d（受ける前の攻撃力で反撃するのは、Hit を先に作っているため）
             else
             {
                 h.Target.Hp -= d;
                 Events?.Add(new UnitDamaged(h.Target.Id, d, (h.Source ?? h.Origin)?.Id, _group, h.Target.Hp));
-                if (d > 0 && h.Target.Card.LinksDamageToSide && SideOf(h.Target) is int side and >= 0)
-                    (linked ??= new()).Add((side, d, (h.Source ?? h.Origin)?.Id));
             }
             hits[i] = h with { Damage = d };
         }
-        // 生き人形：受けた戦闘ダメージを、今いる側のプレイヤーも受ける（破壊の片付けの前に、いる側を決める）
-        if (linked is not null)
-            foreach (var (side, d, src) in linked)
-                HurtFace(side, d, src);
         // 道連れ：戦闘で破壊されたら、それにダメージを与えたユニットも破壊する
         foreach (var h in hits)
             if (h.Source is not null && h.Damage > 0 && h.Target.Hp <= 0 && h.Target.Has(Keyword.Poison) && h.Source.Hp > 0)
