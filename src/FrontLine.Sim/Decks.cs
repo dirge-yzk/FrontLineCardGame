@@ -22,16 +22,35 @@ internal sealed class Deck : Dictionary<Card, int>
     public static int ThemeSet;
     public static int ThemeMin;
 
-    public int ThemeCount => this.Where(x => x.Key.Set == ThemeSet).Sum(x => x.Value);
-    public bool MeetsRule => ThemeSet == 0 || ThemeCount >= ThemeMin;
+    /// <summary>必ず入れるカード（--require=No:枚数,...）。専用のデッキを探す時に使う。山登りの入れ替えと出発点にだけ効く</summary>
+    public static Dictionary<int, int> Require = new();
 
-    /// <summary>縛りを満たすまで、縛りのセット以外のカードを1枚抜いて、縛りのセットのカードを1枚入れる（縛りがなければ何もしない）</summary>
+    public int ThemeCount => this.Where(x => x.Key.Set == ThemeSet).Sum(x => x.Value);
+    private int CountNo(int no) => this.Where(x => x.Key.No == no).Sum(x => x.Value);
+    private bool MeetsRequire => Require.All(kv => CountNo(kv.Key) >= kv.Value);
+    private bool MeetsTheme => ThemeSet == 0 || ThemeCount >= ThemeMin;
+    public bool MeetsRule => MeetsTheme && MeetsRequire;
+
+    /// <summary>
+    /// 縛りを満たすまで直す。必ず入れるカードが足りなければ、ほかのカードを1枚抜いて入れる。
+    /// セットの縛りは、縛りのセット以外のカードを1枚抜いて、縛りのセットのカードを1枚入れる（縛りがなければ何もしない）
+    /// </summary>
     public static Deck Repair(Deck d, Rng rng)
     {
-        while (!d.MeetsRule)
+        foreach (var (no, n) in Require)
+        {
+            var card = CardPool.Get(no);
+            while (d.CountNo(no) < n)
+            {
+                var others = d.Keys.Where(c => !Require.ContainsKey(c.No)).ToList();
+                if (others.Count > 0 && d.Size >= 20) d.Inc(rng.Choice(others), -1);
+                d.Inc(card);
+            }
+        }
+        while (!d.MeetsTheme)
         {
             var adds = CardPool.InPlay.Where(c => c.Set == ThemeSet && d.CanAdd(c)).ToList();
-            var others = d.Keys.Where(c => c.Set != ThemeSet).ToList();
+            var others = d.Keys.Where(c => c.Set != ThemeSet && !Require.ContainsKey(c.No)).ToList();
             if (adds.Count == 0) break;
             if (others.Count > 0 && d.Size >= 20) d.Inc(rng.Choice(others), -1);
             d.Inc(rng.Choice(adds));
@@ -60,6 +79,15 @@ internal sealed class Deck : Dictionary<Card, int>
         for (int i = 0; i < CardPool.All.Count; i++)
             if (ReferenceEquals(CardPool.All[i], c)) return i;
         return 1000 + c.Cost;
+    }
+
+    /// <summary>デッキのファイルを書く（Load で読める形。header の各行は # を付けて先頭に書く）</summary>
+    public void Save(string path, params string[] header)
+    {
+        var lines = header.Select(h => "# " + h).ToList();
+        foreach (var (c, n) in this.OrderBy(x => x.Key.Cost).ThenBy(x => x.Key.No))
+            lines.Add($"{n} {c.No} {c.Name}");
+        File.WriteAllLines(path, lines);
     }
 
     public override string ToString()

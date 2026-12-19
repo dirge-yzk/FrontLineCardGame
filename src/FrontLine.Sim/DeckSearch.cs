@@ -20,9 +20,19 @@ internal static class DeckSearch
     private const int GamesPerStep = 8;  // 1手で、相手1つあたりの試合数（先手と後手で半分ずつ）
     private const int Neighbors = 3;     // 1手で試す候補の数
     private const int CheckGames = 400;  // 最後の確認の試合数（相手1つあたり）
+    private const int OppGames = 40;     // 1手で、--opp の相手1つあたりの試合数（強い相手との差は小さいので多めに）
 
-    public static int Run(string[] args)
+    /// <summary>
+    /// オプション（位置の引数の後ろ）：
+    /// --start=ファイル：1回目の山登りをこのデッキから始める（既存のデッキの強化）。
+    /// --opp=ファイル1;ファイル2：強い対戦相手（既存のサンプルなど）。強さ＝ふつうの相手一式への勝率と、この相手への平均勝率の半分ずつ（--oppweight で重みを変える）。
+    /// --snap=フォルダ：25手ごとに今のデッキを書き出し、探索に使っていない相手（ランダムなデッキ24個＋--opp のデッキ）に多めの試合で測り直して記録する。
+    ///   最後に殿堂のデッキも書き出す。止めどきを決めるのに使う（強さの目安は、選んだ分だけ高めに出るので使わない）
+    /// </summary>
+    public static int Run(string[] all)
     {
+        var opts = all.Where(a => a.StartsWith("--")).Select(a => a[2..].Split('=', 2)).ToDictionary(a => a[0], a => a.Length > 1 ? a[1] : "");
+        var args = all.Where(a => !a.StartsWith("--")).ToArray();
         int steps = args.Length > 0 ? int.Parse(args[0]) : 150;
         int climbs = args.Length > 1 ? int.Parse(args[1]) : 3;
         long seed = args.Length > 2 ? long.Parse(args[2]) : 1;
@@ -30,22 +40,51 @@ internal static class DeckSearch
 
         var rng = Rng.FromSeeds(seed, 1);
         var (gauntlet, names) = Gauntlet(withVanilla: true);
+        var opps = opts.TryGetValue("opp", out var oppArg) ? oppArg.Split(';', StringSplitOptions.RemoveEmptyEntries).ToList() : [];
+        var oppDecks = opps.Select(Deck.Load).ToList();
+        double oppWeight = oppDecks.Count == 0 ? 0 : opts.TryGetValue("oppweight", out var ow) ? double.Parse(ow) : 0.5;
         int nFixed = gauntlet.Count;
+        List<(double Fit, double Stall)> Score(IReadOnlyList<Deck> ds, long s)
+        {
+            var b = Measure.Evaluate(ds, gauntlet, s, GamesPerStep, nFixed);
+            if (oppDecks.Count == 0) return b;
+            var o = Measure.Evaluate(ds, oppDecks, s + 1, OppGames);
+            return b.Select((x, i) => ((1 - oppWeight) * x.Fit + oppWeight * o[i].Fit, x.Stall)).ToList();
+        }
+        string? snap = opts.GetValueOrDefault("snap");
+        // 測り直しの相手：探索に使っていないランダムなデッキ24個と、--opp のデッキ
+        var holdout = new List<Deck>();
+        var hrng = Rng.FromSeeds(777);
+        for (int i = 0; i < 24; i++) holdout.Add(Deck.Random(hrng));
+        holdout.AddRange(opps.Select(Deck.Load));
+        if (snap is not null) Directory.CreateDirectory(snap);
+        void Snapshot(Deck d, string tag)
+        {
+            if (snap is null) return;
+            var r = Measure.Evaluate([d], holdout, 4242, 100);
+            var vsOpp = opps.Count == 0 ? "" : "  固定の相手 " + string.Join(" ", opps.Select((f, k) => $"{Path.GetFileNameWithoutExtension(f)} {Measure.Evaluate([d], [holdout[24 + k]], 4343, 400)[0].Fit:P0}"));
+            var vsRandom = Measure.Evaluate([d], holdout[..24], 4242, 100)[0].Fit;
+            Console.WriteLine($"    測り直し[{tag}] ランダム24個 {vsRandom:P1}{vsOpp}  （全体 {r[0].Fit:P1}）");
+            d.Save(Path.Combine(snap, tag + ".txt"), $"{tag}：ランダム24個 {vsRandom:P1}{vsOpp}");
+        }
         var champions = new List<Deck>();
         for (int climb = 0; climb < climbs; climb++)
         {
-            var cur = Deck.Repair(climb == 0 ? ValueDeck(values) : Deck.Random(rng), rng);
-            Console.WriteLine($"## 山登り{climb + 1}（{(climb == 0 ? "価値の高いカードから" : "ランダムなデッキから")}、対戦相手 {gauntlet.Count} 個）");
+            bool fromFile = climb == 0 && opts.ContainsKey("start");
+            var cur = Deck.Repair(fromFile ? Deck.Load(opts["start"]) : climb == 0 ? ValueDeck(values) : Deck.Random(rng), rng);
+            Console.WriteLine($"## 山登り{climb + 1}（{(fromFile ? opts["start"] + " から" : climb == 0 ? "価値の高いカードから" : "ランダムなデッキから")}、対戦相手 {gauntlet.Count} 個）");
+            if (fromFile) Snapshot(cur, $"c{climb + 1}_s000");
             for (int step = 1; step <= steps; step++)
             {
                 var cands = Enumerable.Range(0, Neighbors).Select(_ => Mutate(cur, rng, values)).ToList();
                 long s = (long)(rng.NextULong() >> 34);
-                var scores = Measure.Evaluate([cur, .. cands], gauntlet, s, GamesPerStep, nFixed);
+                var scores = Score([cur, .. cands], s);
                 int best = Enumerable.Range(0, Neighbors).MaxBy(i => scores[i + 1].Fit);
                 if (scores[best + 1].Fit > scores[0].Fit) cur = cands[best];
                 if (step % 25 == 0)
                 {
                     Console.WriteLine($"  {step}手: {cur.Size}枚 強さの目安 {scores.Max(x => x.Fit):P0} 膠着 {scores[0].Stall:P0}  {cur}");
+                    Snapshot(cur, $"c{climb + 1}_s{step:D3}");
                     if (step < steps)
                     {
                         gauntlet.Add(new Deck(cur));
@@ -59,6 +98,8 @@ internal static class DeckSearch
         }
 
         Console.WriteLine();
+        gauntlet.AddRange(oppDecks);
+        names.AddRange(opps.Select(Path.GetFileNameWithoutExtension)!);
         Console.WriteLine($"## 見つかったデッキの確認（対戦相手1つあたり {CheckGames} 試合）");
         for (int i = 0; i < champions.Count; i++)
         {

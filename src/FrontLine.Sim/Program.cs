@@ -26,6 +26,17 @@ if (args.FirstOrDefault(x => x.StartsWith("--theme=")) is { } themeArg)
     args = args.Where(x => x != themeArg).ToArray();
 }
 
+// --require=195:3,197:2：山登りで探すデッキに、そのカードを必ずその枚数入れる（専用のデッキを探す。deck-search と meta に効く）
+if (args.FirstOrDefault(x => x.StartsWith("--require=")) is { } reqArg)
+{
+    foreach (var part in reqArg["--require=".Length..].Split(','))
+    {
+        var kv = part.Split(':');
+        Deck.Require[int.Parse(kv[0])] = int.Parse(kv[1]);
+    }
+    args = args.Where(x => x != reqArg).ToArray();
+}
+
 return args.Length == 0 ? Usage() : args[0] switch
 {
     "card-value" => CardValue.Run(args[1..]),
