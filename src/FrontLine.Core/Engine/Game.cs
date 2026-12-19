@@ -1470,6 +1470,8 @@ public sealed class Game
         // 破壊をターン終了時まで待つユニット（共生獣）：ターン終了時の回復などの後で、まだ耐久が0以下なら破壊
         foreach (var (pos, u) in AllUnits().Where(x => x.Unit.Card.DefersDeath && x.Unit.Hp <= 0).ToList())
             if (At(pos) == u) Kill(pos);
+        // ターン終了時の効果（【成長:-1】・妖精女王・吸血蛭）で耐久が0以下になったユニットは、前進の前に破壊する
+        Refresh();
 
         // 前進（手番プレイヤーだけ）：前衛が空いている列の後衛が前へ
         for (int c = _minCol; c <= _maxCol; c++)

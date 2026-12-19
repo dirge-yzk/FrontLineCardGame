@@ -347,6 +347,20 @@ public partial class CardScenarioTests
         Assert.Equal((4, 4), (a.Atk, a.Hp));
     }
 
+    // ターン終了時に【成長:-1】で耐久が0になった後衛は、前進せずに破壊される（人間大砲の前進時の効果も起きない）
+    [Fact, Covers(211)]
+    public void ShrunkToZero_DiesBeforeAdvance()
+    {
+        var g = NewGame();
+        Put(g, 0, Row.Rear, 0, Get(179)); // 人間大砲 0/2
+        Put(g, 1, Row.Rear, 1, Get(219)); // 相手の妖精女王
+        g.At(0, Row.Rear, 0)!.Hp = 1;
+        g.EndTurn(0);
+        Assert.Null(g.At(0, Row.Front, 0));
+        Assert.Null(g.At(0, Row.Rear, 0));
+        Assert.Equal(20, g.Life[1]);
+    }
+
     // 第七弾を入れたデッキ同士で、AI同士と人の窓口（GameSession）の両方で、例外なく決着まで進む
     [Fact]
     public void Expansion7_RandomGamesFinish()
