@@ -161,7 +161,7 @@ public partial class Main
             case UnitPoisoned p:
                 Change(p.UnitId,u=>u with {Hp=0});
                 highlighted.Add(p.UnitId);
-                banner="猛毒";
+                banner="道連れ";
                 return .65;
             case UnitDestroyed d:
                 var gone=v.Units.FirstOrDefault(u=>u.Id==d.UnitId);
