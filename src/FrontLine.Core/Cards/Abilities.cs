@@ -465,3 +465,84 @@ public sealed class Tyrant : Ability
         }
     }
 }
+
+// ---------------- 第三弾（宗教・海賊。docs/expansion-03.md。数値は測定前の案） ----------------
+
+/// <summary>破壊された時、自分のライフを N 回復する。殉教者</summary>
+public sealed class HealOnDeath(int amount) : Ability
+{
+    public override void OnDeath(Game g, Unit self, Pos pos) => g.HealFace(pos.Player, amount);
+}
+
+/// <summary>後衛にいる間、同じ列の自分の前衛にキーワード能力を与える。聖歌隊（【先制攻撃】）</summary>
+public sealed class GrantToFront(Keyword kw) : Ability
+{
+    public override void Continuous(Game g, Unit self, Pos pos)
+    {
+        if (pos.Row == Row.Rear) g.At(pos.Player, Row.Front, pos.Col)?.AddAuraKeywords(kw);
+    }
+}
+
+/// <summary>前衛にいる間、隣の列の自分の前衛にキーワード能力を与える。甲板長（【速攻】）</summary>
+public sealed class GrantToAdjacentFronts(Keyword kw) : Ability
+{
+    public override void Continuous(Game g, Unit self, Pos pos)
+    {
+        if (pos.Row != Row.Front) return;
+        g.At(pos.Player, Row.Front, pos.Col - 1)?.AddAuraKeywords(kw);
+        g.At(pos.Player, Row.Front, pos.Col + 1)?.AddAuraKeywords(kw);
+    }
+}
+
+/// <summary>戦闘で相手のユニットを破壊するたび（相手のターンの反撃も）、自分のライフを N 回復する。異端審問官</summary>
+public sealed class HealOnCombatKill(int amount) : Ability
+{
+    public override void OnCombatKill(Game g, Unit self, Unit victim) => g.HealFace(self.Owner, amount);
+}
+
+/// <summary>自分のライフが相手より少ない間、+N/+0 し、キーワード能力を得る。贖罪者（+2/+0、【貫通】）</summary>
+public sealed class WhileBehind(int atk, Keyword kw) : Ability
+{
+    public override void Continuous(Game g, Unit self, Pos pos)
+    {
+        if (g.Life[pos.Player] >= g.Life[1 - pos.Player]) return;
+        self.AddAura(atk);
+        self.AddAuraKeywords(kw);
+    }
+}
+
+/// <summary>前衛にプレイした時、相手の設置を墓地に置く。なければ正面のユニットに N ダメージ。夜襲者</summary>
+public sealed class RaidOnPlay(int damage) : Ability
+{
+    public override void OnPlay(Game g, Unit self, Pos pos)
+    {
+        if (pos.Row != Row.Front) return;
+        int q = 1 - pos.Player;
+        if (g.RemoveInstallation(q)) return;
+        if (g.At(q, Row.Front, pos.Col) is { } e)
+            g.Hurt(e, damage, self); // 倒れたら、このあとの片付けで取り除く
+    }
+}
+
+/// <summary>後衛にいる間、自分の戦闘フェイズの初めに、同じ列の相手の後衛に N ダメージ。いなければ相手プレイヤーに N ダメージ。艦砲</summary>
+public sealed class Broadside(int damage) : Ability
+{
+    public override void OnOwnBattleStart(Game g, Unit self, Pos pos)
+    {
+        if (pos.Row != Row.Rear) return;
+        if (g.At(1 - pos.Player, Row.Rear, pos.Col) is { } e) g.QueueBattleDamage(e, damage, self);
+        else g.QueueBattleFaceDamage(self, damage);
+    }
+}
+
+/// <summary>前衛にいる間、隣の列の相手の前衛は攻撃できない（射撃・先制攻撃も。反撃はする）。大海魔</summary>
+public sealed class Tentacles : Ability
+{
+    public override void Continuous(Game g, Unit self, Pos pos)
+    {
+        if (pos.Row != Row.Front) return;
+        int q = 1 - pos.Player;
+        g.At(q, Row.Front, pos.Col - 1)?.AddAuraHold();
+        g.At(q, Row.Front, pos.Col + 1)?.AddAuraHold();
+    }
+}

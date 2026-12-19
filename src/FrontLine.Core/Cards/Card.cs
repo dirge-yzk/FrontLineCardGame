@@ -21,6 +21,8 @@ public enum Keyword
     Retreat = 1 << 6,
     /// <summary>【禁呪】スペルの影響を受けない（対象にならず、全体へのダメージ・破壊も、結界の軽減も効かない）。呪禁巨像</summary>
     Untargetable = 1 << 7,
+    /// <summary>【二段攻撃】自分の戦闘で2回攻撃する。1回目は先制攻撃と同じ（反撃なし）、2回目はふつうの戦闘。正面が空いていれば本体を2回攻撃する。大天使</summary>
+    DoubleStrike = 1 << 8,
 }
 
 public enum CardKind { Unit, Spell, Token }
@@ -167,6 +169,8 @@ public enum TargetRule
     EnemyUnitOrFace,
     /// <summary>場にある、このカードと名前の違うスペル1枚（自分のでも相手のでも）。複製</summary>
     SpellOnField,
+    /// <summary>相手の設置1枚か、自分のユニット1体。焼き討ち</summary>
+    EnemyInstallationOrOwnUnit,
 }
 
 public sealed class SpellDef
@@ -180,6 +184,10 @@ public sealed class SpellDef
     public int UnitShield { get; }
     /// <summary>場を離れた時に、持ち主が引く枚数（守りの結界）</summary>
     public int DrawOnLeave { get; }
+    /// <summary>【設置】相手のターン終了時に消えず、場を離れるまで残る。1人1枚（新しく出すと古いものは墓地へ）</summary>
+    public bool Persistent { get; }
+    /// <summary>設置の効果（設置でなければ null）</summary>
+    public Effects.Installation? Installation { get; }
 
     public SpellDef(TargetRule target, SpellEffect[] effects)
     {
@@ -188,5 +196,7 @@ public sealed class SpellDef
         Shield = effects.OfType<Effects.ShieldWhileOnField>().Sum(e => e.Amount);
         UnitShield = effects.OfType<Effects.ShieldUnitsWhileOnField>().Sum(e => e.Amount);
         DrawOnLeave = effects.OfType<Effects.DrawOnLeave>().Sum(e => e.Count);
+        Installation = effects.OfType<Effects.Installation>().FirstOrDefault();
+        Persistent = Installation is not null;
     }
 }

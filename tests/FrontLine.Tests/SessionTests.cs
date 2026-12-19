@@ -432,7 +432,7 @@ public class SessionTests
     [Fact]
     public void CardNos_AreUniqueAndNamesArePlain()
     {
-        var cards = CardPool.All.Concat(CardPool.Tokens).ToList();
+        var cards = CardPool.Everything.Concat(CardPool.Tokens).Append(CardPool.Archangel).ToList();
         Assert.All(cards, c => Assert.True(c.No > 0, c.Name));
         Assert.Equal(cards.Count, cards.Select(c => c.No).Distinct().Count());
         Assert.Equal(cards.Count, cards.Select(c => c.Name).Distinct().Count());

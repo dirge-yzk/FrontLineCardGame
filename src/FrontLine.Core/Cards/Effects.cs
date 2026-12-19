@@ -331,3 +331,105 @@ public sealed class SummonToken(Card token) : SpellEffect
         g.Refresh();
     }
 }
+
+// ---------------- 第三弾（宗教・海賊。docs/expansion-03.md。数値は測定前の案） ----------------
+
+/// <summary>
+/// 【設置】の効果。相手のターン終了時に消えず、場を離れるまで残る（1人1枚。Game.Cast が古いものを墓地へ）。
+/// 場にある間の効果は、下の入り口を Game が呼ぶ
+/// </summary>
+public abstract class Installation : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t) => g.Refresh();
+    /// <summary>持ち主のターン終了時（修道院）</summary>
+    public virtual void OnOwnerTurnEnd(Game g, int owner) { }
+    /// <summary>持ち主のユニットが破壊された時（大聖堂）</summary>
+    public virtual void OnAllyDeath(Game g, int owner, Unit victim) { }
+    /// <summary>常在効果（鬨の声）。ComputeAuras の中から呼ぶ</summary>
+    public virtual void Continuous(Game g, int owner) { }
+    public bool HasContinuous => GetType().GetMethod(nameof(Continuous))!.DeclaringType != typeof(Installation);
+    /// <summary>読みのあるAIの盤面の評価に足す、この設置の価値（盤面に出ない分）</summary>
+    public virtual double AiValue(Game g, int owner) => 0;
+}
+
+/// <summary>自分のターン終了時、手札が N 枚以下ならカードを1枚引く。修道院</summary>
+public sealed class Monastery(int maxHand) : Installation
+{
+    public override void OnOwnerTurnEnd(Game g, int owner)
+    {
+        if (g.Hand[owner].Count <= maxHand) g.DrawCard(owner);
+    }
+
+    public override double AiValue(Game g, int owner) => 1.0;
+}
+
+/// <summary>自分のユニットが破壊されるたび祈りを1つ。N 個になったら、手札にカードを加えて、この設置を墓地に置く。大聖堂</summary>
+public sealed class Cathedral(int need, Card reward) : Installation
+{
+    public Card Reward { get; } = reward;
+
+    public override void OnAllyDeath(Game g, int owner, Unit victim)
+    {
+        if (++g.Marks[owner] < need) return;
+        g.GiveCard(owner, Reward);
+        g.RemoveInstallation(owner);
+    }
+
+    public override double AiValue(Game g, int owner) => 1.0 + 1.5 * g.Marks[owner];
+}
+
+/// <summary>自分の前衛すべてを +N/+0。【禁呪】のユニットには効かない。鬨の声</summary>
+public sealed class WarCry(int amount) : Installation
+{
+    public override void Continuous(Game g, int owner)
+    {
+        for (int c = g.MinCol; c <= g.MaxCol; c++)
+            if (g.At(owner, Row.Front, c) is { } u && !u.Has(Keyword.Untargetable))
+                u.AddAura(amount);
+    }
+}
+
+/// <summary>自分の場に設置があれば、自分のライフを N 回復する。巡礼</summary>
+public sealed class HealIfInstallation(int amount) : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        if (g.InstallationOf(p) is not null) g.HealFace(p, amount);
+    }
+}
+
+/// <summary>対象の相手のユニットを破壊する。その持ち主は、そのユニットの攻撃力と同じだけライフを回復する。昇天</summary>
+public sealed class DestroyTargetOwnerHeals : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        var pos = new Pos(1 - p, t.Row, t.Col);
+        int atk = g.At(pos)!.Atk;
+        g.Kill(pos);
+        g.HealFace(1 - p, atk);
+        g.Refresh();
+    }
+}
+
+/// <summary>すべてのユニットに、それぞれの攻撃力と同じダメージ（同時。【禁呪】には効かない）。最後の審判</summary>
+public sealed class DamageAllByOwnAtk : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        var hits = g.AllUnits().Where(x => !x.Unit.Has(Keyword.Untargetable)).Select(x => (x.Unit, x.Unit.Atk)).ToList();
+        foreach (var (u, d) in hits)
+            g.Hurt(u, d);
+        g.Refresh();
+    }
+}
+
+/// <summary>対象が相手の設置なら墓地に置く。自分のユニットなら、相手のターン終了時まで +N/+N。焼き討ち</summary>
+public sealed class BurnInstallationOrGrow(int grow) : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        if (t.Kind == TargetKind.Spell) g.RemoveInstallation(1 - p);
+        else if (g.At(p, t.Row, t.Col) is { } u) g.AddTempGrow(u, grow);
+        g.Refresh();
+    }
+}

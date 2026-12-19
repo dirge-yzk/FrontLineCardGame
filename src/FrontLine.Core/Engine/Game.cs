@@ -33,6 +33,8 @@ public sealed class Game
     public readonly int[] Fatigue = new int[2];
     /// <summary>次の自分のターン開始時に足すマナ（魔力の泉）。そのターンの開始時に使い切る</summary>
     public readonly int[] NextTurnMana = new int[2];
+    /// <summary>設置の上の印の数（大聖堂の祈り・宝の地図の宝）。設置が場を離れると0に戻る</summary>
+    public readonly int[] Marks = new int[2];
     public readonly List<Card>[] Deck;
     public readonly List<Card>[] Hand;
     public readonly List<Card>[] Grave;
@@ -99,6 +101,7 @@ public sealed class Game
         Array.Copy(src.Life, Life, 2);
         Array.Copy(src.Fatigue, Fatigue, 2);
         Array.Copy(src.NextTurnMana, NextTurnMana, 2);
+        Array.Copy(src.Marks, Marks, 2);
         _lastUnitId = src._lastUnitId;
         Deck = [new List<Card>(src.Deck[0]), new List<Card>(src.Deck[1])];
         Hand = [new List<Card>(src.Hand[0]), new List<Card>(src.Hand[1])];
@@ -322,6 +325,11 @@ public sealed class Game
             case TargetRule.OwnUnit:
                 AddUnitSlots(res, p);
                 break;
+            case TargetRule.EnemyInstallationOrOwnUnit:
+                AddUnitSlots(res, p);
+                for (int i = 0; i < Spells.Count; i++)
+                    if (Spells[i].Owner == q && Spells[i].Card.Spell!.Persistent) res.Add(Target.Spell(i));
+                break;
             case TargetRule.EnemyKeywordUnit:
                 for (int r = 0; r < 2; r++)
                     for (int c = _minCol; c <= _maxCol; c++)
@@ -398,6 +406,7 @@ public sealed class Game
     {
         if (!Hand[p].Remove(card)) throw new InvalidOperationException($"{card} が手札にない");
         Events?.Add(new CardPlayed(p, card, target));
+        if (card.Spell!.Persistent) RemoveInstallation(p); // 設置は1人1枚：古いものは墓地へ（建て替え）
         Spells.Add(new SpellOnField(p, Turn, card));
         Stats.Spells++;
         for (int r = 0; r < 2; r++)
@@ -608,6 +617,15 @@ public sealed class Game
         Events?.Add(new UnitStatusAdded(u.Id, kw.ToString()));
     }
 
+    /// <summary>一時的に +N/+N する（相手のターン終了時まで）。焼き討ち</summary>
+    public void AddTempGrow(Unit u, int n)
+    {
+        u.Grow += n;
+        u.Hp += n;
+        _buffs.Add(new Buff(u, 0, Turn, Grow: n));
+        Events?.Add(new UnitGrew(u.Id, n, n));
+    }
+
     /// <summary>攻撃できなくする（相手のターン終了時まで。射撃と先制攻撃も。反撃と撃ち返しはする）。霊薬の凍結</summary>
     public void Freeze(Unit u)
     {
@@ -650,6 +668,38 @@ public sealed class Game
                 }
     }
 
+    /// <summary>p の場にある設置（なければ null）</summary>
+    public SpellOnField? InstallationOf(int p)
+    {
+        foreach (var s in Spells)
+            if (s.Owner == p && s.Card.Spell!.Persistent) return s;
+        return null;
+    }
+
+    /// <summary>p の設置を墓地に置く（建て替え・焼き討ち・夜襲者・大聖堂の完成）。印もなくなる。なければ何もしない</summary>
+    public bool RemoveInstallation(int p)
+    {
+        for (int i = 0; i < Spells.Count; i++)
+        {
+            var s = Spells[i];
+            if (s.Owner != p || !s.Card.Spell!.Persistent) continue;
+            Spells.RemoveAt(i);
+            Grave[p].Add(s.Card);
+            Marks[p] = 0;
+            Events?.Add(new SpellLeft(p, s.Card));
+            Refresh(); // 設置の常在効果（鬨の声）が外れる
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>カードを手札に加える（大聖堂の大天使）</summary>
+    public void GiveCard(int p, Card card)
+    {
+        Hand[p].Add(card);
+        Events?.Add(new CardCopied(p, card));
+    }
+
     /// <summary>ユニットを破壊する。墓地（撤退なら持ち主の手札、トークンは消える）へ送り、破壊された時の効果を起こす</summary>
     public Unit Kill(Pos pos)
     {
@@ -672,6 +722,9 @@ public sealed class Game
                 if (At(pos.Player, (Row)r, c) is { Card.HasAllyDeath: true, Hp: > 0, Doomed: false } a)
                     foreach (var ab in a.Card._abilities)
                         ab.OnAllyDeath(this, a, new Pos(pos.Player, (Row)r, c), u);
+        // 自分の設置（大聖堂の祈り）
+        if (InstallationOf(pos.Player) is { } inst)
+            inst.Card.Spell!.Installation!.OnAllyDeath(this, pos.Player, u);
         return u;
     }
 
@@ -721,10 +774,17 @@ public sealed class Game
                 {
                     u.NextAuraAtk = u.NextAuraHp = 0;
                     u.NextAuraKeywords = Keyword.None;
-                    if (u.Card.HasContinuous || u.AuraAtk != 0 || u.AuraHp != 0 || u.AuraKeywords != Keyword.None) any = true;
+                    u.NextAuraHeld = false;
+                    if (u.Card.HasContinuous || u.AuraAtk != 0 || u.AuraHp != 0 || u.AuraKeywords != Keyword.None || u.AuraHeld) any = true;
                 }
+        foreach (var s in Spells)
+            if (s.Card.Spell!.Installation is { HasContinuous: true }) any = true;
         if (!any) return false;
         bool changed = false;
+        // 設置の常在効果（鬨の声）。【禁呪】のユニットには効かない（効果の側で見る）
+        foreach (var s in Spells)
+            if (s.Card.Spell!.Installation is { HasContinuous: true } inst)
+                inst.Continuous(this, s.Owner);
         for (int z = 0; z < 4; z++)
             for (int c = _minCol; c <= _maxCol; c++)
                 if (_zones[z][c + _offset] is { Card.HasContinuous: true } u)
@@ -737,9 +797,10 @@ public sealed class Game
             for (int c = _minCol; c <= _maxCol; c++)
                 if (_zones[z][c + _offset] is { } u)
                 {
-                    if (u.AuraAtk != u.NextAuraAtk || u.AuraKeywords != u.NextAuraKeywords) changed = true;
+                    if (u.AuraAtk != u.NextAuraAtk || u.AuraKeywords != u.NextAuraKeywords || u.AuraHeld != u.NextAuraHeld) changed = true;
                     u.AuraAtk = u.NextAuraAtk;
                     u.AuraKeywords = u.NextAuraKeywords;
+                    u.AuraHeld = u.NextAuraHeld;
                     if (u.NextAuraHp != u.AuraHp)
                     {
                         u.Hp += u.NextAuraHp - u.AuraHp;
@@ -896,9 +957,22 @@ public sealed class Game
             var u = At(p, Row.Front, c);
             if (u is null) continue;
             var e = At(q, Row.Front, c);
-            if (e is null || u.Has(Keyword.Direct)) continue;
-            if (u.Frozen > 0) continue; // 霊薬の凍結：攻撃しないので、先制攻撃のやり取りも起きない（通常の相手と同じ）
-            if (u.Has(Keyword.FirstStrike))
+            if (u.Has(Keyword.Direct)) continue;
+            if (u.CantAttack) continue; // 霊薬の凍結・大海魔：攻撃しないので、先制攻撃のやり取りも起きない（通常の相手と同じ）
+            if (e is null)
+            {
+                // 【二段攻撃】の1回目：正面が空いていれば本体を攻撃する（2回目はふつうの戦闘で）
+                if (u.Has(Keyword.DoubleStrike) && (u.Played != Turn || u.Has(Keyword.Charge)))
+                    face += HitFace(q, u, ref faceDealers);
+                continue;
+            }
+            if (u.Has(Keyword.DoubleStrike))
+            {
+                // 【二段攻撃】の1回目：先制攻撃と同じ（反撃なし）。攻撃済みの印は付けず、ふつうの戦闘でもう一度攻撃する
+                hits.Add(new Hit(e, u.Atk, u, true));
+                face += Trample(q, c, u, e, hits);
+            }
+            else if (u.Has(Keyword.FirstStrike))
             {
                 hits.Add(new Hit(e, u.Atk, u, true));
                 u.StruckStamp = stamp;
@@ -928,9 +1002,9 @@ public sealed class Game
             var u = At(p, Row.Front, c);
             if (u is null) continue;
             var e = At(q, Row.Front, c);
-            if (u.Frozen > 0)
+            if (u.CantAttack)
             {
-                // 霊薬の凍結：攻撃しない。正面の相手からの反撃（相手は攻撃しないので、なし）もない
+                // 霊薬の凍結・大海魔：攻撃しない。正面の相手からの反撃（相手は攻撃しないので、なし）もない
                 continue;
             }
             bool canHitFace = u.Played != Turn || u.Has(Keyword.Charge);
@@ -987,7 +1061,7 @@ public sealed class Game
         {
             var a = At(p, Row.Rear, c);
             if (a is null || !a.Has(Keyword.Shooter)) continue;
-            bool holds = a.Frozen > 0 || (a.Card.HoldsFireOnPlayTurn && a.Played == Turn); // 霊薬の凍結
+            bool holds = a.CantAttack || (a.Card.HoldsFireOnPlayTurn && a.Played == Turn); // 霊薬の凍結・大海魔
             if (!holds && a.Has(Keyword.FirstStrike) == firstStrike && At(q, Row.Front, c) is { } e)
                 hits.Add(new Hit(e, a.Atk, a, true));
             var b = At(q, Row.Rear, c);
@@ -1094,6 +1168,7 @@ public sealed class Game
                     foreach (var ab in u.Card._abilities)
                         ab.OnTurnEnd(this, u, pos, p);
                 }
+        if (InstallationOf(p) is { } inst) inst.Card.Spell!.Installation!.OnOwnerTurnEnd(this, p); // 修道院
 
         // 前進（手番プレイヤーだけ）：前衛が空いている列の後衛が前へ
         for (int c = _minCol; c <= _maxCol; c++)
@@ -1113,7 +1188,7 @@ public sealed class Game
         for (int i = 0; i < Spells.Count;)
         {
             var s = Spells[i];
-            if (s.Turn != Turn)
+            if (s.Turn != Turn && !s.Card.Spell!.Persistent) // 設置は残る
             {
                 Grave[s.Owner].Add(s.Card);
                 Spells.RemoveAt(i);
@@ -1122,6 +1197,7 @@ public sealed class Game
             }
             else i++;
         }
+        bool growExpired = false;
         if (left is not null)
             foreach (var s in left)
                 for (int k = 0; k < s.Card.Spell!.DrawOnLeave; k++)
@@ -1133,6 +1209,13 @@ public sealed class Game
             {
                 b.Unit.Bonus -= b.Amount;
                 if (b.Freeze) b.Unit.Frozen--;
+                if (b.Grow != 0)
+                {
+                    // 一時的な +N/+N（焼き討ち）が切れる。受けたダメージは残るので、耐久が0以下なら下の片付けで破壊
+                    b.Unit.Grow -= b.Grow;
+                    b.Unit.Hp -= b.Grow;
+                    growExpired = true;
+                }
                 _buffs.RemoveAt(i);
                 if (b.Kw != Keyword.None)
                 {
@@ -1145,11 +1228,12 @@ public sealed class Game
             }
             else i++;
         }
+        if (growExpired) Refresh();
         Events?.Add(new TurnEnded(p));
         EmitStats();
     }
 
-    private readonly record struct Buff(Unit Unit, int Amount, int Turn, Keyword Kw = Keyword.None, bool Freeze = false);
+    private readonly record struct Buff(Unit Unit, int Amount, int Turn, Keyword Kw = Keyword.None, bool Freeze = false, int Grow = 0);
 
     // ====================================================================
     // 試験と状態の読み込み用

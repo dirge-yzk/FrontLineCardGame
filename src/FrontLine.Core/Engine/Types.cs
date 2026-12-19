@@ -90,6 +90,11 @@ public sealed class Unit
     /// <summary>常在効果で得ているキーワード能力（聖歌隊・甲板長・贖罪者。Game が常在効果の計算のたびに決め直す）</summary>
     public Keyword AuraKeywords;
     internal Keyword NextAuraKeywords;
+    /// <summary>常在効果で攻撃できない（大海魔。Game が常在効果の計算のたびに決め直す）</summary>
+    public bool AuraHeld;
+    internal bool NextAuraHeld;
+    /// <summary>攻撃できない（凍結か、常在効果）。射撃と先制攻撃も。反撃と撃ち返しはする</summary>
+    public bool CantAttack => Frozen > 0 || AuraHeld;
 
     public Unit(Card card, int hp, int owner, int played)
     {
@@ -120,8 +125,14 @@ public sealed class Unit
         NextAuraHp += hp;
     }
 
+    /// <summary>常在効果でキーワード能力を与える（ComputeAuras の中から）</summary>
+    public void AddAuraKeywords(Keyword k) => NextAuraKeywords |= k;
+
+    /// <summary>常在効果で攻撃できなくする（ComputeAuras の中から）</summary>
+    public void AddAuraHold() => NextAuraHeld = true;
+
     internal Unit CopyForClone()
-        => new(Card, Hp, Owner, Played) { Id = Id, Bonus = Bonus, Grow = Grow, AuraAtk = AuraAtk, AuraHp = AuraHp, TempKeywords = TempKeywords, AuraKeywords = AuraKeywords, Frozen = Frozen, FrontLost = FrontLost };
+        => new(Card, Hp, Owner, Played) { Id = Id, Bonus = Bonus, Grow = Grow, AuraAtk = AuraAtk, AuraHp = AuraHp, TempKeywords = TempKeywords, AuraKeywords = AuraKeywords, AuraHeld = AuraHeld, Frozen = Frozen, FrontLost = FrontLost };
 
     public override string ToString() => $"{Card.Name}({Atk}/{Hp})";
 }

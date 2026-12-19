@@ -134,6 +134,7 @@ public sealed class SearchAi : IPlayerAi
                         v += sign * UnitValue(g, new Pos(pl, (Row)r, c), u, w);
             v += sign * w.Hand * g.Hand[pl].Count;
             v += sign * g.NextTurnMana[pl]; // 次のターンに足すマナ（魔力の泉）。補給兵のマナと同じ重み
+            if (g.InstallationOf(pl) is { } inst) v += sign * inst.Card.Spell!.Installation!.AiValue(g, pl); // 設置（盤面に出ない分）
             if (g.Deck[pl].Count == 0)
                 v -= sign * (g.Fatigue[pl] + 1) * 1.0; // デッキ切れが近い
         }

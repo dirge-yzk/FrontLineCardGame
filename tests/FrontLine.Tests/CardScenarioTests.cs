@@ -22,7 +22,7 @@ public partial class CardScenarioTests
     public void AllEffectCardsAreCoveredByTests()
     {
         var covered = CoveredNos();
-        var missing = CardPool.All.Where(c => !c.IsVanilla && !covered.Contains(c.No)).Select(c => $"{c.No} {c.Name}").ToList();
+        var missing = CardPool.Everything.Where(c => !c.IsVanilla && !covered.Contains(c.No)).Select(c => $"{c.No} {c.Name}").ToList();
         Assert.True(missing.Count == 0,
             "試験で覆われていない効果つきカード: " + string.Join("、", missing));
     }
@@ -31,7 +31,7 @@ public partial class CardScenarioTests
     [Fact]
     public void CoversAttributesPointToExistingCards()
     {
-        var nos = new HashSet<int>(CardPool.All.Select(c => c.No));
+        var nos = new HashSet<int>(CardPool.Everything.Select(c => c.No));
         var unknown = CoveredNos().Where(n => !nos.Contains(n)).Order().ToList();
         Assert.True(unknown.Count == 0,
             "CardPool.All に無いカードの No を指す [Covers]: " + string.Join("、", unknown));
