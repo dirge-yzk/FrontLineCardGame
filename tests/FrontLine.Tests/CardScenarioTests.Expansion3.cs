@@ -311,6 +311,30 @@ public partial class CardScenarioTests
         Assert.Equal(8, rear.Hp);
     }
 
+    // 呑海獣: 前衛に出した時、正面を破壊して元の数値を奪う（ダメージや強化は関係ない。【禁呪】も呑める）。正面が空いていれば何もしない
+    [Fact, Covers(119)]
+    public void Leviathan_DevoursFrontAndTakesBaseStats()
+    {
+        var g = NewGame();
+        var e = Put(g, 1, Row.Front, 0, Get(110)); // 聖騎士 4/4【禁呪】
+        e.Hp = 1;
+        var d = PlaceUnit(g, 0, Get(119), Row.Front, 0);
+        Assert.Null(g.At(1, Row.Front, 0));
+        Assert.Equal((9, 10, 10), (d.Atk, d.Hp, d.MaxHp));
+
+        g = NewGame();
+        Put(g, 1, Row.Front, 1, V(3, 3, 3));
+        d = PlaceUnit(g, 0, Get(119), Row.Front, 0);
+        Assert.Equal((5, 6), (d.Atk, d.Hp));
+        Assert.NotNull(g.At(1, Row.Front, 1));
+
+        g = NewGame(); // 後衛に出したら何もしない
+        Put(g, 1, Row.Front, 0, V(3, 3, 3));
+        d = PlaceUnit(g, 0, Get(119), Row.Rear, 0);
+        Assert.Equal((5, 6), (d.Atk, d.Hp));
+        Assert.NotNull(g.At(1, Row.Front, 0));
+    }
+
     // 大海魔: 前衛にいる間、隣の列の相手の前衛は攻撃できない（正面とはふつうに戦う）
     [Fact, Covers(118)]
     public void Kraken_HoldsAdjacentEnemyFronts()

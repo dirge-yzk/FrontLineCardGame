@@ -244,23 +244,6 @@ public partial class CardScenarioTests
         Assert.Null(g.At(1, Row.Front, 0)); // 道連れ
     }
 
-    // 毒狩人: 後衛から撃つ。前衛で戦闘で倒されたら相手も道連れ
-    [Fact, Covers(91)]
-    public void PoisonHunter_ShootsAndPoisons()
-    {
-        var g = NewGame();
-        Put(g, 0, Row.Rear, 0, Get(91));
-        var e = Put(g, 1, Row.Front, 0, V(3, 1, 5));
-        g.Battle(0);
-        Assert.Equal(3, e.Hp);
-
-        g = NewGame();
-        Put(g, 0, Row.Front, 0, Get(91));
-        Put(g, 1, Row.Front, 0, V(5, 4, 9));
-        g.Battle(0);
-        Assert.Null(g.At(1, Row.Front, 0));
-    }
-
     // 黒幕: 自分の他のユニットが破壊されるたび、相手の本体に2
     [Fact, Covers(92)]
     public void Mastermind_PingsFaceWhenAllyDies()
@@ -380,12 +363,14 @@ public partial class CardScenarioTests
         Assert.Same(m, g.At(0, Row.Rear, 0));
     }
 
-    // セット：第二弾のカードは Set 2。トークンも
+    // セット：第二弾のカードは Set 2（1つの弾は16枚。基本セットは64枚）。トークンも
     [Fact]
     public void Expansion2_CardsAreInSetTwo()
     {
         Assert.All(CardPool.Expansion2, c => Assert.Equal(2, c.Set));
-        Assert.Equal(17, CardPool.Expansion2.Count);
+        Assert.Equal(16, CardPool.Expansion2.Count);
+        Assert.Equal(16, CardPool.Expansion3.Count);
+        Assert.All(CardPool.Expansion3, c => Assert.Equal(3, c.Set));
         Assert.Equal(2, CardPool.Bodyguard.Set);
         Assert.Equal(1, Get(59).Set);
         Assert.Equal(64, CardPool.All.Count(c => c.Set == 1));

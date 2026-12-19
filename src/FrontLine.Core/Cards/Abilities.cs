@@ -555,6 +555,24 @@ public sealed class Broadside(int main, int splash) : Ability
     }
 }
 
+/// <summary>
+/// 前衛にプレイした時、正面の相手の前衛を破壊し、その元の攻撃力と耐久力の分だけずっと +X/+Y。呑海獣。
+/// 正面にいなければ何もしない。【撤退】のユニットでも、破壊する前に数値を読むので奪える
+/// </summary>
+public sealed class Devour : Ability
+{
+    public override void OnPlay(Game g, Unit self, Pos pos)
+    {
+        if (pos.Row != Row.Front) return;
+        var front = new Pos(1 - pos.Player, Row.Front, pos.Col);
+        if (g.At(front) is not { } e) return;
+        int atk = e.Card.Atk, hp = e.Card.Hp;
+        g.Kill(front);
+        g.GrowUnit(self, atk, hp);
+        g.Refresh();
+    }
+}
+
 /// <summary>前衛にいる間、隣の列の相手の前衛は攻撃できない（射撃・先制攻撃も。反撃はする）。大海魔</summary>
 public sealed class Tentacles : Ability
 {
