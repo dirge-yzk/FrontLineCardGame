@@ -285,6 +285,17 @@ public partial class CardScenarioTests
         g.Turn = 7;
         g.Battle(0);
         Assert.Equal(2, e.Hp);
+
+        // 寝返りで奪ったユニット（持ち主は相手）にも、今いる側の体当たりが効く
+        g = NewGame();
+        StackDeck(g, 0, 3);
+        var stolen = new Unit(V(3, 1, 6), 6, 1, 0);
+        g.Put(0, Row.Front, 0, stolen);
+        g.Refresh();
+        e = Put(g, 1, Row.Front, 0, V(3, 0, 9));
+        Cast(g, 0, 138, Target.None);
+        g.Battle(0);
+        Assert.Equal(3, e.Hp);
     }
 
     // 大弩: 【射撃】【貫通】。前衛 → 後衛 → 本体の順に余りを送る。空いた列なら本体まで届く

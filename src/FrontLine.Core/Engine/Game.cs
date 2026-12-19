@@ -709,9 +709,9 @@ public sealed class Game
     /// <summary>前衛のユニットが今のターンに本体を攻撃できるか（召喚酔いがない、または【速攻】。寝返りで奪ったターンは不可）</summary>
     public bool CanHitFace(Unit u) => (u.Played != Turn || u.Has(Keyword.Charge)) && u.NoFaceTurn != Turn;
 
-    /// <summary>u が戦闘で与えるダメージ。ふつうは攻撃力。持ち主の場に鉄壁があれば今の耐久力（【禁呪】のユニットには効かない）</summary>
-    public int CombatDamage(Unit u)
-        => !u.Has(Keyword.Untargetable) && HpCombatTurn[u.Owner] == Turn ? Math.Max(0, u.Hp) : u.Atk;
+    /// <summary>side の側にいる u が戦闘で与えるダメージ。ふつうは攻撃力。その側がこのターンに体当たりを使っていれば今の耐久力（【禁呪】のユニットには効かない）。寝返りで奪ったユニットは、今いる側で判定する</summary>
+    public int CombatDamage(Unit u, int side)
+        => !u.Has(Keyword.Untargetable) && HpCombatTurn[side] == Turn ? Math.Max(0, u.Hp) : u.Atk;
 
     /// <summary>
     /// 【側面攻撃】で攻撃する相手の列：同じ列と両隣の列の、相手 q の前衛のうち列0から最も遠いもの。最も遠いものが2体なら正面（空いていれば null＝本体）。
@@ -1050,18 +1050,18 @@ public sealed class Game
             if (u.Has(Keyword.DoubleStrike))
             {
                 // 【二段攻撃】の1回目：先制攻撃と同じ（反撃なし）。攻撃済みの印は付けず、ふつうの戦闘でもう一度攻撃する
-                hits.Add(new Hit(e, CombatDamage(u), u, true));
+                hits.Add(new Hit(e, CombatDamage(u, 1 - q), u, true));
                 face += Trample(q, ec, u, e, hits);
             }
             else if (u.Has(Keyword.FirstStrike))
             {
-                hits.Add(new Hit(e, CombatDamage(u), u, true));
+                hits.Add(new Hit(e, CombatDamage(u, 1 - q), u, true));
                 u.StruckStamp = stamp;
                 face += Trample(q, ec, u, e, hits);
             }
             if (counter && e.Has(Keyword.FirstStrike))
             {
-                hits.Add(new Hit(u, CombatDamage(e), e, true));
+                hits.Add(new Hit(u, CombatDamage(e, q), e, true));
                 e.StruckStamp = stamp;
             }
         }
@@ -1099,11 +1099,11 @@ public sealed class Game
             {
                 if (u.StruckStamp != stamp)
                 {
-                    hits.Add(new Hit(e, CombatDamage(u), u, true));
+                    hits.Add(new Hit(e, CombatDamage(u, 1 - q), u, true));
                     face += Trample(q, ec, u, e, hits);
                 }
                 if (counter && e.StruckStamp != stamp)
-                    hits.Add(new Hit(u, CombatDamage(e), e, true));
+                    hits.Add(new Hit(u, CombatDamage(e, q), e, true));
             }
             else if (u.StruckStamp != stamp && canHitFace)
             {
@@ -1149,17 +1149,17 @@ public sealed class Game
                 if (a.Has(Keyword.Flank))
                 {
                     // 【射撃】【側面攻撃】：同じ列と両隣の列の前衛のうち、列0から最も遠いもの（本体は撃たない）
-                    if (FlankCol(q, c) is int k) hits.Add(new Hit(At(q, Row.Front, k)!, CombatDamage(a), a, true));
+                    if (FlankCol(q, c) is int k) hits.Add(new Hit(At(q, Row.Front, k)!, CombatDamage(a, 1 - q), a, true));
                 }
                 else if (a.Has(Keyword.Trample))
                     face += PiercingShot(q, c, a, hits);
                 else if (At(q, Row.Front, c) is { } e)
-                    hits.Add(new Hit(e, CombatDamage(a), a, true));
+                    hits.Add(new Hit(e, CombatDamage(a, 1 - q), a, true));
             }
             var b = At(q, Row.Rear, c);
             var f = At(p, Row.Front, c);
             if (b is not null && b.Has(Keyword.Shooter) && b.Has(Keyword.FirstStrike) == firstStrike && f is not null)
-                hits.Add(new Hit(f, CombatDamage(b), b, true));
+                hits.Add(new Hit(f, CombatDamage(b, q), b, true));
         }
         return face;
     }
@@ -1167,7 +1167,7 @@ public sealed class Game
     /// <summary>【射撃】【貫通】：同じ列の前衛 → 後衛 → 本体の順に、余ったダメージを送る（空いていれば次へ）。本体に入る分を返す</summary>
     private int PiercingShot(int q, int c, Unit a, List<Hit> hits)
     {
-        int rest = CombatDamage(a);
+        int rest = CombatDamage(a, 1 - q);
         if (At(q, Row.Front, c) is { } e)
         {
             hits.Add(new Hit(e, rest, a, true));
@@ -1188,7 +1188,7 @@ public sealed class Game
     /// <summary>前衛 u が本体を攻撃する分（守りの結界で減らした後）。ダメージが入れば、本体へのダメージに反応する能力のために u を覚える</summary>
     private int HitFace(int q, Unit u, ref List<Unit>? dealers)
     {
-        int d = FaceDamage(q, CombatDamage(u));
+        int d = FaceDamage(q, CombatDamage(u, 1 - q));
         if (d > 0 && u.Card.HasCombatFaceDamage) (dealers ??= new()).Add(u);
         if (d > 0) _faceParts?.Add((u, d, 2));
         return d;
@@ -1198,7 +1198,7 @@ public sealed class Game
     private int Trample(int q, int col, Unit u, Unit e, List<Hit> hits)
     {
         if (!u.Has(Keyword.Trample)) return 0;
-        int excess = CombatDamage(u) - Math.Max(0, e.Hp);
+        int excess = CombatDamage(u, 1 - q) - Math.Max(0, e.Hp);
         if (excess <= 0) return 0;
         if (At(q, Row.Rear, col) is { } b)
         {
