@@ -54,7 +54,7 @@ public static class CardPool
         SpellCard(95, "毒塗り", 1, TargetRule.OwnUnit, "対象の自分のユニット1体に、相手ターンの終了時まで【道連れ】を与える。カードを1枚引く。", new CoatTarget(0, Poison), new Draw(1)),
         SpellCard(97, "緊急招集", 5, TargetRule.OwnEmptyFront, "自分の空いている前衛1か所に、4/5【先制攻撃】の用心棒を出す。", new SummonToken(Bodyguard)),
         // テーマなし
-        Unit(100, "魔術師", 6, 5, 4, Shooter | FirstStrike, "【射撃】【先制攻撃】前進しない。", new Arcanist()),
+        Unit(100, "魔術師", 6, 5, 5, Shooter, "【射撃】前進しない。", new Arcanist()),
     ]);
 
     private static IReadOnlyList<Card> InSet(int set, Card[] cards)
@@ -83,7 +83,7 @@ public static class CardPool
         Unit(17, "先斬螂", 2, 3, 1, FirstStrike, "【先制攻撃】"),
         Unit(18, "突進猪", 2, 1, 3, "自分の戦闘フェイズの間、+4/+0する。", new Assault(4)),
         Unit(19, "爆裂茸", 2, 3, 3, "このユニットが破壊された場合、相手プレイヤーに1ダメージを与える。", new DeathFace(1)),
-        Unit(20, "軍医", 2, 3, 4, "自分ターンの終了時に、同じ列の他の自分のユニットのダメージを2取り除く。", new Medic(2)),
+        Unit(20, "軍医", 2, 2, 4, "自分ターンの終了時に、同じ列の他の自分のユニットのダメージを2取り除く。", new Medic(2)),
         Unit(21, "魔喰らい", 2, 3, 3, "自分がスペルをプレイするたび、+1/+1する。", new SpellGrow(1)),
         Unit(22, "旗持ち", 2, 2, 3, "前進した時、+1/+1する。", new Reinforce(1)),
         Unit(23, "方陣", 2, 2, 3, "隣の列の自分のユニット1体につき、+1/+2する。", new Phalanx(1, 2)),
