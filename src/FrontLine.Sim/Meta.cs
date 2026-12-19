@@ -205,8 +205,12 @@ internal static class Meta
     private static double AvgCost(Deck d) => d.Sum(x => x.Key.Cost * x.Value) / (double)d.Size;
 
     /// <summary>同じコスト以下で一番価値の高い通常ユニット（抜く比較の替え）。1コストの通常ユニットはないので、1コストのカードは2コスト以下と比べる</summary>
+    // 通常ユニットは3コストから。それより安いカードは、一番安い通常ユニットのコストまでの中から選ぶ
     private static Card Replacement(Card c, Dictionary<int, double> values)
-        => CardPool.InPlay.Where(x => x.IsVanilla && x.Cost <= Math.Max(2, c.Cost)).MaxBy(x => (Measure.Value(values, x), x.Cost))!;
+    {
+        int floor = CardPool.InPlay.Where(x => x.IsVanilla).Min(x => x.Cost);
+        return CardPool.InPlay.Where(x => x.IsVanilla && x.Cost <= Math.Max(floor, c.Cost)).MaxBy(x => (Measure.Value(values, x), x.Cost))!;
+    }
 
     private static Deck StartDeck(Start from, Rng rng, Dictionary<int, double> values)
     {
