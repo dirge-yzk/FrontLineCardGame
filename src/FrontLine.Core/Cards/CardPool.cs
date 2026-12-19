@@ -64,6 +64,7 @@ public static class CardPool
 
     public static readonly Card Hound = Token(143, "猟犬", 1, 1).InSet(4);
     public static readonly Card Rampart = Token(144, "石塁", 0, 3).InSet(4);
+    public static readonly Card Sheep = Token(146, "羊", 0, 1).InSet(4);
 
     public static IReadOnlyList<Card> Expansion4 { get; } = InSet(4,
     [
@@ -79,6 +80,7 @@ public static class CardPool
         Unit(128, "族長", 5, 3, 4, "自分のユニットがいる列1つにつき、+1/+0する。", new PerOwnColumn(1)),
         Unit(129, "隼", 5, 3, 5, Flank | FirstStrike, "【側面攻撃】【先制攻撃】"),
         Unit(130, "大汗", 7, 5, 6, Flank | Trample, "【側面攻撃】【貫通】"),
+        SpellCard(145, "放牧", 4, TargetRule.EnemyUnit, "対象の相手のユニット1体を、0/1の羊にする。", new TransformTarget(Sheep)),
         // 城塞
         Unit(131, "石工", 2, 2, 2, "プレイした時、同じ列の空いているところに、0/3の石塁を出す。", new TokenInColumnOnPlay(Rampart)),
         Unit(132, "跳ね橋", 2, 0, 4, "同じ列に他の自分のユニットがいる間、+3/+0する。", new WhileColumnShared(3)),
@@ -233,7 +235,7 @@ public static class CardPool
     {
         var d = new Dictionary<int, Card>();
         var names = new HashSet<string>();
-        foreach (var c in Everything.Concat(Tokens).Append(Archangel).Append(Hound).Append(Rampart))
+        foreach (var c in Everything.Concat(Tokens).Append(Archangel).Append(Hound).Append(Rampart).Append(Sheep))
         {
             if (c.No <= 0 || !d.TryAdd(c.No, c))
                 throw new InvalidOperationException($"カードの No が正しくないか重なっている: {c.No} {c.Name}");

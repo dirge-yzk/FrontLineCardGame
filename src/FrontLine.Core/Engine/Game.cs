@@ -187,6 +187,19 @@ public sealed class Game
     }
 
     /// <summary>ユニットを場から取り除く（破壊ではない。破壊は <see cref="Kill"/>）</summary>
+    /// <summary>
+    /// ユニットを別のトークンに変える（放牧）。破壊ではないので、破壊された時の効果・祈り・【撤退】は働かない。
+    /// 元のカードは持ち主の墓地へ。トークンは同じ場所に、同じ持ち主で出る（受けていたダメージや強化はなくなる）
+    /// </summary>
+    public void Transform(Pos pos, Card token)
+    {
+        var old = Take(pos.Player, pos.Row, pos.Col);
+        Events?.Add(new UnitDestroyed(old.Id, pos, false));
+        if (!old.Card.IsToken) Grave[old.Owner].Add(old.Card);
+        Put(pos.Player, pos.Row, pos.Col, new Unit(token, token.Hp, old.Owner, old.Played));
+        Refresh();
+    }
+
     public Unit Take(int p, Row row, int col)
     {
         ref var slot = ref _zones[p * 2 + (int)row][col + _offset];

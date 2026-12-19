@@ -447,6 +447,12 @@ public sealed class FlankTokensAroundTarget(Card token) : SpellEffect
     }
 }
 
+/// <summary>対象の相手のユニットを、トークンに変える（破壊ではない）。放牧（羊）</summary>
+public sealed class TransformTarget(Card token) : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t) => g.Transform(new Pos(1 - p, t.Row, t.Col), token);
+}
+
 /// <summary>手札をすべて捨て、捨てた枚数と同じだけ引く。荷下ろし</summary>
 public sealed class DiscardHandRedraw : SpellEffect
 {

@@ -197,6 +197,26 @@ public partial class CardScenarioTests
         Assert.Equal(6, u.Atk);
     }
 
+    // 放牧: 相手のユニットを0/1の羊にする（持ち主はそのまま）。破壊ではないので、破壊された時の効果・【撤退】は働かない。【禁呪】は対象にならない
+    [Fact, Covers(145)]
+    public void Pasture_TurnsUnitIntoSheep()
+    {
+        var g = NewGame();
+        StackDeck(g, 1, 3);
+        var spy = Put(g, 1, Row.Front, 0, Get(86)); // 密使（破壊されたら1枚引く）
+        Put(g, 1, Row.Rear, 0, Get(89)); // 落武者【撤退】
+        Put(g, 1, Row.Front, 1, Get(110)); // 聖騎士【禁呪】
+        Assert.DoesNotContain(Target.Slot(Row.Front, 1), g.Targets(0, Get(145)));
+        Cast(g, 0, 145, Target.Slot(Row.Front, 0));
+        var sheep = g.At(1, Row.Front, 0)!;
+        Assert.Equal(("羊", 0, 1, 1), (sheep.Card.Name, sheep.Atk, sheep.Hp, sheep.Owner));
+        Assert.Empty(g.Hand[1]); // 密使の1枚は引かない
+        Cast(g, 0, 145, Target.Slot(Row.Rear, 0));
+        Assert.Equal("羊", g.At(1, Row.Rear, 0)!.Card.Name);
+        Assert.Empty(g.Hand[1]); // 【撤退】で手札に戻らない
+        _ = spy;
+    }
+
     // 物々交換: 3枚引いて、手札からランダムに2枚捨てる
     [Fact, Covers(142)]
     public void Barter_DrawsThreeDiscardsTwo()
