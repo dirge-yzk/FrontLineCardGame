@@ -49,6 +49,8 @@ public sealed record Rules
 /// <summary>ユニット1体（場にあるもの）。カードの定義と、ゲーム中に変わる値を持つ</summary>
 public sealed class Unit
 {
+    /// <summary>個体ID（場に最初に出たときにゲームが振る。1から。移動しても、奪われても、AI の先読みの複製でも変わらない）</summary>
+    public int Id { get; internal set; }
     public Card Card { get; }
     public int Hp;
     /// <summary>持ち主（墓地と手札の行き先）。場所の側とは違うことがある（魅了で奪われたユニット）</summary>
@@ -64,6 +66,9 @@ public sealed class Unit
 
     // 常在効果の計算中の作業用
     internal int NextAuraAtk, NextAuraHp;
+    // イベントの記録用：最後に取り除いた場所と、最後に UnitStats で出した値
+    internal Pos TakenFrom;
+    internal int LoggedAtk = -1, LoggedHp = -1, LoggedMaxHp = -1;
     // 複製のときの対応づけ
     internal Unit? CloneTo;
     internal int CloneEpoch;
@@ -100,7 +105,7 @@ public sealed class Unit
     }
 
     internal Unit CopyForClone()
-        => new(Card, Hp, Owner, Played) { Bonus = Bonus, Grow = Grow, AuraAtk = AuraAtk, AuraHp = AuraHp };
+        => new(Card, Hp, Owner, Played) { Id = Id, Bonus = Bonus, Grow = Grow, AuraAtk = AuraAtk, AuraHp = AuraHp };
 
     public override string ToString() => $"{Card.Name}({Atk}/{Hp})";
 }

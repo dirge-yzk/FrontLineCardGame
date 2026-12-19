@@ -96,7 +96,7 @@ internal static class DeckSearch
         return (decks, names);
     }
 
-    private static Deck Mutate(Deck src, Rng rng, Dictionary<string, double> values)
+    private static Deck Mutate(Deck src, Rng rng, Dictionary<int, double> values)
     {
         var d = new Deck(src);
         int size = d.Size;
@@ -130,7 +130,7 @@ internal static class DeckSearch
     }
 
     /// <summary>価値の高いカードから3枚ずつ入れた25枚（山登りの出発点の1つ）</summary>
-    private static Deck ValueDeck(Dictionary<string, double> values)
+    private static Deck ValueDeck(Dictionary<int, double> values)
     {
         var d = new Deck();
         foreach (var c in CardPool.All.OrderByDescending(c => Measure.Value(values, c)))

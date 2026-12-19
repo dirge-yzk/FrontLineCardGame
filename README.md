@@ -14,7 +14,6 @@
 | `src/FrontLine.Sim/` | 測定ツール（カードの価値、強いデッキ・マナカーブの探索、対戦） |
 | `tests/FrontLine.Tests/` | 試験（カードごとの効果、エンジン全体の性質） |
 | `results/` | 測定結果（`card_value.json` は deck-search と curve-search が使う） |
-| `scripts/` | 測定結果を加工する小さな道具 |
 
 ## 使い方
 
@@ -24,32 +23,60 @@
 dotnet test                                                     # 試験
 dotnet run -c Release --project src/FrontLine.Sim               # コマンドの一覧
 dotnet run -c Release --project src/FrontLine.Sim -- card-value 40000
+dotnet run -c Release --project src/FrontLine.Sim -- card-lens 種1.json 種2.json   # 価値 − 目標で、強すぎ・弱すぎを判定する
 dotnet run -c Release --project src/FrontLine.Sim -- deck-search 150 3
 dotnet run -c Release --project src/FrontLine.Sim -- curve-search 120
 dotnet run -c Release --project src/FrontLine.Sim -- meta 24 150     # 強いデッキを探して、環境を分析する（約40分）
 dotnet run -c Release --project src/FrontLine.Sim -- match デッキA.txt デッキB.txt 2000
 dotnet run -c Release --project src/FrontLine.Sim -- bench
+dotnet run -c Release --project src/FrontLine.Sim -- cards     # 今のカードの一覧
 ```
 
 - 速さの目安（16スレッド）：読みのあるAI同士で約2000〜3000試合/秒（第7弾までのプール）。card-value の20万試合は約1分半
 - 同じ乱数の種なら、スレッド数によらず同じ結果になる（試合ごとに種から乱数を作る）
-- デッキのファイルは、1行に「枚数 カード名」（`#` から後ろはコメント）。カード名は `CardPool.cs` の名前
+- カードの識別子は No（`CardPool.cs` の各行の最初の引数、`cards` で一覧が出る）。名前はいつ変えてもよく、削除したカードの No は欠番にする（`CardPool.RetiredNos` に足す。使い回すと、カードの一覧を作る時点で例外になり、試験が失敗する）
+- デッキのファイルは、1行に「枚数 No 名前」（`#` から後ろはコメント）。名前は人が読むためのもので、読み込みでは No だけを見る。測定結果の json のキーも「No 名前」
 
 ```text
 # 例
-3 騎兵4 3/3
-2 通常1 2/2
+3 32 騎兵
+2 1 剣士
 ```
 
 ## カードを足す・直す
 
 カードの定義は `src/FrontLine.Core/Cards/CardPool.cs` に1行ずつ並んでいる。
 
-1. `CardPool.All` に1行足す。今ある能力（`Abilities.cs`）とスペルの効果（`Effects.cs`）を組み合わせて書く
+1. `CardPool.All` に1行足す。No は今までで一番大きい No の次にする。今ある能力（`Abilities.cs`）とスペルの効果（`Effects.cs`）を組み合わせて書く
 2. 新しい効果が要るときだけ、`Abilities.cs` に能力を、`Effects.cs` にスペルの効果を1クラス足す
    - 能力は、ゲームの決まった時点で呼ばれるフック（プレイした時、破壊された時、常在効果、ターン終了時など）のうち、必要なものだけを上書きする。フックの一覧は `Ability.cs`
    - 戦闘そのものにかかわる能力（射撃・先制攻撃・貫通・速攻・直接攻撃・猛毒・撤退）は `Keyword` で表す
+   - ユニットの耐久を変えるときは、`Unit.Hp` を直接書き換えず、`Game.Hurt`（ダメージ）・`Game.Heal`（回復）・`Game.GrowUnit`（ずっと +N/+N）を使う。UI 向けのイベントの記録がここを通るため
 3. 効果つきのカードには、`tests/FrontLine.Tests/CardScenarioTests.cs` に試験を足す。試験のないカードがあると、網羅チェックの試験が失敗する
 4. `dotnet test` を通し、`card-value` で強さを測る
 
 同時に起きることの処理順（同時に倒れたユニットの順番など）は、`Game.cs` の先頭のコメントにまとめてある。
+
+## UI から使う（Godot）
+
+`src/FrontLine.Core/Engine/GameSession.cs` が、人とCPUの対戦を1手ずつ進める窓口。ルールの処理はすべて `Game` が行う。
+
+```csharp
+var game = new Game(Rules.Current, myDeck, cpuDeck, [new SearchAi(), new SearchAi()], new Rng(seed));
+var s = new GameSession(game, human: 0);
+s.Advance();                       // CPU の手番を進め、人のプレイフェイズで止まる
+s.CanPlay(i); s.TargetsFor(i);     // 手札の i 番目（0から）がプレイできるか、合法な対象
+s.Play(i, target, discards);       // プレイ（大鬼は捨てる手札の位置も渡す）。不正なら Ok=false で何も起きない
+s.EndPlay();                       // 戦闘 → ターン終了 → CPU の手番 → 次の人のプレイフェイズ
+foreach (var e in s.TakeEvents()) { /* アニメーション */ }
+var view = s.View();               // 人から見える盤面（相手の手札の中身と山札の並びは入らない）
+```
+
+- イベント（`Engine/Events.cs`）は起きた順に並ぶ。ユニットは個体ID（`Unit.Id`）で指す。IDは前進・小悪魔・魅了で場所が変わっても変わらない
+- 戦闘のダメージには、同時に起きるまとまりの番号（`Group`：1が射撃・先制攻撃、2が前衛同士の戦闘と本体への攻撃）が付く。本体へのダメージは、Group 1（先制攻撃の貫通）の分も戦闘の最後にまとめて並ぶので、同時かどうかは並び順ではなく `Group` で見る
+- 耐久の変化はすべて、ダメージ・回復・成長・常在効果の増減のどれかのイベントになる。攻撃力は、各操作の終わりに `UnitStats` で今の値が出る
+- 相手が引いたカード（`CardDrawn`）の中身は、表示側で隠す（対人戦では、送る前にプレイヤーごとに伏せる）
+- 最初の手札はイベントに出ない。`View()` から取る
+- 記録は `GameSession` を作ったときだけ動く（測定では記録しないので、速さは変わらない）
+- 画面に出す名前は `Card.Name`。カードの識別子は `Card.No`（名前はいつ変えてもよい）
+

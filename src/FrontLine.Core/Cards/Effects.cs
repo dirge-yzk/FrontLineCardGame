@@ -120,7 +120,7 @@ public sealed class SacrificeForPower : SpellEffect
 /// <summary>次の自分のターン開始時のマナ +N。魔力の泉</summary>
 public sealed class GainNextTurnMana(int amount) : SpellEffect
 {
-    public override void Resolve(Game g, int p, Target t) => g.NextTurnMana[p] += amount;
+    public override void Resolve(Game g, int p, Target t) => g.AddNextTurnMana(p, amount);
 }
 
 /// <summary>このスペルが場を離れた時（相手のターン終了時）、持ち主がカードを N 枚引く。解決のときは何もしない。守りの結界</summary>
@@ -143,8 +143,7 @@ public sealed class GrowTarget(int amount) : SpellEffect
     public override void Resolve(Game g, int p, Target t)
     {
         var u = g.At(p, t.Row, t.Col)!;
-        u.Grow += amount;
-        u.Hp += amount;
+        g.GrowUnit(u, amount);
     }
 }
 
@@ -173,8 +172,7 @@ public sealed class DrillTarget(int amount, int maxCost) : SpellEffect
     public override void Resolve(Game g, int p, Target t)
     {
         var u = g.At(p, t.Row, t.Col)!;
-        u.Grow += amount;
-        u.Hp += amount;
+        g.GrowUnit(u, amount);
         if (u.Card.Cost <= maxCost) g.DrawCard(p);
     }
 }

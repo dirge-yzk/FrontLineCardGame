@@ -122,7 +122,7 @@ internal static class Meta
             Log($"| {r + 1} | {champs[i].Name} | {Label(champs[i].From)} | {d.Size} | {AvgCost(d):F2} | {Opening(d)} | {score[i]:P1} | {vsFresh[i]:P1} | {vsChamps[i]:P1} | {stall[i]:P1} | {rs:P1} |");
             File.WriteAllText(Path.Combine(outDir, "decks", $"{champs[i].Name}.txt"),
                 $"# {champs[i].Name} 順位{r + 1} 強さ {score[i]:P1}（新しい相手に {vsFresh[i]:P1}、総当たり {vsChamps[i]:P1}）\n" +
-                string.Join("\n", d.OrderBy(x => x.Key.Cost).ThenBy(x => x.Key.Name, StringComparer.Ordinal).Select(x => $"{x.Value} {x.Key.Name}")) + "\n");
+                string.Join("\n", d.OrderBy(x => x.Key.Cost).ThenBy(x => x.Key.No).Select(x => $"{x.Value} {Measure.Key(x.Key)}")) + "\n");
         }
         Log("");
         Log("## デッキの中身（強い順）");
@@ -204,11 +204,11 @@ internal static class Meta
 
     private static double AvgCost(Deck d) => d.Sum(x => x.Key.Cost * x.Value) / (double)d.Size;
 
-    /// <summary>同じコスト以下で一番価値の高い通常ユニット（抜く比較の替え）</summary>
-    private static Card Replacement(Card c, Dictionary<string, double> values)
-        => CardPool.All.Where(x => x.IsVanilla && x.Cost <= Math.Max(1, c.Cost)).MaxBy(x => (Measure.Value(values, x), x.Cost))!;
+    /// <summary>同じコスト以下で一番価値の高い通常ユニット（抜く比較の替え）。1コストの通常ユニットはないので、1コストのカードは2コスト以下と比べる</summary>
+    private static Card Replacement(Card c, Dictionary<int, double> values)
+        => CardPool.All.Where(x => x.IsVanilla && x.Cost <= Math.Max(2, c.Cost)).MaxBy(x => (Measure.Value(values, x), x.Cost))!;
 
-    private static Deck StartDeck(Start from, Rng rng, Dictionary<string, double> values)
+    private static Deck StartDeck(Start from, Rng rng, Dictionary<int, double> values)
     {
         if (from == Start.Value)
         {
@@ -236,7 +236,7 @@ internal static class Meta
     }
 
     /// <summary>deck-search と同じ入れ替え（価値の高いカードほど入れやすく、低いカードほど抜きやすい）</summary>
-    private static Deck Mutate(Deck src, Rng rng, Dictionary<string, double> values)
+    private static Deck Mutate(Deck src, Rng rng, Dictionary<int, double> values)
     {
         var d = new Deck(src);
         int size = d.Size;

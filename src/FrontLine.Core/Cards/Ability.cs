@@ -63,7 +63,7 @@ public abstract class Ability
     /// このあとに常在効果の計算と、倒れたユニットの片付けが入る。共生獣</summary>
     public virtual void OnOwnerFaceDamaged(Game g, Unit self, int damage) { }
 
-    /// <summary>自分の戦闘フェイズの初め（射撃と同じタイミング）。<see cref="Game.QueueBattleDamage"/> で、射撃と同時に与えるダメージを足せる。曲射兵</summary>
+    /// <summary>自分の戦闘フェイズの初め（射撃と同じタイミング）。<see cref="Game.QueueBattleDamage"/> で、射撃と同時に与えるダメージを足せる。投石機</summary>
     public virtual void OnOwnBattleStart(Game g, Unit self, Pos pos) { }
 
     /// <summary>このユニットが戦闘で相手の本体にダメージを与えた時（戦闘のダメージをすべて与えた後。1回の戦闘で1回）。

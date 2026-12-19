@@ -31,7 +31,9 @@ public enum CardKind { Unit, Spell, Token }
 /// </summary>
 public sealed class Card
 {
-    /// <summary>名前。カードの識別子も兼ねる（測定結果やデッキの指定に使う）。同じ名前のカードは作らない</summary>
+    /// <summary>カードの識別子（1から。測定結果やデッキのファイルはこれで指す）。削除したカードの No は欠番にして使い回さない。プールにないカード（試験の相手役など）は 0</summary>
+    public int No { get; private set; }
+    /// <summary>画面に出す名前。いつ変えてもよい（識別子は <see cref="No"/>）。プールの中で重ねない</summary>
     public string Name { get; }
     public int Cost { get; }
     public int Atk { get; }
@@ -75,7 +77,11 @@ public sealed class Card
         HasCombatFaceDamage = abilities.Any(a => a.Overrides(nameof(Ability.OnCombatFaceDamage)));
         FrontCombatDamageBonus = abilities.Sum(a => a.FrontCombatDamageBonus);
         BattleAtkBonus = abilities.Sum(a => a.BattleAtkBonus);
+        DiscardOnPlay = abilities.OfType<Abilities.DiscardOnPlay>().Sum(a => a.Count);
     }
+
+    /// <summary>プレイする時に捨てる、他の手札の枚数（大鬼。足りなければある分だけ）</summary>
+    public int DiscardOnPlay { get; }
 
     public bool IsSpell => Kind == CardKind.Spell;
     public bool IsToken => Kind == CardKind.Token;
@@ -109,7 +115,15 @@ public sealed class Card
         => new(name, cost, 0, 0, CardKind.Spell, Keyword.None, [costRule], new SpellDef(target, effects), text);
 
     /// <summary>プールに入っていない通常ユニット（測定の対戦相手用など）</summary>
+    /// <summary>プールにない、効果のない通常ユニット（試験の相手役など。No は 0、名前は「通常3 3/4」の形）</summary>
     public static Card Vanilla(int cost, int atk, int hp) => Unit($"通常{cost} {atk}/{hp}", cost, atk, hp);
+
+    /// <summary>No を付ける（CardPool の定義用）</summary>
+    internal Card Numbered(int no)
+    {
+        No = no;
+        return this;
+    }
 }
 
 /// <summary>スペルの対象の選び方。スペルは対象を1つ選ぶか、何も選ばない</summary>

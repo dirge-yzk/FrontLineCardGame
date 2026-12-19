@@ -9,9 +9,10 @@ namespace FrontLine.Tests;
 /// CardScenarioTests の網羅チェックが、効果つきのカードがすべて覆われているかを確かめるのに使う。
 /// </summary>
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = true)]
-public sealed class CoversAttribute(string cardName) : Attribute
+public sealed class CoversAttribute(int cardNo) : Attribute
 {
-    public string CardName { get; } = cardName;
+    /// <summary>カードの No</summary>
+    public int CardNo { get; } = cardNo;
 }
 
 /// <summary>試験で盤面を作るための小さな部品</summary>
@@ -37,7 +38,8 @@ internal static class TestKit
     /// <summary>プールにない通常ユニット（相手役や隣の役）</summary>
     public static Card V(int cost, int atk, int hp) => Card.Vanilla(cost, atk, hp);
 
-    public static Card Get(string name) => CardPool.Get(name);
+    /// <summary>No でカードを引く</summary>
+    public static Card Get(int no) => CardPool.Get(no);
 
     /// <summary>手札に加える</summary>
     public static Card Hold(Game g, int p, Card card)
@@ -53,9 +55,9 @@ internal static class TestKit
     }
 
     /// <summary>手札にスペルを加えて使う（コストの支払いは試験の対象外）</summary>
-    public static void Cast(Game g, int p, string spellName, Target target)
+    public static void Cast(Game g, int p, int spellNo, Target target)
     {
-        var card = Hold(g, p, Get(spellName));
+        var card = Hold(g, p, Get(spellNo));
         g.Cast(p, card, target);
     }
 }

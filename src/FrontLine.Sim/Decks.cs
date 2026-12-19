@@ -39,7 +39,7 @@ internal sealed class Deck : Dictionary<Card, int>
     }
 
     public override string ToString()
-        => string.Join(", ", this.OrderBy(x => x.Key.Cost).ThenBy(x => x.Key.Name, StringComparer.Ordinal).Select(x => $"{x.Key.Name}×{x.Value}"));
+        => string.Join(", ", this.OrderBy(x => x.Key.Cost).ThenBy(x => x.Key.No).Select(x => $"{x.Key.Name}×{x.Value}"));
 
     /// <summary>ランダムなデッキ（20〜30枚。プールから1枚ずつ、上限を超えないように選ぶ）</summary>
     public static Deck Random(Rng rng)
@@ -54,7 +54,7 @@ internal sealed class Deck : Dictionary<Card, int>
         return d;
     }
 
-    /// <summary>デッキのファイルを読む。1行に「枚数 カード名」（# から後ろは無視）</summary>
+    /// <summary>デッキのファイルを読む。1行に「枚数 No 名前」（名前は人が読むためのもので、読むときは無視する。# から後ろも無視）</summary>
     public static Deck Load(string path)
     {
         var d = new Deck();
@@ -62,8 +62,8 @@ internal sealed class Deck : Dictionary<Card, int>
         {
             var line = raw.Split('#')[0].Trim();
             if (line == "") continue;
-            int sp = line.IndexOf(' ');
-            d.Inc(CardPool.Get(line[(sp + 1)..].Trim()), int.Parse(line[..sp]));
+            var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            d.Inc(CardPool.Get(int.Parse(parts[1])), int.Parse(parts[0]));
         }
         return d;
     }
@@ -139,8 +139,14 @@ internal static class Measure
         return weights.Count - 1;
     }
 
-    /// <summary>card-value が書き出したカードの価値（名前 → 価値）。なければ空</summary>
-    public static Dictionary<string, double> LoadValues(string path)
+    /// <summary>測定結果のファイルのキー：「No 名前」（名前は人が読むためのもの。読むときは No だけを見る）</summary>
+    public static string Key(Card c) => $"{c.No} {c.Name}";
+
+    /// <summary>キーから No を取り出す</summary>
+    public static int KeyNo(string key) => int.Parse(key.Split(' ', 2)[0]);
+
+    /// <summary>card-value が書き出したカードの価値（No → 価値）。なければ空</summary>
+    public static Dictionary<int, double> LoadValues(string path)
     {
         if (!File.Exists(path))
         {
@@ -148,10 +154,10 @@ internal static class Measure
             return new();
         }
         using var doc = JsonDocument.Parse(File.ReadAllText(path));
-        return doc.RootElement.GetProperty("value").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetDouble());
+        return doc.RootElement.GetProperty("value").EnumerateObject().ToDictionary(p => KeyNo(p.Name), p => p.Value.GetDouble());
     }
 
-    public static double Value(Dictionary<string, double> values, Card c) => values.TryGetValue(c.Name, out var v) ? v : 0;
+    public static double Value(Dictionary<int, double> values, Card c) => values.TryGetValue(c.No, out var v) ? v : 0;
 
     /// <summary>通常ユニットだけの対戦相手（コストごとの枚数。1〜3コストは 1/2・2/3・3/4、4コスト以上は攻撃型と耐久型を交互）</summary>
     public static Deck VanillaDeck(IReadOnlyDictionary<int, int> shape)

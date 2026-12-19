@@ -12,12 +12,13 @@ namespace FrontLine.Sim;
 ///
 /// - 1試合ごとに新しいランダムなデッキ（20〜30枚）を2つ作り、読みのあるAI同士で1試合
 /// - ロジスティック回帰: 勝つ確率 = σ( Σ 価値[カード] × (Aの枚数 − Bの枚数)（25枚あたりに換算） + 先手の効果 + 枚数の効果 )
-///   基準は「通常3 3/4」。価値は「25枚のデッキで、通常3 3/4 を1枚このカードに替えたときの勝率の変化（50%付近）」に直して表示する
+///   基準は「山猫3 3/4」。価値は「25枚のデッキで、山猫3 3/4 を1枚このカードに替えたときの勝率の変化（50%付近）」に直して表示する
 /// - 誰もユニットを出さないまま終わった試合（膠着）の割合も出す
 /// </summary>
 internal static class CardValue
 {
-    public const string Base = "通常3 3/4";
+    /// <summary>基準のカード（山猫 3コスト 3/4）</summary>
+    public static Card Base => CardPool.Get(3);
 
     public static int Run(string[] args)
     {
@@ -38,7 +39,7 @@ internal static class CardValue
         });
         double secs = sw.Elapsed.TotalSeconds;
 
-        var cards = CardPool.All.Where(c => c.Name != Base).ToList();
+        var cards = CardPool.All.Where(c => c != Base).ToList();
         var X = new List<double[]>();
         var y = new List<double>();
         int stalls = 0;
@@ -56,22 +57,22 @@ internal static class CardValue
         Console.WriteLine($"先手の効果: 勝率にして {100 * (Sigmoid(coef[k]) - 0.5):+0.0;-0.0} ポイント");
         Console.WriteLine($"デッキ枚数の効果: 10枚多いと {100 * coef[k + 1] / 4:+0.0;-0.0} ポイント（±{100 * 2 * se[k + 1] / 4:F1}）");
         Console.WriteLine();
-        Console.WriteLine($"## カードの価値（25枚のデッキで「{Base}」1枚をそのカードに替えたときの勝率の変化。± は95%の幅）");
+        Console.WriteLine($"## カードの価値（25枚のデッキで「{Base.Name}」1枚をそのカードに替えたときの勝率の変化。± は95%の幅）");
         Console.WriteLine("| 順位 | カード | 価値 | ± |");
         Console.WriteLine("|---|---|---|---|");
-        var vals = cards.Select((c, i) => (c.Name, V: 100 * coef[i] / 4, Ci: 100 * 2 * se[i] / 4)).OrderByDescending(v => v.V).ToList();
+        var vals = cards.Select((c, i) => (Card: c, V: 100 * coef[i] / 4, Ci: 100 * 2 * se[i] / 4)).OrderByDescending(v => v.V).ToList();
         int at = vals.FindIndex(v => v.V < 0);
         vals.Insert(at < 0 ? vals.Count : at, (Base, 0.0, 0.0));
         for (int i = 0; i < vals.Count; i++)
-            Console.WriteLine($"| {i + 1} | {vals[i].Name} | {vals[i].V:+0.0;-0.0;0.0} | {vals[i].Ci:F1} |");
+            Console.WriteLine($"| {i + 1} | {vals[i].Card.Name} | {vals[i].V:+0.0;-0.0;0.0} | {vals[i].Ci:F1} |");
 
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outPath))!);
         var json = new
         {
-            @base = Base,
+            @base = Measure.Key(Base),
             games,
-            value = vals.ToDictionary(v => v.Name, v => Math.Round(v.V, 3)),
-            ci95 = vals.ToDictionary(v => v.Name, v => Math.Round(v.Ci, 3)),
+            value = vals.ToDictionary(v => Measure.Key(v.Card), v => Math.Round(v.V, 3)),
+            ci95 = vals.ToDictionary(v => Measure.Key(v.Card), v => Math.Round(v.Ci, 3)),
         };
         File.WriteAllText(outPath, JsonSerializer.Serialize(json, new JsonSerializerOptions
         {

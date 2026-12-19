@@ -19,6 +19,8 @@ public sealed class DrawOnPlay(int count) : Ability
 /// <summary>プレイするとき、ほかの手札を1枚捨てる（捨てられないとプレイできない）。狂獣</summary>
 public sealed class DiscardOnPlay(int count) : Ability
 {
+    public int Count => count;
+
     // 他の手札が足りなければ、ある分だけ捨てる（プレイできない状態は作らない）
     public override void BeforePlay(Game g, int p)
     {
@@ -27,7 +29,7 @@ public sealed class DiscardOnPlay(int count) : Ability
     }
 }
 
-/// <summary>プレイした時、隣の列（両方）の相手の前衛すべてに N ダメージ。投槍兵</summary>
+/// <summary>プレイした時、隣の列（両方）の相手の前衛すべてに N ダメージ。棘蜥蜴</summary>
 public sealed class Javelin(int damage) : Ability
 {
     public override void OnPlay(Game g, Unit self, Pos pos)
@@ -35,7 +37,7 @@ public sealed class Javelin(int damage) : Ability
         int q = 1 - pos.Player;
         foreach (int c in new[] { pos.Col - 1, pos.Col + 1 })
             if (g.At(q, Row.Front, c) is { } e)
-                e.Hp -= damage; // 倒れたユニットは、このあとの片付けで取り除く
+                g.Hurt(e, damage, self); // 倒れたユニットは、このあとの片付けで取り除く
     }
 }
 
@@ -79,7 +81,7 @@ public sealed class General(int amount) : Ability
     }
 }
 
-/// <summary>隣の列に自分の前衛がいなければ攻撃 +N（後衛にいても働く）。一匹狼</summary>
+/// <summary>隣の列に自分の前衛がいなければ攻撃 +N（後衛にいても働く）。人狼</summary>
 public sealed class LoneWolf(int amount) : Ability
 {
     public override void Continuous(Game g, Unit self, Pos pos)
@@ -146,8 +148,7 @@ public sealed class SpellGrow(int amount) : Ability
 {
     public override void OnControllerCastSpell(Game g, Unit self)
     {
-        self.Grow += amount;
-        self.Hp += amount;
+        g.GrowUnit(self, amount);
     }
 }
 
@@ -168,7 +169,7 @@ public sealed class Medic(int amount) : Ability
     {
         if (pos.Row != Row.Rear || pos.Player != active) return;
         if (g.At(pos.Player, Row.Front, pos.Col) is { } f && f.Hp < f.MaxHp)
-            f.Hp = Math.Min(f.MaxHp, f.Hp + amount);
+            g.Heal(f, amount);
     }
 
     public override double AiValue(Game g, Unit self, Pos pos)
@@ -179,7 +180,7 @@ public sealed class Medic(int amount) : Ability
 public sealed class Regen(int amount) : Ability
 {
     public override void OnTurnEnd(Game g, Unit self, Pos pos, int active)
-        => self.Hp = Math.Min(self.MaxHp, self.Hp + amount);
+        => g.Heal(self, amount);
 }
 
 /// <summary>前進した時、ずっと +N/+N。後詰兵</summary>
@@ -187,20 +188,18 @@ public sealed class Reinforce(int amount) : Ability
 {
     public override void OnAdvance(Game g, Unit self)
     {
-        self.Grow += amount;
-        self.Hp += amount;
+        g.GrowUnit(self, amount);
     }
 }
 
 // ---------------- 戦闘と破壊 ----------------
 
-/// <summary>戦闘で相手のユニットを破壊するたび、ずっと +N/+N（自分も倒れたら育たない）。処刑獣</summary>
+/// <summary>戦闘で相手のユニットを破壊するたび、ずっと +N/+N（自分も倒れたら育たない）。処刑人</summary>
 public sealed class Executioner(int amount) : Ability
 {
     public override void OnCombatKill(Game g, Unit self, Unit victim)
     {
-        self.Grow += amount;
-        self.Hp += amount;
+        g.GrowUnit(self, amount);
     }
 }
 
@@ -220,7 +219,7 @@ public sealed class Calamity(int damage) : Ability
     {
         // 倒れたユニットは、呼び出し元の片付けで取り除く
         foreach (var (_, u) in g.AllUnits().ToList())
-            u.Hp -= damage;
+            g.Hurt(u, damage, self);
     }
 }
 
@@ -270,7 +269,7 @@ public sealed class FacingDamageOnPlay(int damage) : Ability
     public override void OnPlay(Game g, Unit self, Pos pos)
     {
         if (pos.Row == Row.Front && g.At(1 - pos.Player, Row.Front, pos.Col) is { } e)
-            e.Hp -= damage; // 倒れたら、このあとの片付けで取り除く
+            g.Hurt(e, damage, self); // 倒れたら、このあとの片付けで取り除く
     }
 }
 
@@ -284,7 +283,7 @@ public sealed class RearToken(Card token) : Ability
     }
 }
 
-/// <summary>後衛にいる間、自分の戦闘フェイズの初めに、隣の列の相手の前衛すべてに N ダメージ（射撃と同時。戦闘ダメージではない）。曲射兵</summary>
+/// <summary>後衛にいる間、自分の戦闘フェイズの初めに、隣の列の相手の前衛すべてに N ダメージ（射撃と同時。戦闘ダメージではない）。投石機</summary>
 public sealed class Mortar(int damage) : Ability
 {
     public override void OnOwnBattleStart(Game g, Unit self, Pos pos)
@@ -293,7 +292,7 @@ public sealed class Mortar(int damage) : Ability
         int q = 1 - pos.Player;
         foreach (int c in new[] { pos.Col - 1, pos.Col + 1 })
             if (g.At(q, Row.Front, c) is { } e)
-                g.QueueBattleDamage(e, damage);
+                g.QueueBattleDamage(e, damage, self);
     }
 }
 
@@ -316,7 +315,7 @@ public sealed class Breaker(int amount) : Ability
 /// <summary>自分の本体がダメージを受けるたび、同じダメージを受ける。共生獣</summary>
 public sealed class Symbiote : Ability
 {
-    public override void OnOwnerFaceDamaged(Game g, Unit self, int damage) => self.Hp -= damage;
+    public override void OnOwnerFaceDamaged(Game g, Unit self, int damage) => g.Hurt(self, damage);
 }
 
 // ---------------- 第7弾 ----------------
@@ -327,7 +326,7 @@ public sealed class Quake(int damage) : Ability
     public override void OnPlay(Game g, Unit self, Pos pos)
     {
         foreach (var (_, u) in g.AllUnits().ToList())
-            if (u != self) u.Hp -= damage;
+            if (u != self) g.Hurt(u, damage, self);
     }
 }
 
@@ -355,7 +354,7 @@ public sealed class ScorchEnemies(int damage) : Ability
     public override void OnPlay(Game g, Unit self, Pos pos)
     {
         foreach (var (_, u) in g.UnitsOf(1 - pos.Player).ToList())
-            u.Hp -= damage;
+            g.Hurt(u, damage, self);
     }
 }
 
@@ -367,8 +366,7 @@ public sealed class RallyAll(int amount) : Ability
         foreach (var (_, u) in g.UnitsOf(pos.Player).ToList())
             if (u != self)
             {
-                u.Grow += amount;
-                u.Hp += amount;
+                g.GrowUnit(u, amount);
             }
     }
 }

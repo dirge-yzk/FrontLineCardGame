@@ -7,11 +7,13 @@ Console.OutputEncoding = System.Text.Encoding.UTF8;
 return args.Length == 0 ? Usage() : args[0] switch
 {
     "card-value" => CardValue.Run(args[1..]),
+    "card-lens" => CardLens.Run(args[1..]),
     "deck-search" => DeckSearch.Run(args[1..]),
     "curve-search" => CurveSearch.Run(args[1..]),
     "meta" => Meta.Run(args[1..]),
     "match" => Match(args[1..]),
     "bench" => Bench(args[1..]),
+    "cards" => Cards(),
     _ => Usage(),
 };
 
@@ -22,6 +24,8 @@ static int Usage()
 
           card-value [試合数=40000] [種=1] [出力=results/card_value.json]
               ランダムなデッキ同士の試合から、カード1枚あたりの価値を回帰で推定する
+          card-lens <種1.json> <種2.json> [出力.md]
+              card-value の2回分から「価値 − 目標」を出し、強すぎ・弱すぎを判定する
           deck-search [手数=150] [山登りの回数=3] [種=1] [価値=results/card_value.json]
               強いデッキを山登りで探す
           curve-search [手数=120] [種=1] [価値=results/card_value.json]
@@ -29,9 +33,11 @@ static int Usage()
           meta [山登りの数=24] [手数=150] [種=1] [価値=results/card_value.json] [出力フォルダ=results/meta]
               強いデッキをたくさん探し、測り直し・総当たり・カードの採用と抜いたときの影響をまとめる
           match <デッキA> <デッキB> [試合数=2000] [種=1]
-              2つのデッキを先手・後手半分ずつで戦わせる（デッキのファイルは1行に「枚数 カード名」）
+              2つのデッキを先手・後手半分ずつで戦わせる（デッキのファイルは1行に「枚数 No 名前」。名前は読まない）
           bench [試合数=2000]
               速さを測る（読みのあるAI同士、ランダムなデッキ）
+          cards
+              今のカードプールの一覧（No・名前・種類・コスト・攻撃/耐久・テキスト）を表で出す
         """);
     return 1;
 }
@@ -70,5 +76,17 @@ static int Bench(string[] a)
     double secs = sw.Elapsed.TotalSeconds;
     Console.WriteLine($"1スレッド: 1試合 {single:F2}ms（平均 {(double)turns / (n / 10):F1} ターン）");
     Console.WriteLine($"並列（{Environment.ProcessorCount}スレッド）: {n}試合 {secs:F1}秒、{n / secs:F0}試合/秒");
+    return 0;
+}
+
+static int Cards()
+{
+    Console.OutputEncoding = System.Text.Encoding.UTF8;
+    Console.WriteLine("| No | 名前 | 種類 | コスト | 攻撃/耐久 | テキスト |");
+    Console.WriteLine("| --- | --- | --- | --- | --- | --- |");
+    foreach (var c in FrontLine.Core.Cards.CardPool.All.OrderBy(c => c.No))
+        Console.WriteLine($"| {c.No} | {c.Name} | {(c.IsSpell ? "スペル" : c.IsVanilla ? "通常" : "ユニット")} | {c.Cost} | {(c.IsSpell ? "" : $"{c.Atk}/{c.Hp}")} | {c.Text} |");
+    foreach (var c in FrontLine.Core.Cards.CardPool.Tokens)
+        Console.WriteLine($"| {c.No} | {c.Name} | トークン | — | {c.Atk}/{c.Hp} | {c.Text} |");
     return 0;
 }

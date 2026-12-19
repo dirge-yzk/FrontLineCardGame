@@ -41,6 +41,14 @@ public sealed class Game
     public int Turn;
     public GameStats Stats = new();
 
+    /// <summary>起きたことの記録先（UI 用）。null なら記録しない。複製（AI の先読み）には引き継がない</summary>
+    public List<GameEvent>? Events;
+    /// <summary>手札を捨てる効果（大鬼）で捨てるカード。入っていればその順に捨て、空なら <see cref="ChooseDiscard"/> が自動で選ぶ（人が選ぶとき用）</summary>
+    public Queue<Card>? PendingDiscards;
+    private int _lastUnitId;
+    // 戦闘で同時に起きるダメージのまとまりの番号（イベント用。戦闘以外は0）
+    private int _group;
+
     private readonly List<Buff> _buffs;
 
     // 盤面：_zones[プレイヤー*2 + 行][列 + _offset]
@@ -89,6 +97,7 @@ public sealed class Game
         Array.Copy(src.Life, Life, 2);
         Array.Copy(src.Fatigue, Fatigue, 2);
         Array.Copy(src.NextTurnMana, NextTurnMana, 2);
+        _lastUnitId = src._lastUnitId;
         Deck = [new List<Card>(src.Deck[0]), new List<Card>(src.Deck[1])];
         Hand = [new List<Card>(src.Hand[0]), new List<Card>(src.Hand[1])];
         Grave = [new List<Card>(src.Grave[0]), new List<Card>(src.Grave[1])];
@@ -164,6 +173,12 @@ public sealed class Game
         _count[p]++;
         if (col < _minCol) _minCol = col;
         if (col > _maxCol) _maxCol = col;
+        if (u.Id == 0)
+        {
+            u.Id = ++_lastUnitId;
+            Events?.Add(new UnitAppeared(u.Id, u.Card, new Pos(p, row, col), u.Owner, u.Hp));
+        }
+        else Events?.Add(new UnitMoved(u.Id, u.TakenFrom, new Pos(p, row, col)));
     }
 
     /// <summary>ユニットを場から取り除く（破壊ではない。破壊は <see cref="Kill"/>）</summary>
@@ -172,6 +187,7 @@ public sealed class Game
         ref var slot = ref _zones[p * 2 + (int)row][col + _offset];
         var u = slot ?? throw new InvalidOperationException($"P{p} {row} {col} にユニットがいない");
         slot = null;
+        u.TakenFrom = new Pos(p, row, col);
         _count[p]--;
         if (col == _minCol || col == _maxCol) RecomputeBounds();
         return u;
@@ -330,6 +346,7 @@ public sealed class Game
         if (slot.Kind != TargetKind.Slot || At(p, slot.Row, slot.Col) is not null || !IsLegalCol(slot.Col))
             throw new InvalidOperationException($"{card} を {slot} には置けない");
         if (!Hand[p].Remove(card)) throw new InvalidOperationException($"{card} が手札にない");
+        Events?.Add(new CardPlayed(p, card, slot));
         foreach (var ab in card._abilities)
             ab.BeforePlay(this, p);
         var u = new Unit(card, card.Hp, p, Turn);
@@ -339,12 +356,14 @@ public sealed class Game
         foreach (var ab in card._abilities)
             ab.OnPlay(this, u, pos);
         Refresh();
+        EmitStats();
     }
 
     /// <summary>スペルを使う</summary>
     public void Cast(int p, Card card, Target target)
     {
         if (!Hand[p].Remove(card)) throw new InvalidOperationException($"{card} が手札にない");
+        Events?.Add(new CardPlayed(p, card, target));
         Spells.Add(new SpellOnField(p, Turn, card));
         Stats.Spells++;
         for (int r = 0; r < 2; r++)
@@ -354,6 +373,7 @@ public sealed class Game
                         ab.OnControllerCastSpell(this, u);
         foreach (var e in card.Spell!._effects)
             e.Resolve(this, p, target);
+        EmitStats();
     }
 
     // ====================================================================
@@ -365,10 +385,13 @@ public sealed class Game
     {
         if (Deck[p].Count > 0)
         {
-            Hand[p].Add(Pop(Deck[p]));
+            var c = Pop(Deck[p]);
+            Hand[p].Add(c);
+            Events?.Add(new CardDrawn(p, c));
             return;
         }
         Fatigue[p]++;
+        Events?.Add(new Fatigued(p, Fatigue[p]));
         HurtFace(p, Fatigue[p]);
     }
 
@@ -383,11 +406,13 @@ public sealed class Game
     {
         Hand[p].Remove(card);
         Grave[p].Add(card);
+        Events?.Add(new CardDiscarded(p, card));
     }
 
     /// <summary>捨てるカードを選ぶ（簡易）：次のターンのマナの見込みから一番遠いコストのカード。同じなら重いほう、それも同じなら手札の先のほう</summary>
     public Card ChooseDiscard(int p)
     {
+        if (PendingDiscards is { Count: > 0 } q && Hand[p].Contains(q.Peek())) return q.Dequeue();
         int expect = Rules.BaseMana + UnitCount() + 1;
         Card? best = null;
         int bd = 0, bc = 0;
@@ -424,10 +449,13 @@ public sealed class Game
     }
 
     /// <summary>pl の本体のライフを d 減らす（守りの結界は計算ずみの値）。本体のダメージに反応する能力（共生獣）を起こす</summary>
-    public void HurtFace(int pl, int d)
+    public void HurtFace(int pl, int d, int? sourceId = null) => HurtFace(pl, d, sourceId, log: true);
+
+    private void HurtFace(int pl, int d, int? sourceId, bool log)
     {
         if (d <= 0) return;
         Life[pl] -= d;
+        if (log) Events?.Add(new FaceDamaged(pl, d, sourceId, _group, Life[pl]));
         bool any = false;
         for (int r = 0; r < 2; r++)
             for (int c = _minCol; c <= _maxCol; c++)
@@ -444,16 +472,63 @@ public sealed class Game
     public bool DamageUnit(Pos pos, int amount)
     {
         var u = At(pos) ?? throw new InvalidOperationException($"{pos} にユニットがいない");
-        u.Hp -= amount;
+        Hurt(u, amount);
         if (u.Hp > 0) return false;
         Kill(pos);
         return true;
+    }
+
+    /// <summary>ユニットに戦闘以外のダメージを与える（破壊は呼び出し元の片付けで）。耐久を減らす処理はすべてここか戦闘を通す（イベントの記録のため）</summary>
+    public void Hurt(Unit u, int amount, Unit? source = null)
+    {
+        u.Hp -= amount;
+        Events?.Add(new UnitDamaged(u.Id, amount, source?.Id, _group, u.Hp));
+    }
+
+    /// <summary>ダメージを N 取り除く（最大の耐久まで）</summary>
+    public void Heal(Unit u, int amount)
+    {
+        int h = Math.Min(u.MaxHp, u.Hp + amount) - u.Hp;
+        if (h <= 0) return;
+        u.Hp += h;
+        Events?.Add(new UnitHealed(u.Id, h, u.Hp));
+    }
+
+    /// <summary>ずっと続く +N/+N</summary>
+    public void GrowUnit(Unit u, int amount)
+    {
+        u.Grow += amount;
+        u.Hp += amount;
+        Events?.Add(new UnitGrew(u.Id, amount, amount));
+    }
+
+    /// <summary>次の自分のターン開始時のマナ +N（魔力の泉）</summary>
+    public void AddNextTurnMana(int p, int amount)
+    {
+        NextTurnMana[p] += amount;
+        Events?.Add(new NextTurnManaAdded(p, amount, NextTurnMana[p]));
+    }
+
+    /// <summary>攻撃力・耐久が前に出した値から変わったユニットの今の値を記録する（各操作の終わり）</summary>
+    private void EmitStats()
+    {
+        if (Events is not { } ev) return;
+        for (int z = 0; z < 4; z++)
+            for (int c = _minCol; c <= _maxCol; c++)
+                if (_zones[z][c + _offset] is { } u)
+                {
+                    int a = u.Atk, h = u.Hp, m = u.MaxHp;
+                    if (a == u.LoggedAtk && h == u.LoggedHp && m == u.LoggedMaxHp) continue;
+                    (u.LoggedAtk, u.LoggedHp, u.LoggedMaxHp) = (a, h, m);
+                    ev.Add(new UnitStats(u.Id, a, h, m));
+                }
     }
 
     /// <summary>ユニットを破壊する。墓地（撤退なら持ち主の手札、トークンは消える）へ送り、破壊された時の効果を起こす</summary>
     public Unit Kill(Pos pos)
     {
         var u = Take(pos.Player, pos.Row, pos.Col);
+        Events?.Add(new UnitDestroyed(u.Id, pos, u.Card.Has(Keyword.Retreat)));
         for (int i = _buffs.Count - 1; i >= 0; i--)
             if (_buffs[i].Unit == u) _buffs.RemoveAt(i);
         if (u.Card.Has(Keyword.Retreat))
@@ -531,6 +606,7 @@ public sealed class Game
                     if (u.NextAuraHp != u.AuraHp)
                     {
                         u.Hp += u.NextAuraHp - u.AuraHp;
+                        Events?.Add(new UnitAuraChanged(u.Id, u.NextAuraHp - u.AuraHp, u.Hp));
                         u.AuraHp = u.NextAuraHp;
                         changed = true;
                     }
@@ -560,8 +636,10 @@ public sealed class Game
                     }
         if (Turn == 1 && Rules.FirstTurnMana is int m)
             mana = m;
+        Events?.Add(new TurnStarted(Turn, p, mana));
         for (int i = 0; i < draws; i++)
             DrawCard(p);
+        EmitStats();
         return IsOver ? -1 : mana;
     }
 
@@ -590,12 +668,12 @@ public sealed class Game
     // 戦闘
     // ====================================================================
 
-    /// <summary>戦闘のダメージ1つ分。Source のないもの（曲射兵などの効果のダメージ）は猛毒・処刑獣・戦争の化身の対象外。
+    /// <summary>戦闘のダメージ1つ分。Source のないもの（投石機などの効果のダメージ）は猛毒・処刑人・戦争の化身の対象外。
     /// Front は対象が前衛にいるか（作った時点）</summary>
-    private readonly record struct Hit(Unit Target, int Damage, Unit? Source, bool Front);
+    private readonly record struct Hit(Unit Target, int Damage, Unit? Source, bool Front, Unit? Origin = null);
 
     /// <summary>戦闘フェイズの初め（<see cref="Ability.OnOwnBattleStart"/>）に、射撃と同時に与えるダメージを足す。前衛のユニットだけを対象にできる</summary>
-    public void QueueBattleDamage(Unit target, int damage) => _hits.Add(new Hit(target, damage, null, true));
+    public void QueueBattleDamage(Unit target, int damage, Unit? origin = null) => _hits.Add(new Hit(target, damage, null, true, origin));
 
     /// <summary>手番 p の戦闘フェイズ。射撃と先制攻撃 → 前衛同士の戦闘と本体への攻撃（それぞれ同時に解決）</summary>
     public void Battle(int p)
@@ -609,16 +687,21 @@ public sealed class Game
                     u.Bonus += u.Card.BattleAtkBonus;
                     (boosted ??= new()).Add((u, u.Card.BattleAtkBonus));
                 }
+        Events?.Add(new BattleStarted(p));
+        EmitStats(); // 攻撃時+N の分
         try
         {
             BattleCore(p);
         }
         finally
         {
+            _group = 0;
             if (boosted is not null)
                 foreach (var (u, n) in boosted)
                     u.Bonus -= n;
         }
+        Events?.Add(new BattleEnded(p));
+        EmitStats();
     }
 
     private void BattleCore(int p)
@@ -628,6 +711,8 @@ public sealed class Game
         hits.Clear();
         int face = 0;
         List<Unit>? faceDealers = null;
+        _faceParts?.Clear();
+        if (Events is not null) _faceParts ??= new();
         int stamp = ++_battleStamp;
 
         // 射撃（後衛の射撃は同じ列の相手の前衛を撃つ。相手も同じ列の後衛に射撃がいれば撃ち返す）
@@ -642,7 +727,7 @@ public sealed class Game
             if (b is not null && b.Card.Has(Keyword.Shooter) && f is not null)
                 hits.Add(new Hit(f, b.Atk, b, true));
         }
-        // 自分の戦闘フェイズの初めの効果（曲射兵）。射撃と同時に与える
+        // 自分の戦闘フェイズの初めの効果（投石機）。射撃と同時に与える
         for (int c = _minCol; c <= _maxCol; c++)
             if (At(p, Row.Rear, c) is { Card.HasOwnBattleStart: true } a)
                 foreach (var ab in a.Card._abilities)
@@ -672,9 +757,12 @@ public sealed class Game
         }
         if (hits.Count > 0)
         {
+            _group = 1;
             ApplyHits(hits);
             hits.Clear();
+            EmitStats(); // 前衛同士の戦闘の前に、射撃・先制攻撃の結果の値を出す
         }
+        _group = 2;
 
         // 前衛同士の戦闘と本体への攻撃
         for (int c = _minCol; c <= _maxCol; c++)
@@ -708,7 +796,14 @@ public sealed class Game
         hits.Clear();
         if (face != 0)
         {
-            HurtFace(q, face);
+            // 記録は攻撃したユニットごと（ライフは合計を1回で減らす）
+            if (Events is { } ev && _faceParts is not null)
+            {
+                int life = Life[q];
+                foreach (var (src, d, grp) in _faceParts)
+                    ev.Add(new FaceDamaged(q, d, src.Id, grp, life -= d));
+            }
+            HurtFace(q, face, null, log: false);
             Stats.FaceDamage[p] += face;
         }
         // 戦闘で本体にダメージを与えた時（略奪者）。ライフが0以下になっていても、戦闘の処理として最後まで行う
@@ -723,6 +818,7 @@ public sealed class Game
     {
         int d = FaceDamage(q, u.Atk);
         if (d > 0 && u.Card.HasCombatFaceDamage) (dealers ??= new()).Add(u);
+        if (d > 0) _faceParts?.Add((u, d, 2));
         return d;
     }
 
@@ -737,8 +833,13 @@ public sealed class Game
             hits.Add(new Hit(b, excess, u, false));
             return 0;
         }
-        return FaceDamage(q, excess);
+        int f = FaceDamage(q, excess);
+        if (f > 0) _faceParts?.Add((u, f, _group == 0 ? 1 : _group));
+        return f;
     }
+
+    // 戦闘で本体に入るダメージの内訳（イベント用）：与えたユニット、量、同時のまとまり
+    private List<(Unit, int, int)>? _faceParts;
 
     private void ApplyHits(List<Hit> hits)
     {
@@ -753,12 +854,18 @@ public sealed class Game
                 if (hits[i] is { Source: not null, Front: true, Damage: > 0 } h)
                     hits[i] = h with { Damage = h.Damage + bonus };
         foreach (var h in hits)
+        {
             h.Target.Hp -= h.Damage;
+            Events?.Add(new UnitDamaged(h.Target.Id, h.Damage, (h.Source ?? h.Origin)?.Id, _group, h.Target.Hp));
+        }
         // 猛毒：戦闘で破壊されたら、それにダメージを与えたユニットも破壊する
         foreach (var h in hits)
             if (h.Source is not null && h.Damage > 0 && h.Target.Hp <= 0 && h.Target.Card.Has(Keyword.Poison) && h.Source.Hp > 0)
+            {
+                Events?.Add(new UnitPoisoned(h.Source.Id, h.Target.Id));
                 h.Source.Hp = 0;
-        // 戦闘でユニットを破壊した時（処刑獣など）。同じ組み合わせは1回だけ
+            }
+        // 戦闘でユニットを破壊した時（処刑人など）。同じ組み合わせは1回だけ
         List<(Unit, Unit)>? done = null;
         foreach (var h in hits)
         {
@@ -819,6 +926,7 @@ public sealed class Game
             {
                 Grave[s.Owner].Add(s.Card);
                 Spells.RemoveAt(i);
+                Events?.Add(new SpellLeft(s.Owner, s.Card));
                 (left ??= new()).Add(s);
             }
             else i++;
@@ -837,6 +945,8 @@ public sealed class Game
             }
             else i++;
         }
+        Events?.Add(new TurnEnded(p));
+        EmitStats();
     }
 
     private readonly record struct Buff(Unit Unit, int Amount, int Turn);

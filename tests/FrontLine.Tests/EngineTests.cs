@@ -72,11 +72,11 @@ public class EngineTests
         var g = NewGame();
         StackDeck(g, 0, 6);
         var a = Put(g, 0, Row.Front, 0, V(2, 2, 4));
-        Put(g, 0, Row.Front, 1, Get("隊長3 3/3")); // a に常在効果 +1/+0
+        Put(g, 0, Row.Front, 1, Get(29)); // a に常在効果 +1/+0
         Put(g, 1, Row.Front, 0, V(3, 3, 5));
         g.Hand[0].Add(V(1, 1, 1));
         g.Grave[1].Add(V(1, 1, 1));
-        Cast(g, 0, "鼓舞1", Target.Slot(Row.Front, 0)); // 一時的な効果 +2/+0 と、場のスペル
+        Cast(g, 0, 61, Target.Slot(Row.Front, 0)); // 一時的な効果 +2/+0 と、場のスペル
         Assert.Equal(5, a.Atk);
 
         var before = Snap(g, a);
@@ -125,7 +125,7 @@ public class EngineTests
         var g = NewGame();
         StackDeck(g, 0, 6);
         var a = Put(g, 0, Row.Front, 0, V(2, 2, 4));
-        Cast(g, 0, "鼓舞1", Target.Slot(Row.Front, 0));
+        Cast(g, 0, 61, Target.Slot(Row.Front, 0));
         var c1 = g.Clone();
         var c2 = g.Clone();
         var c3 = c1.Clone();
@@ -153,8 +153,8 @@ public class EngineTests
     {
         var g = NewGame();
         Put(g, 0, Row.Front, 0, V(3, 3, 4));
-        Put(g, 0, Row.Rear, 1, Get("後詰兵2 2/3"));
-        Put(g, 0, Row.Front, 2, Get("密集歩兵2 2/3"));
+        Put(g, 0, Row.Rear, 1, Get(22));
+        Put(g, 0, Row.Front, 2, Get(23));
         Put(g, 1, Row.Front, 0, V(2, 2, 3));
         var c = g.Clone();
         foreach (var x in new[] { g, c })
@@ -253,11 +253,11 @@ public class EngineTests
     public void Board_BattleAuraAdvanceAndBoundsOnWideBoard()
     {
         var g = NewGame();
-        var cap = Put(g, 0, Row.Front, 39, Get("隊長3 3/3"));
+        var cap = Put(g, 0, Row.Front, 39, Get(29));
         var buffed = Put(g, 0, Row.Front, 40, V(1, 1, 2));
         var fighter = Put(g, 0, Row.Front, -40, V(3, 3, 4));
         var enemy = Put(g, 1, Row.Front, -40, V(2, 2, 3));
-        var rear = Put(g, 0, Row.Rear, 60, Get("後詰兵2 2/3"));
+        var rear = Put(g, 0, Row.Rear, 60, Get(22));
         Assert.Equal(2, buffed.Atk);
 
         g.Battle(0);
@@ -335,7 +335,7 @@ public class EngineTests
         var g = NewGame();
         PlaceScrambled(g, 0);
         PlaceScrambled(g, 1);
-        Cast(g, 0, "業火3", Target.None);
+        Cast(g, 0, 67, Target.None);
         Assert.Equal(0, g.UnitCount());
         Assert.Equal(ExpectedGraveNames, g.Grave[0].Select(c => c.Name));
         Assert.Equal(ExpectedGraveNames, g.Grave[1].Select(c => c.Name));
@@ -378,11 +378,11 @@ public class EngineTests
     {
         var g = NewGame();
         g.Life[0] = g.Life[1] = 1;
-        var egg0 = Put(g, 0, Row.Rear, 0, Get("爆裂茸2 3/3"));
-        var egg1 = Put(g, 1, Row.Front, 0, Get("爆裂茸2 3/3"));
+        var egg0 = Put(g, 0, Row.Rear, 0, Get(19));
+        var egg1 = Put(g, 1, Row.Front, 0, Get(19));
         if (how == "inferno")
         {
-            Cast(g, 0, "業火3", Target.None);
+            Cast(g, 0, 67, Target.None);
         }
         else
         {
@@ -407,8 +407,8 @@ public class EngineTests
     {
         var g = NewGame(6);
         g.Life[0] = g.Life[1] = 1;
-        Put(g, 0, Row.Front, 0, Get("爆裂茸2 3/3"));
-        Put(g, 1, Row.Front, 0, Get("爆裂茸2 3/3"));
+        Put(g, 0, Row.Front, 0, Get(19));
+        Put(g, 1, Row.Front, 0, Get(19));
         g.Battle(1);
         Assert.True(g.IsOver);
         Assert.True(g.IsDraw);
@@ -422,7 +422,7 @@ public class EngineTests
         var g = NewGame(6);
         g.Life[0] = 1;
         g.Life[1] = 1;
-        Put(g, 0, Row.Front, 0, Get("爆裂茸2 3/3"));
+        Put(g, 0, Row.Front, 0, Get(19));
         Put(g, 1, Row.Front, 0, V(3, 3, 4)); // 爆裂茸を倒す → P1 に1ダメージ
         Put(g, 1, Row.Front, 1, V(2, 2, 2)); // 正面が空いている → P0 に2ダメージ
         g.Battle(1);
@@ -449,9 +449,9 @@ public class EngineTests
         var g = NewGame();
         g.Life[0] = 3;   // デッキ切れで 1+2 = 3 点 → 0
         g.Life[1] = 1;   // 爆裂茸で 0
-        Put(g, 0, Row.Front, 0, Get("爆裂茸2 3/3"));
+        Put(g, 0, Row.Front, 0, Get(19));
         StackDeck(g, 0, 1);
-        Cast(g, 0, "生贄1", Target.Slot(Row.Front, 0)); // 攻撃力3なので3枚引く
+        Cast(g, 0, 57, Target.Slot(Row.Front, 0)); // 攻撃力3なので3枚引く
         Assert.Equal(2, g.Fatigue[0]);  // 1枚は引けて、残り2回はデッキ切れ
         Assert.Equal(0, g.Life[0]);
         Assert.Equal(0, g.Life[1]);
@@ -474,10 +474,10 @@ public class EngineTests
     public void CleanupOrder_TokensLeftByDeathSurviveTheSameSpell()
     {
         var g = NewGame();
-        var husk = Get("脱皮獣5 4/5");
+        var husk = Get(38);
         Put(g, 0, Row.Front, 0, husk).Hp = 3; // 業火の3ダメージで倒れるように削っておく
         Put(g, 0, Row.Front, 1, husk).Hp = 3;
-        Cast(g, 0, "業火3", Target.None);
+        Cast(g, 0, 67, Target.None);
         Assert.Same(CardPool.Husk, g.At(0, Row.Front, 0)!.Card);
         Assert.Same(CardPool.Husk, g.At(0, Row.Front, 1)!.Card);
         Assert.Equal(2, g.Grave[0].Count);
