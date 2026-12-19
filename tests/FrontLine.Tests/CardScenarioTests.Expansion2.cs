@@ -94,6 +94,21 @@ public partial class CardScenarioTests
         Assert.Equal(0, e.Frozen); // 相手のターン終了時に切れる
     }
 
+    // 凍結瓶: 凍結された前衛は、正面が【先制攻撃】でも殴られない（攻撃しないので、やり取りが起きない）
+    [Fact, Covers(81)]
+    public void FreezeVial_NoExchangeWithFirstStriker()
+    {
+        var g = NewGame();
+        var e = Put(g, 1, Row.Front, 0, V(3, 3, 9));
+        var fs = Put(g, 0, Row.Front, 0, Get(17)); // 先斬螂 3/1【先制攻撃】
+        Cast(g, 0, 81, Target.Slot(Row.Front, 0));
+        g.EndTurn(0);
+        g.Turn = 6;
+        g.Battle(1);
+        Assert.Equal(9, e.Hp);
+        Assert.Equal(1, fs.Hp);
+    }
+
     // 霊薬: ライフを3回復（上限20）。1枚引く
     [Fact, Covers(82)]
     public void Elixir_HealsFaceUpToStartingLife()
@@ -271,26 +286,59 @@ public partial class CardScenarioTests
         Assert.Equal(18, g.Life[1]);
     }
 
-    // 簒奪者: 前進した時 +3/+3
-    [Fact, Covers(93)]
-    public void Usurper_GrowsOnAdvance()
+    // 焦土は同時の破壊：黒幕も一緒に破壊されるので反応しない
+    [Fact, Covers(92)]
+    public void Mastermind_DoesNotReactToSimultaneousDestruction()
     {
         var g = NewGame();
+        Put(g, 0, Row.Rear, 0, Get(92));
+        Put(g, 0, Row.Front, 1, V(1, 1, 2));
+        Put(g, 0, Row.Front, 2, V(1, 1, 2));
+        Cast(g, 1, 72, Target.None);
+        Assert.Equal(0, g.UnitCount());
+        Assert.Equal(20, g.Life[1]);
+    }
+
+    // 簒奪者: 同じ列の前衛が相手のターンに破壊されていたら、前進した時 +3/+3
+    [Fact, Covers(93)]
+    public void Usurper_GrowsWhenFrontFellOnEnemyTurn()
+    {
+        var g = NewGame(6); // 相手（プレイヤー1）のターン
         var u = Put(g, 0, Row.Rear, 0, Get(93));
+        Put(g, 0, Row.Front, 0, V(1, 1, 2));
+        g.Kill(new Pos(0, Row.Front, 0));
+        Assert.True(g.Clone().At(0, Row.Rear, 0)!.FrontLost); // AI の読みの複製にも残る
+        g.Turn = 7;
         g.EndTurn(0);
         Assert.Same(u, g.At(0, Row.Front, 0));
         Assert.Equal((7, 8), (u.Atk, u.Hp));
     }
 
-    // 簒奪者: 前衛が空いている列の後衛に出すと、出したターンの終了時に前進して +3/+3（前進は出したターンかを見ない）
+    // 簒奪者: 出したターンの前進や、自分のターンに前衛が倒れた後の前進では育たない
     [Fact, Covers(93)]
-    public void Usurper_AdvancesOnPlayTurnIfFrontIsEmpty()
+    public void Usurper_NoGrowthOtherwise()
     {
         var g = NewGame();
         var u = PlaceUnit(g, 0, Get(93), Row.Rear, 0);
         g.EndTurn(0);
         Assert.Same(u, g.At(0, Row.Front, 0));
-        Assert.Equal((7, 8), (u.Atk, u.Hp));
+        Assert.Equal((4, 5), (u.Atk, u.Hp));
+
+        g = NewGame();
+        u = Put(g, 0, Row.Rear, 0, Get(93));
+        Put(g, 0, Row.Front, 0, V(1, 1, 2));
+        g.Kill(new Pos(0, Row.Front, 0)); // 自分のターン
+        g.EndTurn(0);
+        Assert.Equal(4, u.Atk);
+
+        g = NewGame(6);
+        u = Put(g, 0, Row.Rear, 0, Get(93));
+        Put(g, 0, Row.Front, 0, V(1, 1, 2));
+        g.Kill(new Pos(0, Row.Front, 0));
+        g.Turn = 7;
+        Put(g, 0, Row.Front, 0, V(1, 1, 2)); // 置き直したので前進しない。印はターンの終わりに消える
+        g.EndTurn(0);
+        Assert.False(u.FrontLost);
     }
 
     // 暴君: プレイする時、他の自分のユニット1体（自動なら価値の一番低いもの）を破壊する。いなければ何もしない。【速攻】

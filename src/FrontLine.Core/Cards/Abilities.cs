@@ -444,6 +444,15 @@ public sealed class Mastermind(int damage) : Ability
     public override void OnAllyDeath(Game g, Unit self, Pos pos, Unit victim) => g.DamageEnemyFace(pos.Player, damage);
 }
 
+/// <summary>同じ列の自分の前衛が相手のターンに破壊されていて、その後に前進した時、ずっと +N/+N。簒奪者</summary>
+public sealed class Usurp(int amount) : Ability
+{
+    public override void OnAdvance(Game g, Unit self)
+    {
+        if (self.FrontLost) g.GrowUnit(self, amount);
+    }
+}
+
 /// <summary>プレイする時、他の自分のユニット1体を破壊する（いなければ何もしない）。選び方は <see cref="Game.ChooseSacrifice"/>。暴君</summary>
 public sealed class Tyrant : Ability
 {

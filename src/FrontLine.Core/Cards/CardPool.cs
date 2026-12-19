@@ -53,7 +53,7 @@ public static class CardPool
         Unit(90, "暗殺者", 4, 3, 2, Poison | FirstStrike, "【道連れ】【先制攻撃】"),
         Unit(91, "毒狩人", 4, 2, 3, Shooter | Poison, "【射撃】【道連れ】"),
         Unit(92, "黒幕", 5, 3, 6, "自分の他のユニットが破壊されるたび、相手プレイヤーに1ダメージを与える。", new Mastermind(1)),
-        Unit(93, "簒奪者", 5, 4, 5, "前進した時、+3/+3する。", new Reinforce(3)),
+        Unit(93, "簒奪者", 5, 4, 5, "同じ列の自分の前衛が相手のターンに破壊されていた場合、前進した時、+3/+3する。", new Usurp(3)),
         Unit(94, "暴君", 7, 9, 9, Charge, "【速攻】プレイする時、対象の他の自分のユニット1体を破壊する。", new Tyrant()),
         SpellCard(95, "毒塗り", 1, TargetRule.OwnUnit, "対象の自分のユニット1体を、相手ターンの終了時まで+2/+0し、【道連れ】を与える。", new CoatTarget(2, Poison)),
         SpellCard(96, "招集", 2, TargetRule.OwnEmptyFront, "自分の空いている前衛1か所に、3/3の手下を出す。", new SummonToken(Minion)),

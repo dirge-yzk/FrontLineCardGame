@@ -656,12 +656,15 @@ public sealed class Game
             Hand[u.Owner].Add(u.Card);
         else if (!u.Card.IsToken)
             Grave[u.Owner].Add(u.Card);
+        // 相手のターンに前衛が破壊されたら、同じ列の後衛に印を付ける（簒奪者）
+        if (pos.Row == Row.Front && CurrentPlayer != pos.Player && At(pos.Player, Row.Rear, pos.Col) is { } behind)
+            behind.FrontLost = true;
         foreach (var ab in u.Card._abilities)
             ab.OnDeath(this, u, pos);
         // 同じ側の他のユニットが破壊された時（奸臣・黒幕）。破壊待ち（耐久0以下）のユニットは反応しない
         for (int r = 0; r < 2; r++)
             for (int c = _minCol; c <= _maxCol; c++)
-                if (At(pos.Player, (Row)r, c) is { Card.HasAllyDeath: true, Hp: > 0 } a)
+                if (At(pos.Player, (Row)r, c) is { Card.HasAllyDeath: true, Hp: > 0, Doomed: false } a)
                     foreach (var ab in a.Card._abilities)
                         ab.OnAllyDeath(this, a, new Pos(pos.Player, (Row)r, c), u);
         return u;
@@ -898,7 +901,8 @@ public sealed class Game
             if (u is null) continue;
             var e = At(q, Row.Front, c);
             if (e is null || u.Card.Has(Keyword.Direct)) continue;
-            if (u.Card.Has(Keyword.FirstStrike) && u.Frozen == 0)
+            if (u.Frozen > 0) continue; // 凍結瓶：攻撃しないので、先制攻撃のやり取りも起きない（通常の相手と同じ）
+            if (u.Card.Has(Keyword.FirstStrike))
             {
                 hits.Add(new Hit(e, u.Atk, u, true));
                 u.StruckStamp = stamp;
@@ -1076,6 +1080,8 @@ public sealed class Game
             foreach (var ab in u.Card._abilities)
                 ab.OnAdvance(this, u);
         }
+        foreach (var (_, u) in UnitsOf(p))
+            u.FrontLost = false; // 相手のターンに前衛を失った印は、次の自分のターンの終わりまで
         Refresh();
 
         // 前のターン（相手のターン）に出したスペルが場を離れる。場を離れた時に引く効果（守りの結界）は、全部を片付けてから

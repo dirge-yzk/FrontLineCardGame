@@ -201,8 +201,11 @@ public sealed class DestroyAllUnits : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
     {
-        foreach (var (pos, u) in g.AllUnits().ToList())
-            if (g.At(pos) == u && !u.Card.Has(Keyword.Untargetable)) g.Kill(pos); // 【禁呪】には効かない
+        // 同時に破壊する：先に全員に印を付けてから壊すので、一緒に破壊される「他のユニットが破壊されるたび」（奸臣・黒幕）は反応しない
+        var doomed = g.AllUnits().Where(x => !x.Unit.Card.Has(Keyword.Untargetable)).ToList(); // 【禁呪】には効かない
+        foreach (var (_, u) in doomed) u.Doomed = true;
+        foreach (var (pos, u) in doomed)
+            if (g.At(pos) == u) g.Kill(pos);
         g.Refresh();
     }
 }
