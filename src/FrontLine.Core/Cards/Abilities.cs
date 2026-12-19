@@ -674,3 +674,9 @@ public sealed class FacingWeakenOnPlay(int atk, int hp) : Ability
             g.Weaken(e, atk, hp); // 倒れたら、このあとの片付けで取り除く
     }
 }
+
+/// <summary>プレイした時、このターンのマナを N 増やす。金庫番</summary>
+public sealed class GainManaOnPlay(int amount) : Ability
+{
+    public override void OnPlay(Game g, Unit self, Pos pos) => g.GainMana(pos.Player, amount);
+}

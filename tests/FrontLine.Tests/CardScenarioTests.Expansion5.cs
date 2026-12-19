@@ -123,16 +123,14 @@ public partial class CardScenarioTests
         Assert.Equal(3 + 1 - 2, g.StartTurn());
     }
 
-    // 金庫番: プレイした時、次の自分のターン開始時のマナ +3
+    // 金庫番: プレイした時、このターンのマナ +2（手番の側が受け取る）
     [Fact, Covers(155)]
-    public void Treasurer_SavesMana()
+    public void Treasurer_GainsManaThisTurn()
     {
         var g = NewGame();
         PlaceUnit(g, 0, Get(155), Row.Front, 0);
-        Assert.Equal(3, g.NextTurnMana[0]);
-        g.Turn = 6;
-        StackDeck(g, 0, 3);
-        Assert.Equal(3 + 1 + 3, g.StartTurn());
+        Assert.Equal(2, g.TakeManaGain(0));
+        Assert.Equal(0, g.NextTurnMana[0]);
     }
 
     // 闇市: 自分のターン開始時、自分に1ダメージ、1枚多く引き、マナ +1

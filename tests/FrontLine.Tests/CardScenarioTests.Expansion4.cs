@@ -246,7 +246,7 @@ public partial class CardScenarioTests
         Assert.Equal((true, false, 3), (same.Has(Keyword.Shooter), adj.Has(Keyword.Shooter), same.Atk));
         var e = Put(g, 1, Row.Front, 0, V(3, 0, 9));
         g.Battle(0);
-        Assert.Equal(9 - 1 - 3, e.Hp); // 射楼の1と、後衛から撃つ3
+        Assert.Equal(9 - 3, e.Hp); // 射楼（0/4）は0、後衛から撃つ3
 
         g = NewGame();
         var lord = Put(g, 0, Row.Front, 0, Get(141)); // 城主 4/6
