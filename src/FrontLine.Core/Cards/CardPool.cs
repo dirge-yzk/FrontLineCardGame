@@ -151,6 +151,9 @@ public static class CardPool
     /// <summary>測定で使うセットを絞る（シミュレーター用）</summary>
     public static void UseSets(IReadOnlyCollection<int> sets) => InPlay = All.Where(c => sets.Contains(c.Set)).ToList();
 
+    /// <summary>測定で使うカードから、指定した No を外す（シミュレーター用。UseSets のあとに呼ぶ）</summary>
+    public static void Exclude(IReadOnlyCollection<int> nos) => InPlay = InPlay.Where(c => !nos.Contains(c.No)).ToList();
+
     /// <summary>
     /// 欠番（削除したカードの No）。カードを消したら、その No をここに足す。同じ No を新しいカードに使うと、
     /// 古いデッキのファイルや測定結果が別のカードを指してしまうので、使い回しを禁止する（BuildIndex が弾く）

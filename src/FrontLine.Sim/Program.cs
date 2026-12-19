@@ -10,6 +10,12 @@ if (args.FirstOrDefault(x => x.StartsWith("--sets=")) is { } setArg)
     FrontLine.Core.Cards.CardPool.UseSets(setArg["--sets=".Length..].Split(',').Select(int.Parse).ToList());
     args = args.Where(x => x != setArg).ToArray();
 }
+// --exclude=78,79：測定に使うカードから、指定した No を外す（--sets のあとに効く。テーマだけのプールを作る）
+if (args.FirstOrDefault(x => x.StartsWith("--exclude=")) is { } exArg)
+{
+    FrontLine.Core.Cards.CardPool.Exclude(exArg["--exclude=".Length..].Split(',').Select(int.Parse).ToList());
+    args = args.Where(x => x != exArg).ToArray();
+}
 
 return args.Length == 0 ? Usage() : args[0] switch
 {
@@ -51,6 +57,8 @@ static int Usage()
               そのカードをプレイした側・しなかった側の勝率と、プレイしたターン（重いカードが手札で腐っていないか）
           --sets=1,2（どのコマンドにも付けられる）
               測定に使うセットを絞る（1 = 基本セット、2 = 陰謀・錬金術。既定はすべて）
+          --exclude=78,79（どのコマンドにも付けられる）
+              測定に使うカードから、指定した No を外す（例：陰謀だけを足すなら錬金術の No を外す）
           cards
               今のカードプールの一覧（No・名前・種類・コスト・攻撃/耐久・テキスト）を表で出す
         """);
