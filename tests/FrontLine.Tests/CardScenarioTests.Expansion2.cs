@@ -141,24 +141,23 @@ public partial class CardScenarioTests
         Assert.Equal(2, g.Hand[0].Count);
     }
 
-    // 吸魂: 2ダメージ。実際に減らした耐久だけ回復する
+    // 吸魂: 3ダメージ。自分のライフを2回復する（倒したかどうかに関わらず）
     [Fact, Covers(84)]
-    public void SoulDrain_HealsByDamageActuallyDealt()
+    public void SoulDrain_DamagesAndHeals()
     {
         var g = NewGame();
         g.Life[0] = 10;
-        Put(g, 1, Row.Front, 0, V(2, 2, 1));
+        Put(g, 1, Row.Front, 0, V(2, 2, 3));
         Cast(g, 0, 84, Target.Slot(Row.Front, 0));
         Assert.Null(g.At(1, Row.Front, 0));
-        Assert.Equal(11, g.Life[0]); // 耐久1なので1だけ
+        Assert.Equal(12, g.Life[0]);
 
         g = NewGame();
         g.Life[0] = 10;
         var e = Put(g, 1, Row.Front, 0, V(5, 3, 9));
-        FieldSpell(g, 1, 62); // 相手の結界でユニットへのダメージ -1
         Cast(g, 0, 84, Target.Slot(Row.Front, 0));
-        Assert.Equal(8, e.Hp);
-        Assert.Equal(11, g.Life[0]);
+        Assert.Equal(6, e.Hp);
+        Assert.Equal(12, g.Life[0]);
     }
 
     // ====================================================================
