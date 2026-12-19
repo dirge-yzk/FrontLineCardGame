@@ -32,7 +32,7 @@ public static class CardPool
     private static IReadOnlyList<Card>? _tokens;
 
     /// <summary>セットの名前（<see cref="Card.Set"/>）</summary>
-    public static string SetName(int set) => set switch { 1 => "栄光と影", 2 => "陰謀と錬金", 3 => "信仰と略奪", 4 => "遊牧と城塞", 5 => "商会と貧民街", _ => $"セット{set}" };
+    public static string SetName(int set) => set switch { 1 => "栄光と暗黒", 2 => "陰謀と錬金", 3 => "信仰と略奪", 4 => "遊牧と城塞", 5 => "繁栄と没落", 6 => "道化と狂気", _ => $"セット{set}" };
 
     // ---------------- 第三弾「信仰と略奪」（docs/expansion-03.md） ----------------
 
@@ -89,7 +89,7 @@ public static class CardPool
         SpellCard(142, "物々交換", 0, TargetRule.None, "手札からランダムに2枚捨てる。その後、カードを4枚引く。", new DiscardRandom(2), new Draw(4)),
     ]);
 
-    // ---------------- 第五弾「商会と貧民街」（docs/expansion-05.md。16枚。results/expansion5 の10回目の測定で確定） ----------------
+    // ---------------- 第五弾「繁栄と没落」（もとの仮の名前は商会・貧民街）（docs/expansion-05.md。16枚。results/expansion5 の10回目の測定で確定） ----------------
 
     public static IReadOnlyList<Card> Expansion5 { get; } = InSet(5,
     [

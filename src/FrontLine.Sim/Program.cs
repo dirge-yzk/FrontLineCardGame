@@ -4,7 +4,7 @@ using FrontLine.Sim;
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 
-// --sets=1 や --sets=1,2：測定に使うセットを絞る（既定はすべて。1 = 栄光と影（基本セット）、2 = 陰謀と錬金、3 = 信仰と略奪）
+// --sets=1 や --sets=1,2：測定に使うセットを絞る（既定はすべて。1 = 栄光と暗黒（基本セット）、2 = 陰謀と錬金、3 = 信仰と略奪、4 = 遊牧と城塞、5 = 繁栄と没落、6 = 道化と狂気）
 if (args.FirstOrDefault(x => x.StartsWith("--sets=")) is { } setArg)
 {
     FrontLine.Core.Cards.CardPool.UseSets(setArg["--sets=".Length..].Split(',').Select(int.Parse).ToList());
@@ -65,7 +65,7 @@ static int Usage()
           play-rate <No> [試合数=100000] [種=1]
               そのカードをプレイした側・しなかった側の勝率と、プレイしたターン（重いカードが手札で腐っていないか）
           --sets=1,2（どのコマンドにも付けられる）
-              測定に使うセットを絞る（1 = 栄光と影（基本セット）、2 = 陰謀と錬金、3 = 信仰と略奪。既定はすべて）
+              測定に使うセットを絞る（1 = 栄光と暗黒（基本セット）、2 = 陰謀と錬金、3 = 信仰と略奪、4 = 遊牧と城塞、5 = 繁栄と没落、6 = 道化と狂気。既定はすべて）
           --exclude=78,79（どのコマンドにも付けられる）
               測定に使うカードから、指定した No を外す（例：陰謀だけを足すなら錬金術の No を外す）
           --theme=2:15（deck-search と meta に付けられる）
