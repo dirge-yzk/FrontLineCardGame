@@ -423,6 +423,16 @@ public partial class CardScenarioTests
         Assert.Equal(4, emp.Hp);
     }
 
+    // キーワード能力の表示用の一覧に、すべてのキーワードが載っている（足し忘れを防ぐ）
+    [Fact]
+    public void KeywordHelp_ListsEveryKeyword()
+    {
+        foreach (var k in Enum.GetValues<Keyword>().Where(k => k != Keyword.None))
+            Assert.Contains(KeywordHelp.All, h => h.Flag == k);
+        Assert.Contains(KeywordHelp.For(Get(152)), h => h.Name == "維持コスト"); // 剣客【維持コスト2】
+        Assert.Contains(KeywordHelp.For(Get(170)), h => h.Name == "二段攻撃"); // 狂人
+    }
+
     // 第六弾は候補なので All には入らず、Everything と --sets=6 で使う
     [Fact]
     public void Expansion6_IsCandidateOnly()
