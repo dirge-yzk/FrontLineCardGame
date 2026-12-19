@@ -1204,7 +1204,7 @@ public partial class CardScenarioTests
         Assert.Null(g.At(1, Row.Rear, 1));
     }
 
-    // 鼓舞: 自分のユニット1体を +3/+0（場にある限り）。カードを1枚引く
+    // 鼓舞: 自分のユニット1体を +2/+0（場にある限り）。カードを1枚引く
     [Fact, Covers(61)]
     public void Inspire_PlusThree()
     {
@@ -1212,14 +1212,14 @@ public partial class CardScenarioTests
         StackDeck(g, 0, 5);
         var u = Put(g, 0, Row.Front, 0, V(1, 1, 2));
         Cast(g, 0, 61, Target.Slot(Row.Front, 0));
-        Assert.Equal(4, u.Atk);
+        Assert.Equal(3, u.Atk);
         Assert.Single(g.Hand[0]);
         g.EndTurn(0);
-        Assert.Equal(4, u.Atk); // 自分のターン終了では残る
+        Assert.Equal(3, u.Atk); // 自分のターン終了では残る
         g.Turn = 6;
         g.EndTurn(1);
-        Assert.Equal(4, u.Atk); // 切れない
-        Assert.Equal(4, g.Clone().At(0, Row.Front, 0)!.Atk);
+        Assert.Equal(3, u.Atk); // 切れない
+        Assert.Equal(3, g.Clone().At(0, Row.Front, 0)!.Atk);
     }
 
     // 鼓舞: 相手のターンの戦闘でも、反撃の攻撃力が上がっている
@@ -1234,7 +1234,7 @@ public partial class CardScenarioTests
         g.Turn = 6;
         var e = Put(g, 1, Row.Front, 0, V(2, 1, 5));
         g.Battle(1);
-        Assert.Equal(1, e.Hp); // 反撃は 1+3=4
+        Assert.Equal(2, e.Hp); // 反撃は 1+2=3
     }
 
     // 業火: すべてのユニットに3ダメージ（自分のも）

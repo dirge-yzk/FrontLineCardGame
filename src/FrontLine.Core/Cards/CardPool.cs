@@ -51,7 +51,7 @@ public static class CardPool
         Unit(110, "聖騎士", 6, 4, 4, FirstStrike | Untargetable, "【先制攻撃】【禁呪】"),
         // 海賊
         SpellCard(112, "鬨の声", 2, TargetRule.None, "【設置】自分の前衛すべてを+1/+0する。", new WarCry(1)),
-        SpellCard(113, "焼き討ち", 2, TargetRule.EnemyInstallationOrOwnUnit, "相手の設置1枚か、自分のユニット1体を対象にする。設置なら、墓地に置く。ユニットなら、+2/+2する。その後、カードを1枚引く。", new BurnInstallationOrGrow(2), new Draw(1)),
+        SpellCard(113, "焼き討ち", 2, TargetRule.EnemyInstallationOrOwnUnit, "相手の設置1枚か、自分のユニット1体を対象にする。設置なら、墓地に置く。ユニットなら、+1/+1する。その後、カードを1枚引く。", new BurnInstallationOrGrow(1), new Draw(1)),
         Unit(115, "銛投げ", 3, 2, 3, Shooter, "【射撃】"),
         Unit(116, "夜襲者", 4, 3, 4, "前衛にプレイした時、相手の設置を墓地に置く。なければ、正面のユニットに2ダメージを与える。", new RaidOnPlay(2)),
         Unit(117, "艦砲", 6, 2, 3, "自分の戦闘フェイズの初めに、同じ列の相手の前衛に4ダメージを与え、その両隣の相手の前衛と、同じ列の相手の後衛に1ダメージを与える。", new Broadside(4, 1)),
@@ -186,7 +186,7 @@ public static class CardPool
         // スペル
         SpellCard(58, "火花", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体に1ダメージを与える。それがキーワード能力を持つなら、さらに2ダメージを与える。その後、カードを1枚引く。", new DamageTargetKeywordBonus(1, 2), new Draw(1)),
         SpellCard(59, "雷撃", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体に4ダメージを与える。", new DamageTarget(4)),
-        SpellCard(61, "鼓舞", 1, TargetRule.OwnUnit, "対象の自分のユニット1体を+3/+0する。その後、カードを1枚引く。", new BuffTarget(3), new Draw(1)),
+        SpellCard(61, "鼓舞", 1, TargetRule.OwnUnit, "対象の自分のユニット1体を+2/+0する。その後、カードを1枚引く。", new BuffTarget(2), new Draw(1)),
         SpellCard(62, "結界", 1, TargetRule.None, "このスペルが場にある限り、自分が受けるダメージをすべて3軽減し、自分のユニットが受けるダメージをすべて1軽減する。このスペルが場を離れた時、カードを1枚引く。", new ShieldWhileOnField(3), new ShieldUnitsWhileOnField(1), new DrawOnLeave(1)),
         Unit(63, "魔力の泉", 3, 0, 4, "自分のターンの開始時、このユニットを破壊し、そのターンのマナを+4する。", new ManaWell(4)),
         SpellCard(64, "火炎壺", 2, TargetRule.EnemyUnit, "対象の相手のユニット1体に2ダメージを与える。その後、相手プレイヤーに2ダメージを与える。", new DamageTarget(2), new DamageEnemyFace(2)),

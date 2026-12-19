@@ -249,13 +249,13 @@ public partial class CardScenarioTests
         Assert.Single(g.Hand[0]);
 
         Cast(g, 0, 113, Target.Slot(Row.Front, 0));
-        Assert.Equal(4, u.Atk);
-        Assert.Equal(5, u.Hp);
+        Assert.Equal(3, u.Atk);
+        Assert.Equal(4, u.Hp);
         g.EndTurn(0);
         g.Turn = 6;
         g.EndTurn(1);
-        Assert.Equal(4, u.Atk); // 場にある限り続く
-        Assert.Equal(5, u.Hp);
+        Assert.Equal(3, u.Atk); // 場にある限り続く
+        Assert.Equal(4, u.Hp);
     }
 
     // 銛投げ: 【先制攻撃】を持たない射撃。前衛同士の戦闘と同時に撃つ
