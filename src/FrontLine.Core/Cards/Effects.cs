@@ -478,8 +478,5 @@ public sealed class GrantHpCombat : SpellEffect
         foreach (var (_, u) in g.UnitsOf(p))
             if (!u.Has(Keyword.Untargetable)) u.HpCombat = true;
     }
-
-    // 評価は戦闘を読まないので、耐久が攻撃を上回る分を足す
-    public override double AiValue(Game g, int p, Target t)
-        => 0.5 * g.UnitsOf(p).Where(x => !x.Unit.HpCombat && !x.Unit.Has(Keyword.Untargetable)).Sum(x => Math.Max(0, x.Unit.Hp - x.Unit.Atk));
+    // AI の価値は、盤面の評価（SearchAi.UnitValue）が攻撃の値を耐久力で数えることで決まる
 }
