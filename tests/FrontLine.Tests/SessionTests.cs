@@ -49,6 +49,7 @@ public class SessionTests
             switch (e)
             {
                 case CardDrawn d: Deck[d.Player]--; Hand[d.Player]++; break;
+                case DeckChanged d: Deck[d.Player] = d.Count; break;
                 case CardDiscarded d: Hand[d.Player]--; break;
                 case CardPlayed d: Hand[d.Player]--; break;
                 case UnitAppeared a:

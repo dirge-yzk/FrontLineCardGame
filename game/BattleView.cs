@@ -177,6 +177,7 @@ public partial class Main
             case FaceDamaged f: log.Add($"{Who(f.Player)} {DamageText(f.Amount)}（残り {f.Life}）");break;
             case FaceHealed f: log.Add($"{Who(f.Player)} ライフを{f.Amount}回復（{f.Life}）");break;
             case CardCopied c: log.Add($"{Who(c.Player)}：{c.Card.Name}を手札に加えた");break;
+            case DeckChanged dc: log.Add($"{Who(dc.Player)}：山札が{dc.Count}枚になった");break;
             case Fatigued f: log.Add($"{Who(f.Player)}：山札切れ {DamageText(f.Damage)}");break;
             case GameOver g: log.Add(g.Winner<0?"引き分け":$"{Who(g.Winner)}の勝ち");break;
         }

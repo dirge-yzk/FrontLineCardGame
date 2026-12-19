@@ -127,6 +127,9 @@ public partial class Main
                     if(unit!=null)highlighted.Add(unit.Id);
                 }
                 return 1.15;
+            case DeckChanged dc:
+                v.DeckCount[dc.Player]=dc.Count; // 調和・事前準備・仮面舞踏会
+                break;
             case CardDiscarded d:
                 v.HandCount[d.Player]--;
                 if(d.Player==Human){

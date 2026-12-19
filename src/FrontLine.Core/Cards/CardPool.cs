@@ -140,7 +140,7 @@ public static class CardPool
         Unit(192, "眠れる神", 30, 12, 10, Trample, "【貫通】ターン数1につき、コストを-1する。すべてのユニットを-2/-0する。", new CheaperPerTurn(30), new WeakenAll(2)),
     ]);
 
-    // ---------------- EX1弾（docs/expansion-ex1.md。候補4枚。数値はユーザーの案のまま。確定するまで All には入れない） ----------------
+    // ---------------- EX1弾（docs/expansion-ex1.md。4枚。ゲームに入れた） ----------------
 
     public const int ExSet1 = 101;
 
@@ -153,9 +153,8 @@ public static class CardPool
     ]);
     private static IReadOnlyList<Card>? _ex1;
 
-    /// <summary>すべてのカード（ゲームに入れたもの＋候補の EX1弾）。--sets で絞るときと、No で探すときに使う</summary>
-    public static IReadOnlyList<Card> Everything => _everything ??= [.. All, .. ExpansionEx1];
-    private static IReadOnlyList<Card>? _everything;
+    /// <summary>すべてのカード（EX1弾もゲームに入れたので <see cref="All"/> と同じ）。--sets で絞るときと、No で探すときに使う</summary>
+    public static IReadOnlyList<Card> Everything => All;
 
     // ---------------- 第二弾「陰謀と錬金」（docs/expansion-02.md。数値は測定前の案） ----------------
     public static IReadOnlyList<Card> Expansion2 { get; } = InSet(2,
@@ -269,6 +268,7 @@ public static class CardPool
         .. Expansion4,
         .. Expansion5,
         .. Expansion6,
+        .. ExpansionEx1,
     ];
 
     /// <summary>

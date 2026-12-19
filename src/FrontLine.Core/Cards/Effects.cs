@@ -582,7 +582,7 @@ public sealed class Harmony : SpellEffect
             g.Hand[p].Remove(c);
             g.Events?.Add(new CardDiscarded(p, c));
         }
-        g.Deck[p].RemoveAll(c => c.Cost % 2 == 1);
+        if (g.Deck[p].RemoveAll(c => c.Cost % 2 == 1) > 0) g.Events?.Add(new DeckChanged(p, g.Deck[p].Count));
         for (int i = 0; i < fromHand.Count; i++) g.DrawCard(p);
     }
 
@@ -602,6 +602,7 @@ public sealed class ShuffleIntoDeck(Card card, int count) : SpellEffect
     {
         for (int i = 0; i < count; i++)
             g.Deck[p].Insert(g.Rng.Next(g.Deck[p].Count + 1), card);
+        g.Events?.Add(new DeckChanged(p, g.Deck[p].Count));
     }
 }
 
@@ -629,6 +630,8 @@ public sealed class Masquerade(int draw, int give) : SpellEffect
         g.Deck[p].AddRange(g.Deck[q]);
         g.Deck[q].Clear();
         g.Deck[q].AddRange(mine);
+        g.Events?.Add(new DeckChanged(p, g.Deck[p].Count));
+        g.Events?.Add(new DeckChanged(q, g.Deck[q].Count));
     }
 
     /// <summary>デッキを入れ替える分のデッキ切れの危険（自分の得と相手の損。引いた枚数と渡した枚数は、盤面の評価が手札で数える）</summary>

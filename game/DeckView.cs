@@ -73,7 +73,7 @@ public partial class Main
     int setIndex,offset,rightOffset;
     const int VisibleCards=16,CardRowHeight=39;
     readonly int[] cardSets=CardPool.All.Select(c=>c.Set).Distinct().Order().Prepend(0).ToArray();
-    static string PackLabel(int id)=>id==0?"全て":$"{id}弾:{CardPool.SetName(id)}";
+    static string PackLabel(int id)=>id==0?"全て":id>=100?CardPool.SetName(id):$"{id}弾:{CardPool.SetName(id)}";
     bool InPack(Card c)=>cardSets[setIndex]==0||c.E.Set==cardSets[setIndex];
     void ChangeSet(int step){
         setIndex=(setIndex+step+cardSets.Length)%cardSets.Length;
