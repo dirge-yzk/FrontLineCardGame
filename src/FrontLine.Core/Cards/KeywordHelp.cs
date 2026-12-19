@@ -22,6 +22,8 @@ public static class KeywordHelp
         (Keyword.Plague, "衰弱", "-X/-Xの形で戦闘ダメージを与える。"),
         (Keyword.None, "維持コスト", "自分のターン開始時、マナをX支払う。"),
         (Keyword.None, "再生", "各ターン終了時、ダメージをX取り除く。"),
+        (Keyword.None, "装甲", "受けるダメージをX軽減する。"),
+        (Keyword.None, "成長", "自分のターン終了時、+X/+Xする。"),
         (Keyword.None, "能力なし", "デッキに何枚でも入れられる。"),
     ];
 

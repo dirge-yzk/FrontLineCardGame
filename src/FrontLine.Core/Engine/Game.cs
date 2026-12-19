@@ -423,6 +423,11 @@ public sealed class Game
                     if (!dup) res.Add(Target.Spell(i));
                 }
                 break;
+            case TargetRule.EnemyFrontWithEmptyRear:
+                for (int c = _minCol; c <= _maxCol; c++)
+                    if (At(q, Row.Front, c) is { } e && !e.Has(Keyword.Untargetable) && At(q, Row.Rear, c) is null)
+                        res.Add(Target.Slot(Row.Front, c));
+                break;
             case TargetRule.EnemyFrontFacingEmpty:
                 for (int c = _minCol; c <= _maxCol; c++)
                     if (At(q, Row.Front, c) is { } e && !e.Has(Keyword.Untargetable) && At(p, Row.Front, c) is null)
@@ -462,6 +467,9 @@ public sealed class Game
         var pos = new Pos(p, slot.Row, slot.Col);
         foreach (var ab in card._abilities)
             ab.OnPlay(this, u, pos);
+        // 相手の設置（狡猾な罠）：前衛にプレイした時
+        if (slot.Row == Row.Front && At(pos) == u && InstallationOf(1 - p) is { } trap)
+            trap.Card.Spell!.Installation!.OnEnemyFrontPlayed(this, 1 - p, u);
         Refresh();
         EmitStats();
     }
@@ -594,7 +602,7 @@ public sealed class Game
     /// <summary>ユニットに戦闘以外のダメージを与える（破壊は呼び出し元の片付けで）。耐久を減らす処理はすべてここか戦闘を通す（イベントの記録のため）</summary>
     public void Hurt(Unit u, int amount, Unit? source = null)
     {
-        amount = Math.Max(0, amount - UnitShield(u));
+        amount = Math.Max(0, amount - UnitShield(u) - u.Card.Armor);
         u.Hp -= amount;
         Events?.Add(new UnitDamaged(u.Id, amount, source?.Id, _group, u.Hp));
     }
@@ -670,6 +678,7 @@ public sealed class Game
         u.Hp -= hp0; // 永続の +N/+N を外す（UnitGrew の分。このあとの回復で最大まで戻す）
         u.TempKeywords = Keyword.None;
         u.GrantedKeywords = Keyword.None;
+        u.GrantedGrowth = 0;
         u.HpCombat = false;
         u.Frozen = 0;
         if (atk0 != 0 || hp0 != 0) Events?.Add(new UnitGrew(u.Id, -atk0, -hp0));
@@ -716,6 +725,20 @@ public sealed class Game
     {
         if (At(p, row, col) is not null || !IsLegalCol(col)) return;
         Put(p, row, col, new Unit(token, token.Hp, p, Turn));
+    }
+
+    /// <summary>+N/+N する（N が負なら -N/-N。攻撃力は0で止まる）。【成長】・妖精女王</summary>
+    public void ApplyGrowth(Unit u, int n)
+    {
+        if (n > 0) GrowUnit(u, n);
+        else if (n < 0) Weaken(u, -n, -n);
+    }
+
+    /// <summary>【成長:N】を与える（場にある限り続く）。森の祝福</summary>
+    public void GrantGrowth(Unit u, int n)
+    {
+        u.GrantedGrowth += n;
+        Events?.Add(new UnitStatusAdded(u.Id, "Growth"));
     }
 
     /// <summary>一時的にキーワード能力を与える（相手のターン終了時まで）。毒塗り</summary>
@@ -1384,7 +1407,7 @@ public sealed class Game
             var h = hits[i];
             // 【衰弱】：ダメージの代わりに -d/-d。ダメージではないので、軽減（結界）を受けない（受ける前の攻撃力で反撃するのは、Hit を先に作っているため）
             bool plague = h.Damage > 0 && h.Source is not null && h.Source.Has(Keyword.Plague);
-            int d = plague ? h.Damage : Math.Max(0, h.Damage - UnitShield(h.Target));
+            int d = plague ? h.Damage : Math.Max(0, h.Damage - UnitShield(h.Target) - h.Target.Card.Armor); // 【装甲】も軽減
             if (plague)
                 Weaken(h.Target, d, d);
             else
@@ -1440,6 +1463,8 @@ public sealed class Game
                     var pos = new Pos(z / 2, (Row)(z % 2), c);
                     foreach (var ab in u.Card._abilities)
                         ab.OnTurnEnd(this, u, pos, p);
+                    // 【成長:X】：自分のターン終了時（手番の側のユニットだけ）
+                    if (pos.Player == p && u.Growth != 0 && At(pos) == u) ApplyGrowth(u, u.Growth);
                 }
         if (InstallationOf(p) is { } inst) inst.Card.Spell!.Installation!.OnOwnerTurnEnd(this, p); // 修道院
         // 破壊をターン終了時まで待つユニット（共生獣）：ターン終了時の回復などの後で、まだ耐久が0以下なら破壊

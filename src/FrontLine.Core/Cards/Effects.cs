@@ -344,6 +344,8 @@ public abstract class Installation : SpellEffect
     public override void Resolve(Game g, int p, Target t) => g.Refresh();
     /// <summary>持ち主のターン終了時（修道院）</summary>
     public virtual void OnOwnerTurnEnd(Game g, int owner) { }
+    /// <summary>相手が前衛にユニットをプレイした時（その OnPlay の後）。狡猾な罠</summary>
+    public virtual void OnEnemyFrontPlayed(Game g, int owner, Unit u) { }
     /// <summary>持ち主のユニットが破壊された時（大聖堂）</summary>
     public virtual void OnAllyDeath(Game g, int owner, Unit victim) { }
     /// <summary>常在効果（鬨の声）。ComputeAuras の中から呼ぶ</summary>
@@ -611,5 +613,111 @@ public sealed class Masquerade(int draw, int give) : SpellEffect
         int mine = Math.Max(0, g.Deck[p].Count - draw), theirs = g.Deck[1 - p].Count;
         double gain = FrontLine.Core.Ai.SearchAi.DeckOutRisk(g, theirs) - FrontLine.Core.Ai.SearchAi.DeckOutRisk(g, mine);
         return 2 * gain;
+    }
+}
+
+// ---------------- 第七弾（docs/expansion-07.md。候補） ----------------
+
+/// <summary>対象の相手の前衛を、同じ列の（空いている）後衛に動かす。突風</summary>
+public sealed class PushToRear : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        int q = 1 - p;
+        if (g.At(q, Row.Rear, t.Col) is not null) return;
+        g.Put(q, Row.Rear, t.Col, g.Take(q, Row.Front, t.Col));
+        g.Refresh();
+    }
+}
+
+/// <summary>対象の相手のユニットと、そこから上下左右（同じ列の前衛と後衛、同じ段の隣の列）につながっている相手のユニットすべてに N ダメージ。【禁呪】には効かず、伝わらない。誘導電流</summary>
+public sealed class ChainDamage(int damage) : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        int q = 1 - p;
+        var seen = new HashSet<(Row, int)>();
+        var stack = new Stack<(Row, int)>();
+        stack.Push((t.Row, t.Col));
+        var hit = new List<Unit>();
+        while (stack.Count > 0)
+        {
+            var (r, c) = stack.Pop();
+            if (!seen.Add((r, c)) || g.At(q, r, c) is not { } u || u.Has(Keyword.Untargetable)) continue;
+            hit.Add(u);
+            stack.Push((r == Row.Front ? Row.Rear : Row.Front, c));
+            stack.Push((r, c - 1));
+            stack.Push((r, c + 1));
+        }
+        // 先につながりを決めてから、まとめてダメージ（途中で破壊して出たトークンには当たらない）
+        foreach (var u in hit) g.Hurt(u, damage);
+        g.Refresh();
+    }
+}
+
+/// <summary>自分のユニットすべてに、キーワード能力を与える（【禁呪】には効かない）。脱出口</summary>
+public sealed class GrantKeywordToOwnUnits(Keyword kw) : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        foreach (var (_, u) in g.UnitsOf(p).ToList())
+            if (!u.Has(Keyword.Untargetable)) g.GrantKeyword(u, kw);
+    }
+}
+
+/// <summary>【設置】相手が前衛にユニットをプレイした時、そのユニットに N ダメージを与え、墓地に置かれる（【禁呪】のユニットでは働かない）。狡猾な罠</summary>
+public sealed class CunningTrap(int damage) : Installation
+{
+    public override void OnEnemyFrontPlayed(Game g, int owner, Unit u)
+    {
+        if (u.Has(Keyword.Untargetable)) return;
+        g.Hurt(u, damage);
+        g.RemoveInstallation(owner);
+    }
+
+    public override double AiValue(Game g, int owner) => 2.0;
+}
+
+/// <summary>【設置】自分のターン終了時、中央の前衛が空いていれば、そこにトークンを出す。量産工場</summary>
+public sealed class Factory(Card token) : Installation
+{
+    public Card Token { get; } = token;
+
+    public override void OnOwnerTurnEnd(Game g, int owner) => g.Summon(owner, Row.Front, 0, Token);
+
+    public override double AiValue(Game g, int owner) => g.At(owner, Row.Front, 0) is null ? 3.0 : 2.0;
+}
+
+/// <summary>対象の自分のユニットを破壊し、その耐久力を X として、このターンのマナを +X し、自分のライフを X 回復する。森へ還す</summary>
+public sealed class ReturnToForest : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        var pos = new Pos(p, t.Row, t.Col);
+        int x = Math.Max(0, g.At(pos)!.Hp);
+        g.Kill(pos);
+        g.Refresh();
+        g.GainMana(p, x);
+        g.HealFace(p, x);
+    }
+}
+
+/// <summary>すべてのユニットを -N/-N する（【禁呪】には効かない）。蝗害</summary>
+public sealed class WeakenAllUnits(int amount) : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        foreach (var (_, u) in g.AllUnits().ToList())
+            if (!u.Has(Keyword.Untargetable)) g.Weaken(u, amount, amount);
+        g.Refresh();
+    }
+}
+
+/// <summary>対象の自分のユニットに【成長:N】を与える。森の祝福</summary>
+public sealed class GrantGrowthTarget(int amount) : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        if (g.At(p, t.Row, t.Col) is { } u) g.GrantGrowth(u, amount);
     }
 }

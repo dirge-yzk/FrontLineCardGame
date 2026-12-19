@@ -179,6 +179,9 @@ public sealed class SearchAi : IPlayerAi
 
     public static double UnitValue(Game g, Pos pos, Unit u) => UnitValue(g, pos, u, AiWeights.Default);
 
+    /// <summary>【成長:1】の価値（この先およそ1.5ターン分の +1/+1）</summary>
+    public const double GrowthValue = 2.4;
+
     public static double UnitValue(Game g, Pos pos, Unit u, AiWeights w)
     {
         // 攻撃は、カードの値に永続の修正を足したもの（GrowUnit(atk, hp) は攻撃の分を Grow と Bonus に分けて持つ。
@@ -191,6 +194,7 @@ public sealed class SearchAi : IPlayerAi
             v += atk * 0.5; // 守られた射撃は次も撃てる
         foreach (var ab in u.Card._abilities)
             v += ab.AiValue(g, u, pos);
+        if (u.Growth != 0) v += u.Growth * GrowthValue; // 【成長】：この先の数ターンで育つ分
         return v;
     }
 }

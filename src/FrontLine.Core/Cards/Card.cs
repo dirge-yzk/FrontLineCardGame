@@ -115,7 +115,14 @@ public sealed class Card
         BattleAtkBonus = abilities.Sum(a => a.BattleAtkBonus);
         DefendAtkBonus = abilities.Sum(a => a.DefendAtkBonus);
         DiscardOnPlay = abilities.OfType<Abilities.DiscardOnPlay>().Sum(a => a.Count);
+        Armor = abilities.Sum(a => a.Armor);
+        Growth = abilities.Sum(a => a.Growth);
     }
+
+    /// <summary>【装甲:X】の合計（第七弾）</summary>
+    public int Armor { get; }
+    /// <summary>【成長:X】の合計（第七弾。重なりは足し合わせ）</summary>
+    public int Growth { get; }
 
     /// <summary>プレイする時に捨てる、他の手札の枚数（喰札鬼。足りなければある分だけ）</summary>
     public int DiscardOnPlay { get; }
@@ -124,7 +131,7 @@ public sealed class Card
     public const string NoAbilityText = "【能力なし】";
 
     /// <summary>キーワード能力を持つか（【】の付く能力。【再生】【維持コスト】も含み、表示用の【能力なし】は含まない）。火花</summary>
-    public bool HasKeywordAbility => Keywords != Keyword.None || _abilities.Any(a => a is FrontLine.Core.Cards.Abilities.Regen or FrontLine.Core.Cards.Abilities.Upkeep);
+    public bool HasKeywordAbility => Keywords != Keyword.None || _abilities.Any(a => a is FrontLine.Core.Cards.Abilities.Regen or FrontLine.Core.Cards.Abilities.Upkeep || a.Armor != 0 || a.Growth != 0);
 
     public bool IsSpell => Kind == CardKind.Spell;
     public bool IsToken => Kind == CardKind.Token;
@@ -199,6 +206,8 @@ public enum TargetRule
     SpellOnField,
     /// <summary>相手の設置1枚か、自分のユニット1体。焼き討ち</summary>
     EnemyInstallationOrOwnUnit,
+    /// <summary>同じ列の後衛が空いている、相手の前衛1体。突風</summary>
+    EnemyFrontWithEmptyRear,
 }
 
 public sealed class SpellDef

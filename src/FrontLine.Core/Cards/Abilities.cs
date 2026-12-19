@@ -862,3 +862,84 @@ public sealed class WeakenAll(int amount) : Ability
     }
 }
 
+
+// ---------------- 第七弾（docs/expansion-07.md。候補） ----------------
+
+/// <summary>【装甲:X】受けるダメージを X 軽減する（Game.Hurt と戦闘のダメージ）。巡回機・部品</summary>
+public sealed class ArmorAbility(int amount) : Ability
+{
+    public override int Armor => amount;
+    public override double AiValue(Game g, Unit self, Pos pos) => amount * 1.2;
+}
+
+/// <summary>【成長:X】自分のターン終了時、+X/+X する（X が負なら -X/-X）。処理は Game.EndTurn。幼虫・蜉蝣・仔熊・子蜘蛛</summary>
+public sealed class GrowthAbility(int amount) : Ability
+{
+    public override int Growth => amount;
+}
+
+/// <summary>攻撃後、ずっと +N/+0。放熱機械</summary>
+public sealed class AtkUpAfterAttack(int amount) : Ability
+{
+    public override void OnAfterAttack(Game g, Unit self, Pos pos) => g.GrowUnit(self, amount, 0);
+}
+
+/// <summary>正面（同じ列の相手の前衛）のユニットは【撤退】を持つ。排除装置</summary>
+public sealed class FacingRetreats : Ability
+{
+    public override void Continuous(Game g, Unit self, Pos pos)
+        => g.At(1 - pos.Player, Row.Front, pos.Col)?.AddAuraKeywords(Keyword.Retreat);
+}
+
+/// <summary>前衛にいる間、正面のユニットは攻撃できない。木霊</summary>
+public sealed class HoldFacing : Ability
+{
+    public override void Continuous(Game g, Unit self, Pos pos)
+    {
+        if (pos.Row == Row.Front) g.At(1 - pos.Player, Row.Front, pos.Col)?.AddAuraHold();
+    }
+}
+
+/// <summary>破壊時、両隣の列の空いている前衛にトークンを1体ずつ出す。母蜘蛛</summary>
+public sealed class FlankTokensOnDeath(Card token) : Ability
+{
+    public Card Token { get; } = token;
+
+    public override void OnDeath(Game g, Unit self, Pos pos)
+    {
+        // 自分は取り除かれた後なので、置ける列の判定（隣にユニットがいるか）は使わず、破壊された列の隣に直接出す
+        foreach (int c in g.Neighbors(pos.Col))
+            if (g.At(pos.Player, Row.Front, c) is null)
+                g.Put(pos.Player, Row.Front, c, new Unit(Token, Token.Hp, pos.Player, g.Turn));
+    }
+
+    public override double AiValue(Game g, Unit self, Pos pos) => 1.5;
+}
+
+/// <summary>自分のターン終了時、正面（同じ列の相手の前衛）にユニットがいれば、それを -N/-N し、自分を +N/+N する。吸血蛭</summary>
+public sealed class Leech(int amount) : Ability
+{
+    public override void OnTurnEnd(Game g, Unit self, Pos pos, int active)
+    {
+        if (active != pos.Player || g.At(1 - pos.Player, Row.Front, pos.Col) is not { } e) return;
+        g.Weaken(e, amount, amount);
+        g.GrowUnit(self, amount);
+    }
+
+    public override double AiValue(Game g, Unit self, Pos pos)
+        => g.At(1 - pos.Player, Row.Front, pos.Col) is not null ? 2.0 : 0.5;
+}
+
+/// <summary>自分のユニットすべては【成長:N】を、相手のユニットすべては【成長:-N】を持つ（それぞれの側のターン終了時に働く）。妖精女王</summary>
+public sealed class FairyQueen(int amount) : Ability
+{
+    public override void OnTurnEnd(Game g, Unit self, Pos pos, int active)
+    {
+        int n = active == pos.Player ? amount : -amount;
+        foreach (var (_, u) in g.UnitsOf(active).ToList())
+            g.ApplyGrowth(u, n);
+    }
+
+    public override double AiValue(Game g, Unit self, Pos pos)
+        => FrontLine.Core.Ai.SearchAi.GrowthValue * amount * (g.CountUnits(pos.Player) + g.CountUnits(1 - pos.Player)) * 0.5;
+}

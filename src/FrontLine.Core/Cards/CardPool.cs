@@ -28,11 +28,11 @@ public static class CardPool
     public static readonly Card Bodyguard = Token(77, "用心棒", 4, 5, FirstStrike, "【先制攻撃】").InSet(2);
 
     // 第四弾のトークン（猟犬・羊）は後ろで定義するので、初めて使うときに作る
-    public static IReadOnlyList<Card> Tokens => _tokens ??= [Husk, EggBeast, ArcherToken, Bodyguard, Hound, Sheep, MirrorImage];
+    public static IReadOnlyList<Card> Tokens => _tokens ??= [Husk, EggBeast, ArcherToken, Bodyguard, Hound, Sheep, MirrorImage, Part, Spiral, Spiderling];
     private static IReadOnlyList<Card>? _tokens;
 
     /// <summary>セットの名前（<see cref="Card.Set"/>）</summary>
-    public static string SetName(int set) => set switch { 1 => "栄光と暗黒", 2 => "陰謀と錬金", 3 => "信仰と略奪", 4 => "遊牧と城塞", 5 => "繁栄と没落", 6 => "道化と狂気", ExSet1 => "EX1", _ => $"セット{set}" };
+    public static string SetName(int set) => set switch { 1 => "栄光と暗黒", 2 => "陰謀と錬金", 3 => "信仰と略奪", 4 => "遊牧と城塞", 5 => "繁栄と没落", 6 => "道化と狂気", ExSet1 => "EX1", 7 => "機巧と森羅（仮）", _ => $"セット{set}" };
 
     // ---------------- 第三弾「信仰と略奪」（docs/expansion-03.md） ----------------
 
@@ -152,7 +152,42 @@ public static class CardPool
     private static IReadOnlyList<Card>? _ex1;
 
     /// <summary>すべてのカード（EX1弾もゲームに入れたので <see cref="All"/> と同じ）。--sets で絞るときと、No で探すときに使う</summary>
-    public static IReadOnlyList<Card> Everything => All;
+    public static IReadOnlyList<Card> Everything => _everything ??= [.. All, .. Expansion7];
+    private static IReadOnlyList<Card>? _everything;
+
+    // ---------------- 第七弾（docs/expansion-07.md。候補21枚。All とゲームには入れない。--sets=7 で測る） ----------------
+
+    public static readonly Card Part = Token(220, "部品", 1, 1, None, "【装甲:1】", new ArmorAbility(1)).InSet(7);
+    public static readonly Card Spiral = Token(221, "螺旋", 3, 3, Trample, "【貫通】").InSet(7);
+    public static readonly Card Spiderling = Token(222, "子蜘蛛", 0, 1, Plague, "【衰弱】【成長:1】", new GrowthAbility(1)).InSet(7);
+
+    public static IReadOnlyList<Card> Expansion7 => _ex7 ??= InSet(7,
+    [
+        // 機械
+        SpellCard(199, "突風", 1, TargetRule.EnemyFrontWithEmptyRear, "後衛が空いている相手の前衛1体を、同じ列の後衛に移動させる。カードを1枚引く。", new PushToRear(), new Draw(1)),
+        SpellCard(200, "誘導電流", 2, TargetRule.EnemyUnit, "対象の相手のユニット1体に3ダメージを与える。そこから上下左右につながっている相手のユニットすべてにも3ダメージを与える。", new ChainDamage(3)),
+        SpellCard(201, "脱出口", 2, TargetRule.None, "自分のユニットすべてに【撤退】を与える。カードを1枚引く。", new GrantKeywordToOwnUnits(Retreat), new Draw(1)),
+        SpellCard(202, "狡猾な罠", 2, TargetRule.None, "【設置】相手が前衛にユニットをプレイした時、そのユニットに3ダメージを与え、墓地に置かれる。", new CunningTrap(3)),
+        SpellCard(203, "量産工場", 3, TargetRule.None, "【設置】自分のターン終了時、中央の前衛が空いていれば、そこに1/1【装甲:1】の部品を出す。", new Factory(Part)),
+        Unit(204, "排除装置", 4, 6, 6, "正面のユニットは【撤退】を持つ。", new FacingRetreats()),
+        Unit(205, "自律機", 4, 3, 2, Flank | Poison, "【側面攻撃】【道連れ】"),
+        Unit(206, "放熱機械", 4, 2, 5, "攻撃後、+1/+0する。", new AtkUpAfterAttack(1)),
+        Unit(207, "巡回機", 5, 4, 5, None, "【装甲:2】", new ArmorAbility(2)),
+        Unit(208, "双螺旋", 7, 6, 6, Trample, "【貫通】破壊時、同じ場所に3/3【貫通】の螺旋を出す。", new LeaveToken(Spiral)),
+        // 森
+        Unit(209, "幼虫", 1, 0, 2, None, "【成長:1】", new GrowthAbility(1)),
+        SpellCard(210, "森の祝福", 1, TargetRule.OwnUnit, "対象の自分のユニット1体に【成長:1】を与える。カードを1枚引く。", new GrantGrowthTarget(1), new Draw(1)),
+        Unit(211, "蜉蝣", 2, 4, 4, None, "【成長:-1】", new GrowthAbility(-1)),
+        Unit(212, "母蜘蛛", 2, 1, 1, Plague, "【衰弱】破壊時、両隣の列の空いている前衛に、0/1【衰弱】【成長:1】の子蜘蛛を1体ずつ出す。", new FlankTokensOnDeath(Spiderling)),
+        Unit(213, "吸血蛭", 2, 1, 2, Plague, "【衰弱】自分のターン終了時、正面にユニットがいれば、それを-1/-1し、+1/+1する。", new Leech(1)),
+        SpellCard(214, "森へ還す", 2, TargetRule.OwnUnit, "対象の自分のユニット1体を破壊する。その耐久力をXとして、このターンのマナを+Xし、自分のライフをX回復する。", new ReturnToForest()),
+        SpellCard(215, "蝗害", 2, TargetRule.None, "すべてのユニットを-1/-1する。", new WeakenAllUnits(1)),
+        Unit(216, "仔熊", 3, 1, 1, None, "【成長:2】", new GrowthAbility(2)),
+        Unit(217, "森の狩人", 3, 2, 3, Shooter | Plague, "【射撃】【衰弱】"),
+        Unit(218, "木霊", 3, 1, 4, Untargetable, "【禁呪】前衛にいる間、正面のユニットは攻撃できない。", new HoldFacing()),
+        Unit(219, "妖精女王", 8, 3, 8, Untargetable | Shooter, "【禁呪】【射撃】自分のユニットすべては【成長:1】を、相手のユニットすべては【成長:-1】を持つ。", new FairyQueen(1)),
+    ]);
+    private static IReadOnlyList<Card>? _ex7;
 
     // ---------------- 第二弾「陰謀と錬金」（docs/expansion-02.md。数値は測定前の案） ----------------
     public static IReadOnlyList<Card> Expansion2 { get; } = InSet(2,
