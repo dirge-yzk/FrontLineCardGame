@@ -34,7 +34,7 @@ internal static class DeckSearch
         var champions = new List<Deck>();
         for (int climb = 0; climb < climbs; climb++)
         {
-            var cur = climb == 0 ? ValueDeck(values) : Deck.Random(rng);
+            var cur = Deck.Repair(climb == 0 ? ValueDeck(values) : Deck.Random(rng), rng);
             Console.WriteLine($"## 山登り{climb + 1}（{(climb == 0 ? "価値の高いカードから" : "ランダムなデッキから")}、対戦相手 {gauntlet.Count} 個）");
             for (int step = 1; step <= steps; step++)
             {
@@ -97,6 +97,16 @@ internal static class DeckSearch
     }
 
     private static Deck Mutate(Deck src, Rng rng, Dictionary<int, double> values)
+    {
+        // 縛り（--theme）を満たさない候補は作り直す。縛りがなければ1回で通る（前と同じ乱数の使い方）
+        for (int tries = 0; ; tries++)
+        {
+            var d = MutateOnce(src, rng, values);
+            if (d.MeetsRule || tries >= 100) return d;
+        }
+    }
+
+    private static Deck MutateOnce(Deck src, Rng rng, Dictionary<int, double> values)
     {
         var d = new Deck(src);
         int size = d.Size;

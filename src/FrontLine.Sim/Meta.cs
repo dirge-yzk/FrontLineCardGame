@@ -59,7 +59,7 @@ internal static class Meta
             for (int k = 0; k < perRound && champs.Count + found.Count < climbs; k++)
             {
                 var from = starts[(round * perRound + k) % starts.Length];
-                var cur = StartDeck(from, rng, values);
+                var cur = Deck.Repair(StartDeck(from, rng, values), rng);
                 for (int step = 1; step <= steps; step++)
                 {
                     var cands = Enumerable.Range(0, Neighbors).Select(_ => Mutate(cur, rng, values)).ToList();
@@ -237,6 +237,16 @@ internal static class Meta
 
     /// <summary>deck-search と同じ入れ替え（価値の高いカードほど入れやすく、低いカードほど抜きやすい）</summary>
     private static Deck Mutate(Deck src, Rng rng, Dictionary<int, double> values)
+    {
+        // 縛り（--theme）を満たさない候補は作り直す。縛りがなければ1回で通る（前と同じ乱数の使い方）
+        for (int tries = 0; ; tries++)
+        {
+            var d = MutateOnce(src, rng, values);
+            if (d.MeetsRule || tries >= 100) return d;
+        }
+    }
+
+    private static Deck MutateOnce(Deck src, Rng rng, Dictionary<int, double> values)
     {
         var d = new Deck(src);
         int size = d.Size;

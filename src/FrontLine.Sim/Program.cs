@@ -17,6 +17,15 @@ if (args.FirstOrDefault(x => x.StartsWith("--exclude=")) is { } exArg)
     args = args.Where(x => x != exArg).ToArray();
 }
 
+// --theme=2:15：山登りで探すデッキに、セット2のカードを15枚以上入れる（deck-search と meta に効く）
+if (args.FirstOrDefault(x => x.StartsWith("--theme=")) is { } themeArg)
+{
+    var t = themeArg["--theme=".Length..].Split(':');
+    Deck.ThemeSet = int.Parse(t[0]);
+    Deck.ThemeMin = int.Parse(t[1]);
+    args = args.Where(x => x != themeArg).ToArray();
+}
+
 return args.Length == 0 ? Usage() : args[0] switch
 {
     "card-value" => CardValue.Run(args[1..]),
@@ -59,6 +68,8 @@ static int Usage()
               測定に使うセットを絞る（1 = 栄光と影（基本セット）、2 = 陰謀と錬金、3 = 信仰と略奪。既定はすべて）
           --exclude=78,79（どのコマンドにも付けられる）
               測定に使うカードから、指定した No を外す（例：陰謀だけを足すなら錬金術の No を外す）
+          --theme=2:15（deck-search と meta に付けられる）
+              探すデッキに、そのセットのカードを指定の枚数以上入れる（テーマのサンプルデッキを作るとき）
           cards
               今のカードプールの一覧（No・名前・種類・コスト・攻撃/耐久・テキスト）を表で出す
         """);

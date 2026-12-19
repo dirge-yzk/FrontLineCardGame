@@ -15,6 +15,30 @@ internal sealed class Deck : Dictionary<Card, int>
     public int Of(Card c) => TryGetValue(c, out int n) ? n : 0;
     public bool CanAdd(Card c) => Of(c) < c.MaxCopies;
 
+    /// <summary>
+    /// 探すデッキの縛り（--theme=セット:枚数）：そのセットのカードを、この枚数以上入れる。ThemeSet が 0 なら縛りなし。
+    /// 山登りの入れ替えと出発点にだけ効く（対戦相手のランダムなデッキには効かない）
+    /// </summary>
+    public static int ThemeSet;
+    public static int ThemeMin;
+
+    public int ThemeCount => this.Where(x => x.Key.Set == ThemeSet).Sum(x => x.Value);
+    public bool MeetsRule => ThemeSet == 0 || ThemeCount >= ThemeMin;
+
+    /// <summary>縛りを満たすまで、縛りのセット以外のカードを1枚抜いて、縛りのセットのカードを1枚入れる（縛りがなければ何もしない）</summary>
+    public static Deck Repair(Deck d, Rng rng)
+    {
+        while (!d.MeetsRule)
+        {
+            var adds = CardPool.InPlay.Where(c => c.Set == ThemeSet && d.CanAdd(c)).ToList();
+            var others = d.Keys.Where(c => c.Set != ThemeSet).ToList();
+            if (adds.Count == 0) break;
+            if (others.Count > 0 && d.Size >= 20) d.Inc(rng.Choice(others), -1);
+            d.Inc(rng.Choice(adds));
+        }
+        return d;
+    }
+
     public void Inc(Card c, int n = 1)
     {
         int k = Of(c) + n;
