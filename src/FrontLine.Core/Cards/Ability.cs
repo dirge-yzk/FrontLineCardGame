@@ -17,7 +17,7 @@ public abstract class Ability
     /// <summary>コスト以外にプレイできる条件（今は使っているカードがない。プレイできない状態は作らない方針）</summary>
     public virtual bool CanPlay(Game g, int p) => true;
 
-    /// <summary>手札から場に出す直前（このカードは手札から除いた後）。大鬼の「手札を捨てる」</summary>
+    /// <summary>手札から場に出す直前（このカードは手札から除いた後）。喰札鬼の「手札を捨てる」</summary>
     public virtual void BeforePlay(Game g, int p) { }
 
     /// <summary>プレイした時（場に置いた直後）。このあとに常在効果の計算と、倒れたユニットの片付けが入る</summary>
@@ -39,11 +39,20 @@ public abstract class Ability
     /// <summary>自分の戦闘の間だけの攻撃の増加（攻撃時+N）</summary>
     public virtual int BattleAtkBonus => 0;
 
+    /// <summary>相手の戦闘の間だけの攻撃の増加（相手ターン+N）</summary>
+    public virtual int DefendAtkBonus => 0;
+
     /// <summary>このユニットの側のプレイヤーがスペルを使った時（効果の解決より前）</summary>
     public virtual void OnControllerCastSpell(Game g, Unit self) { }
 
     /// <summary>ターン開始時のマナの増減（このユニットの側のプレイヤーのターンだけ呼ばれる）</summary>
     public virtual int TurnStartMana(Game g, Unit self) => 0;
+
+    /// <summary>持ち主のターン開始時に割れるか（割れるユニットはマナに数えず、BurstMana を足してから破壊される）。魔力の泉</summary>
+    public virtual bool DiesAtTurnStart(Game g, Unit self) => false;
+
+    /// <summary>割れた時に足すマナ。魔力の泉</summary>
+    public virtual int BurstMana => 0;
 
     /// <summary>ターン開始時に引く枚数の増減（このユニットの側のプレイヤーのターンだけ呼ばれる）。補給兵</summary>
     public virtual int TurnStartDraw(Game g, Unit self) => 0;

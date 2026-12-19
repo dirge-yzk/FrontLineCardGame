@@ -19,7 +19,7 @@ public sealed record CardDrawn(int Player, Card Card) : GameEvent;
 /// <summary>デッキ切れで引けなかった。このあとに本体へのダメージ（<see cref="FaceDamaged"/>）が続く</summary>
 public sealed record Fatigued(int Player, int Damage) : GameEvent;
 
-/// <summary>手札を捨てた（大鬼）</summary>
+/// <summary>手札を捨てた（喰札鬼）</summary>
 public sealed record CardDiscarded(int Player, Card Card) : GameEvent;
 
 /// <summary>手札からカードをプレイした（効果の解決より前）。ユニットならこのあとに <see cref="UnitAppeared"/> が続く</summary>
@@ -37,7 +37,7 @@ public sealed record UnitMoved(int UnitId, Pos From, Pos To) : GameEvent;
 /// </summary>
 public sealed record UnitDamaged(int UnitId, int Amount, int? SourceId, int Group, int Hp) : GameEvent;
 
-/// <summary>猛毒：戦闘でこのユニットが破壊した相手が猛毒を持っていたので、このユニットの耐久が0になった</summary>
+/// <summary>道連れ：戦闘でこのユニットが破壊した相手が道連れを持っていたので、このユニットの耐久が0になった</summary>
 public sealed record UnitPoisoned(int UnitId, int PoisonerId) : GameEvent;
 
 /// <summary>ダメージを取り除いた（軍医・粘体）。Amount は実際に増えた分</summary>

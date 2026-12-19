@@ -43,7 +43,7 @@ public sealed class Game
 
     /// <summary>起きたことの記録先（UI 用）。null なら記録しない。複製（AI の先読み）には引き継がない</summary>
     public List<GameEvent>? Events;
-    /// <summary>手札を捨てる効果（大鬼）で捨てるカード。入っていればその順に捨て、空なら <see cref="ChooseDiscard"/> が自動で選ぶ（人が選ぶとき用）</summary>
+    /// <summary>手札を捨てる効果（喰札鬼）で捨てるカード。入っていればその順に捨て、空なら <see cref="ChooseDiscard"/> が自動で選ぶ（人が選ぶとき用）</summary>
     public Queue<Card>? PendingDiscards;
     private int _lastUnitId;
     // 戦闘で同時に起きるダメージのまとまりの番号（イベント用。戦闘以外は0）
@@ -316,6 +316,12 @@ public sealed class Game
             case TargetRule.OwnUnit:
                 AddUnitSlots(res, p);
                 break;
+            case TargetRule.EnemyKeywordUnit:
+                for (int r = 0; r < 2; r++)
+                    for (int c = _minCol; c <= _maxCol; c++)
+                        if (At(q, (Row)r, c) is { } k && k.Card.Keywords != Keyword.None && !k.Card.Has(Keyword.Untargetable))
+                            res.Add(Target.Slot((Row)r, c));
+                break;
             case TargetRule.EnemyFrontFacingEmpty:
                 for (int c = _minCol; c <= _maxCol; c++)
                     if (At(q, Row.Front, c) is { } e && !e.Card.Has(Keyword.Untargetable) && At(p, Row.Front, c) is null)
@@ -481,8 +487,32 @@ public sealed class Game
     /// <summary>ユニットに戦闘以外のダメージを与える（破壊は呼び出し元の片付けで）。耐久を減らす処理はすべてここか戦闘を通す（イベントの記録のため）</summary>
     public void Hurt(Unit u, int amount, Unit? source = null)
     {
+        amount = Math.Max(0, amount - UnitShield(u));
         u.Hp -= amount;
         Events?.Add(new UnitDamaged(u.Id, amount, source?.Id, _group, u.Hp));
+    }
+
+    /// <summary>u のいる側のプレイヤーの場にある、ユニットへのダメージを減らすスペルの合計（なければ0）</summary>
+    private int UnitShield(Unit u)
+    {
+        if (u.Card.Has(Keyword.Untargetable)) return 0; // 【禁呪】はスペルの影響を受けない
+        int total = 0, side = -1;
+        foreach (var s in Spells)
+        {
+            int n = s.Card.Spell!.UnitShield;
+            if (n == 0) continue;
+            if (side < 0) side = SideOf(u);
+            if (s.Owner == side) total += n;
+        }
+        return total;
+    }
+
+    private int SideOf(Unit u)
+    {
+        for (int z = 0; z < 4; z++)
+            for (int c = _minCol; c <= _maxCol; c++)
+                if (_zones[z][c + _offset] == u) return z / 2;
+        return -1;
     }
 
     /// <summary>ダメージを N 取り除く（最大の耐久まで）</summary>
@@ -623,12 +653,15 @@ public sealed class Game
     {
         Turn++;
         int p = CurrentPlayer;
-        int mana = Rules.BaseMana + UnitCount() + Spells.Count + NextTurnMana[p];
+        // 魔力の泉：このターンの開始時に割れるユニット。マナには数えず（自身の +1 もなし）、割れた時のマナを足す。破壊は TurnStarted の後
+        var bursting = UnitsOf(p).Where(x => x.Unit.Card._abilities.Any(ab => ab.DiesAtTurnStart(this, x.Unit))).ToList();
+        int burst = bursting.Sum(x => x.Unit.Card._abilities.Sum(ab => ab.BurstMana));
+        int mana = Rules.BaseMana + UnitCount() - bursting.Count + Spells.Count + NextTurnMana[p] + burst;
         NextTurnMana[p] = 0;
         int draws = Rules.DrawPerTurn;
         for (int r = 0; r < 2; r++)
             for (int c = _minCol; c <= _maxCol; c++)
-                if (At(p, (Row)r, c) is { } u)
+                if (At(p, (Row)r, c) is { } u && !bursting.Any(x => x.Unit == u))
                     foreach (var ab in u.Card._abilities)
                     {
                         mana += ab.TurnStartMana(this, u);
@@ -637,6 +670,9 @@ public sealed class Game
         if (Turn == 1 && Rules.FirstTurnMana is int m)
             mana = m;
         Events?.Add(new TurnStarted(Turn, p, mana));
+        foreach (var (pos, u) in bursting)
+            if (At(pos) == u) Kill(pos);
+        if (bursting.Count > 0) Refresh(); // 単騎士などの「他のユニットがいない間」を割れた後の盤面で計算し直す
         for (int i = 0; i < draws; i++)
             DrawCard(p);
         EmitStats();
@@ -668,7 +704,7 @@ public sealed class Game
     // 戦闘
     // ====================================================================
 
-    /// <summary>戦闘のダメージ1つ分。Source のないもの（投石機などの効果のダメージ）は猛毒・処刑人・戦争の化身の対象外。
+    /// <summary>戦闘のダメージ1つ分。Source のないもの（投石機などの効果のダメージ）は道連れ・処刑人・戦争の化身の対象外。
     /// Front は対象が前衛にいるか（作った時点）</summary>
     private readonly record struct Hit(Unit Target, int Damage, Unit? Source, bool Front, Unit? Origin = null);
 
@@ -686,6 +722,14 @@ public sealed class Game
                 {
                     u.Bonus += u.Card.BattleAtkBonus;
                     (boosted ??= new()).Add((u, u.Card.BattleAtkBonus));
+                }
+        // 相手ターン+N：相手の戦闘の間だけ
+        for (int r = 0; r < 2; r++)
+            for (int c = _minCol; c <= _maxCol; c++)
+                if (At(1 - p, (Row)r, c) is { } u && u.Card.DefendAtkBonus != 0)
+                {
+                    u.Bonus += u.Card.DefendAtkBonus;
+                    (boosted ??= new()).Add((u, u.Card.DefendAtkBonus));
                 }
         Events?.Add(new BattleStarted(p));
         EmitStats(); // 攻撃時+N の分
@@ -855,10 +899,11 @@ public sealed class Game
                     hits[i] = h with { Damage = h.Damage + bonus };
         foreach (var h in hits)
         {
-            h.Target.Hp -= h.Damage;
-            Events?.Add(new UnitDamaged(h.Target.Id, h.Damage, (h.Source ?? h.Origin)?.Id, _group, h.Target.Hp));
+            int d = Math.Max(0, h.Damage - UnitShield(h.Target));
+            h.Target.Hp -= d;
+            Events?.Add(new UnitDamaged(h.Target.Id, d, (h.Source ?? h.Origin)?.Id, _group, h.Target.Hp));
         }
-        // 猛毒：戦闘で破壊されたら、それにダメージを与えたユニットも破壊する
+        // 道連れ：戦闘で破壊されたら、それにダメージを与えたユニットも破壊する
         foreach (var h in hits)
             if (h.Source is not null && h.Damage > 0 && h.Target.Hp <= 0 && h.Target.Card.Has(Keyword.Poison) && h.Source.Hp > 0)
             {

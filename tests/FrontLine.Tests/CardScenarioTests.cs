@@ -151,14 +151,16 @@ public partial class CardScenarioTests
         Assert.Contains(egg, g.Grave[0]);
     }
 
-    // 棘蜥蜴: 置いた時、隣の列の相手の前衛すべてに2ダメージ。正面には当たらない。置き場所だけを選ぶ
+    // 散棘蜥: 置いた時、同じ列と隣の列の相手の前衛すべてに2ダメージ。後衛・2列以上離れた前衛には当たらない。置き場所だけを選ぶ
     [Fact, Covers(34)]
-    public void Javelin_DamagesAdjacentEnemyFronts()
+    public void Javelin_DamagesSameAndAdjacentEnemyFronts()
     {
         var g = NewGame();
         Put(g, 1, Row.Front, 1, V(3, 3, 4));
         Put(g, 1, Row.Front, -1, V(2, 2, 2));
-        Put(g, 1, Row.Front, 0, V(1, 1, 2));
+        Put(g, 1, Row.Front, 0, V(1, 1, 3));
+        Put(g, 1, Row.Front, 2, V(1, 1, 3));
+        Put(g, 1, Row.Rear, 0, V(1, 1, 3));
         Put(g, 0, Row.Front, -2, V(1, 1, 2));
         var c = Hold(g, 0, Get(34));
 
@@ -169,7 +171,10 @@ public partial class CardScenarioTests
         g.Place(0, c, Target.Slot(Row.Rear, 0));
         Assert.Equal(2, g.At(1, Row.Front, 1)!.Hp);
         Assert.Null(g.At(1, Row.Front, -1)); // 2/2 は倒れる
-        Assert.Equal(2, g.At(1, Row.Front, 0)!.Hp); // 正面は無傷（元から 2）
+        Assert.Equal(1, g.At(1, Row.Front, 0)!.Hp); // 同じ列の正面にも当たる
+        Assert.Equal(3, g.At(1, Row.Front, 2)!.Hp); // 2列離れていれば無傷
+        Assert.Equal(3, g.At(1, Row.Rear, 0)!.Hp); // 後衛には当たらない
+        Assert.Equal(2, g.At(0, Row.Front, -2)!.Hp); // 自分のユニットにも当たらない
     }
 
     // 人狼: 隣の列に自分の前衛がいない間 +3/+0
@@ -201,7 +206,7 @@ public partial class CardScenarioTests
         var g = NewGame();
         var z = Put(g, 0, Row.Front, 0, Get(42));
         z.Hp -= 3;
-        Assert.Equal(6, z.Atk);
+        Assert.Equal(7, z.Atk);
     }
 
     // 戦場指揮官: 後衛にいる間、同じ列の自分の前衛は +3/+0
@@ -253,8 +258,8 @@ public partial class CardScenarioTests
         var x = Put(g, 0, Row.Front, 0, Get(44));
         Put(g, 1, Row.Front, 0, V(2, 2, 3));
         g.Battle(0);
-        Assert.Equal(6, x.Atk);
-        Assert.Equal(4, x.Hp); // 4 - 2（反撃）+ 2（成長）
+        Assert.Equal(5, x.Atk);
+        Assert.Equal(6, x.Hp); // 6 - 2（反撃）+ 2（成長）
         Assert.Null(g.At(1, Row.Front, 0));
     }
 
@@ -264,8 +269,9 @@ public partial class CardScenarioTests
     {
         var g = NewGame();
         var x = Put(g, 0, Row.Front, 0, Get(44));
-        Put(g, 1, Row.Front, 0, V(6, 4, 4));
+        Put(g, 1, Row.Front, 0, V(6, 6, 3));
         g.Battle(0); // 相打ち
+        Assert.Null(g.At(1, Row.Front, 0));
         Assert.Null(g.At(0, Row.Front, 0));
         Assert.Equal(0, x.Grow);
 
@@ -344,17 +350,6 @@ public partial class CardScenarioTests
         g.Cast(0, d, Target.Slot(Row.Front, 0));
         Assert.Null(g.At(1, Row.Front, 0));
         Assert.Contains(big, g.Grave[1]);
-    }
-
-    // 奇襲の矢: 相手に2ダメージ、1枚引く
-    [Fact, Covers(60)]
-    public void SneakArrow_FaceDamageAndDraw()
-    {
-        var g = NewGame();
-        StackDeck(g, 0, 10);
-        Cast(g, 0, 60, Target.None);
-        Assert.Equal(18, g.Life[1]);
-        Assert.Single(g.Hand[0]);
     }
 
     // 叡智
@@ -454,6 +449,58 @@ public partial class CardScenarioTests
         Assert.Equal(20 - 0 - 1, g.Life[0]); // 3-3=0 と 4-3=1
     }
 
+    // 結界: 自分のユニットが受けるダメージを1回ごとに1減らす（スペル・効果のダメージも戦闘のダメージも。相手のユニットには働かない）
+    [Fact, Covers(62)]
+    public void Shield_ReducesUnitDamage()
+    {
+        var g = NewGame();
+        StackDeck(g, 0, 10);
+        var mine = Put(g, 0, Row.Front, 0, V(1, 1, 9));
+        var theirs = Put(g, 1, Row.Front, 0, V(1, 1, 9));
+        Cast(g, 0, 62, Target.None);
+        g.Hurt(mine, 3);
+        g.Hurt(theirs, 3);
+        Assert.Equal(7, mine.Hp); // 3-1=2
+        Assert.Equal(6, theirs.Hp);
+        g.Hurt(mine, 1);
+        Assert.Equal(7, mine.Hp); // 0 未満にはならない
+
+        // 乱射（スペルのダメージ）でも1減る
+        Cast(g, 1, 67, Target.None);
+        Assert.Equal(5, mine.Hp); // 3-1=2
+        Assert.Equal(3, theirs.Hp);
+    }
+
+    // 結界: 戦闘で受けるダメージも、攻撃してくるユニットごとに1減る。反撃のダメージは減らない（相手のユニットだから）
+    [Fact, Covers(62)]
+    public void Shield_ReducesUnitCombatDamage()
+    {
+        var g = NewGame(6);
+        StackDeck(g, 0, 10);
+        var mine = Put(g, 0, Row.Front, 0, V(1, 2, 9));
+        var attacker = Put(g, 1, Row.Front, 0, V(3, 3, 9));
+        Cast(g, 0, 62, Target.None);
+        g.Battle(1);
+        Assert.Equal(7, mine.Hp); // 3-1=2
+        Assert.Equal(7, attacker.Hp); // 反撃の 2 は減らない
+    }
+
+    // 結界: 場を離れたあとは、ユニットのダメージも減らない
+    [Fact, Covers(62)]
+    public void Shield_UnitReductionEndsWhenLeaving()
+    {
+        var g = NewGame();
+        StackDeck(g, 0, 10);
+        StackDeck(g, 1, 10);
+        var mine = Put(g, 0, Row.Front, 0, V(1, 1, 9));
+        Cast(g, 0, 62, Target.None);
+        g.Turn = 6;
+        g.EndTurn(1);
+        Assert.Empty(g.Spells);
+        g.Hurt(mine, 3);
+        Assert.Equal(6, mine.Hp);
+    }
+
     // 焼き討ち: 相手のユニット1体と相手本体に2ダメージずつ
     [Fact, Covers(64)]
     public void Fire_DamagesUnitAndFace()
@@ -526,7 +573,7 @@ public partial class CardScenarioTests
         var g = NewGame();
         Put(g, 0, Row.Front, 0, Get(32), played: g.Turn);
         g.Battle(0);
-        Assert.Equal(17, g.Life[1]);
+        Assert.Equal(16, g.Life[1]); // 3 + 自分の戦闘フェイズの +1
 
         g = NewGame();
         Put(g, 0, Row.Front, 0, V(3, 3, 4), played: g.Turn);
@@ -542,12 +589,12 @@ public partial class CardScenarioTests
         var u = Put(g, 0, Row.Front, 0, Get(32), played: g.Turn);
         var e = Put(g, 1, Row.Front, 0, V(2, 2, 5));
         g.Battle(0);
-        Assert.Equal(2, e.Hp);
+        Assert.Equal(1, e.Hp); // 3 + 1 = 4 ダメージ
         Assert.Equal(1, u.Hp);
         Assert.Equal(20, g.Life[1]);
     }
 
-    // 猛毒: 戦闘で破壊されたら、それにダメージを与えたユニットも破壊する
+    // 道連れ: 戦闘で破壊されたら、それにダメージを与えたユニットも破壊する
     [Fact, Covers(16)]
     public void Poison_DestroysWhoeverKilledIt()
     {
@@ -560,7 +607,7 @@ public partial class CardScenarioTests
         Assert.Null(g.At(1, Row.Front, 0)); // 10 耐久でも道連れ
         Assert.Contains(attackerCard, g.Grave[1]);
 
-        // 比べる：猛毒でなければ、攻撃したほうは生き残る
+        // 比べる：道連れでなければ、攻撃したほうは生き残る
         g = NewGame(6);
         Put(g, 0, Row.Front, 0, V(2, 2, 3));
         var survivor = Put(g, 1, Row.Front, 0, V(6, 3, 10));
@@ -570,7 +617,7 @@ public partial class CardScenarioTests
         Assert.Equal(8, survivor.Hp);
     }
 
-    // 猛毒: 自分から攻撃して、反撃で破壊された場合も、反撃したユニットを道連れにする
+    // 道連れ: 自分から攻撃して、反撃で破壊された場合も、反撃したユニットを道連れにする
     [Fact, Covers(16)]
     public void Poison_AttackerAlsoTakesCounterattackerDown()
     {
@@ -582,7 +629,7 @@ public partial class CardScenarioTests
         Assert.Null(g.At(1, Row.Front, 0));
     }
 
-    // 猛毒: ダメージを与えられずに破壊された（スペルなど）なら、誰も道連れにならない
+    // 道連れ: ダメージを与えられずに破壊された（スペルなど）なら、誰も道連れにならない
     [Fact, Covers(16)]
     public void Poison_SpellKillTakesNoOneDown()
     {
@@ -603,7 +650,7 @@ public partial class CardScenarioTests
         Put(g, 1, Row.Front, 0, V(2, 2, 2));
         g.Battle(0);
         Assert.Null(g.At(1, Row.Front, 0));
-        Assert.Equal(3, u.Hp);
+        Assert.Equal(1, u.Hp); // 反撃を受けていない
 
         g = NewGame();
         u = Put(g, 0, Row.Front, 0, V(2, 2, 3));
@@ -621,32 +668,32 @@ public partial class CardScenarioTests
         Put(g, 1, Row.Front, 0, V(2, 2, 2));
         g.Battle(1);
         Assert.Null(g.At(1, Row.Front, 0));
-        Assert.Equal(3, u.Hp);
+        Assert.Equal(1, u.Hp); // 反撃を受けていない
 
         g = NewGame(6);
         u = Put(g, 0, Row.Front, 0, Get(17));
         var e = Put(g, 1, Row.Front, 0, V(3, 2, 4));
         g.Battle(1);
-        Assert.Equal(2, e.Hp);
-        Assert.Equal(1, u.Hp); // 先制で倒しきれないので反撃を受ける
+        Assert.Equal(1, e.Hp);
+        Assert.Null(g.At(0, Row.Front, 0)); // 先制で倒しきれないので反撃を受けて倒れる
     }
 
-    // 暴れ猪: 自分の戦闘の間だけ +2/+0
+    // 突進猪: 自分の戦闘の間だけ +4/+0
     [Fact, Covers(18)]
     public void Assault_BonusOnlyDuringOwnBattle()
     {
         var g = NewGame();
         var u = Put(g, 0, Row.Front, 0, Get(18));
-        var e = Put(g, 1, Row.Front, 0, V(3, 1, 4));
-        Assert.Equal(2, u.Atk);
+        var e = Put(g, 1, Row.Front, 0, V(3, 1, 5));
+        Assert.Equal(1, u.Atk);
         g.Battle(0);
-        Assert.Null(g.At(1, Row.Front, 0)); // 2+2=4 で倒す
+        Assert.Null(g.At(1, Row.Front, 0)); // 1+4=5 で倒す
         Assert.Equal(2, u.Hp); // 反撃の 1 を受けた
-        Assert.Equal(2, u.Atk); // 戦闘が終われば元に戻る
+        Assert.Equal(1, u.Atk); // 戦闘が終われば元に戻る
         Assert.Equal(0, u.Bonus);
     }
 
-    // 暴れ猪: 相手の戦闘では上がらない
+    // 突進猪: 相手の戦闘では上がらない
     [Fact, Covers(18)]
     public void Assault_NoBonusOnOpponentsBattle()
     {
@@ -654,7 +701,28 @@ public partial class CardScenarioTests
         Put(g, 0, Row.Front, 0, Get(18));
         var e = Put(g, 1, Row.Front, 0, V(3, 1, 5));
         g.Battle(1);
-        Assert.Equal(3, e.Hp); // 反撃は 2
+        Assert.Equal(4, e.Hp); // 反撃は 1
+    }
+
+    // 針鼠: 相手の戦闘の間だけ +1/+0（自分の戦闘では上がらない）
+    [Fact, Covers(2)]
+    public void Guard_BonusOnlyDuringOpponentsBattle()
+    {
+        var g = NewGame(6);
+        var u = Put(g, 0, Row.Front, 0, Get(2));
+        var e = Put(g, 1, Row.Front, 0, V(3, 1, 5));
+        Assert.Equal(2, u.Atk);
+        g.Battle(1);
+        Assert.Equal(2, e.Hp); // 反撃は 2+1=3
+        Assert.Equal(3, u.Hp); // 1 ダメージを受けた
+        Assert.Equal(2, u.Atk); // 戦闘が終われば元に戻る
+        Assert.Equal(0, u.Bonus);
+
+        g = NewGame();
+        Put(g, 0, Row.Front, 0, Get(2));
+        e = Put(g, 1, Row.Front, 0, V(3, 1, 5));
+        g.Battle(0);
+        Assert.Equal(3, e.Hp); // 自分の戦闘では 2 のまま
     }
 
     // 爆裂茸: 破壊された時、相手に1ダメージ
@@ -784,10 +852,10 @@ public partial class CardScenarioTests
     {
         var g = NewGame();
         var s = Put(g, 0, Row.Rear, 0, Get(39));
-        var e = Put(g, 1, Row.Front, 0, V(2, 2, 4));
+        var e = Put(g, 1, Row.Front, 0, V(2, 2, 5));
         g.Battle(0);
-        Assert.Equal(1, e.Hp);
-        Assert.Equal(3, s.Hp);
+        Assert.Equal(1, e.Hp); // 弓兵の攻撃力4
+        Assert.Equal(2, s.Hp);
     }
 
     // 射撃: 同じ列の後衛に相手の射撃がいれば、自分の前衛が撃ち返される
@@ -801,10 +869,10 @@ public partial class CardScenarioTests
         var e = Put(g, 1, Row.Front, 0, V(1, 0, 9));
         var es = Put(g, 1, Row.Rear, 0, card);
         g.Battle(0);
-        Assert.Equal(6, e.Hp);
-        Assert.Equal(2, mine.Hp);
-        Assert.Equal(3, s.Hp);
-        Assert.Equal(3, es.Hp);
+        Assert.Equal(5, e.Hp);
+        Assert.Equal(1, mine.Hp);
+        Assert.Equal(2, s.Hp);
+        Assert.Equal(2, es.Hp);
 
         // 違う列の射撃には撃ち返されない
         g = NewGame();
@@ -904,9 +972,9 @@ public partial class CardScenarioTests
         var rear = Put(g, 1, Row.Rear, 0, V(1, 1, 5));
         g.Battle(0);
         Assert.Null(g.At(1, Row.Front, 0));
-        Assert.Equal(2, rear.Hp); // 6-3=3 が後衛へ
+        Assert.Equal(1, rear.Hp); // 7-3=4 が後衛へ
         Assert.Equal(20, g.Life[1]);
-        Assert.Equal(4, giant.Hp);
+        Assert.Equal(6, giant.Hp);
     }
 
     // 貫通: 後衛がいなければ本体へ
@@ -917,7 +985,7 @@ public partial class CardScenarioTests
         Put(g, 0, Row.Front, 0, Get(51));
         Put(g, 1, Row.Front, 0, V(2, 2, 3));
         g.Battle(0);
-        Assert.Equal(17, g.Life[1]);
+        Assert.Equal(16, g.Life[1]);
     }
 
     // 貫通: 余りがなければ後衛にも本体にも通らない
@@ -942,8 +1010,8 @@ public partial class CardScenarioTests
         Put(g, 1, Row.Front, 0, V(2, 2, 3));
         g.Battle(0);
         Assert.Null(g.At(1, Row.Front, 0));
-        Assert.Equal(17, g.Life[1]); // 余り3が1回だけ本体へ
-        Assert.Equal(5, d.Hp);
+        Assert.Equal(15, g.Life[1]); // 余り5が1回だけ本体へ
+        Assert.Equal(7, d.Hp);
     }
 
     // 竜: 速攻。出したターンの戦闘で殴る
@@ -953,7 +1021,7 @@ public partial class CardScenarioTests
         var g = NewGame();
         PlaceUnit(g, 0, Get(53), Row.Front, 0);
         g.Battle(0);
-        Assert.Equal(14, g.Life[1]);
+        Assert.Equal(12, g.Life[1]);
     }
 
     // 竜: 相手のターンでは先制攻撃だけ働く（貫通は手番の前衛戦だけ）
@@ -965,94 +1033,53 @@ public partial class CardScenarioTests
         Put(g, 1, Row.Front, 0, V(3, 3, 4));
         g.Battle(1);
         Assert.Null(g.At(1, Row.Front, 0));
-        Assert.Equal(5, d.Hp);
+        Assert.Equal(7, d.Hp);
         Assert.Equal(20, g.Life[1]);
         Assert.Equal(20, g.Life[0]);
     }
 
-    // 生贄: 自分のユニット1体を破壊し、正面のユニットにその攻撃力と同じダメージ、同じ枚数を引く
-    [Fact, Covers(57)]
-    public void Sacrifice_DamagesFacingAndDrawsByAtk()
-    {
-        var g = NewGame();
-        StackDeck(g, 0, 5);
-        var card = V(2, 3, 3);
-        Put(g, 0, Row.Front, 0, card);
-        var e = Put(g, 1, Row.Front, 0, V(2, 2, 5));
-        var s = Hold(g, 0, Get(57));
-        Assert.Equal([Target.Slot(Row.Front, 0)], g.Targets(0, s)); // 相手のユニットは対象にならない
-        g.Cast(0, s, Target.Slot(Row.Front, 0));
-        Assert.Null(g.At(0, Row.Front, 0));
-        Assert.Contains(card, g.Grave[0]);
-        Assert.Equal(2, e.Hp);
-        Assert.Equal(3, g.Hand[0].Count);
-    }
-
-    // 生贄: 攻撃力は修正を含めた今の値。ダメージで倒れれば破壊
-    [Fact, Covers(57)]
-    public void Sacrifice_UsesCurrentAtk()
-    {
-        var g = NewGame();
-        StackDeck(g, 0, 10);
-        var u = Put(g, 0, Row.Front, 0, V(2, 2, 3));
-        u.Grow += 2; // 4/5
-        Put(g, 1, Row.Front, 0, V(3, 3, 4));
-        Cast(g, 0, 57, Target.Slot(Row.Front, 0));
-        Assert.Null(g.At(1, Row.Front, 0));
-        Assert.Equal(4, g.Hand[0].Count);
-    }
-
-    // 生贄: 後衛のユニットや、正面が空いている前衛ならダメージはなく、引くだけ
-    [Fact, Covers(57)]
-    public void Sacrifice_NoFacingOnlyDraws()
-    {
-        var g = NewGame();
-        StackDeck(g, 0, 10);
-        Put(g, 0, Row.Rear, 0, V(2, 3, 3));
-        var e = Put(g, 1, Row.Front, 0, V(2, 2, 5));
-        Cast(g, 0, 57, Target.Slot(Row.Rear, 0));
-        Assert.Equal(5, e.Hp);
-        Assert.Equal(3, g.Hand[0].Count);
-
-        g = NewGame();
-        StackDeck(g, 0, 10);
-        Put(g, 0, Row.Front, 1, V(2, 3, 3));
-        Put(g, 1, Row.Front, 0, V(2, 2, 5));
-        Cast(g, 0, 57, Target.Slot(Row.Front, 1));
-        Assert.Equal(5, g.At(1, Row.Front, 0)!.Hp);
-        Assert.Equal(3, g.Hand[0].Count);
-    }
-
-    // 生贄: 自分のユニットがいなければ使えない
-    [Fact, Covers(57)]
-    public void Sacrifice_NeedsOwnUnit()
-    {
-        var g = NewGame();
-        Put(g, 1, Row.Front, 0, V(1, 1, 2));
-        Assert.Empty(g.Targets(0, Get(57)));
-    }
-
-    // 火花: 相手のユニット1体に1ダメージ、カードを1枚引く
+    // 火花: 相手のユニット1体に2ダメージ、カードを1枚引く。対象は相手のユニットだけ
     [Fact, Covers(58)]
     public void Spark_DamagesEnemyUnitAndDraws()
     {
         var g = NewGame();
         StackDeck(g, 0, 5);
-        var e = Put(g, 1, Row.Front, 0, V(2, 2, 2));
+        var e = Put(g, 1, Row.Front, 0, V(2, 2, 5));
         Put(g, 0, Row.Front, 3, V(1, 1, 2));
         var s = Hold(g, 0, Get(58));
         Assert.Equal([Target.Slot(Row.Front, 0)], g.Targets(0, s));
         g.Cast(0, s, Target.Slot(Row.Front, 0));
-        Assert.Equal(1, e.Hp);
+        Assert.Equal(3, e.Hp);
         Assert.Single(g.Hand[0]);
     }
 
-    // 雷撃: 相手のユニット1体（前衛でも後衛でも）に3ダメージ
-    [Fact, Covers(59)]
-    public void Lightning_ThreeDamageToFrontOrRear()
+    // 火花: 対象がキーワード能力を持つなら、さらに2ダメージ（合わせて4）。持たなければ2のまま
+    [Fact, Covers(58)]
+    public void Spark_ExtraDamageToKeywordUnit()
     {
         var g = NewGame();
-        var f = Put(g, 1, Row.Front, 0, V(3, 3, 4));
+        StackDeck(g, 0, 5);
+        var kw = Put(g, 1, Row.Front, 0, Get(51)); // 【貫通】の巨人 7/8
+        var plain = Put(g, 1, Row.Front, 1, V(3, 3, 6));
+        Cast(g, 0, 58, Target.Slot(Row.Front, 0));
+        Assert.Equal(4, kw.Hp); // 8 - 4
+        Cast(g, 0, 58, Target.Slot(Row.Front, 1));
+        Assert.Equal(4, plain.Hp); // 6 - 2
+        Assert.Equal(2, g.Hand[0].Count);
+
+        // 倒れたら、その後の1枚も引く
+        Put(g, 1, Row.Rear, 0, Get(16)); // 【道連れ】の毒蛇 2/3
+        Cast(g, 0, 58, Target.Slot(Row.Rear, 0));
+        Assert.Null(g.At(1, Row.Rear, 0));
+        Assert.Equal(3, g.Hand[0].Count);
+    }
+
+    // 雷撃: 相手のユニット1体（前衛でも後衛でも）に4ダメージ
+    [Fact, Covers(59)]
+    public void Lightning_FourDamageToFrontOrRear()
+    {
+        var g = NewGame();
+        var f = Put(g, 1, Row.Front, 0, V(3, 3, 5));
         Put(g, 1, Row.Rear, 1, V(1, 1, 2));
         var s = Hold(g, 0, Get(59));
         Assert.Equal(2, g.Targets(0, s).Count);
@@ -1062,18 +1089,18 @@ public partial class CardScenarioTests
         Assert.Null(g.At(1, Row.Rear, 1));
     }
 
-    // 鼓舞: 自分のユニット1体は、相手のターン終了時まで +2/+0。カードを1枚引く
+    // 鼓舞: 自分のユニット1体は、相手のターン終了時まで +3/+0。カードを1枚引く
     [Fact, Covers(61)]
-    public void Inspire_PlusTwoUntilOpponentsTurnEnd()
+    public void Inspire_PlusThreeUntilOpponentsTurnEnd()
     {
         var g = NewGame();
         StackDeck(g, 0, 5);
         var u = Put(g, 0, Row.Front, 0, V(1, 1, 2));
         Cast(g, 0, 61, Target.Slot(Row.Front, 0));
-        Assert.Equal(3, u.Atk);
+        Assert.Equal(4, u.Atk);
         Assert.Single(g.Hand[0]);
         g.EndTurn(0);
-        Assert.Equal(3, u.Atk); // 自分のターン終了では残る
+        Assert.Equal(4, u.Atk); // 自分のターン終了では残る
         g.Turn = 6;
         g.EndTurn(1);
         Assert.Equal(1, u.Atk); // 相手のターン終了で切れる
@@ -1092,7 +1119,7 @@ public partial class CardScenarioTests
         g.Turn = 6;
         var e = Put(g, 1, Row.Front, 0, V(2, 1, 5));
         g.Battle(1);
-        Assert.Equal(2, e.Hp); // 反撃は 1+2=3
+        Assert.Equal(1, e.Hp); // 反撃は 1+3=4
     }
 
     // 業火: すべてのユニットに3ダメージ（自分のも）

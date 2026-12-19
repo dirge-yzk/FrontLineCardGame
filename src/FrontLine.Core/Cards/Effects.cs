@@ -16,6 +16,18 @@ public sealed class Draw(int count) : SpellEffect
 }
 
 /// <summary>対象のユニットに N ダメージ</summary>
+/// <summary>対象の相手のユニットに N ダメージ。キーワード能力を持つなら、さらに extra ダメージ（合わせて1回のダメージ）。火花</summary>
+public sealed class DamageTargetKeywordBonus(int damage, int extra) : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        var pos = new Pos(1 - p, t.Row, t.Col);
+        int d = damage + (g.At(pos) is { } u && u.Card.Keywords != Keyword.None ? extra : 0);
+        g.DamageUnit(pos, d);
+        g.Refresh();
+    }
+}
+
 public sealed class DamageTarget(int damage) : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
@@ -59,7 +71,7 @@ public sealed class DamageEnemyUnits(int damage) : SpellEffect
             for (int c = g.MinCol; c <= g.MaxCol; c++)
                 if (g.At(pl, row, c) is not null) cols.Add(c);
             foreach (int c in cols)
-                if (g.At(pl, row, c) is not null)
+                if (g.At(pl, row, c) is { } u && !u.Card.Has(Keyword.Untargetable)) // 【禁呪】には効かない
                     g.DamageUnit(new Pos(pl, row, c), damage);
         }
     }
@@ -160,6 +172,13 @@ public sealed class StealFront : SpellEffect
 }
 
 /// <summary>場にある間（相手のターン終了時まで）、自分の本体が受けるダメージを1回ごとに N 減らす。守りの結界</summary>
+/// <summary>場にある間、自分のユニットが受けるダメージを1回ごとに N 減らす（処理は Game.Hurt と戦闘のダメージ）</summary>
+public sealed class ShieldUnitsWhileOnField(int amount) : SpellEffect
+{
+    public int Amount => amount;
+    public override void Resolve(Game g, int p, Target t) { }
+}
+
 public sealed class ShieldWhileOnField(int amount) : SpellEffect
 {
     public int Amount { get; } = amount;
@@ -183,7 +202,7 @@ public sealed class DestroyAllUnits : SpellEffect
     public override void Resolve(Game g, int p, Target t)
     {
         foreach (var (pos, u) in g.AllUnits().ToList())
-            if (g.At(pos) == u) g.Kill(pos);
+            if (g.At(pos) == u && !u.Card.Has(Keyword.Untargetable)) g.Kill(pos); // 【禁呪】には効かない
         g.Refresh();
     }
 }

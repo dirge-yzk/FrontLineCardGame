@@ -14,6 +14,8 @@ return args.Length == 0 ? Usage() : args[0] switch
     "match" => Match(args[1..]),
     "bench" => Bench(args[1..]),
     "cards" => Cards(),
+    "play-rate" => PlayRate.Run(args[1..]),
+    "ai-duel" => AiDuel.Run(args[1..]),
     _ => Usage(),
 };
 
@@ -36,6 +38,10 @@ static int Usage()
               2つのデッキを先手・後手半分ずつで戦わせる（デッキのファイルは1行に「枚数 No 名前」。名前は読まない）
           bench [試合数=2000]
               速さを測る（読みのあるAI同士、ランダムなデッキ）
+          ai-duel <案,案…|all> [組の数=10000] [種=1]
+              AI の改善案を今の AI と対戦させる（席とデッキを入れ替えた2試合で1組）。案は AiDuel.cs の Variants
+          play-rate <No> [試合数=100000] [種=1]
+              そのカードをプレイした側・しなかった側の勝率と、プレイしたターン（重いカードが手札で腐っていないか）
           cards
               今のカードプールの一覧（No・名前・種類・コスト・攻撃/耐久・テキスト）を表で出す
         """);

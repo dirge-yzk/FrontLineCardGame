@@ -15,11 +15,11 @@ public enum Keyword
     Charge = 1 << 3,
     /// <summary>直接攻撃：自分の戦闘では正面のユニットをすり抜けて本体を攻撃する</summary>
     Direct = 1 << 4,
-    /// <summary>猛毒：戦闘で破壊されたら、それにダメージを与えたユニットも破壊する</summary>
+    /// <summary>道連れ：戦闘で破壊されたら、それにダメージを与えたユニットも破壊する</summary>
     Poison = 1 << 5,
     /// <summary>撤退：破壊されたら墓地ではなく持ち主の手札に戻る</summary>
     Retreat = 1 << 6,
-    /// <summary>スペルの対象にならない（全体に効くスペルは当たる）。不可侵の巨像</summary>
+    /// <summary>【禁呪】スペルの影響を受けない（対象にならず、全体へのダメージ・破壊も、結界の軽減も効かない）。呪禁巨像</summary>
     Untargetable = 1 << 7,
 }
 
@@ -56,6 +56,8 @@ public sealed class Card
     public int FrontCombatDamageBonus { get; }
     /// <summary>自分の戦闘の間だけの攻撃の増加（能力の合計）</summary>
     public int BattleAtkBonus { get; }
+    /// <summary>相手の戦闘の間だけの攻撃の増加（能力の合計）</summary>
+    public int DefendAtkBonus { get; }
 
     internal Card(string name, int cost, int atk, int hp, CardKind kind, Keyword keywords,
                   Ability[] abilities, SpellDef? spell, string text)
@@ -77,10 +79,11 @@ public sealed class Card
         HasCombatFaceDamage = abilities.Any(a => a.Overrides(nameof(Ability.OnCombatFaceDamage)));
         FrontCombatDamageBonus = abilities.Sum(a => a.FrontCombatDamageBonus);
         BattleAtkBonus = abilities.Sum(a => a.BattleAtkBonus);
+        DefendAtkBonus = abilities.Sum(a => a.DefendAtkBonus);
         DiscardOnPlay = abilities.OfType<Abilities.DiscardOnPlay>().Sum(a => a.Count);
     }
 
-    /// <summary>プレイする時に捨てる、他の手札の枚数（大鬼。足りなければある分だけ）</summary>
+    /// <summary>プレイする時に捨てる、他の手札の枚数（喰札鬼。足りなければある分だけ）</summary>
     public int DiscardOnPlay { get; }
 
     public bool IsSpell => Kind == CardKind.Spell;
@@ -137,6 +140,8 @@ public enum TargetRule
     OwnUnit,
     /// <summary>正面に自分の前衛がいない、相手の前衛のいる列</summary>
     EnemyFrontFacingEmpty,
+    /// <summary>キーワード能力（【】の付くもの）を持つ相手のユニット1体</summary>
+    EnemyKeywordUnit,
 }
 
 public sealed class SpellDef
@@ -146,6 +151,8 @@ public sealed class SpellDef
     internal readonly SpellEffect[] _effects;
     /// <summary>場にある間、持ち主の本体が受けるダメージを1回ごとに減らす量</summary>
     public int Shield { get; }
+    /// <summary>場にある間、持ち主のユニットが受けるダメージを1回ごとに減らす量（結界の候補）</summary>
+    public int UnitShield { get; }
     /// <summary>場を離れた時に、持ち主が引く枚数（守りの結界）</summary>
     public int DrawOnLeave { get; }
 
@@ -154,6 +161,7 @@ public sealed class SpellDef
         Target = target;
         _effects = effects;
         Shield = effects.OfType<Effects.ShieldWhileOnField>().Sum(e => e.Amount);
+        UnitShield = effects.OfType<Effects.ShieldUnitsWhileOnField>().Sum(e => e.Amount);
         DrawOnLeave = effects.OfType<Effects.DrawOnLeave>().Sum(e => e.Count);
     }
 }

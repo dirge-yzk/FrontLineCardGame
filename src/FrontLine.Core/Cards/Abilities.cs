@@ -3,7 +3,7 @@ using FrontLine.Core.Engine;
 namespace FrontLine.Core.Cards.Abilities;
 
 // ユニットの能力。1クラス1能力。数値は引数で受け取り、同じ能力を違う数値のカードで使い回せるようにする。
-// 戦闘そのものにかかわる能力（射撃・先制攻撃・貫通・速攻・直接攻撃・猛毒・撤退）は Keyword で表す。
+// 戦闘そのものにかかわる能力（射撃・先制攻撃・貫通・速攻・直接攻撃・道連れ・撤退）は Keyword で表す。
 
 // ---------------- プレイ ----------------
 
@@ -16,7 +16,7 @@ public sealed class DrawOnPlay(int count) : Ability
     }
 }
 
-/// <summary>プレイするとき、ほかの手札を1枚捨てる（捨てられないとプレイできない）。狂獣</summary>
+/// <summary>プレイするとき、他の手札を count 枚捨てる（足りなければある分だけ。手札が他になくてもプレイできる）。喰札鬼</summary>
 public sealed class DiscardOnPlay(int count) : Ability
 {
     public int Count => count;
@@ -29,13 +29,13 @@ public sealed class DiscardOnPlay(int count) : Ability
     }
 }
 
-/// <summary>プレイした時、隣の列（両方）の相手の前衛すべてに N ダメージ。棘蜥蜴</summary>
-public sealed class Javelin(int damage) : Ability
+/// <summary>プレイした時、隣の列（両方）の相手の前衛すべてに N ダメージ。withSameCol なら同じ列も。散棘蜥</summary>
+public sealed class Javelin(int damage, bool withSameCol = false) : Ability
 {
     public override void OnPlay(Game g, Unit self, Pos pos)
     {
         int q = 1 - pos.Player;
-        foreach (int c in new[] { pos.Col - 1, pos.Col + 1 })
+        foreach (int c in withSameCol ? new[] { pos.Col - 1, pos.Col, pos.Col + 1 } : new[] { pos.Col - 1, pos.Col + 1 })
             if (g.At(q, Row.Front, c) is { } e)
                 g.Hurt(e, damage, self); // 倒れたユニットは、このあとの片付けで取り除く
     }
@@ -137,6 +137,12 @@ public sealed class Berserk : Ability
     public override int DynamicAtk(Unit self) => Math.Max(0, self.MaxHp - self.Hp);
 }
 
+/// <summary>相手の戦闘の間だけ攻撃 +N。針鼠</summary>
+public sealed class Guard(int amount) : Ability
+{
+    public override int DefendAtkBonus => amount;
+}
+
 /// <summary>自分の戦闘の間だけ攻撃 +N。攻撃時+N</summary>
 public sealed class Assault(int amount) : Ability
 {
@@ -158,6 +164,14 @@ public sealed class Supply(int mana, int draw = 0) : Ability
     public override int TurnStartMana(Game g, Unit self) => mana;
     public override int TurnStartDraw(Game g, Unit self) => draw;
     public override double AiValue(Game g, Unit self, Pos pos) => mana + draw * Ai.SearchAi.CardValue;
+}
+
+/// <summary>持ち主のターン開始時に破壊され、そのターンのマナを +N する。delay 回目の自分のターンの開始時に割れる（1 なら次の自分のターン）。魔力の泉</summary>
+public sealed class ManaWell(int mana, int delay = 1) : Ability
+{
+    public override bool DiesAtTurnStart(Game g, Unit self) => g.Turn - self.Played >= 2 * delay;
+    public override int BurstMana => mana;
+    public override double AiValue(Game g, Unit self, Pos pos) => mana;
 }
 
 // ---------------- ターン終了と前進 ----------------
@@ -283,14 +297,14 @@ public sealed class RearToken(Card token) : Ability
     }
 }
 
-/// <summary>後衛にいる間、自分の戦闘フェイズの初めに、隣の列の相手の前衛すべてに N ダメージ（射撃と同時。戦闘ダメージではない）。投石機</summary>
+/// <summary>後衛にいる間、自分の戦闘フェイズの初めに、同じ列と隣の列の相手の前衛すべてに N ダメージ（射撃と同時。戦闘ダメージではない）。投石機</summary>
 public sealed class Mortar(int damage) : Ability
 {
     public override void OnOwnBattleStart(Game g, Unit self, Pos pos)
     {
         if (pos.Row != Row.Rear) return;
         int q = 1 - pos.Player;
-        foreach (int c in new[] { pos.Col - 1, pos.Col + 1 })
+        foreach (int c in new[] { pos.Col - 1, pos.Col, pos.Col + 1 }) // 同じ列と隣の列（散棘蜥と同じ範囲）
             if (g.At(q, Row.Front, c) is { } e)
                 g.QueueBattleDamage(e, damage, self);
     }
@@ -348,13 +362,14 @@ public sealed class DiscountPerAnyUnit : Ability
     public override int CostDelta(Game g, int p) => -g.UnitCount();
 }
 
-/// <summary>プレイした時、相手のユニットすべてに N ダメージ。終焉の竜</summary>
-public sealed class ScorchEnemies(int damage) : Ability
+/// <summary>プレイした時、相手のユニットすべてに N ダメージ。withFace なら相手プレイヤーにも N ダメージ。殲滅竜</summary>
+public sealed class ScorchEnemies(int damage, bool withFace = false) : Ability
 {
     public override void OnPlay(Game g, Unit self, Pos pos)
     {
         foreach (var (_, u) in g.UnitsOf(1 - pos.Player).ToList())
             g.Hurt(u, damage, self);
+        if (withFace) g.DamageEnemyFace(pos.Player, damage);
     }
 }
 

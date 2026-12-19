@@ -21,11 +21,14 @@ public sealed class SearchAi : IPlayerAi
     /// <summary>同じ評価の手から選ぶための、ごく小さいゆらぎ（0 にすると試験で評価を比べられる）</summary>
     public double Noise { get; init; } = 0.01;
 
+    /// <summary>評価の重み。既定値は測定に使っている AI そのもの（変えると測定の値がすべて変わる）</summary>
+    public AiWeights W { get; init; } = AiWeights.Default;
+
     public void Play(Game g, int p, int mana)
     {
         while (!g.IsOver)
         {
-            double baseScore = Evaluate(g.Clone(), p);
+            double baseScore = Evaluate(g.Clone(), p, W);
             Card? bestCard = null;
             Target bestTarget = default;
             double best = 0;
@@ -33,7 +36,7 @@ public sealed class SearchAi : IPlayerAi
             {
                 var c = g.Clone();
                 c.Play(p, card, target);
-                double sc = Evaluate(c, p) + g.Rng.NextDouble() * Noise;
+                double sc = Evaluate(c, p, W) + g.Rng.NextDouble() * Noise;
                 if (bestCard is null || sc > best)
                 {
                     best = sc;
@@ -41,11 +44,37 @@ public sealed class SearchAi : IPlayerAi
                     bestTarget = target;
                 }
             }
-            if (bestCard is null || best <= baseScore + 0.05) return;
+            if (bestCard is not null && best <= baseScore + W.Margin && W.Pairs && TryPair(g, p, mana, baseScore)) continue;
+            if (bestCard is null || best <= baseScore + W.Margin) return;
             int cost = g.CostOf(p, bestCard);
             g.Play(p, bestCard, bestTarget);
             mana -= cost;
         }
+    }
+
+    /// <summary>1枚では評価が上がらないとき、2枚続けて出す組み合わせを試す（AiWeights.Pairs のときだけ）。上がる組があれば1枚目を出して true</summary>
+    private bool TryPair(Game g, int p, int mana, double baseScore)
+    {
+        double best = baseScore + W.Margin;
+        Card? first = null;
+        Target firstTarget = default;
+        foreach (var (c1, t1) in Actions(g, p, mana))
+        {
+            var g1 = g.Clone();
+            int left = mana - g1.CostOf(p, c1);
+            g1.Play(p, c1, t1);
+            if (g1.IsOver) continue;
+            foreach (var (c2, t2) in Actions(g1, p, left))
+            {
+                var g2 = g1.Clone();
+                g2.Play(p, c2, t2);
+                double sc = Evaluate(g2, p, W) + g.Rng.NextDouble() * Noise;
+                if (sc > best) { best = sc; first = c1; firstTarget = t1; }
+            }
+        }
+        if (first is null) return false;
+        g.Play(p, first, firstTarget);
+        return true;
     }
 
     /// <summary>今のマナで出せる手（手札の同じカードは1回だけ、手札の並び順）</summary>
@@ -62,7 +91,9 @@ public sealed class SearchAi : IPlayerAi
     }
 
     /// <summary>g は使い捨ての複製。手番 p の残りのターンと、相手の次の戦闘まで進めて評価する</summary>
-    public static double Evaluate(Game g, int p)
+    public static double Evaluate(Game g, int p) => Evaluate(g, p, AiWeights.Default);
+
+    public static double Evaluate(Game g, int p, AiWeights w)
     {
         int q = 1 - p;
         if (g.IsOver) return Terminal(g, p, -1e6);
@@ -73,7 +104,7 @@ public sealed class SearchAi : IPlayerAi
         g.Battle(q);
         if (g.IsOver) return Terminal(g, p, -1e5 + g.Life[q]);
         g.EndTurn(q);
-        return StaticEval(g, p);
+        return StaticEval(g, p, w);
     }
 
     /// <summary>引き分けの評価（勝ちと負けの間。盤面の評価の 0 付近は五分の局面）</summary>
@@ -82,12 +113,14 @@ public sealed class SearchAi : IPlayerAi
     private static double Terminal(Game g, int p, double loss)
         => g.IsDraw ? DrawScore : g.Winner == p ? 1e6 : loss;
 
-    private static double LifeValue(int x) => x + Math.Min(0, x - 8) * 0.5; // ライフが少ないほど1点が重い
+    private static double LifeValue(int x, AiWeights w) => x + Math.Min(0, x - w.LifeKnee) * w.LowLife; // ライフが少ないほど1点が重い
 
-    public static double StaticEval(Game g, int p)
+    public static double StaticEval(Game g, int p) => StaticEval(g, p, AiWeights.Default);
+
+    public static double StaticEval(Game g, int p, AiWeights w)
     {
         int q = 1 - p;
-        double v = LifeValue(g.Life[p]) - LifeValue(g.Life[q]);
+        double v = LifeValue(g.Life[p], w) - LifeValue(g.Life[q], w);
         for (int k = 0; k < 2; k++)
         {
             int pl = k == 0 ? p : q;
@@ -95,8 +128,8 @@ public sealed class SearchAi : IPlayerAi
             for (int r = 0; r < 2; r++)
                 for (int c = g.MinCol; c <= g.MaxCol; c++)
                     if (g.At(pl, (Row)r, c) is { } u)
-                        v += sign * UnitValue(g, new Pos(pl, (Row)r, c), u);
-            v += sign * CardValue * g.Hand[pl].Count;
+                        v += sign * UnitValue(g, new Pos(pl, (Row)r, c), u, w);
+            v += sign * w.Hand * g.Hand[pl].Count;
             v += sign * g.NextTurnMana[pl]; // 次のターンに足すマナ（魔力の泉）。補給兵のマナと同じ重み
             if (g.Deck[pl].Count == 0)
                 v -= sign * (g.Fatigue[pl] + 1) * 1.0; // デッキ切れが近い
@@ -104,9 +137,11 @@ public sealed class SearchAi : IPlayerAi
         return v;
     }
 
-    public static double UnitValue(Game g, Pos pos, Unit u)
+    public static double UnitValue(Game g, Pos pos, Unit u) => UnitValue(g, pos, u, AiWeights.Default);
+
+    public static double UnitValue(Game g, Pos pos, Unit u, AiWeights w)
     {
-        double v = (u.Card.Atk + u.Grow) * 1.0 + u.Hp * 0.6;
+        double v = (u.Card.Atk + u.Grow) * w.Atk + u.Hp * w.Hp;
         if (pos.Row == Row.Rear && u.Card.Has(Keyword.Shooter) && g.At(pos.Player, Row.Front, pos.Col) is not null)
             v += u.Card.Atk * 0.5; // 守られた射撃は次も撃てる
         foreach (var ab in u.Card._abilities)
@@ -130,4 +165,27 @@ public sealed class RandomAi : IPlayerAi
             mana -= cost;
         }
     }
+}
+
+/// <summary>
+/// 読みのあるAIの評価の重み。Default が測定に使っている AI（ここを変えると card_value などの測定値がすべて変わる）。
+/// 改善を試すときは、値を変えた AiWeights を SearchAi { W = ... } に渡して、ai-duel で今の AI と比べる
+/// </summary>
+public sealed record AiWeights
+{
+    public static readonly AiWeights Default = new();
+    /// <summary>ユニットの攻撃力1の値</summary>
+    public double Atk { get; init; } = 1.0;
+    /// <summary>ユニットの耐久1の値</summary>
+    public double Hp { get; init; } = 0.6;
+    /// <summary>手札1枚の値</summary>
+    public double Hand { get; init; } = SearchAi.CardValue;
+    /// <summary>ライフがこれを下回ると、1点の重みが増える</summary>
+    public int LifeKnee { get; init; } = 8;
+    /// <summary>LifeKnee を下回った分の、1点あたりの上乗せ</summary>
+    public double LowLife { get; init; } = 0.5;
+    /// <summary>評価がこれより上がる手だけを出す</summary>
+    public double Margin { get; init; } = 0.05;
+    /// <summary>1枚では上がらないとき、2枚の組み合わせも試す（遅くなる）</summary>
+    public bool Pairs { get; init; }
 }

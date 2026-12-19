@@ -156,7 +156,8 @@ public class SessionTests
         Assert.True(notPlayed.Count == 0, "プレイされなかったカード: " + string.Join(", ", notPlayed));
         var allKinds = typeof(GameEvent).Assembly.GetTypes().Where(t => t.IsSubclassOf(typeof(GameEvent)) && !t.IsAbstract);
         // デッキ切れ（Fatigued）は、ランダムな試合ではその前に決着するので、Events_PoisonFatigueHealGrowAura で確かめる
-        var missing = allKinds.Where(t => !kinds.Contains(t) && t != typeof(Fatigued)).Select(t => t.Name).ToList();
+        // 次のターンのマナ（NextTurnManaAdded）は、今のカードプールにこれを起こすカードがない（魔力の泉はユニットになった）
+        var missing = allKinds.Where(t => !kinds.Contains(t) && t != typeof(Fatigued) && t != typeof(NextTurnManaAdded)).Select(t => t.Name).ToList();
         Assert.True(missing.Count == 0, "出なかったイベント: " + string.Join(", ", missing));
     }
 
@@ -246,7 +247,7 @@ public class SessionTests
         Assert.IsType<BattleEnded>(g.Events.Last(x => x is not UnitStats));
     }
 
-    // 猛毒・デッキ切れ・回復・成長・常在効果の耐久
+    // 道連れ・デッキ切れ・回復・成長・常在効果の耐久
     [Fact]
     public void Events_PoisonFatigueHealGrowAura()
     {
@@ -275,8 +276,7 @@ public class SessionTests
         g.Events = new();
         Put(g, 0, Row.Front, 1, V(1, 1, 2));
         Assert.Contains(g.Events, e => e is UnitAuraChanged a && a.UnitId == phalanx.Id && a.HpDelta == 2 && a.Hp == 5);
-        StackDeck(g, 0, 3);
-        Cast(g, 0, 65, Target.Slot(Row.Front, 0));
+        PlaceOn(g, 0, Get(55), Row.Rear, 0); // 皇帝：ほかの自分のユニットを +2/+2
         Assert.Contains(g.Events, e => e is UnitGrew gr && gr.UnitId == phalanx.Id && gr.Atk == 2 && gr.Hp == 2);
         Assert.Contains(g.Events, e => e is UnitStats st && st.UnitId == phalanx.Id && st.Atk == 5 && st.Hp == 7 && st.MaxHp == 7);
     }

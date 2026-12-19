@@ -297,18 +297,20 @@ public partial class CardScenarioTests
 
     // 投石機: 後衛にいる間、自分の戦闘の初めに、隣の列の相手の前衛すべてに2ダメージ（正面には当たらない）
     [Fact, Covers(47)]
-    public void Mortar_HitsAdjacentEnemyFronts()
+    public void Mortar_HitsSameAndAdjacentEnemyFronts()
     {
-        var g = NewGame();
+        var g = NewGame(7);
         var m = Put(g, 0, Row.Rear, 0, Get(47));
         var a = Put(g, 1, Row.Front, -1, V(3, 3, 4));
         var b = Put(g, 1, Row.Front, 1, V(1, 1, 2));
         var mid = Put(g, 1, Row.Front, 0, V(3, 3, 4));
+        var far = Put(g, 1, Row.Front, 2, V(3, 3, 4));
         var farRear = Put(g, 1, Row.Rear, 1, V(3, 3, 4));
         g.Battle(0);
         Assert.Equal(2, a.Hp);
         Assert.Null(g.At(1, Row.Front, 1)); // 2 ダメージで倒れる
-        Assert.Equal(4, mid.Hp); // 正面には当たらない
+        Assert.Equal(2, mid.Hp); // 正面（同じ列）にも当たる
+        Assert.Equal(4, far.Hp); // 2列離れた前衛には当たらない
         Assert.Equal(4, farRear.Hp); // 後衛には当たらない
         Assert.Equal(4, m.Hp);
     }
@@ -330,7 +332,7 @@ public partial class CardScenarioTests
         Assert.Equal(4, e.Hp);
     }
 
-    // 投石機: 猛毒の相手を倒しても、戦闘ダメージではないので投石機は道連れにならない
+    // 投石機: 道連れの相手を倒しても、戦闘ダメージではないので投石機は道連れにならない
     [Fact, Covers(47)]
     public void Mortar_KillingPoisonUnitDoesNotDestroyIt()
     {
@@ -384,7 +386,7 @@ public partial class CardScenarioTests
         Put(g, 0, Row.Rear, 0, Get(39));
         var e = Put(g, 1, Row.Front, 0, V(3, 0, 9));
         g.Battle(0);
-        Assert.Equal(4, e.Hp); // 3 + 2
+        Assert.Equal(3, e.Hp); // 4 + 2
     }
 
     // 戦争の化身: 戦闘ではないダメージ（棘蜥蜴・投石機）には足さない
@@ -416,15 +418,15 @@ public partial class CardScenarioTests
         var rear = Put(g, 1, Row.Rear, 0, V(1, 1, 10));
         g.Battle(0);
         Assert.Null(g.At(1, Row.Front, 0));
-        Assert.Equal(7, rear.Hp); // 余り 6-3=3 がそのまま
-        Assert.Equal(2, giant.Hp); // 反撃 2+2=4
+        Assert.Equal(6, rear.Hp); // 余り 7-3=4 がそのまま
+        Assert.Equal(4, giant.Hp); // 反撃 2+2=4
     }
 
     // ====================================================================
     // 破陣騎士
     // ====================================================================
 
-    // 破陣騎士: 前衛にいて正面に相手の前衛がいなければ +3/+0
+    // 騎馬兵: 前衛にいて正面に相手の前衛がいなければ +3/+0
     [Fact, Covers(37)]
     public void Breaker_BonusWhenFrontIsOpen()
     {
@@ -440,7 +442,7 @@ public partial class CardScenarioTests
         Assert.Equal(7, k.Atk);
     }
 
-    // 破陣騎士: 後衛にいる間は働かない。正面が空いたら上がる
+    // 騎馬兵: 後衛にいる間は働かない。正面が空いたら上がる
     [Fact, Covers(37)]
     public void Breaker_NoBonusFromRearAndFollowsFrontChanges()
     {
@@ -521,7 +523,7 @@ public partial class CardScenarioTests
         Assert.Equal(5, s.Hp);
     }
 
-    // 共生獣: 守りの結界で減らした後のダメージを受ける（0になれば何も起きない）
+    // 共生獣: 結界で減らした後のダメージを受ける（本体は3減り、共生獣自身の受けるダメージはさらに1減る。0になれば何も起きない）
     [Fact, Covers(50)]
     public void Symbiote_SharesOnlyDamageAfterShield()
     {
@@ -529,11 +531,11 @@ public partial class CardScenarioTests
         StackDeck(g, 0, 5);
         var s = Put(g, 0, Row.Front, 3, Get(50));
         Cast(g, 0, 62, Target.None);
-        g.DamageEnemyFace(1, 4);
-        Assert.Equal(19, g.Life[0]);
-        Assert.Equal(7, s.Hp);
+        g.DamageEnemyFace(1, 5);
+        Assert.Equal(18, g.Life[0]); // 5-3=2
+        Assert.Equal(7, s.Hp); // 2 を共有し、結界で 1 減って 1
         g.DamageEnemyFace(1, 3);
-        Assert.Equal(19, g.Life[0]);
+        Assert.Equal(18, g.Life[0]);
         Assert.Equal(7, s.Hp);
     }
 
@@ -588,42 +590,108 @@ public partial class CardScenarioTests
         Assert.Equal(2, g.Hand[1].Count);
     }
 
-    // 魔力の泉: 次の自分のターン開始時のマナ +5。相手のターンには働かず、使ったら0に戻る
+    // 魔力の泉（ユニット）: 置いた次の自分のターンの開始時に、マナを数える前に割れて、そのターンのマナを +4 する。
+    // 割れる魔力の泉自身は、マナのユニット数にも数えない。相手のターンには割れない
     [Fact, Covers(63)]
-    public void ManaSpring_AddsManaNextOwnTurn()
+    public void ManaWell_BurstsAtNextOwnTurnStartAndAddsMana()
     {
-        var g = NewGame(4);
+        var g = NewGame(5);
         StackDeck(g, 0, 10);
         StackDeck(g, 1, 10);
-        g.Turn = 3; // プレイヤー0のターン中
-        Cast(g, 0, 63, Target.None);
+        var card = Get(63);
+        PlaceUnit(g, 0, card, Row.Front, 0);
         g.EndTurn(0);
-        Assert.Equal(3 + 1, g.StartTurn()); // ターン4（プレイヤー1）：スペル1つ分だけ増える
-        g.EndTurn(1); // スペルは場を離れる
-        Assert.Equal(3 + 5, g.StartTurn()); // ターン5（プレイヤー0）
+        Assert.Equal(3 + 1, g.StartTurn()); // ターン6（プレイヤー1）：魔力の泉は場にいて、ユニット数に数えられる
+        Assert.NotNull(g.At(0, Row.Front, 0));
+        g.EndTurn(1);
+
+        g.Events = new();
+        Assert.Equal(3 + 4, g.StartTurn()); // ターン7（プレイヤー0）：魔力の泉自身は数えず +4
+        Assert.Null(g.At(0, Row.Front, 0));
+        Assert.Contains(card, g.Grave[0]);
+        Assert.Equal(0, g.CountUnits(0));
+        // 破壊は TurnStarted のあと
+        int started = g.Events.FindIndex(e => e is TurnStarted);
+        int destroyed = g.Events.FindIndex(e => e is UnitDestroyed);
+        Assert.True(started >= 0 && destroyed > started);
+        Assert.Equal(7, ((TurnStarted)g.Events[started]).Mana);
+
         g.EndTurn(0);
         g.StartTurn();
         g.EndTurn(1);
         Assert.Equal(3, g.StartTurn()); // 次の次のターンには残らない
     }
 
-    // 魔力の泉: 2枚なら +10。盤面の複製（AIの先読み）にも引き継がれる
+    // 魔力の泉: 割れた直後に盤面の補正を計算し直す（隣の単騎士は、割れた後は「他のユニットがいない」）
     [Fact, Covers(63)]
-    public void ManaSpring_StacksAndSurvivesClone()
+    public void ManaWell_RefreshesAurasAfterBurst()
     {
-        var g = NewGame();
-        Cast(g, 0, 63, Target.None);
-        Cast(g, 0, 63, Target.None);
-        Assert.Equal(10, g.NextTurnMana[0]);
-        Assert.Equal(10, g.Clone().NextTurnMana[0]);
-        Assert.Equal(0, g.NextTurnMana[1]);
+        var g = NewGame(5);
+        StackDeck(g, 0, 10);
+        StackDeck(g, 1, 10);
+        PlaceUnit(g, 0, Get(63), Row.Rear, 0);
+        var k = PlaceUnit(g, 0, Get(49), Row.Front, 1);
+        g.Refresh();
+        Assert.Equal((3, 4), (k.Atk, k.Hp)); // 魔力の泉がいる間は補正なし
+        g.EndTurn(0);
+        g.StartTurn();
+        g.EndTurn(1);
+        g.StartTurn(); // 魔力の泉が割れる
+        Assert.Null(g.At(0, Row.Rear, 0));
+        Assert.Equal((5, 6), (k.Atk, k.Hp));
+    }
+
+    // 魔力の泉: ほかのユニットはマナに数える。2体なら +8。補給兵のマナも足される（割れる魔力の泉の分は足さない）
+    [Fact, Covers(63)]
+    public void ManaWell_StacksAndOtherUnitsStillCount()
+    {
+        var g = NewGame(5);
+        StackDeck(g, 0, 10);
+        StackDeck(g, 1, 10);
+        PlaceUnit(g, 0, Get(63), Row.Front, 0);
+        PlaceUnit(g, 0, Get(63), Row.Front, 1);
+        Put(g, 0, Row.Front, 2, V(1, 1, 2));
+        g.EndTurn(0);
+        g.StartTurn();
+        g.EndTurn(1);
+        Assert.Equal(3 + 1 + 8, g.StartTurn()); // 基本 + 通常ユニット1体 + 魔力の泉2体の +8
+        Assert.Equal(1, g.CountUnits(0));
+
+        // 補給兵がいれば、そのマナも足される
+        g = NewGame(5);
+        StackDeck(g, 0, 10);
+        StackDeck(g, 1, 10);
+        PlaceUnit(g, 0, Get(63), Row.Front, 0);
+        Put(g, 0, Row.Rear, 1, Get(28));
+        g.EndTurn(0);
+        g.StartTurn();
+        g.EndTurn(1);
+        Assert.Equal(3 + 1 + 1 + 4, g.StartTurn());
+    }
+
+    // 魔力の泉: 盤面の複製（AIの先読み）でも同じように割れる。元の盤面は変わらない
+    [Fact, Covers(63)]
+    public void ManaWell_WorksAfterClone()
+    {
+        var g = NewGame(5);
+        StackDeck(g, 0, 10);
+        StackDeck(g, 1, 10);
+        PlaceUnit(g, 0, Get(63), Row.Front, 0);
+        var c = g.Clone();
+        c.EndTurn(0);
+        c.StartTurn();
+        c.EndTurn(1);
+        Assert.Equal(3 + 4, c.StartTurn());
+        Assert.Null(c.At(0, Row.Front, 0));
+        Assert.NotNull(g.At(0, Row.Front, 0)); // 元は場に残っている
+        Assert.Equal(5, g.Turn);
     }
 
     // ====================================================================
-    // 不可侵の巨像
+    // 呪禁巨像
     // ====================================================================
 
-    // 不可侵の巨像: 相手のユニットを対象にするスペルの候補に入らない（ほかのユニットは入る）
+    // 呪禁巨像: 相手のユニットを対象にするスペルの候補に入らない（ほかのユニットは入る）
     [Fact, Covers(52)]
     public void Untargetable_NotInEnemyUnitTargets()
     {
@@ -635,7 +703,7 @@ public partial class CardScenarioTests
             Assert.Equal([Target.Slot(Row.Front, 1)], g.Targets(0, Get(name)));
     }
 
-    // 不可侵の巨像: 魅了の候補（列）に入らない
+    // 呪禁巨像: 魅了の候補（列）に入らない
     [Fact, Covers(52)]
     public void Untargetable_NotInCharmTargets()
     {
@@ -645,62 +713,83 @@ public partial class CardScenarioTests
         Assert.Equal([Target.Column(1)], g.Targets(0, Get(71)));
     }
 
-    // 不可侵の巨像: 自分のユニットを対象にするスペル（鼓舞・生贄・特訓）の候補にも入らない
+    // 呪禁巨像: 自分のユニットを対象にするスペル（鼓舞）の候補にも入らない
     [Fact, Covers(52)]
     public void Untargetable_NotInOwnUnitTargets()
     {
         var g = NewGame();
         Put(g, 0, Row.Front, 3, Get(52));
         Put(g, 0, Row.Front, 4, V(1, 1, 2));
-        foreach (var name in new[] { 61, 57, 65 })
-            Assert.Equal([Target.Slot(Row.Front, 4)], g.Targets(0, Get(name)));
+        Assert.Equal([Target.Slot(Row.Front, 4)], g.Targets(0, Get(61)));
 
         // 巨像しかいなければ、対象を取るスペルは使えない
         g = NewGame();
         Put(g, 0, Row.Front, 3, Get(52));
-        Assert.Empty(g.Targets(0, Get(57)));
+        Assert.Empty(g.Targets(0, Get(61)));
     }
 
-    // 不可侵の巨像: 全体に効くスペル（業火・火矢の雨・天変地異）は当たる
+    // 呪禁巨像: スペルの影響をすべて受けない。全体ダメージの乱射・斉射も、焦土の破壊も効かない
     [Fact, Covers(52)]
-    public void Untargetable_HitByAreaSpells()
+    public void Untargetable_UnaffectedByAreaSpells()
     {
         var g = NewGame();
         var theirs = Put(g, 1, Row.Front, 0, Get(52));
         var mine = Put(g, 0, Row.Front, 3, Get(52));
-        Cast(g, 0, 67, Target.None);
-        Assert.Equal(4, theirs.Hp);
-        Assert.Equal(4, mine.Hp);
+        var other = Put(g, 1, Row.Rear, 0, V(3, 3, 5));
+        Cast(g, 0, 67, Target.None); // 乱射
+        Assert.Equal(9, theirs.Hp);
+        Assert.Equal(9, mine.Hp);
+        Assert.Equal(2, other.Hp); // ほかのユニットには当たる
 
         g = NewGame();
         theirs = Put(g, 1, Row.Front, 0, Get(52));
         mine = Put(g, 0, Row.Front, 3, Get(52));
-        Cast(g, 0, 66, Target.None);
-        Assert.Equal(4, theirs.Hp);
-        Assert.Equal(7, mine.Hp); // 火矢の雨は相手だけ
+        Cast(g, 0, 66, Target.None); // 斉射
+        Assert.Equal(9, theirs.Hp);
+        Assert.Equal(9, mine.Hp);
 
         g = NewGame();
-        Put(g, 1, Row.Front, 0, Get(52));
-        Cast(g, 0, 72, Target.None);
-        Assert.Null(g.At(1, Row.Front, 0));
+        theirs = Put(g, 1, Row.Front, 0, Get(52));
+        mine = Put(g, 0, Row.Front, 3, Get(52));
+        var normal = Put(g, 1, Row.Front, 1, V(1, 1, 2));
+        Cast(g, 0, 72, Target.None); // 焦土
+        Assert.Same(theirs, g.At(1, Row.Front, 0));
+        Assert.Same(mine, g.At(0, Row.Front, 3));
+        Assert.Null(g.At(1, Row.Front, 1)); // ほかのユニットは破壊される
+        Assert.Contains(normal.Card, g.Grave[1]);
+    }
+
+    // 呪禁巨像: 結界のユニットのダメージ軽減も効かない（受けるダメージはそのまま）
+    [Fact, Covers(52)]
+    public void Untargetable_NotAffectedByShieldReduction()
+    {
+        var g = NewGame();
+        StackDeck(g, 0, 5);
+        var colossus = Put(g, 0, Row.Front, 3, Get(52));
+        var normal = Put(g, 0, Row.Front, 4, V(1, 1, 9));
+        Cast(g, 0, 62, Target.None);
+        g.Hurt(colossus, 3);
+        g.Hurt(normal, 3);
+        Assert.Equal(6, colossus.Hp); // 軽減されない
+        Assert.Equal(7, normal.Hp); // 3-1=2
     }
 
     // ====================================================================
-    // 地割れの巨獣
+    // 崩地蟲
     // ====================================================================
 
-    // 地割れの巨獣: プレイした時、ほかのすべてのユニット（自分のも）に3ダメージ。自分は無傷
+    // 崩地蟲: プレイした時、ほかのすべてのユニット（自分のも）に2ダメージ。自分は無傷
     [Fact, Covers(54)]
     public void Quake_DamagesEveryOtherUnit()
     {
         var g = NewGame();
         var a = Put(g, 0, Row.Front, 1, V(3, 3, 4));
-        var weak = Put(g, 0, Row.Rear, 1, V(2, 2, 3));
+        var weak = Put(g, 0, Row.Rear, 1, V(2, 2, 2));
         var b = Put(g, 1, Row.Front, 0, V(4, 4, 4));
         var c = Put(g, 1, Row.Rear, 2, V(2, 2, 2));
         var q = PlaceUnit(g, 0, Get(54), Row.Front, 0);
-        Assert.Equal(1, a.Hp);
-        Assert.Equal(1, b.Hp);
+        Assert.Equal(2, a.Hp);
+        Assert.Equal(2, b.Hp);
         Assert.Null(g.At(0, Row.Rear, 1)); // 自分の後衛も倒れる
         Assert.Contains(weak.Card, g.Grave[0]);
         Assert.Null(g.At(1, Row.Rear, 2));
@@ -711,30 +800,26 @@ public partial class CardScenarioTests
     }
 
     // ====================================================================
-    // 英雄王
+    // 皇帝
     // ====================================================================
 
-    // 英雄王: 自分のユニット1体につきコスト-1（相手のユニットは数えない。0未満にならない）
+    // 皇帝: コストは盤面によって変わらない（7のまま）
     [Fact, Covers(55)]
-    public void HeroKing_CostDropsPerOwnUnit()
+    public void Emperor_CostIsFixed()
     {
         var g = NewGame();
         var h = Get(55);
-        Assert.Equal(9, g.CostOf(0, h));
+        Assert.Equal(7, g.CostOf(0, h));
         Put(g, 0, Row.Front, 1, V(3, 3, 4));
         Put(g, 0, Row.Rear, 2, V(2, 2, 2));
         Put(g, 1, Row.Front, 0, V(1, 1, 2));
         Assert.Equal(7, g.CostOf(0, h));
-        Assert.Equal(8, g.CostOf(1, h)); // 相手から見れば自分のユニットは1体
-
-        g = NewGame();
-        for (int c = 0; c < 10; c++) Put(g, 0, Row.Front, c, V(1, 1, 2));
-        Assert.Equal(0, g.CostOf(0, h));
+        Assert.Equal(7, g.CostOf(1, h));
     }
 
-    // 英雄王: プレイした時、ほかの自分のユニットすべてをずっと +2/+2（相手と自分自身は対象外）
+    // 皇帝: プレイした時、ほかの自分のユニットすべてをずっと +2/+2（相手と自分自身は対象外）
     [Fact, Covers(55)]
-    public void HeroKing_RalliesOtherOwnUnitsPermanently()
+    public void Emperor_RalliesOtherOwnUnitsPermanently()
     {
         var g = NewGame();
         var a = Put(g, 0, Row.Front, 1, V(3, 3, 4));
@@ -745,104 +830,59 @@ public partial class CardScenarioTests
         Assert.Equal((4, 4), (b.Atk, b.Hp));
         Assert.Equal(6, a.MaxHp);
         Assert.Equal((1, 2), (e.Atk, e.Hp));
-        Assert.Equal((5, 7), (k.Atk, k.Hp));
+        Assert.Equal((5, 6), (k.Atk, k.Hp));
 
         g.EndTurn(0); // ターンが過ぎても残る
         Assert.Equal((5, 6), (a.Atk, a.Hp));
     }
 
     // ====================================================================
-    // 終焉の竜
+    // 殲滅竜
     // ====================================================================
 
-    // 終焉の竜: 相手のユニット1体につきコスト-1（自分のユニットは数えない）
+    // 殲滅竜: コストは盤面によって変わらない（9のまま）
     [Fact, Covers(56)]
-    public void Doom_CostDropsPerEnemyUnit()
+    public void Doom_CostIsFixed()
     {
         var g = NewGame();
         var d = Get(56);
-        Assert.Equal(10, g.CostOf(0, d));
+        Assert.Equal(9, g.CostOf(0, d));
         for (int c = 0; c < 4; c++) Put(g, 1, Row.Front, c, V(2, 2, 2));
         Put(g, 0, Row.Front, 5, V(3, 3, 4));
-        Assert.Equal(6, g.CostOf(0, d));
-        Put(g, 1, Row.Rear, 0, V(2, 2, 5)); // 後衛も数える
-        Assert.Equal(5, g.CostOf(0, d));
-
-        g = NewGame();
-        for (int c = 0; c < 12; c++) Put(g, 1, Row.Front, c, V(1, 1, 2));
-        Assert.Equal(0, g.CostOf(0, d));
+        Assert.Equal(9, g.CostOf(0, d));
     }
 
-    // 終焉の竜: プレイした時、相手のユニットすべてに2ダメージ（自分のユニットと自分自身は無傷）
+    // 殲滅竜: プレイした時、相手のユニットすべてと相手プレイヤーに5ダメージ（自分のユニットと自分自身は無傷）
     [Fact, Covers(56)]
-    public void Doom_DamagesOnlyEnemyUnits()
+    public void Doom_DamagesEnemyUnitsAndFace()
     {
         var g = NewGame();
-        for (int c = 0; c < 4; c++) Put(g, 1, Row.Front, c, V(2, 2, 2));
-        var tough = Put(g, 1, Row.Rear, 0, V(2, 2, 5));
+        for (int c = 0; c < 4; c++) Put(g, 1, Row.Front, c, V(2, 2, 5));
+        var tough = Put(g, 1, Row.Rear, 0, V(2, 2, 8));
         var mine = Put(g, 0, Row.Front, 5, V(3, 3, 4));
         var d = PlaceUnit(g, 0, Get(56), Row.Front, 0);
         for (int c = 0; c < 4; c++) Assert.Null(g.At(1, Row.Front, c));
         Assert.Equal(3, tough.Hp);
         Assert.Equal(4, mine.Hp);
-        Assert.Equal(8, d.Hp);
+        Assert.Equal(9, d.Hp);
+        Assert.Equal(15, g.Life[1]); // 相手プレイヤーにも5ダメージ
+        Assert.Equal(20, g.Life[0]);
     }
 
-    // ====================================================================
-    // 特訓
-    // ====================================================================
-
-    // 特訓: 自分のユニット1体をずっと +2/+2。元のコストが2以下なら1枚引く（3以上は引かない）
-    [Fact, Covers(65)]
-    public void Drill_GrowsAndDrawsForCheapUnits()
+    // 殲滅竜: 本体へのダメージで決着がつく。【速攻】はないので、出したターンの戦闘では本体を攻撃できない
+    [Fact, Covers(56)]
+    public void Doom_CanFinishOpponentAndCannotAttackOnPlayTurn()
     {
         var g = NewGame();
-        StackDeck(g, 0, 5);
-        var u = Put(g, 0, Row.Front, 0, V(2, 2, 3));
-        var b = Put(g, 0, Row.Front, 1, V(4, 4, 4));
-        var c3 = Put(g, 0, Row.Front, 2, V(3, 3, 4));
-        Put(g, 1, Row.Front, 0, V(1, 1, 2));
-        Assert.Equal(
-            [Target.Slot(Row.Front, 0), Target.Slot(Row.Front, 1), Target.Slot(Row.Front, 2)],
-            g.Targets(0, Get(65))); // 自分のユニットだけ
-
-        Cast(g, 0, 65, Target.Slot(Row.Front, 0));
-        Assert.Equal((4, 5), (u.Atk, u.Hp));
-        Assert.Equal(5, u.MaxHp);
-        Assert.Equal(4, g.Deck[0].Count);
-
-        Cast(g, 0, 65, Target.Slot(Row.Front, 1));
-        Assert.Equal((6, 6), (b.Atk, b.Hp));
-        Assert.Equal(4, g.Deck[0].Count); // 4コストは引かない
-
-        Cast(g, 0, 65, Target.Slot(Row.Front, 2));
-        Assert.Equal((5, 6), (c3.Atk, c3.Hp));
-        Assert.Equal(4, g.Deck[0].Count); // 3コストも引かない
-
-        g.EndTurn(0); // ずっと残る
-        Assert.Equal(4, u.Atk);
-    }
-
-    // 特訓: トークンは0コスト扱いで引く。コストが下がっているカードでも「元のコスト」で見る（終焉の竜は引かない）
-    [Fact, Covers(65)]
-    public void Drill_TokenCountsAsZeroCostAndUsesOriginalCost()
-    {
-        var g = NewGame();
-        StackDeck(g, 0, 5);
-        var t = Put(g, 0, Row.Front, 0, Get(75));
-        Cast(g, 0, 65, Target.Slot(Row.Front, 0));
-        Assert.Equal((4, 4), (t.Atk, t.Hp));
-        Assert.Equal(4, g.Deck[0].Count);
+        g.Life[1] = 5;
+        PlaceUnit(g, 0, Get(56), Row.Front, 0);
+        Assert.Equal(0, g.Winner);
 
         g = NewGame();
-        StackDeck(g, 0, 5);
-        var dragon = Put(g, 0, Row.Front, 0, Get(56));
-        Put(g, 1, Row.Front, 0, V(1, 1, 2));
-        Put(g, 1, Row.Front, 1, V(1, 1, 2)); // 終焉の竜のコストが下がる盤面
-        Assert.Equal(8, g.CostOf(0, Get(56)));
-        Cast(g, 0, 65, Target.Slot(Row.Front, 0));
-        Assert.Equal(8, dragon.Atk);
-        Assert.Equal(5, g.Deck[0].Count);
+        PlaceUnit(g, 0, Get(56), Row.Front, 0);
+        Assert.Equal(15, g.Life[1]);
+        g.Battle(0);
+        Assert.Equal(15, g.Life[1]); // 出したターンは攻撃しない
     }
 
     // ====================================================================

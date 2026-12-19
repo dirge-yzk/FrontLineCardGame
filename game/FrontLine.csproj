@@ -1,0 +1,12 @@
+<Project Sdk="Godot.NET.Sdk/4.5.1">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- ルールエンジン。カードの定義（CardPool）と対戦の窓口（GameSession）をここから使う -->
+    <ProjectReference Include="../src/FrontLine.Core/FrontLine.Core.csproj" />
+  </ItemGroup>
+</Project>

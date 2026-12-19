@@ -118,7 +118,7 @@ public sealed class GameSession
     public IReadOnlyList<Target> TargetsFor(int handIndex)
         => Check(handIndex) is null ? Game.Targets(Human, HandCard(handIndex)) : [];
 
-    /// <summary>プレイする時に捨てる枚数（大鬼。他の手札が足りなければある分だけ）。0なら捨てない</summary>
+    /// <summary>プレイする時に捨てる枚数（喰札鬼。他の手札が足りなければある分だけ）。0なら捨てない</summary>
     public int DiscardsRequired(int handIndex)
         => Math.Min(HandCard(handIndex).DiscardOnPlay, Game.Hand[Human].Count - 1);
 

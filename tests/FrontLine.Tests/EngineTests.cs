@@ -76,8 +76,8 @@ public class EngineTests
         Put(g, 1, Row.Front, 0, V(3, 3, 5));
         g.Hand[0].Add(V(1, 1, 1));
         g.Grave[1].Add(V(1, 1, 1));
-        Cast(g, 0, 61, Target.Slot(Row.Front, 0)); // 一時的な効果 +2/+0 と、場のスペル
-        Assert.Equal(5, a.Atk);
+        Cast(g, 0, 61, Target.Slot(Row.Front, 0)); // 一時的な効果 +3/+0 と、場のスペル
+        Assert.Equal(6, a.Atk);
 
         var before = Snap(g, a);
         var c = g.Clone();
@@ -113,7 +113,7 @@ public class EngineTests
         Assert.Null(g.At(1, Row.Rear, 7));
         Assert.Single(g.Buffs);
         Assert.Same(a, g.Buffs.Single().Unit);
-        Assert.Equal(5, a.Atk);
+        Assert.Equal(6, a.Atk);
         Assert.Equal(20, g.Life[0]);
         Assert.Equal(20, g.Life[1]);
     }
@@ -136,8 +136,8 @@ public class EngineTests
 
         Assert.Equal(4, c2.At(0, Row.Front, 0)!.Hp);
         Assert.Equal(4, c3.At(0, Row.Front, 0)!.Hp);
-        Assert.Equal(4, c2.At(0, Row.Front, 0)!.Atk);
-        Assert.Equal(4, c3.At(0, Row.Front, 0)!.Atk);
+        Assert.Equal(5, c2.At(0, Row.Front, 0)!.Atk);
+        Assert.Equal(5, c3.At(0, Row.Front, 0)!.Atk);
         Assert.Single(c2.Buffs);
         Assert.Single(c3.Buffs);
         Assert.Same(c2.At(0, Row.Front, 0), c2.Buffs.Single().Unit);
@@ -441,21 +441,20 @@ public class EngineTests
         Assert.Equal(1, g.Winner);
     }
 
-    /// <summary>スペルも最後まで解決する：生贄で爆裂茸を破壊して相手のライフを0にしても、3枚引く（デッキ切れのダメージも受ける）。
-    /// 自分のライフも0以下になれば引き分け</summary>
+    /// <summary>スペルも最後まで解決する：火花で相手の爆裂茸を破壊して自分のライフが0になっても、そのあとの1枚を引く（デッキ切れのダメージも受ける）。
+    /// 勝つのは相手</summary>
     [Fact]
-    public void Outcome_SpellResolvesFully_FatigueCanDraw()
+    public void Outcome_SpellResolvesFully_FatigueAfterLethal()
     {
         var g = NewGame();
-        g.Life[0] = 3;   // デッキ切れで 1+2 = 3 点 → 0
-        g.Life[1] = 1;   // 爆裂茸で 0
-        Put(g, 0, Row.Front, 0, Get(19));
-        StackDeck(g, 0, 1);
-        Cast(g, 0, 57, Target.Slot(Row.Front, 0)); // 攻撃力3なので3枚引く
-        Assert.Equal(2, g.Fatigue[0]);  // 1枚は引けて、残り2回はデッキ切れ
+        g.Life[0] = 2;   // 爆裂茸で 1 → デッキ切れで 1 点 → 0
+        var kaboom = Put(g, 1, Row.Front, 0, Get(19));
+        kaboom.Hp = 2;
+        Cast(g, 0, 58, Target.Slot(Row.Front, 0)); // 火花：2ダメージで倒す → 爆裂茸で自分が1ダメージ。その後に1枚引く
+        Assert.Equal(1, g.Fatigue[0]);  // 倒されて決着がついても、引く処理は最後まで進み、デッキ切れになる
         Assert.Equal(0, g.Life[0]);
-        Assert.Equal(0, g.Life[1]);
-        Assert.True(g.IsDraw);
+        Assert.True(g.IsOver);
+        Assert.Equal(1, g.Winner);
     }
 
     /// <summary>ターン開始の引きでデッキ切れのダメージを受けてライフが0以下になったら、そこで決着（相手の勝ち）</summary>

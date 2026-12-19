@@ -24,6 +24,8 @@ dotnet test                                                     # 試験
 dotnet run -c Release --project src/FrontLine.Sim               # コマンドの一覧
 dotnet run -c Release --project src/FrontLine.Sim -- card-value 40000
 dotnet run -c Release --project src/FrontLine.Sim -- card-lens 種1.json 種2.json   # 価値 − 目標で、強すぎ・弱すぎを判定する
+dotnet run -c Release --project src/FrontLine.Sim -- play-rate 56   # そのカードをプレイした側・しなかった側の勝率と、ユニットの行方
+dotnet run -c Release --project src/FrontLine.Sim -- ai-duel all   # AI の改善案（AiDuel.cs）を今の AI と対戦させる
 dotnet run -c Release --project src/FrontLine.Sim -- deck-search 150 3
 dotnet run -c Release --project src/FrontLine.Sim -- curve-search 120
 dotnet run -c Release --project src/FrontLine.Sim -- meta 24 150     # 強いデッキを探して、環境を分析する（約40分）
@@ -40,7 +42,7 @@ dotnet run -c Release --project src/FrontLine.Sim -- cards     # 今のカード
 ```text
 # 例
 3 32 騎兵
-2 1 剣士
+2 3 山猫
 ```
 
 ## カードを足す・直す
@@ -50,7 +52,7 @@ dotnet run -c Release --project src/FrontLine.Sim -- cards     # 今のカード
 1. `CardPool.All` に1行足す。No は今までで一番大きい No の次にする。今ある能力（`Abilities.cs`）とスペルの効果（`Effects.cs`）を組み合わせて書く
 2. 新しい効果が要るときだけ、`Abilities.cs` に能力を、`Effects.cs` にスペルの効果を1クラス足す
    - 能力は、ゲームの決まった時点で呼ばれるフック（プレイした時、破壊された時、常在効果、ターン終了時など）のうち、必要なものだけを上書きする。フックの一覧は `Ability.cs`
-   - 戦闘そのものにかかわる能力（射撃・先制攻撃・貫通・速攻・直接攻撃・猛毒・撤退）は `Keyword` で表す
+   - 戦闘そのものにかかわる能力（射撃・先制攻撃・貫通・速攻・直接攻撃・道連れ・撤退）は `Keyword` で表す
    - ユニットの耐久を変えるときは、`Unit.Hp` を直接書き換えず、`Game.Hurt`（ダメージ）・`Game.Heal`（回復）・`Game.GrowUnit`（ずっと +N/+N）を使う。UI 向けのイベントの記録がここを通るため
 3. 効果つきのカードには、`tests/FrontLine.Tests/CardScenarioTests.cs` に試験を足す。試験のないカードがあると、網羅チェックの試験が失敗する
 4. `dotnet test` を通し、`card-value` で強さを測る
@@ -66,7 +68,7 @@ var game = new Game(Rules.Current, myDeck, cpuDeck, [new SearchAi(), new SearchA
 var s = new GameSession(game, human: 0);
 s.Advance();                       // CPU の手番を進め、人のプレイフェイズで止まる
 s.CanPlay(i); s.TargetsFor(i);     // 手札の i 番目（0から）がプレイできるか、合法な対象
-s.Play(i, target, discards);       // プレイ（大鬼は捨てる手札の位置も渡す）。不正なら Ok=false で何も起きない
+s.Play(i, target, discards);       // プレイ（喰札鬼は捨てる手札の位置も渡す）。不正なら Ok=false で何も起きない
 s.EndPlay();                       // 戦闘 → ターン終了 → CPU の手番 → 次の人のプレイフェイズ
 foreach (var e in s.TakeEvents()) { /* アニメーション */ }
 var view = s.View();               // 人から見える盤面（相手の手札の中身と山札の並びは入らない）
