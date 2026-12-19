@@ -123,10 +123,12 @@ public sealed class SearchAi : IPlayerAi
         g.Battle(p);
         if (g.IsOver) return Terminal(g, p, -1e6);
         g.EndTurn(p);
+        if (g.IsOver) return Terminal(g, p, -1e6); // ターン終了時の決着（人間大砲の前進など）
         g.Turn++;
         g.Battle(q);
         if (g.IsOver) return Terminal(g, p, -1e5 + g.Life[q]);
         g.EndTurn(q);
+        if (g.IsOver) return Terminal(g, p, -1e5 + g.Life[q]);
         return StaticEval(g, p, w);
     }
 

@@ -684,3 +684,219 @@ public sealed class GainManaOnPlay(int amount) : Ability
 {
     public override void OnPlay(Game g, Unit self, Pos pos) => g.GainMana(pos.Player, amount);
 }
+
+// ---------------- 第六弾「道化と狂気」 ----------------
+
+/// <summary>前衛にプレイした時、正面の相手の前衛と攻撃力を入れ替える（ずっと）。道化師</summary>
+public sealed class SwapAtkWithFacing : Ability
+{
+    public override void OnPlay(Game g, Unit self, Pos pos)
+    {
+        if (pos.Row != Row.Front || g.At(1 - pos.Player, Row.Front, pos.Col) is not { } e) return;
+        int a = self.Atk, b = e.Atk;
+        if (a == b) return;
+        g.GrowUnit(self, b - a, 0);
+        g.GrowUnit(e, a - b, 0);
+    }
+}
+
+/// <summary>1つ内側（列0に1つ近い列）の同じ段にいる自分のユニットの攻撃力で戦う。列0にいるか、いなければ0。腹話術師</summary>
+public sealed class Ventriloquist : Ability
+{
+    private static Unit? Puppet(Game g, Unit self, Pos pos)
+        => pos.Col == 0 ? null : g.At(pos.Player, pos.Row, pos.Col - Math.Sign(pos.Col)) is { } v && v != self ? v : null;
+
+    public override void Continuous(Game g, Unit self, Pos pos)
+    {
+        if (Puppet(g, self, pos) is { } v) self.AddAura(v.Atk);
+    }
+
+    public override double AiValue(Game g, Unit self, Pos pos) => (Puppet(g, self, pos)?.Atk ?? 0) * Ai.AiWeights.Default.Atk;
+}
+
+/// <summary>攻撃した後、列0から遠い方の隣の列の同じところへ移る（列0にいるとき、埋まっているときは移らない）。玉乗り</summary>
+public sealed class MoveOutwardAfterAttack : Ability
+{
+    public override void OnAfterAttack(Game g, Unit self, Pos pos)
+    {
+        if (pos.Col == 0) return;
+        int nc = pos.Col + Math.Sign(pos.Col);
+        if (g.At(pos.Player, pos.Row, nc) is not null) return;
+        g.Put(pos.Player, pos.Row, nc, g.Take(pos.Player, pos.Row, pos.Col));
+        g.Refresh();
+    }
+}
+
+/// <summary>列0から1列離れるごとに +1/+0（最大 +max）。綱渡り</summary>
+public sealed class AtkPerColumnDistance(int max) : Ability
+{
+    private int Bonus(Pos pos) => Math.Min(max, Math.Abs(pos.Col));
+    public override void Continuous(Game g, Unit self, Pos pos) => self.AddAura(Bonus(pos));
+    public override double AiValue(Game g, Unit self, Pos pos) => Bonus(pos) * Ai.AiWeights.Default.Atk;
+}
+
+/// <summary>攻撃した後、正面の相手の前衛が空いていれば、そこへ移り、相手のユニットになる（持ち主は変わらない）。妖刀</summary>
+public sealed class DefectAfterAttack : Ability
+{
+    public override void OnAfterAttack(Game g, Unit self, Pos pos)
+    {
+        int q = 1 - pos.Player;
+        if (g.At(q, Row.Front, pos.Col) is not null) return;
+        g.Put(q, Row.Front, pos.Col, g.Take(pos.Player, pos.Row, pos.Col));
+        g.Refresh();
+    }
+}
+
+/// <summary>このユニットが受けたダメージを、今いる側のプレイヤーも受ける。生き人形</summary>
+public sealed class LinkedDamage : Ability
+{
+    public override bool LinksDamageToSide => true;
+}
+
+/// <summary>後衛から前衛に移った時、相手プレイヤーに N ダメージを与え、このユニットを破壊する。人間大砲</summary>
+public sealed class CannonOnAdvance(int damage) : Ability
+{
+    public override void OnAdvance(Game g, Unit self)
+    {
+        foreach (var (pos, u) in g.AllUnits())
+            if (u == self)
+            {
+                g.DamageEnemyFace(pos.Player, damage);
+                g.Kill(pos);
+                g.Refresh();
+                return;
+            }
+    }
+
+    public override double AiValue(Game g, Unit self, Pos pos) => pos.Row == Row.Rear ? damage * 0.5 : 0;
+}
+
+/// <summary>正面の相手の前衛を飛び越えて、同じ列の相手の後衛を攻撃する（いなければ本体）。軽業師</summary>
+public sealed class Vault : Ability
+{
+    public override bool Vaults => true;
+}
+
+/// <summary>持ち主の場で破壊された時、相手の同じ列の空いているところ（前衛、埋まっていれば後衛）に出て、相手のユニットになる。不死の棺</summary>
+public sealed class DefectOnDeath : Ability
+{
+    public override void OnDeath(Game g, Unit self, Pos pos)
+    {
+        if (pos.Player != self.Owner) return; // 相手の場で破壊されたときは、そのまま持ち主の墓地へ
+        var grave = g.Grave[self.Owner];
+        if (grave.Count == 0 || grave[^1] != self.Card) return; // 【撤退】で手札に戻ったときなど
+        int q = 1 - pos.Player;
+        Row? row = g.At(q, Row.Front, pos.Col) is null ? Row.Front : g.At(q, Row.Rear, pos.Col) is null ? Row.Rear : null;
+        if (row is not Row r) return;
+        grave.RemoveAt(grave.Count - 1);
+        g.Put(q, r, pos.Col, new Unit(self.Card, self.Card.Hp, self.Owner, g.Turn));
+    }
+
+    public override double AiValue(Game g, Unit self, Pos pos) => pos.Player == self.Owner ? -2.0 : 0;
+}
+
+/// <summary>このゲームのターン数が各しきい値以上なら、それぞれ +1/+1。時の番人</summary>
+public sealed class GrowWithTurns(params int[] turns) : Ability
+{
+    private int N(Game g) => turns.Count(t => g.Turn >= t);
+    public override void Continuous(Game g, Unit self, Pos pos) { int n = N(g); if (n > 0) self.AddAura(n, n); }
+    public override double AiValue(Game g, Unit self, Pos pos) => N(g) * Ai.AiWeights.Default.Atk;
+}
+
+/// <summary>場にいる間、すべてのユニットは【貫通】を持つ。虚空</summary>
+public sealed class AllTrample : Ability
+{
+    public override void Continuous(Game g, Unit self, Pos pos)
+    {
+        foreach (var (_, u) in g.AllUnits()) u.AddAuraKeywords(Keyword.Trample);
+    }
+}
+
+/// <summary>ユニットと戦う時、相手の耐久力と同じ攻撃力で戦う。異界の捕食者</summary>
+public sealed class MatchHp : Ability
+{
+    public override bool MatchesHp => true;
+    public override double AiValue(Game g, Unit self, Pos pos) => 1.5;
+}
+
+/// <summary>プレイした時、攻撃力を場で最も高い攻撃力に、耐久力を場で最も高い耐久力にする（自分のユニットも数える）。落とし子</summary>
+public sealed class CopyHighestStats : Ability
+{
+    public override void OnPlay(Game g, Unit self, Pos pos)
+    {
+        int a = self.Atk, h = self.Hp;
+        foreach (var (_, u) in g.AllUnits())
+        {
+            a = Math.Max(a, u.Atk);
+            h = Math.Max(h, u.Hp);
+        }
+        if (a != self.Atk || h != self.Hp) g.GrowUnit(self, a - self.Atk, h - self.Hp);
+    }
+}
+
+/// <summary>場にいる間、すべてのユニットの攻撃力は耐久力（受けているダメージを引いた残り）を超えない。深海の王</summary>
+public sealed class CapAtkByHp : Ability
+{
+    public override void Continuous(Game g, Unit self, Pos pos)
+    {
+        foreach (var (_, u) in g.AllUnits()) u.AddAuraCap();
+    }
+
+    // AI の UnitValue は上限を見ないので、抑えた分をここで数える（相手のユニットは得、自分のユニットは損）
+    public override double AiValue(Game g, Unit self, Pos pos)
+    {
+        double v = 0;
+        foreach (var (p2, u) in g.AllUnits())
+        {
+            int red = Math.Max(0, Math.Max(0, u.Card.Atk + u.Grow + u.Bonus) - u.Hp);
+            v += p2.Player == pos.Player ? -red : red;
+        }
+        return v * Ai.AiWeights.Default.Atk;
+    }
+}
+
+/// <summary>コストがこのゲームのターン数（両者の合計）だけ少ない（最低1）。cost はカードのコスト。眠れる神</summary>
+public sealed class CheaperPerTurn(int cost) : Ability
+{
+    public override int CostDelta(Game g, int p) => -Math.Min(g.Turn, cost - 1);
+}
+
+/// <summary>場にいる間、他のユニットすべてを -N/-0。眠れる神</summary>
+public sealed class WeakenOthers(int amount) : Ability
+{
+    public override void Continuous(Game g, Unit self, Pos pos)
+    {
+        foreach (var (_, u) in g.AllUnits())
+            if (u != self) u.AddAura(-amount);
+    }
+
+    public override double AiValue(Game g, Unit self, Pos pos)
+    {
+        double v = 0;
+        foreach (var (p2, u) in g.AllUnits())
+        {
+            if (u == self) continue;
+            int red = Math.Min(amount, Math.Max(0, u.Card.Atk + u.Grow + u.Bonus));
+            v += p2.Player == pos.Player ? -red : red;
+        }
+        return v * Ai.AiWeights.Default.Atk;
+    }
+}
+
+/// <summary>ダメージを受けない。持ち主（置かれた側）のターン終了時に破壊され、預かったユニットを同じ場所に出す。時空装置</summary>
+public sealed class ChronoDevice : Ability
+{
+    public override bool TakesNoDamage => true;
+
+    public override void OnTurnEnd(Game g, Unit self, Pos pos, int active)
+    {
+        if (active == pos.Player && g.At(pos) == self) g.Kill(pos);
+    }
+
+    public override void OnDeath(Game g, Unit self, Pos pos)
+    {
+        // 戻ったユニットは新しく出たものとして扱う（ダメージ・強化はなくなり、プレイした時の効果は働かない）
+        if (self.Held is { } card && g.At(pos) is null)
+            g.Put(pos.Player, pos.Row, pos.Col, new Unit(card, card.Hp, self.HeldOwner, g.Turn));
+    }
+}

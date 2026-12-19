@@ -88,6 +88,21 @@ public abstract class Ability
     /// <summary>同じ側の他のユニットが破壊された時（破壊されたユニットの OnDeath の後）。このユニットの耐久が0以下（破壊待ち）なら呼ばれない。奸臣・黒幕</summary>
     public virtual void OnAllyDeath(Game g, Unit self, Pos pos, Unit victim) { }
 
+    /// <summary>自分の戦闘で攻撃した後（戦闘のダメージをすべて与え、片付けた後。生き残っている場合だけ）。pos は今いる場所。玉乗り・妖刀</summary>
+    public virtual void OnAfterAttack(Game g, Unit self, Pos pos) { }
+
+    /// <summary>正面の相手の前衛を飛び越えて、同じ列の相手の後衛を攻撃する（後衛がいなければ本体）。軽業師</summary>
+    public virtual bool Vaults => false;
+
+    /// <summary>このユニットが受けたダメージを、今いる側のプレイヤーも受ける。生き人形</summary>
+    public virtual bool LinksDamageToSide => false;
+
+    /// <summary>ダメージを受けない。時空装置</summary>
+    public virtual bool TakesNoDamage => false;
+
+    /// <summary>ユニットと戦う時、相手の耐久力と同じ攻撃力で戦う。異界の捕食者</summary>
+    public virtual bool MatchesHp => false;
+
     /// <summary>後衛から前進しない。魔術師</summary>
     public virtual bool NoAdvance => false;
 

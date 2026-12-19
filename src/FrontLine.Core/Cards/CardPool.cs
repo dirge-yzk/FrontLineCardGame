@@ -28,7 +28,7 @@ public static class CardPool
     public static readonly Card Bodyguard = Token(77, "用心棒", 4, 5, FirstStrike, "【先制攻撃】").InSet(2);
 
     // 第四弾のトークン（猟犬・羊）は後ろで定義するので、初めて使うときに作る
-    public static IReadOnlyList<Card> Tokens => _tokens ??= [Husk, EggBeast, ArcherToken, Bodyguard, Hound, Sheep];
+    public static IReadOnlyList<Card> Tokens => _tokens ??= [Husk, EggBeast, ArcherToken, Bodyguard, Hound, Sheep, ChronoDevice, MirrorImage];
     private static IReadOnlyList<Card>? _tokens;
 
     /// <summary>セットの名前（<see cref="Card.Set"/>）</summary>
@@ -113,8 +113,41 @@ public static class CardPool
         Unit(172, "疫病神", 6, 20, 20, Trample, "【貫通】自分のライフ1点につき、-1/-1する。", new ShrinkPerOwnLife()),
     ]);
 
-    /// <summary>すべてのカード（第五弾もゲームに入れたので <see cref="All"/> と同じ）。--sets で絞るときと、No で探すときに使う</summary>
-    public static IReadOnlyList<Card> Everything => All;
+    // ---------------- 第六弾「道化と狂気」（docs/expansion-06.md。候補。数値は測定前の案。16枚に絞るまで All には入れない） ----------------
+
+    public static readonly Card ChronoDevice = Token(193, "時空装置", 0, 1, Untargetable, "【禁呪】ダメージを受けない。置かれた側のプレイヤーのターン終了時に破壊され、除外したユニットを同じ場所に出す。", new ChronoDevice()).InSet(6);
+    /// <summary>写し鏡が出す鏡像の見本（実際の鏡像は、対象と同じ攻撃力と耐久力で、使うたびに作る）</summary>
+    public static readonly Card MirrorImage = Token(194, "鏡像", 0, 1, None, "対象と同じ攻撃力と耐久力を持つ。").InSet(6);
+
+    public static IReadOnlyList<Card> Expansion6 { get; } = InSet(6,
+    [
+        // 見世物・呪物
+        Unit(173, "道化師", 2, 3, 3, "前衛にプレイした時、正面の相手の前衛と攻撃力を入れ替える。", new SwapAtkWithFacing()),
+        Unit(174, "腹話術師", 2, 0, 5, "このユニットは、1つ内側の列の同じ段にいる自分のユニットの攻撃力で戦う。", new Ventriloquist()),
+        Unit(175, "玉乗り", 2, 2, 3, "攻撃した後、列0から遠い方の隣の列の同じところへ移る。", new MoveOutwardAfterAttack()),
+        Unit(176, "綱渡り", 2, 2, 3, "列0から1列離れるごとに、+1/+0する（最大+2/+0）。", new AtkPerColumnDistance(2)),
+        Unit(177, "妖刀", 2, 7, 3, "攻撃した後、正面の相手の前衛が空いていれば、そこへ移り、相手のユニットになる。", new DefectAfterAttack()),
+        Unit(178, "生き人形", 2, 5, 4, "このユニットがダメージを受けた時、今いる側のプレイヤーも同じダメージを受ける。", new LinkedDamage()),
+        Unit(179, "人間大砲", 3, 0, 2, "後衛から前衛に移った時、相手プレイヤーに6ダメージを与え、このユニットを破壊する。", new CannonOnAdvance(6)),
+        Unit(180, "軽業師", 3, 3, 2, "正面の相手の前衛を飛び越えて、同じ列の相手の後衛を攻撃する。後衛がいなければ、相手プレイヤーを攻撃する。", new Vault()),
+        Unit(181, "不死の棺", 3, 5, 5, "プレイしたプレイヤーの場で破壊された時、相手の同じ列の空いているところに出て、相手のユニットになる。", new DefectOnDeath()),
+        SpellCard(182, "写し鏡", 3, TargetRule.EnemyFrontFacingEmpty, "対象の相手の前衛と同じ攻撃力と耐久力の鏡像を、その正面に出す。", new MirrorFacing()),
+        SpellCard(183, "魂の天秤", 4, TargetRule.None, "両プレイヤーのライフを入れ替える。", new SwapLife()),
+        // 深淵
+        SpellCard(184, "時間の巻き戻し", 1, TargetRule.None, "すべてのユニットのダメージを取り除き、強化と弱体化をすべてなくす。カードを1枚引く。", new RewindAll(), new Draw(1)),
+        SpellCard(185, "時間からの影", 2, TargetRule.EnemyUnit, "対象の相手のユニット1体を除外し、その場所に時空装置を出す。", new ExileUntilTurnEnd()),
+        Unit(186, "時の番人", 3, 2, 3, "このゲームのターン数が5以上、10以上、15以上なら、それぞれ+1/+1する。", new GrowWithTurns(5, 10, 15)),
+        Unit(187, "虚空", 4, 4, 4, "このユニットが場にいる間、すべてのユニットは【貫通】を持つ。", new AllTrample()),
+        Unit(188, "異界の捕食者", 5, 3, 6, "ユニットと戦う時、相手の耐久力と同じ攻撃力で戦う。", new MatchHp()),
+        Unit(189, "落とし子", 6, 0, 1, Plague, "【疫病】プレイした時、攻撃力を場で最も高い攻撃力に、耐久力を場で最も高い耐久力にする。", new CopyHighestStats()),
+        // 190 時空の神は、仕様が決まってから
+        Unit(191, "深海の王", 8, 6, 9, "このユニットが場にいる間、すべてのユニットの攻撃力は、耐久力を超えない。", new CapAtkByHp()),
+        Unit(192, "眠れる神", 20, 10, 10, Trample, "【貫通】このカードのコストは、このゲームのターン数だけ少ない。このユニットが場にいる間、他のユニットすべてを-2/-0する。", new CheaperPerTurn(20), new WeakenOthers(2)),
+    ]);
+
+    /// <summary>すべてのカード（ゲームに入れたもの＋候補の第六弾）。--sets で絞るときと、No で探すときに使う</summary>
+    public static IReadOnlyList<Card> Everything => _everything ??= [.. All, .. Expansion6];
+    private static IReadOnlyList<Card>? _everything;
 
     // ---------------- 第二弾「陰謀と錬金」（docs/expansion-02.md。数値は測定前の案） ----------------
     public static IReadOnlyList<Card> Expansion2 { get; } = InSet(2,

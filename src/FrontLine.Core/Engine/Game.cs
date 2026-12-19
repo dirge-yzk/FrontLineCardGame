@@ -591,9 +591,11 @@ public sealed class Game
     /// <summary>ユニットに戦闘以外のダメージを与える（破壊は呼び出し元の片付けで）。耐久を減らす処理はすべてここか戦闘を通す（イベントの記録のため）</summary>
     public void Hurt(Unit u, int amount, Unit? source = null)
     {
-        amount = Math.Max(0, amount - UnitShield(u));
+        amount = u.Card.TakesNoDamage ? 0 : Math.Max(0, amount - UnitShield(u));
         u.Hp -= amount;
         Events?.Add(new UnitDamaged(u.Id, amount, source?.Id, _group, u.Hp));
+        if (amount > 0 && u.Card.LinksDamageToSide && SideOf(u) is int side and >= 0)
+            HurtFace(side, amount, source?.Id); // 生き人形：今いる側のプレイヤーも同じダメージを受ける
     }
 
     /// <summary>u のいる側のプレイヤーの場にある、ユニットへのダメージを減らすスペルの合計（なければ0）</summary>
@@ -643,6 +645,35 @@ public sealed class Game
         u.Bonus += atk - hp;
         u.Hp += hp;
         Events?.Add(new UnitGrew(u.Id, atk, hp));
+    }
+
+    /// <summary>両プレイヤーのライフを入れ替える（ダメージでも回復でもない。魂の天秤）</summary>
+    public void SwapLife()
+    {
+        int a = Life[0], b = Life[1];
+        if (a == b) return;
+        (Life[0], Life[1]) = (b, a);
+        int lo = a < b ? 0 : 1, hi = 1 - lo, d = Math.Abs(a - b);
+        Events?.Add(new FaceHealed(lo, d, Life[lo]));
+        Events?.Add(new FaceDamaged(hi, d, null, _group, Life[hi]));
+    }
+
+    /// <summary>ユニットのダメージを取り除き、スペルや能力で付いた修正（攻撃・耐久・キーワード・盾撃・凍結）をすべてなくす。常在効果は残る。時間の巻き戻し</summary>
+    public void ResetUnit(Unit u)
+    {
+        for (int i = _buffs.Count - 1; i >= 0; i--)
+            if (_buffs[i].Unit == u) _buffs.RemoveAt(i);
+        int atk0 = u.Bonus + u.Grow, hp0 = u.Grow;
+        u.Bonus = 0;
+        u.Grow = 0;
+        u.TempKeywords = Keyword.None;
+        u.GrantedKeywords = Keyword.None;
+        u.HpCombat = false;
+        u.Frozen = 0;
+        if (atk0 != 0 || hp0 != 0) Events?.Add(new UnitGrew(u.Id, -atk0, -hp0));
+        int heal = u.MaxHp - u.Hp;
+        u.Hp = u.MaxHp;
+        if (heal != 0) Events?.Add(new UnitHealed(u.Id, heal, u.Hp));
     }
 
     /// <summary>次の自分のターン開始時のマナ +N（魔力の泉）</summary>
@@ -759,6 +790,9 @@ public sealed class Game
 
     /// <summary>u が戦闘で与えるダメージ（攻撃力。盾撃を受けたユニットは Unit.Atk が耐久力との高い方になっている）</summary>
     public int CombatDamage(Unit u, int side) => u.Atk;
+
+    /// <summary>u がユニット e と戦う時に与えるダメージ。異界の捕食者は e の耐久力（受けているダメージを引いた残り）</summary>
+    public static int Dmg(Unit u, Unit e) => u.Card.MatchesHp ? Math.Max(0, e.Hp) : u.Atk;
 
     /// <summary>
     /// 【側面攻撃】で攻撃する相手の列：同じ列と両隣の列の、相手 q の前衛のうち列0から最も遠いもの。最も遠いものが2体なら正面（空いていれば null＝本体）。
@@ -897,7 +931,8 @@ public sealed class Game
                     u.NextAuraAtk = u.NextAuraHp = 0;
                     u.NextAuraKeywords = Keyword.None;
                     u.NextAuraHeld = false;
-                    if (u.Card.HasContinuous || u.AuraAtk != 0 || u.AuraHp != 0 || u.AuraKeywords != Keyword.None || u.AuraHeld) any = true;
+                    u.NextAuraCapped = false;
+                    if (u.Card.HasContinuous || u.AuraAtk != 0 || u.AuraHp != 0 || u.AuraKeywords != Keyword.None || u.AuraHeld || u.AuraCapped) any = true;
                 }
         foreach (var s in Spells)
             if (s.Card.Spell!.Installation is { HasContinuous: true }) any = true;
@@ -919,7 +954,8 @@ public sealed class Game
             for (int c = _minCol; c <= _maxCol; c++)
                 if (_zones[z][c + _offset] is { } u)
                 {
-                    if (u.AuraAtk != u.NextAuraAtk || u.AuraKeywords != u.NextAuraKeywords || u.AuraHeld != u.NextAuraHeld) changed = true;
+                    if (u.AuraAtk != u.NextAuraAtk || u.AuraKeywords != u.NextAuraKeywords || u.AuraHeld != u.NextAuraHeld || u.AuraCapped != u.NextAuraCapped) changed = true;
+                    u.AuraCapped = u.NextAuraCapped;
                     u.AuraAtk = u.NextAuraAtk;
                     u.AuraKeywords = u.NextAuraKeywords;
                     u.AuraHeld = u.NextAuraHeld;
@@ -944,6 +980,7 @@ public sealed class Game
         Turn++;
         int p = CurrentPlayer;
         ManaGain[0] = ManaGain[1] = 0;
+        Refresh(); // ターン数で決まる常在効果（時の番人）
         // 魔力の泉：このターンの開始時に割れるユニット。マナには数えず（自身の +1 もなし）、割れた時のマナを足す。破壊は TurnStarted の後
         var bursting = UnitsOf(p).Where(x => x.Unit.Card._abilities.Any(ab => ab.DiesAtTurnStart(this, x.Unit))).ToList();
         int burst = bursting.Sum(x => x.Unit.Card._abilities.Sum(ab => ab.BurstMana));
@@ -1095,6 +1132,26 @@ public sealed class Game
             var (e, ec, counter) = Opponent(q, c, u);
             if (u.Has(Keyword.Direct)) continue;
             if (u.CantAttack) continue; // 霊薬の凍結・大海魔：攻撃しないので、先制攻撃のやり取りも起きない（通常の相手と同じ）
+            if (u.Card.Vaults)
+            {
+                // 軽業師：正面を飛び越えて同じ列の後衛を攻撃する（後衛からは反撃を受ける。正面からは受けない）
+                if (At(q, Row.Rear, c) is { } vb)
+                {
+                    if (u.Has(Keyword.FirstStrike) || u.Has(Keyword.DoubleStrike))
+                    {
+                        hits.Add(new Hit(vb, Dmg(u, vb), u, false));
+                        if (!u.Has(Keyword.DoubleStrike)) u.StruckStamp = stamp;
+                    }
+                    if (vb.Has(Keyword.FirstStrike))
+                    {
+                        hits.Add(new Hit(u, Dmg(vb, u), vb, true));
+                        vb.StruckStamp = stamp;
+                    }
+                }
+                else if (u.Has(Keyword.DoubleStrike) && CanHitFace(u))
+                    face += HitFace(q, u, ref faceDealers);
+                continue;
+            }
             if (e is null)
             {
                 // 【二段攻撃】の1回目：正面が空いていれば本体を攻撃する（2回目はふつうの戦闘で）
@@ -1105,18 +1162,18 @@ public sealed class Game
             if (u.Has(Keyword.DoubleStrike))
             {
                 // 【二段攻撃】の1回目：先制攻撃と同じ（反撃なし）。攻撃済みの印は付けず、ふつうの戦闘でもう一度攻撃する
-                hits.Add(new Hit(e, CombatDamage(u, 1 - q), u, true));
+                hits.Add(new Hit(e, Dmg(u, e), u, true));
                 face += Trample(q, ec, u, e, hits);
             }
             else if (u.Has(Keyword.FirstStrike))
             {
-                hits.Add(new Hit(e, CombatDamage(u, 1 - q), u, true));
+                hits.Add(new Hit(e, Dmg(u, e), u, true));
                 u.StruckStamp = stamp;
                 face += Trample(q, ec, u, e, hits);
             }
             if (counter && e.Has(Keyword.FirstStrike))
             {
-                hits.Add(new Hit(u, CombatDamage(e, q), e, true));
+                hits.Add(new Hit(u, Dmg(e, u), e, true));
                 e.StruckStamp = stamp;
             }
         }
@@ -1133,6 +1190,7 @@ public sealed class Game
         face += Shoot(p, hits, firstStrike: false);
 
         // 前衛同士の戦闘と本体への攻撃
+        List<Unit>? attackers = null; // 攻撃したユニット（攻撃した後の効果のため）
         for (int c = _minCol; c <= _maxCol; c++)
         {
             var u = At(p, Row.Front, c);
@@ -1147,23 +1205,47 @@ public sealed class Game
             if (u.Has(Keyword.Direct))
             {
                 // 直接攻撃：正面のユニットをすり抜けて本体を攻撃する
-                if (canHitFace) face += HitFace(q, u, ref faceDealers);
+                if (canHitFace)
+                {
+                    face += HitFace(q, u, ref faceDealers);
+                    (attackers ??= new()).Add(u);
+                }
+                continue;
+            }
+            if (u.Card.Vaults)
+            {
+                // 軽業師：同じ列の相手の後衛を攻撃する。後衛がいなければ本体
+                if (At(q, Row.Rear, c) is { } vb)
+                {
+                    if (u.StruckStamp != stamp) hits.Add(new Hit(vb, Dmg(u, vb), u, false));
+                    if (vb.StruckStamp != stamp) hits.Add(new Hit(u, Dmg(vb, u), vb, true));
+                    (attackers ??= new()).Add(u);
+                }
+                else if (u.StruckStamp != stamp && canHitFace)
+                {
+                    face += HitFace(q, u, ref faceDealers);
+                    (attackers ??= new()).Add(u);
+                }
                 continue;
             }
             if (e is not null)
             {
                 if (u.StruckStamp != stamp)
                 {
-                    hits.Add(new Hit(e, CombatDamage(u, 1 - q), u, true));
+                    hits.Add(new Hit(e, Dmg(u, e), u, true));
                     face += Trample(q, ec, u, e, hits);
                 }
                 if (counter && e.StruckStamp != stamp)
-                    hits.Add(new Hit(u, CombatDamage(e, q), e, true));
+                    hits.Add(new Hit(u, Dmg(e, u), e, true));
+                (attackers ??= new()).Add(u);
             }
             else if (u.StruckStamp != stamp && canHitFace)
             {
                 face += HitFace(q, u, ref faceDealers);
+                (attackers ??= new()).Add(u);
             }
+            else if (u.StruckStamp == stamp)
+                (attackers ??= new()).Add(u);
         }
         ApplyHits(hits);
         hits.Clear();
@@ -1184,6 +1266,19 @@ public sealed class Game
             foreach (var u in faceDealers)
                 foreach (var ab in u.Card._abilities)
                     ab.OnCombatFaceDamage(this, u, p);
+        // 攻撃した後（玉乗り・妖刀）。生き残って、まだ p の前衛にいるものだけ
+        if (attackers is not null)
+            foreach (var u in attackers)
+            {
+                if (!u.Card.HasAfterAttack || u.Hp <= 0) continue;
+                for (int c = _minCol; c <= _maxCol; c++)
+                    if (At(p, Row.Front, c) == u)
+                    {
+                        foreach (var ab in u.Card._abilities)
+                            ab.OnAfterAttack(this, u, new Pos(p, Row.Front, c));
+                        break;
+                    }
+            }
     }
 
     /// <summary>
@@ -1204,17 +1299,17 @@ public sealed class Game
                 if (a.Has(Keyword.Flank))
                 {
                     // 【射撃】【側面攻撃】：同じ列と両隣の列の前衛のうち、列0から最も遠いもの（本体は撃たない）
-                    if (FlankCol(q, c) is int k) hits.Add(new Hit(At(q, Row.Front, k)!, CombatDamage(a, 1 - q), a, true));
+                    if (FlankCol(q, c) is int k) hits.Add(new Hit(At(q, Row.Front, k)!, Dmg(a, At(q, Row.Front, k)!), a, true));
                 }
                 else if (a.Has(Keyword.Trample))
                     face += PiercingShot(q, c, a, hits);
                 else if (At(q, Row.Front, c) is { } e)
-                    hits.Add(new Hit(e, CombatDamage(a, 1 - q), a, true));
+                    hits.Add(new Hit(e, Dmg(a, e), a, true));
             }
             var b = At(q, Row.Rear, c);
             var f = At(p, Row.Front, c);
             if (b is not null && b.Has(Keyword.Shooter) && b.Has(Keyword.FirstStrike) == firstStrike && f is not null)
-                hits.Add(new Hit(f, CombatDamage(b, q), b, true));
+                hits.Add(new Hit(f, Dmg(b, f), b, true));
         }
         return face;
     }
@@ -1253,7 +1348,7 @@ public sealed class Game
     private int Trample(int q, int col, Unit u, Unit e, List<Hit> hits)
     {
         if (!u.Has(Keyword.Trample)) return 0;
-        int excess = CombatDamage(u, 1 - q) - Math.Max(0, e.Hp);
+        int excess = Dmg(u, e) - Math.Max(0, e.Hp);
         if (excess <= 0) return 0;
         if (At(q, Row.Rear, col) is { } b)
         {
@@ -1282,19 +1377,26 @@ public sealed class Game
                 if (hits[i] is { Source: not null, Front: true, Damage: > 0 } h)
                     hits[i] = h with { Damage = h.Damage + bonus };
         // 軽減して0になったダメージは「与えなかった」として扱う（道連れ・戦闘で破壊した時の効果は働かない）
+        List<(int, int, int?)>? linked = null;
         for (int i = 0; i < hits.Count; i++)
         {
             var h = hits[i];
-            int d = Math.Max(0, h.Damage - UnitShield(h.Target));
+            int d = h.Target.Card.TakesNoDamage ? 0 : Math.Max(0, h.Damage - UnitShield(h.Target));
             if (d > 0 && h.Source is not null && h.Source.Has(Keyword.Plague))
                 Weaken(h.Target, d, d); // 【疫病】：ダメージの代わりに -d/-d（受ける前の攻撃力で反撃するのは、Hit を先に作っているため）
             else
             {
                 h.Target.Hp -= d;
                 Events?.Add(new UnitDamaged(h.Target.Id, d, (h.Source ?? h.Origin)?.Id, _group, h.Target.Hp));
+                if (d > 0 && h.Target.Card.LinksDamageToSide && SideOf(h.Target) is int side and >= 0)
+                    (linked ??= new()).Add((side, d, (h.Source ?? h.Origin)?.Id));
             }
             hits[i] = h with { Damage = d };
         }
+        // 生き人形：受けた戦闘ダメージを、今いる側のプレイヤーも受ける（破壊の片付けの前に、いる側を決める）
+        if (linked is not null)
+            foreach (var (side, d, src) in linked)
+                HurtFace(side, d, src);
         // 道連れ：戦闘で破壊されたら、それにダメージを与えたユニットも破壊する
         foreach (var h in hits)
             if (h.Source is not null && h.Damage > 0 && h.Target.Hp <= 0 && h.Target.Has(Keyword.Poison) && h.Source.Hp > 0)

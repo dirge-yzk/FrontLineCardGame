@@ -69,6 +69,15 @@ public sealed class Card
     internal readonly bool HasAllyDeath;
     /// <summary>後衛から前進しない（魔術師）</summary>
     public bool NoAdvance { get; }
+    internal readonly bool HasAfterAttack;
+    /// <summary>正面を飛び越えて後衛を攻撃する（軽業師）</summary>
+    public bool Vaults { get; }
+    /// <summary>受けたダメージを今いる側のプレイヤーも受ける（生き人形）</summary>
+    public bool LinksDamageToSide { get; }
+    /// <summary>ダメージを受けない（時空装置）</summary>
+    public bool TakesNoDamage { get; }
+    /// <summary>ユニットと戦う時、相手の耐久力と同じ攻撃力で戦う（異界の捕食者）</summary>
+    public bool MatchesHp { get; }
     /// <summary>破壊をターン終了時まで待つ（<see cref="Ability.DefersDeath"/>）</summary>
     public bool DefersDeath { get; }
     /// <summary>出したターンには【射撃】で撃たない（魔術師）</summary>
@@ -100,6 +109,11 @@ public sealed class Card
         HasCombatFaceDamage = abilities.Any(a => a.Overrides(nameof(Ability.OnCombatFaceDamage)));
         HasAllyDeath = abilities.Any(a => a.Overrides(nameof(Ability.OnAllyDeath)));
         NoAdvance = abilities.Any(a => a.NoAdvance);
+        HasAfterAttack = abilities.Any(a => a.Overrides(nameof(Ability.OnAfterAttack)));
+        Vaults = abilities.Any(a => a.Vaults);
+        LinksDamageToSide = abilities.Any(a => a.LinksDamageToSide);
+        TakesNoDamage = abilities.Any(a => a.TakesNoDamage);
+        MatchesHp = abilities.Any(a => a.MatchesHp);
         DefersDeath = abilities.Any(a => a.DefersDeath);
         HoldsFireOnPlayTurn = abilities.Any(a => a.HoldsFireOnPlayTurn);
         FrontCombatDamageBonus = abilities.Sum(a => a.FrontCombatDamageBonus);

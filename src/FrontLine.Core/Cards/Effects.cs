@@ -537,3 +537,52 @@ public sealed class BlackMarket(int damage) : Installation
     // 評価は相手の戦闘までしか読まないので、この先の数ターンで引く分とマナの分を足す（修道院の 3.0 に、マナの分を上乗せ）
     public override double AiValue(Game g, int owner) => 3.5;
 }
+
+// ---------------- 第六弾「道化と狂気」 ----------------
+
+/// <summary>対象の相手の前衛と同じ攻撃力と耐久力の鏡像（能力なし）を、その正面（自分の空いている前衛）に出す。写し鏡</summary>
+public sealed class MirrorFacing : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        if (g.At(1 - p, Row.Front, t.Col) is not { } e || g.At(p, Row.Front, t.Col) is not null) return;
+        var token = Card.Token(CardPool.MirrorImage.Name, e.Atk, Math.Max(1, e.Hp)).Numbered(CardPool.MirrorImage.No).InSet(6);
+        g.Summon(p, Row.Front, t.Col, token);
+        g.Refresh();
+    }
+}
+
+/// <summary>両プレイヤーのライフを入れ替える。魂の天秤</summary>
+public sealed class SwapLife : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t) => g.SwapLife();
+}
+
+/// <summary>すべてのユニット（【禁呪】を除く）のダメージを取り除き、強化と弱体化をすべてなくす。時間の巻き戻し</summary>
+public sealed class RewindAll : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        foreach (var (_, u) in g.AllUnits().ToList())
+            if (!u.Has(Keyword.Untargetable)) g.ResetUnit(u);
+        g.Refresh();
+    }
+}
+
+/// <summary>対象の相手のユニット1体を除外し、その場所に時空装置を出す。時空装置は置かれた側のターン終了時に破壊され、除外したユニットを同じ場所に出す。時間からの影</summary>
+public sealed class ExileUntilTurnEnd : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        int q = 1 - p;
+        if (g.At(q, t.Row, t.Col) is null) return;
+        var pos = new Pos(q, t.Row, t.Col);
+        var u = g.Take(q, t.Row, t.Col);
+        g.Events?.Add(new UnitDestroyed(u.Id, pos, false));
+        var device = CardPool.ChronoDevice;
+        g.Put(q, t.Row, t.Col, new Unit(device, device.Hp, q, g.Turn) { Held = u.Card, HeldOwner = u.Owner });
+        g.Refresh();
+    }
+
+    // AI の評価は相手のターン終了まで進めるので、戻ってきた後の盤面で数えられる（ここで足し引きしない）
+}
