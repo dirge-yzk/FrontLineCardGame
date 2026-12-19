@@ -435,7 +435,7 @@ public sealed class BurnInstallationOrGrow(int atk, int hp) : SpellEffect
     }
 }
 
-// ---------------- 第四弾「遊牧・城塞」（docs/expansion-04.md） ----------------
+// ---------------- 第四弾「遊牧と城塞」（docs/expansion-04.md） ----------------
 
 /// <summary>対象の相手のユニットを、トークンに変える（破壊ではない）。放牧（羊）</summary>
 public sealed class TransformTarget(Card token) : SpellEffect
@@ -491,25 +491,6 @@ public sealed class GrantHpCombat : SpellEffect
 public sealed class GainManaThisTurn(int amount) : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t) => g.GainMana(p, amount);
-}
-
-/// <summary>対象の自分のユニットを手札に戻し、このターンのマナをそのカードのコストだけ増やす（トークンは消え、増えない）。質入れ</summary>
-public sealed class Pawn : SpellEffect
-{
-    public override void Resolve(Game g, int p, Target t)
-    {
-        if (g.At(p, t.Row, t.Col) is not { } u) return;
-        int mana = u.Card.IsToken ? 0 : u.Card.Cost;
-        g.ReturnToHand(new Pos(p, t.Row, t.Col));
-        g.GainMana(p, mana);
-    }
-}
-
-/// <summary>このスペルが場にある限り、自分のコスト min 以上のユニットのコストを N 減らす。手付金</summary>
-public sealed class DiscountWhileOnField(int minCost, int amount) : SpellEffect, ICostDiscount
-{
-    public override void Resolve(Game g, int p, Target t) { }
-    public int Discount(Card unit) => unit.Cost >= minCost ? amount : 0;
 }
 
 /// <summary>【設置】自分のコスト min 以上のユニットのコストを N 減らす。大市場</summary>

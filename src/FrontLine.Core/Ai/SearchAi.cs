@@ -37,7 +37,7 @@ public sealed class SearchAi : IPlayerAi
                 var c = g.Clone();
                 int left = mana - g.CostOf(p, card);
                 c.Play(p, card, target);
-                // このターンのマナが増える手（金貨袋・質入れ）と、コストを下げる手（手付金・大市場・問屋）は、続けて出す1枚まで読む
+                // このターンのマナが増える手（金貨袋）と、コストを下げる手（大市場）は、続けて出す1枚まで読む
                 double follow = double.NegativeInfinity;
                 if (!c.IsOver && (c.ManaGain[p] > 0 || HasDiscount(card)))
                 {

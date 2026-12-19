@@ -153,63 +153,26 @@ public partial class CardScenarioTests
         Assert.Equal(0, g.TakeManaGain(0));
     }
 
-    // 質入れ: 自分のユニットを手札に戻し、そのカードのコストだけマナ。強化はなくなる。トークンは消えてマナなし
-    [Fact, Covers(149)]
-    public void Pawn_ReturnsUnitForMana()
-    {
-        var g = NewGame();
-        var u = Put(g, 0, Row.Front, 0, Get(158)); // 大商人 5コスト
-        g.GrowUnit(u, 2, 2);
-        Cast(g, 0, 149, Target.Slot(Row.Front, 0));
-        Assert.Null(g.At(0, Row.Front, 0));
-        Assert.Contains(Get(158), g.Hand[0]);
-        Assert.Equal(5, g.TakeManaGain(0));
-
-        g = NewGame();
-        Put(g, 0, Row.Front, 0, CardPool.Hound);
-        Cast(g, 0, 149, Target.Slot(Row.Front, 0));
-        Assert.Null(g.At(0, Row.Front, 0));
-        Assert.Empty(g.Hand[0]);
-        Assert.Equal(0, g.TakeManaGain(0));
-    }
-
     // ====================================================================
-    // コスト軽減：手付金・大市場・問屋
+    // コスト軽減：大市場
     // ====================================================================
 
-    // 「コスト○以上」はカードのコストで判定。重なる。1より下がらない（0のものは0のまま）。スペルは下がらない
-    [Fact, Covers(150), Covers(153), Covers(157)]
-    public void Discounts_StackDownToOne()
+    // 「コスト6以上」はカードのコストで判定。自分のユニットだけ。スペルは下がらない
+    [Fact, Covers(153)]
+    public void Market_DiscountsBigUnits()
     {
         var g = NewGame();
-        StackDeck(g, 0, 3);
-        Put(g, 0, Row.Front, 0, Get(157)); // 問屋：ユニット -1
-        Assert.Equal(4, g.CostOf(0, Get(158))); // 大商人 5
-        Assert.Equal(5, g.CostOf(1, Get(158))); // 相手には効かない
-        Cast(g, 0, 150, Target.None); // 手付金：5以上 -2、1枚引く
-        Assert.Single(g.Hand[0]);
-        Assert.Equal(2, g.CostOf(0, Get(158)));
-        Assert.Equal(1, g.CostOf(0, Get(152))); // 剣客 2：5未満なので問屋の -1 だけ
         Cast(g, 0, 153, Target.None); // 大市場：6以上 -3
-        Assert.Equal(1, g.CostOf(0, Get(172))); // 疫病神 6（6−3−2−1 で0 → 1）
-        Assert.Equal(2, g.CostOf(0, Get(158))); // 5 は大市場の対象外
-        Assert.Equal(0, g.CostOf(0, Get(148))); // スペルは下がらない
         Assert.NotNull(g.InstallationOf(0));
+        Assert.Equal(3, g.CostOf(0, Get(172))); // 疫病神 6
+        Assert.Equal(6, g.CostOf(1, Get(172))); // 相手には効かない
+        Assert.Equal(5, g.CostOf(0, Get(158))); // 大商人 5 は対象外
+        Assert.Equal(0, g.CostOf(0, Get(148))); // スペルは下がらない
     }
 
     // ====================================================================
     // 引く
     // ====================================================================
-
-    // 行商人: プレイした時1枚引く
-    [Fact, Covers(151)]
-    public void Peddler_Draws()
-    {
-        var g = NewGame();
-        StackDeck(g, 0, 3);
-        PlaceUnit(g, 0, Get(151), Row.Front, 0);
-        Assert.Single(g.Hand[0]);
-    }
 
     // 大商人: プレイした時、手札が5枚になるまで引く
     [Fact, Covers(158)]
@@ -241,31 +204,6 @@ public partial class CardScenarioTests
         Assert.Equal(2, g.Hand[0].Count);
     }
 
-    // 浮浪者: ライフで負けている間 +2/+2（同じライフでは満たさない）
-    [Fact, Covers(163)]
-    public void Vagrant_GrowsWhenBehind()
-    {
-        var g = NewGame();
-        var u = Put(g, 0, Row.Front, 0, Get(163)); // 2/3
-        Assert.Equal((2, 3), (u.Atk, u.Hp));
-        g.Life[0] = 15;
-        g.Refresh();
-        Assert.Equal((4, 5), (u.Atk, u.Hp));
-    }
-
-    // 掏摸: プレイした時、ライフで負けていれば2枚引く
-    [Fact, Covers(164)]
-    public void Pickpocket_DrawsWhenBehind()
-    {
-        var g = NewGame();
-        StackDeck(g, 0, 5);
-        PlaceUnit(g, 0, Get(164), Row.Front, 0);
-        Assert.Empty(g.Hand[0]);
-        g.Life[0] = 15;
-        PlaceUnit(g, 0, Get(164), Row.Front, 1);
-        Assert.Equal(2, g.Hand[0].Count);
-    }
-
     // 一揆: ライフで負けていれば、その差のダメージ（相手を自分と同じライフにする）
     [Fact, Covers(167)]
     public void Uprising_EvensLife()
@@ -288,24 +226,6 @@ public partial class CardScenarioTests
         Assert.Equal(14, g.Life[0]);
         g.Battle(0);
         Assert.Equal(14, g.Life[1]);
-    }
-
-    // 顔役: 自分のターン終了時、ライフで負けていれば1枚引く
-    [Fact, Covers(171)]
-    public void Boss_DrawsAtTurnEndWhenBehind()
-    {
-        var g = NewGame();
-        StackDeck(g, 0, 3);
-        Put(g, 0, Row.Front, 0, Get(171));
-        g.EndTurn(0);
-        Assert.Empty(g.Hand[0]);
-
-        g = NewGame();
-        StackDeck(g, 0, 3);
-        g.Life[0] = 12;
-        Put(g, 0, Row.Front, 0, Get(171));
-        g.EndTurn(0);
-        Assert.Single(g.Hand[0]);
     }
 
     // 疫病神: 自分のライフ1点につき -1/-1。ライフ20なら 0/0 で破壊。回復すれば縮む

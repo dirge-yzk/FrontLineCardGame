@@ -585,7 +585,7 @@ public sealed class Tentacles : Ability
     }
 }
 
-// ---------------- 第四弾「遊牧・城塞」（docs/expansion-04.md） ----------------
+// ---------------- 第四弾「遊牧と城塞」（docs/expansion-04.md） ----------------
 
 /// <summary>プレイした時、両隣の列の空いている前衛にトークンを1体ずつ出す。牧童（猟犬）</summary>
 public sealed class FlankTokensOnPlay(Card token) : Ability
@@ -635,12 +635,6 @@ public sealed class NextTurnManaOnPlay(int mana) : Ability
     public override void OnPlay(Game g, Unit self, Pos pos) => g.AddNextTurnMana(pos.Player, mana);
 }
 
-/// <summary>場にある限り、自分の手札のユニットのコストを N 減らす。問屋</summary>
-public sealed class DiscountUnits(int amount) : Ability, ICostDiscount
-{
-    public int Discount(Card unit) => amount;
-}
-
 /// <summary>プレイした時、自分の手札が N 枚になるまで引く。大商人</summary>
 public sealed class DrawUpToOnPlay(int hand) : Ability
 {
@@ -651,25 +645,6 @@ public sealed class DrawUpToOnPlay(int hand) : Ability
     }
 }
 
-/// <summary>自分のライフが相手より少ない間、+A/+H。浮浪者</summary>
-public sealed class WhileBehindStats(int atk, int hp) : Ability
-{
-    public override void Continuous(Game g, Unit self, Pos pos)
-    {
-        if (g.Behind(pos.Player)) self.AddAura(atk, hp);
-    }
-}
-
-/// <summary>プレイした時、自分のライフが相手より少ないなら N 枚引く。掏摸</summary>
-public sealed class DrawIfBehindOnPlay(int count) : Ability
-{
-    public override void OnPlay(Game g, Unit self, Pos pos)
-    {
-        if (!g.Behind(pos.Player)) return;
-        for (int i = 0; i < count; i++) g.DrawCard(pos.Player);
-    }
-}
-
 /// <summary>プレイした時、自分に N ダメージ。暴徒</summary>
 public sealed class SelfDamageOnPlay(int damage) : Ability
 {
@@ -677,15 +652,6 @@ public sealed class SelfDamageOnPlay(int damage) : Ability
     {
         g.HurtFace(pos.Player, g.FaceDamage(pos.Player, damage));
         g.Refresh();
-    }
-}
-
-/// <summary>自分のターン終了時、自分のライフが相手より少ないなら1枚引く。顔役</summary>
-public sealed class DrawAtTurnEndIfBehind : Ability
-{
-    public override void OnTurnEnd(Game g, Unit self, Pos pos, int active)
-    {
-        if (active == pos.Player && g.Behind(pos.Player)) g.DrawCard(pos.Player);
     }
 }
 

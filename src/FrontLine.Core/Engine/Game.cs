@@ -33,7 +33,7 @@ public sealed class Game
     public readonly int[] Fatigue = new int[2];
     /// <summary>次の自分のターン開始時に足すマナ（魔力の泉）。そのターンの開始時に使い切る</summary>
     public readonly int[] NextTurnMana = new int[2];
-    /// <summary>このターンに増えたマナ（金貨袋・質入れ）。手番の側（AI・GameSession）が TakeManaGain で受け取って使えるマナに足す</summary>
+    /// <summary>このターンに増えたマナ（金貨袋）。手番の側（AI・GameSession）が TakeManaGain で受け取って使えるマナに足す</summary>
     public readonly int[] ManaGain = new int[2];
     /// <summary>設置の上の印の数（大聖堂の祈り・宝の地図の宝）。設置が場を離れると0に戻る</summary>
     public readonly int[] Marks = new int[2];
@@ -317,7 +317,7 @@ public sealed class Game
         return c;
     }
 
-    /// <summary>場にある軽減（手付金・大市場・問屋）の合計。判定はカードに書かれたコスト。重なる</summary>
+    /// <summary>場にある軽減（大市場。スペル・設置・ユニットのどれに付いてもよい）の合計。判定はカードに書かれたコスト。重なる</summary>
     public int Discount(int p, Card unit)
     {
         int d = 0;
@@ -333,7 +333,7 @@ public sealed class Game
         return d;
     }
 
-    /// <summary>このターンのマナを増やす（金貨袋・質入れ）</summary>
+    /// <summary>このターンのマナを増やす（金貨袋）</summary>
     public void GainMana(int p, int amount) => ManaGain[p] += amount;
 
     /// <summary>このターンに増えたマナを受け取る（手番の側が、使えるマナに足す）</summary>
@@ -342,19 +342,6 @@ public sealed class Game
         int m = ManaGain[p];
         ManaGain[p] = 0;
         return m;
-    }
-
-    /// <summary>
-    /// 自分のユニットを持ち主の手札に戻す（質入れ）。ダメージと強化はなくなる。トークンは消える。破壊ではない
-    /// </summary>
-    public void ReturnToHand(Pos pos)
-    {
-        var u = Take(pos.Player, pos.Row, pos.Col);
-        Events?.Add(new UnitDestroyed(u.Id, pos, !u.Card.IsToken));
-        for (int i = _buffs.Count - 1; i >= 0; i--)
-            if (_buffs[i].Unit == u) _buffs.RemoveAt(i);
-        if (!u.Card.IsToken) Hand[u.Owner].Add(u.Card);
-        Refresh();
     }
 
     /// <summary>永続の -A/-H（疫病・汚染水）。攻撃力は0で止める（それより下の分は捨てる）</summary>
