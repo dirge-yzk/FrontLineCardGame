@@ -17,16 +17,16 @@ public partial class CardScenarioTests
         g.Deck[p].AddRange(cards);
     }
 
-    // 事前準備: デッキに0コスト 4/5【先制攻撃】の用心棒を3枚加え、1枚引く。用心棒は手札から0マナで出せる
+    // 事前準備: デッキに0コスト 4/5【先制攻撃】の用心棒を2枚加え、1枚引く。用心棒は手札から0マナで出せる
     [Fact, Covers(196)]
     public void Preparation_ShufflesBodyguardsAndDraws()
     {
         var g = NewGame();
         StackDeck(g, 0, 5);
         Cast(g, 0, 196, Target.None);
-        Assert.Equal(7, g.Deck[0].Count);
+        Assert.Equal(6, g.Deck[0].Count);
         Assert.Single(g.Hand[0]);
-        Assert.Equal(3, g.Deck[0].Concat(g.Hand[0]).Count(c => c == CardPool.Bodyguard));
+        Assert.Equal(2, g.Deck[0].Concat(g.Hand[0]).Count(c => c == CardPool.Bodyguard));
 
         var guard = Hold(g, 0, CardPool.Bodyguard);
         Assert.Equal(0, g.CostOf(0, guard));

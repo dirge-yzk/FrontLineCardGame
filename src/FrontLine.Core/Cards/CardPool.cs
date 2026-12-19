@@ -127,7 +127,7 @@ public static class CardPool
         Unit(176, "綱渡り", 2, 2, 3, "中央から1列離れるごとに、+1/+0する。", new AtkPerColumnDistance(int.MaxValue)),
         Unit(177, "妖刀", 2, 7, 3, "攻撃後、正面が空いていれば、そこへ移り、相手のユニットになる。", new DefectAfterAttack()),
         Unit(179, "人間大砲", 3, 0, 2, "前進時、相手に5ダメージを与え、破壊される。", new CannonOnAdvance(5)),
-        Unit(180, "軽業師", 2, 3, 2, "正面の相手の前衛を飛び越え、同じ列の相手の後衛を攻撃する。後衛がいなければ、相手を攻撃する。", new Vault()),
+        Unit(180, "軽業師", 2, 3, 3, "正面の相手の前衛を飛び越え、同じ列の相手の後衛を攻撃する。後衛がいなければ、相手を攻撃する。", new Vault()),
         Unit(181, "復活の棺", 3, 5, 5, "【再生:5】自分の戦場で破壊時、相手の同じ列の空いている場所に出て、相手のユニットになる。", new Regen(5), new DefectOnDeath()),
         SpellCard(182, "写し鏡", 3, TargetRule.EnemyFrontFacingEmpty, "対象の相手の前衛と同じ攻撃力と耐久力の鏡像を、その正面に出す。", new MirrorFacing()),
         SpellCard(183, "魂の天秤", 5, TargetRule.None, "自分と相手のライフを入れ替える。", new SwapLife()),
@@ -137,7 +137,7 @@ public static class CardPool
         Unit(187, "虚空", 4, 4, 4, "すべてのユニットは【貫通】を持つ。", new AllTrample()),
         Unit(188, "頂点捕食者", 5, 3, 5, "ユニットと戦う時、その耐久力と同じ攻撃力で戦う。", new MatchHp()),
         Unit(189, "落とし子", 6, 0, 1, Plague, "【疫病】プレイ時、攻撃力と耐久力を、戦場で最も高い値にする。", new CopyHighestStats()),
-        Unit(192, "眠れる神", 25, 12, 10, Trample, "【貫通】ターン数1につき、コストを-1する。すべてのユニットを-2/-0する。", new CheaperPerTurn(25), new WeakenAll(2)),
+        Unit(192, "眠れる神", 27, 12, 10, Trample, "【貫通】ターン数1につき、コストを-1する。すべてのユニットを-2/-0する。", new CheaperPerTurn(27), new WeakenAll(2)),
     ]);
 
     // ---------------- EX1弾（docs/expansion-ex1.md。4枚。ゲームに入れた） ----------------
@@ -146,7 +146,7 @@ public static class CardPool
 
     public static IReadOnlyList<Card> ExpansionEx1 => _ex1 ??= InSet(ExSet1,
     [
-        SpellCard(196, "事前準備", 2, TargetRule.None, "デッキに0コスト 4/5【先制攻撃】の用心棒を3枚加える。カードを1枚引く。", new ShuffleIntoDeck(Bodyguard, 3), new Draw(1)),
+        SpellCard(196, "事前準備", 2, TargetRule.None, "デッキに0コスト 4/5【先制攻撃】の用心棒を2枚加える。カードを1枚引く。", new ShuffleIntoDeck(Bodyguard, 2), new Draw(1)),
         SpellCard(198, "仮面舞踏会", 3, TargetRule.None, "カードを6枚引き、手札からランダムに2枚を相手の手札に加える。自分と相手のデッキを入れ替える。", new Masquerade(6, 2)),
     ]);
     private static IReadOnlyList<Card>? _ex1;
