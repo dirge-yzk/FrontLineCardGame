@@ -80,14 +80,14 @@ public sealed class Captain(int amount) : Ability
     }
 }
 
-/// <summary>前衛にいる間、ほかの自分の前衛すべての攻撃 +N。将軍</summary>
+/// <summary>前衛にいる間、自分の前衛すべて（このユニット自身も含む）の攻撃 +N。将軍</summary>
 public sealed class General(int amount) : Ability
 {
     public override void Continuous(Game g, Unit self, Pos pos)
     {
         if (pos.Row != Row.Front) return;
         for (int c = g.MinCol; c <= g.MaxCol; c++)
-            if (c != pos.Col) g.At(pos.Player, Row.Front, c)?.AddAura(amount);
+            g.At(pos.Player, Row.Front, c)?.AddAura(amount); // 自分自身も含む
     }
 }
 
@@ -350,13 +350,13 @@ public sealed class Symbiote : Ability
 
 // ---------------- 第7弾 ----------------
 
-/// <summary>プレイした時、ほかのすべてのユニット（自分のも）に N ダメージ。地割れの巨獣</summary>
+/// <summary>プレイした時、すべてのユニット（自分のも、このユニット自身も）に N ダメージ。崩地蟲</summary>
 public sealed class Quake(int damage) : Ability
 {
     public override void OnPlay(Game g, Unit self, Pos pos)
     {
         foreach (var (_, u) in g.AllUnits().ToList())
-            if (u != self) g.Hurt(u, damage, self);
+            g.Hurt(u, damage, self);
     }
 }
 
@@ -389,16 +389,13 @@ public sealed class ScorchEnemies(int damage, bool withFace = false) : Ability
     }
 }
 
-/// <summary>プレイした時、ほかの自分のユニットすべてをずっと +N/+N。英雄王</summary>
+/// <summary>プレイした時、自分のユニットすべて（このユニット自身も含む）をずっと +N/+N。皇帝</summary>
 public sealed class RallyAll(int amount) : Ability
 {
     public override void OnPlay(Game g, Unit self, Pos pos)
     {
         foreach (var (_, u) in g.UnitsOf(pos.Player).ToList())
-            if (u != self)
-            {
-                g.GrowUnit(u, amount);
-            }
+            g.GrowUnit(u, amount);
     }
 }
 
@@ -607,7 +604,7 @@ public sealed class WhileColumnShared(int atk) : Ability
     }
 }
 
-/// <summary>同じ列（sameCol）と隣の列（adjCols）の、他の自分のユニットを +A/+H。櫓・射楼・石垣・城主</summary>
+/// <summary>同じ列（sameCol）と隣の列（adjCols）の、自分のユニット（このユニット自身も含む）を +A/+H。櫓・城主</summary>
 public sealed class ColumnAura(int atk, int hp, bool sameCol, bool adjCols) : Ability
 {
     public override void Continuous(Game g, Unit self, Pos pos)
@@ -616,7 +613,7 @@ public sealed class ColumnAura(int atk, int hp, bool sameCol, bool adjCols) : Ab
         {
             if (c == pos.Col ? !sameCol : !adjCols) continue;
             for (int r = 0; r < 2; r++)
-                if (g.At(pos.Player, (Row)r, c) is { } u && u != self) u.AddAura(atk, hp);
+                g.At(pos.Player, (Row)r, c)?.AddAura(atk, hp); // 自分自身も含む
         }
     }
 }
@@ -868,13 +865,13 @@ public sealed class CheaperPerTurn(int cost) : Ability
     public override int CostDelta(Game g, int p) => -Math.Min(g.Turn, cost - 1);
 }
 
-/// <summary>場にいる間、他のユニットすべてを -N/-0。眠れる神</summary>
-public sealed class WeakenOthers(int amount) : Ability
+/// <summary>場にいる間、すべてのユニット（このユニット自身も含む）を -N/-0。眠れる神</summary>
+public sealed class WeakenAll(int amount) : Ability
 {
     public override void Continuous(Game g, Unit self, Pos pos)
     {
         foreach (var (_, u) in g.AllUnits())
-            if (u != self) u.AddAura(-amount);
+            u.AddAura(-amount); // 自分自身も含む
     }
 
     public override double AiValue(Game g, Unit self, Pos pos)
@@ -882,7 +879,6 @@ public sealed class WeakenOthers(int amount) : Ability
         double v = 0;
         foreach (var (p2, u) in g.AllUnits())
         {
-            if (u == self) continue;
             int red = Math.Min(amount, Math.Max(0, u.Card.Atk + u.Grow + u.Bonus));
             v += p2.Player == pos.Player ? -red : red;
         }

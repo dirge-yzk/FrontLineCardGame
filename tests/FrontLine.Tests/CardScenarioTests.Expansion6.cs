@@ -403,6 +403,26 @@ public partial class CardScenarioTests
         Assert.True(s.Has(Keyword.Trample));
     }
 
+    // 「他の」を外したカードは、自分自身も強化・弱体化・ダメージを受け、場では元の値になる
+    [Fact, Covers(135), Covers(141), Covers(48), Covers(54), Covers(55)]
+    public void SelfIncludedAuras_RestoreOriginalStats()
+    {
+        var g = NewGame();
+        var tower = Put(g, 0, Row.Rear, 0, Get(135)); // 櫓 1/2 +0/+2
+        Assert.Equal((1, 4), (tower.Atk, tower.Hp));
+        var lord = Put(g, 0, Row.Front, 1, Get(141)); // 城主 3/5 +1/+1
+        Assert.Equal((4, 6), (lord.Atk, lord.Hp));
+        var gen = Put(g, 0, Row.Front, 3, Get(48)); // 将軍 4/6 前衛で +1/+0
+        Assert.Equal(5, gen.Atk);
+
+        g = NewGame();
+        var emp = PlaceUnit(g, 0, Get(55), Row.Front, 0); // 皇帝 3/4 +2/+2
+        Assert.Equal((5, 6), (emp.Atk, emp.Hp));
+        var quake = PlaceUnit(g, 0, Get(54), Row.Front, 1); // 崩地蟲 6/10 に自分も2ダメージ
+        Assert.Equal(8, quake.Hp);
+        Assert.Equal(4, emp.Hp);
+    }
+
     // 第六弾は候補なので All には入らず、Everything と --sets=6 で使う
     [Fact]
     public void Expansion6_IsCandidateOnly()

@@ -78,13 +78,13 @@ public static class CardPool
         SpellCard(145, "放牧", 2, TargetRule.EnemyUnit, "対象の、攻撃力3以下の相手のユニット1体を、0/1の羊にする。", new TransformTarget(Sheep, maxAtk: 3)),
         // 城塞
         SpellCard(133, "補強", 2, TargetRule.OwnUnit, "対象の自分のユニット1体を+0/+4する。カードを1枚引く。", new GrowOwnTarget(0, 4), new Draw(1)),
-        Unit(135, "櫓", 3, 1, 4, Shooter, "【射撃】同じ列の他の自分のユニットを+0/+2する。", new ColumnAura(0, 2, sameCol: true, adjCols: false)),
+        Unit(135, "櫓", 3, 1, 2, Shooter, "【射撃】同じ列の自分のユニットを+0/+2する。", new ColumnAura(0, 2, sameCol: true, adjCols: false)),
         Unit(136, "矢狭間", 4, 2, 4, Shooter, "【射撃】同じ列に他の自分のユニットがいる間、+2/+0する。", new WhileColumnShared(2)),
         Unit(137, "射楼", 1, 0, 4, "同じ列の他の自分のユニットは【射撃】と【先制攻撃】を持つ。", new GrantToColumn(Shooter | FirstStrike)),
         SpellCard(147, "籠城", 1, TargetRule.None, "自分のユニットすべてを+0/+2する。カードを1枚引く。", new GrowAllOwn(0, 2), new Draw(1)),
         SpellCard(138, "盾撃", 1, TargetRule.None, "今いる自分のユニットの攻撃力を、攻撃力と耐久力のうち高い方にする。カードを1枚引く。", new GrantHpCombat(), new Draw(1)),
         Unit(139, "大弩", 5, 2, 6, Shooter | Trample, "【射撃】【貫通】"),
-        Unit(141, "城主", 6, 4, 6, "同じ列と隣の列の他の自分のユニットを+1/+1する。", new ColumnAura(1, 1, sameCol: true, adjCols: true)),
+        Unit(141, "城主", 6, 3, 5, "同じ列と隣の列の自分のユニットを+1/+1する。", new ColumnAura(1, 1, sameCol: true, adjCols: true)),
         // テーマなし
         SpellCard(142, "物々交換", 0, TargetRule.None, "手札からランダムに2枚捨てる。その後、カードを4枚引く。", new DiscardRandom(2), new Draw(4)),
     ]);
@@ -142,7 +142,7 @@ public static class CardPool
         Unit(189, "落とし子", 6, 0, 1, Plague, "【疫病】プレイした時、攻撃力を場で最も高い攻撃力に、耐久力を場で最も高い耐久力にする。", new CopyHighestStats()),
         Unit(190, "時空の神", 8, 6, 8, Untargetable, "【禁呪】このユニットが場にいる間、すべての列は互いに隣り合っているものとして扱う。", new AllColumnsAdjacent()),
         Unit(191, "深海の王", 8, 6, 9, "このユニットが場にいる間、すべてのユニットの攻撃力は、耐久力を超えない。", new CapAtkByHp()),
-        Unit(192, "眠れる神", 20, 10, 10, Trample, "【貫通】このカードのコストは、このゲームのターン数だけ少ない。このユニットが場にいる間、他のユニットすべてを-2/-0する。", new CheaperPerTurn(20), new WeakenOthers(2)),
+        Unit(192, "眠れる神", 20, 12, 10, Trample, "【貫通】このカードのコストは、このゲームのターン数だけ少ない。このユニットが場にいる間、すべてのユニットを-2/-0する。", new CheaperPerTurn(20), new WeakenAll(2)),
     ]);
 
     /// <summary>すべてのカード（ゲームに入れたもの＋候補の第六弾）。--sets で絞るときと、No で探すときに使う</summary>
@@ -230,14 +230,14 @@ public static class CardPool
         Unit(46, "弩手部隊", 4, 2, 3, "前衛にプレイした時、同じ列の後衛が空いていれば、そこに【射撃】を持つ2/2の射手を出す。", new RearToken(ArcherToken)),
         Unit(47, "投石機", 5, 3, 4, "後衛にいる間、自分の戦闘フェイズの初めに、同じ列と隣の列の相手の前衛すべてに2ダメージを与える。", new Mortar(2)),
         // 6コスト以上
-        Unit(48, "将軍", 6, 5, 6, "前衛にいる間、ほかの自分の前衛すべてを+1/+0する。", new General(1)),
+        Unit(48, "将軍", 6, 4, 6, "前衛にいる間、自分の前衛すべてを+1/+0する。", new General(1)),
         Unit(49, "孤高の騎士", 4, 3, 4, "他の自分のユニットがいない間、+2/+2する。", new Lone(2, 2)),
         Unit(50, "共生獣", 6, 4, 6, "自分がダメージを受けるたび、このユニットのダメージを同じだけ取り除く。耐久力が0以下になっても、ターン終了時に正なら破壊されない。", new Symbiote()),
         Unit(51, "巨人", 7, 7, 8, Trample, "【貫通】"),
         Unit(52, "呪禁巨像", 6, 4, 8, Untargetable, "【禁呪】"),
         Unit(53, "迅雷竜", 7, 5, 5, Charge | FirstStrike | Trample, "【速攻】【先制攻撃】【貫通】"),
-        Unit(54, "崩地蟲", 7, 6, 8, "プレイした時、他のユニットすべてに2ダメージを与える。", new Quake(2)),
-        Unit(55, "皇帝", 7, 5, 6, "プレイした時、他の自分のユニットすべてを+2/+2する。", new RallyAll(2)),
+        Unit(54, "崩地蟲", 7, 6, 10, "プレイした時、すべてのユニットに2ダメージを与える。", new Quake(2)),
+        Unit(55, "皇帝", 7, 3, 4, "プレイした時、自分のユニットすべてを+2/+2する。", new RallyAll(2)),
         Unit(56, "殲滅竜", 10, 10, 10, "プレイした時、相手のユニットすべてと相手プレイヤーに5ダメージを与える。", new ScorchEnemies(5, withFace: true)),
 
         // スペル
