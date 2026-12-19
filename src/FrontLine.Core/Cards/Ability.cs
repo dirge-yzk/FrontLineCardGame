@@ -94,7 +94,7 @@ public abstract class Ability
     /// <summary>正面の相手の前衛を飛び越えて、同じ列の相手の後衛を攻撃する（後衛がいなければ本体）。軽業師</summary>
     public virtual bool Vaults => false;
 
-    /// <summary>ユニットと戦う時、相手の耐久力と同じ攻撃力で戦う。異界の捕食者</summary>
+    /// <summary>ユニットと戦う時、相手の耐久力と同じ攻撃力で戦う。頂点捕食者</summary>
     public virtual bool MatchesHp => false;
 
     /// <summary>後衛から前進しない。魔術師</summary>

@@ -60,7 +60,7 @@ public sealed class Unit
     public int Owner;
     /// <summary>場に出したターン（召喚酔いの判定）</summary>
     public int Played;
-    /// <summary>このターンは本体を攻撃できない（【速攻】でも）。寝返りで奪ったターン</summary>
+    /// <summary>このターンは本体を攻撃できない（【速攻】でも）。離反工作で奪ったターン</summary>
     public int NoFaceTurn = -1;
     /// <summary>一時的な攻撃の増加（鼓舞など。期限は Game の buff 一覧が管理）</summary>
     public int Bonus;

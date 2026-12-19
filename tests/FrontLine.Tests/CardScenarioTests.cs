@@ -825,7 +825,7 @@ public partial class CardScenarioTests
         Assert.Equal(1, far.Atk);
     }
 
-    // 伍長: 後衛にいても、隣の列の自分の前衛を +1/+0（隣の後衛には働かない）
+    // 切り込み隊長: 後衛にいても、隣の列の自分の前衛を +1/+0（隣の後衛には働かない）
     [Fact, Covers(29)]
     public void Captain_WorksFromRear()
     {
@@ -1005,7 +1005,7 @@ public partial class CardScenarioTests
         Assert.Equal((7, 7), (g.At(0, Row.Front, 0)!.Atk, g.At(0, Row.Front, 0)!.Hp));
     }
 
-    // 将軍: 前衛にいる間、ほかの自分の前衛すべては +1/+0（後衛と自分には働かない）
+    // 将軍: 自分の前衛すべて（前衛にいれば自分自身も）は +1/+0。後衛と相手には働かない
     [Fact, Covers(48)]
     public void General_BuffsOtherFronts()
     {
@@ -1022,14 +1022,14 @@ public partial class CardScenarioTests
         Assert.Equal(1, enemy.Atk);
     }
 
-    // 将軍: 後衛にいる間は働かない
+    // 将軍: 後衛にいても、自分の前衛すべてを +1/+0（後衛の将軍自身には働かない）
     [Fact, Covers(48)]
-    public void General_NoEffectFromRear()
+    public void General_WorksFromRear()
     {
         var g = NewGame();
-        Put(g, 0, Row.Rear, 0, Get(48));
+        var gen = Put(g, 0, Row.Rear, 0, Get(48));
         var a = Put(g, 0, Row.Front, 1, V(1, 1, 2));
-        Assert.Equal(1, a.Atk);
+        Assert.Equal((2, 4), (a.Atk, gen.Atk));
     }
 
     // 貫通: 余りを後衛へ

@@ -213,7 +213,7 @@ public sealed class DestroyAllUnits : SpellEffect
 
 // ---------------- 第二弾「陰謀と錬金」 ----------------
 
-/// <summary>相手の本体に N ダメージ。自分の場に他のスペル1枚につき、さらに per ダメージ（合わせて1回）。大爆成</summary>
+/// <summary>相手の本体に N ダメージ。自分の場に他のスペル1枚につき、さらに per ダメージ（合わせて1回）。大爆発</summary>
 public sealed class FacePerOwnSpell(int damage, int per) : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
@@ -409,7 +409,7 @@ public sealed class DestroyTargetOwnerHeals : SpellEffect
     }
 }
 
-/// <summary>すべてのユニットをずっと +1/+0 してから、それぞれの攻撃力と同じダメージ（同時。【禁呪】には効かない）。最後の審判</summary>
+/// <summary>すべてのユニットをずっと +1/+0 してから、それぞれの攻撃力と同じダメージ（同時。【禁呪】には効かない）。黙示録</summary>
 public sealed class DamageAllByOwnAtk : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
@@ -558,7 +558,7 @@ public sealed class SwapLife : SpellEffect
     public override void Resolve(Game g, int p, Target t) => g.SwapLife();
 }
 
-/// <summary>すべてのユニット（【禁呪】を除く）のダメージを取り除き、強化と弱体化をすべてなくす。時間の巻き戻し</summary>
+/// <summary>すべてのユニット（【禁呪】を除く）のダメージを取り除き、強化と弱体化をすべてなくす。時間の逆行</summary>
 public sealed class RewindAll : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)

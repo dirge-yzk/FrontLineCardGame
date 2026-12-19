@@ -303,7 +303,7 @@ public partial class CardScenarioTests
         g.DamageUnit(new Pos(0, Row.Front, 1), 3);
         Assert.Equal(3, wall.Atk);
 
-        // 寝返りで奪ったユニット（持ち主は相手）にも、今いる側の盾撃が効く
+        // 離反工作で奪ったユニット（持ち主は相手）にも、今いる側の盾撃が効く
         g = NewGame();
         StackDeck(g, 0, 3);
         var stolen = new Unit(V(3, 1, 6), 6, 1, 0);

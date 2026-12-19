@@ -16,7 +16,7 @@ public partial class CardScenarioTests
     // 錬金術
     // ====================================================================
 
-    // 大爆成: 本体に4。自分の場の他のスペル1枚につき+2（相手のスペルは数えない）
+    // 大爆発: 本体に4。自分の場の他のスペル1枚につき+2（相手のスペルは数えない）
     [Fact, Covers(78)]
     public void Detonation_CountsOwnOtherSpells()
     {
@@ -30,10 +30,10 @@ public partial class CardScenarioTests
         FieldSpell(g, 1, 59); // 相手のスペルは数えない
         Cast(g, 0, 78, Target.None);
         Assert.Equal(20 - 8, g.Life[1]);
-        Assert.Equal(3, g.OwnSpellsOnField(0)); // 大爆成自身も場に残る
+        Assert.Equal(3, g.OwnSpellsOnField(0)); // 大爆発自身も場に残る
     }
 
-    // 大爆成: 相手のユニットにも撃てる（相手プレイヤーか、相手のユニット1体）
+    // 大爆発: 相手のユニットにも撃てる（相手プレイヤーか、相手のユニット1体）
     [Fact, Covers(78)]
     public void Detonation_CanHitEnemyUnit()
     {
@@ -286,7 +286,7 @@ public partial class CardScenarioTests
         Assert.Equal(6, u.Atk);
     }
 
-    // 暴君: プレイした時、他の自分のユニットすべてを破壊し、その数だけ +2/+1。【速攻】
+    // 大悪魔: プレイした時、他の自分のユニットすべてを破壊し、その数だけ +2/+1。【速攻】
     [Fact, Covers(94)]
     public void Tyrant_DestroysAlliesAndGrows()
     {

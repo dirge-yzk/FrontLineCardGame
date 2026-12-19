@@ -141,7 +141,7 @@ public partial class CardScenarioTests
         Assert.Equal(25, g.Life[1]);
     }
 
-    // 最後の審判: すべてのユニットをずっと +1/+0 してから、それぞれの攻撃力と同じダメージ。【禁呪】には効かない
+    // 黙示録: すべてのユニットをずっと +1/+0 してから、それぞれの攻撃力と同じダメージ。【禁呪】には効かない
     [Fact, Covers(105)]
     public void LastJudgment_DamagesByOwnAtk()
     {
@@ -311,7 +311,7 @@ public partial class CardScenarioTests
         Assert.Equal(8, rear.Hp);
     }
 
-    // 呑海獣: 前衛に出した時、正面を破壊して今の数値を奪う（ダメージを受けていれば、その分少ない。【禁呪】も呑める）。正面が空いていれば何もしない
+    // 海中の恐怖: 前衛に出した時、正面を破壊して今の数値を奪う（ダメージを受けていれば、その分少ない。【禁呪】も呑める）。正面が空いていれば何もしない
     [Fact, Covers(119)]
     public void Leviathan_DevoursFrontAndTakesBaseStats()
     {

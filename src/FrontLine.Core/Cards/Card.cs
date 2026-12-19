@@ -72,7 +72,7 @@ public sealed class Card
     internal readonly bool HasAfterAttack;
     /// <summary>正面を飛び越えて後衛を攻撃する（軽業師）</summary>
     public bool Vaults { get; }
-    /// <summary>ユニットと戦う時、相手の耐久力と同じ攻撃力で戦う（異界の捕食者）</summary>
+    /// <summary>ユニットと戦う時、相手の耐久力と同じ攻撃力で戦う（頂点捕食者）</summary>
     public bool MatchesHp { get; }
     /// <summary>破壊をターン終了時まで待つ（<see cref="Ability.DefersDeath"/>）</summary>
     public bool DefersDeath { get; }
@@ -193,7 +193,7 @@ public enum TargetRule
     EnemyFront,
     /// <summary>自分の空いている前衛1か所（トークンを出すスペル）。空きがなければ対象なしで使える（何も出ない）</summary>
     OwnEmptyFront,
-    /// <summary>相手のユニット1体か、相手プレイヤー（Target.None）。大爆成</summary>
+    /// <summary>相手のユニット1体か、相手プレイヤー（Target.None）。大爆発</summary>
     EnemyUnitOrFace,
     /// <summary>場にある、このカードと名前の違うスペル1枚（自分のでも相手のでも）。複製</summary>
     SpellOnField,

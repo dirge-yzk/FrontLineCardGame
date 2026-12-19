@@ -53,7 +53,7 @@ public sealed class Game
     public List<GameEvent>? Events;
     /// <summary>手札を捨てる効果（喰札鬼）で捨てるカード。入っていればその順に捨て、空なら <see cref="ChooseDiscard"/> が自動で選ぶ（人が選ぶとき用）</summary>
     public Queue<Card>? PendingDiscards;
-    /// <summary>プレイする時に自分のユニットを破壊する効果（暴君）で破壊するユニットの個体ID。入っていればそれを、空なら <see cref="ChooseSacrifice"/> が自動で選ぶ（人が選ぶとき用）</summary>
+    /// <summary>プレイする時に自分のユニットを破壊する効果（大悪魔）で破壊するユニットの個体ID。入っていればそれを、空なら <see cref="ChooseSacrifice"/> が自動で選ぶ（人が選ぶとき用）</summary>
     public Queue<int>? PendingSacrifices;
     private int _lastUnitId;
     // 戦闘で同時に起きるダメージのまとまりの番号（イベント用。戦闘以外は0）
@@ -664,7 +664,7 @@ public sealed class Game
         Events?.Add(new UnitGrew(u.Id, amount, amount));
     }
 
-    /// <summary>ずっと +atk/+hp（攻撃と耐久で違う量。暴君）</summary>
+    /// <summary>ずっと +atk/+hp（攻撃と耐久で違う量。大悪魔）</summary>
     public void GrowUnit(Unit u, int atk, int hp)
     {
         u.Grow += hp;
@@ -684,7 +684,7 @@ public sealed class Game
         Events?.Add(new FaceDamaged(hi, d, null, _group, Life[hi]));
     }
 
-    /// <summary>ユニットのダメージを取り除き、スペルや能力で付いた修正（攻撃・耐久・キーワード・盾撃・凍結）をすべてなくす。常在効果は残る。時間の巻き戻し</summary>
+    /// <summary>ユニットのダメージを取り除き、スペルや能力で付いた修正（攻撃・耐久・キーワード・盾撃・凍結）をすべてなくす。常在効果は残る。時間の逆行</summary>
     public void ResetUnit(Unit u)
     {
         for (int i = _buffs.Count - 1; i >= 0; i--)
@@ -775,7 +775,7 @@ public sealed class Game
         Events?.Add(new UnitStatusAdded(u.Id, "Frozen"));
     }
 
-    /// <summary>プレイする時に破壊する自分のユニットを選ぶ（暴君）。PendingSacrifices があればそれ、なければ盤面の価値（AI の評価）が一番低いもの。いなければ null</summary>
+    /// <summary>プレイする時に破壊する自分のユニットを選ぶ（大悪魔）。PendingSacrifices があればそれ、なければ盤面の価値（AI の評価）が一番低いもの。いなければ null</summary>
     public Pos? ChooseSacrifice(int p)
     {
         if (PendingSacrifices is { Count: > 0 } q)
@@ -812,13 +812,13 @@ public sealed class Game
     /// <summary>最後に破壊されたユニットの場所（破壊された時に反応する能力が見る。簒奪者）</summary>
     public Pos LastKilledPos { get; private set; }
 
-    /// <summary>前衛のユニットが今のターンに本体を攻撃できるか（召喚酔いがない、または【速攻】。寝返りで奪ったターンは不可）</summary>
+    /// <summary>前衛のユニットが今のターンに本体を攻撃できるか（召喚酔いがない、または【速攻】。離反工作で奪ったターンは不可）</summary>
     public bool CanHitFace(Unit u) => (u.Played != Turn || u.Has(Keyword.Charge)) && u.NoFaceTurn != Turn;
 
     /// <summary>u が戦闘で与えるダメージ（攻撃力。盾撃を受けたユニットは Unit.Atk が耐久力との高い方になっている）</summary>
     public int CombatDamage(Unit u, int side) => u.Atk;
 
-    /// <summary>u がユニット e と戦う時に与えるダメージ。異界の捕食者は e の耐久力（受けているダメージを引いた残り）</summary>
+    /// <summary>u がユニット e と戦う時に与えるダメージ。頂点捕食者は e の耐久力（受けているダメージを引いた残り）</summary>
     public static int Dmg(Unit u, Unit e) => u.Card.MatchesHp ? Math.Max(0, e.Hp) : u.Atk;
 
     /// <summary>

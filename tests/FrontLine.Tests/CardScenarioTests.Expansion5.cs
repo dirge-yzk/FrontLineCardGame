@@ -167,7 +167,7 @@ public partial class CardScenarioTests
         var g = NewGame();
         Cast(g, 0, 153, Target.None); // 大市場：6以上 -3
         Assert.NotNull(g.InstallationOf(0));
-        Assert.Equal(5, g.CostOf(0, Get(172))); // 疫病神 8
+        Assert.Equal(5, g.CostOf(0, Get(172))); // 黒死 8
         Assert.Equal(8, g.CostOf(1, Get(172))); // 相手には効かない
         Assert.Equal(5, g.CostOf(0, Get(158))); // 大商人 5 は対象外
         Assert.Equal(0, g.CostOf(0, Get(148))); // スペルは下がらない
@@ -231,7 +231,7 @@ public partial class CardScenarioTests
         Assert.Equal(14, g.Life[1]);
     }
 
-    // 疫病神: 自分のライフ1点につき -1/-1。ライフ20なら 0/0 で破壊。回復すれば縮む
+    // 黒死: 自分のライフ1点につき -1/-1。ライフ20なら 0/0 で破壊。回復すれば縮む
     [Fact, Covers(172)]
     public void PlagueGod_ShrinksWithLife()
     {

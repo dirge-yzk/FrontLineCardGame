@@ -148,7 +148,7 @@ public partial class CardScenarioTests
         Assert.NotNull(g.At(0, Row.Front, 0));
     }
 
-    // 不死の棺: 持ち主の場で破壊されたら、相手の同じ列の空き（前衛、埋まっていれば後衛）に出て相手のユニットになる
+    // 復活の棺: 持ち主の場で破壊されたら、相手の同じ列の空き（前衛、埋まっていれば後衛）に出て相手のユニットになる
     [Fact, Covers(181)]
     public void UndyingCoffin_DefectsOnDeath()
     {
@@ -156,7 +156,7 @@ public partial class CardScenarioTests
         var u = Put(g, 0, Row.Front, 0, Get(181));
         g.DamageUnit(new Pos(0, Row.Front, 0), 9);
         var n = g.At(1, Row.Front, 0)!;
-        Assert.Equal("不死の棺", n.Card.Name);
+        Assert.Equal("復活の棺", n.Card.Name);
         Assert.Equal((0, 5), (n.Owner, n.Hp));
         Assert.DoesNotContain(Get(181), g.Grave[0]);
         // 相手の場で破壊されたら、持ち主の墓地へ（戻らない）
@@ -168,7 +168,7 @@ public partial class CardScenarioTests
         Put(g, 0, Row.Front, 0, Get(181));
         Put(g, 1, Row.Front, 0, V(1, 0, 5));
         g.DamageUnit(new Pos(0, Row.Front, 0), 9);
-        Assert.Equal("不死の棺", g.At(1, Row.Rear, 0)!.Card.Name);
+        Assert.Equal("復活の棺", g.At(1, Row.Rear, 0)!.Card.Name);
 
         // 【再生:5】各ターンの終了時にダメージを5取り除く
         g = NewGame();
@@ -222,7 +222,7 @@ public partial class CardScenarioTests
         Assert.Equal((17, 5), (g.Life[0], g.Life[1]));
     }
 
-    // 時間の巻き戻し: ダメージと強化・弱体化（【疫病】を含む）をなくす。常在効果は残る。【禁呪】には効かない。1枚引く
+    // 時間の逆行: ダメージと強化・弱体化（【疫病】を含む）をなくす。常在効果は残る。【禁呪】には効かない。1枚引く
     [Fact, Covers(184)]
     public void Rewind_ResetsModifiers()
     {
@@ -272,7 +272,7 @@ public partial class CardScenarioTests
         Assert.Equal(17, g.Life[1]);
     }
 
-    // 異界の捕食者: ユニットとは相手の耐久力で戦う。本体にはふつうの攻撃力
+    // 頂点捕食者: ユニットとは相手の耐久力で戦う。本体にはふつうの攻撃力
     [Fact, Covers(188)]
     public void Predator_MatchesHp()
     {

@@ -69,7 +69,7 @@ public sealed class Captain(int amount) : Ability
 {
     public override void Continuous(Game g, Unit self, Pos pos)
     {
-        foreach (int c in g.Neighbors(pos.Col)) // 伍長自身はどこにいてもよい
+        foreach (int c in g.Neighbors(pos.Col)) // 切り込み隊長自身はどこにいてもよい
             g.At(pos.Player, Row.Front, c)?.AddAura(amount);
     }
 
@@ -80,14 +80,13 @@ public sealed class Captain(int amount) : Ability
     }
 }
 
-/// <summary>前衛にいる間、自分の前衛すべて（このユニット自身も含む）の攻撃 +N。将軍</summary>
+/// <summary>自分の前衛すべて（前衛にいればこのユニット自身も含む）の攻撃 +N。後衛にいても働く。将軍</summary>
 public sealed class General(int amount) : Ability
 {
     public override void Continuous(Game g, Unit self, Pos pos)
     {
-        if (pos.Row != Row.Front) return;
         for (int c = g.MinCol; c <= g.MaxCol; c++)
-            g.At(pos.Player, Row.Front, c)?.AddAura(amount); // 自分自身も含む
+            g.At(pos.Player, Row.Front, c)?.AddAura(amount); // 後衛にいても働く。前衛にいれば自分自身も含む
     }
 }
 
@@ -475,7 +474,7 @@ public sealed class Usurp(int amount) : Ability
     }
 }
 
-/// <summary>プレイした時、他の自分のユニットすべてを破壊し、その数だけずっと +A/+H。暴君</summary>
+/// <summary>プレイした時、他の自分のユニットすべてを破壊し、その数だけずっと +A/+H。大悪魔</summary>
 public sealed class Tyrant(int atk, int hp) : Ability
 {
     public override void OnPlay(Game g, Unit self, Pos pos)
@@ -564,7 +563,7 @@ public sealed class Broadside(int main, int splash) : Ability
 }
 
 /// <summary>
-/// 前衛にプレイした時、正面の相手の前衛を破壊し、その今の攻撃力と耐久力の分だけ +X/+Y。呑海獣。
+/// 前衛にプレイした時、正面の相手の前衛を破壊し、その今の攻撃力と耐久力の分だけ +X/+Y。海中の恐怖。
 /// 正面にいなければ何もしない。【撤退】のユニットでも、破壊する前に数値を読むので奪える
 /// </summary>
 public sealed class Devour : Ability
@@ -663,7 +662,7 @@ public sealed class SelfDamageOnPlay(int damage) : Ability
     }
 }
 
-/// <summary>自分のライフ1点につき -1/-1。疫病神（ライフ20以上なら 0/0 で破壊される）</summary>
+/// <summary>自分のライフ1点につき -1/-1。黒死（ライフ20以上なら 0/0 で破壊される）</summary>
 public sealed class ShrinkPerOwnLife : Ability
 {
     public override void Continuous(Game g, Unit self, Pos pos)
@@ -779,7 +778,7 @@ public sealed class Vault : Ability
     public override bool Vaults => true;
 }
 
-/// <summary>持ち主の場で破壊された時、相手の同じ列の空いているところ（前衛、埋まっていれば後衛）に出て、相手のユニットになる。不死の棺</summary>
+/// <summary>持ち主の場で破壊された時、相手の同じ列の空いているところ（前衛、埋まっていれば後衛）に出て、相手のユニットになる。復活の棺</summary>
 public sealed class DefectOnDeath : Ability
 {
     public override void OnDeath(Game g, Unit self, Pos pos)
@@ -814,7 +813,7 @@ public sealed class AllTrample : Ability
     }
 }
 
-/// <summary>ユニットと戦う時、相手の耐久力と同じ攻撃力で戦う。異界の捕食者</summary>
+/// <summary>ユニットと戦う時、相手の耐久力と同じ攻撃力で戦う。頂点捕食者</summary>
 public sealed class MatchHp : Ability
 {
     public override bool MatchesHp => true;
