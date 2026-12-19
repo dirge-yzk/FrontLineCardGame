@@ -663,6 +663,10 @@ public sealed class ShrinkPerOwnLife : Ability
         int l = Math.Max(0, g.Life[pos.Player]);
         if (l > 0) self.AddAura(-l, -l);
     }
+
+    // SearchAi.UnitValue はオーラの攻撃を数えない（印刷の 20 に見える）ので、縮んだ分の攻撃をここで引く
+    public override double AiValue(Game g, Unit self, Pos pos)
+        => -(Math.Max(0, self.Card.Atk + self.Grow + self.Bonus) - self.Atk) * Ai.AiWeights.Default.Atk;
 }
 
 /// <summary>前衛にプレイした時、正面のユニットを -A/-H する（永続。攻撃力は0で止まる）。吹矢使い</summary>
