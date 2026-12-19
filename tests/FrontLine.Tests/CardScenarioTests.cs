@@ -1036,7 +1036,7 @@ public partial class CardScenarioTests
         g.Battle(0);
         Assert.Null(g.At(1, Row.Front, 0));
         Assert.Equal(17, g.Life[1]); // 余り3が1回だけ本体へ
-        Assert.Equal(6, d.Hp);
+        Assert.Equal(5, d.Hp);
     }
 
     // 竜: 速攻。出したターンの戦闘で殴る
@@ -1058,7 +1058,7 @@ public partial class CardScenarioTests
         Put(g, 1, Row.Front, 0, V(3, 3, 4));
         g.Battle(1);
         Assert.Null(g.At(1, Row.Front, 0));
-        Assert.Equal(6, d.Hp);
+        Assert.Equal(5, d.Hp);
         Assert.Equal(20, g.Life[1]);
         Assert.Equal(20, g.Life[0]);
     }

@@ -119,7 +119,7 @@ public static class CardPool
         Unit(50, "共生獣", 6, 5, 8, "自分がダメージを受けるたび、このユニットも同じダメージを受ける。", new Symbiote()),
         Unit(51, "巨人", 7, 7, 8, Trample, "【貫通】"),
         Unit(52, "呪禁巨像", 7, 7, 9, Untargetable, "【禁呪】"),
-        Unit(53, "迅雷竜", 7, 6, 6, Charge | FirstStrike | Trample, "【速攻】【先制攻撃】【貫通】"),
+        Unit(53, "迅雷竜", 7, 6, 5, Charge | FirstStrike | Trample, "【速攻】【先制攻撃】【貫通】"),
         Unit(54, "崩地蟲", 7, 6, 8, "プレイした時、他のユニットすべてに2ダメージを与える。", new Quake(2)),
         Unit(55, "皇帝", 7, 5, 6, "プレイした時、他の自分のユニットすべてを+2/+2する。", new RallyAll(2)),
         Unit(56, "殲滅竜", 9, 9, 9, Trample, "【貫通】プレイした時、相手のユニットすべてと相手プレイヤーに5ダメージを与える。", new ScorchEnemies(5, withFace: true)),
