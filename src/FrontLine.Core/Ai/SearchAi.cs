@@ -145,8 +145,8 @@ public sealed class SearchAi : IPlayerAi
 
     public static double UnitValue(Game g, Pos pos, Unit u, AiWeights w)
     {
-        // 盾撃を受けたユニットは、戦闘で耐久力と同じダメージを与えるので、攻撃の値を耐久力で数える
-        int atk = u.HpCombat ? Math.Max(0, u.Hp) : u.Card.Atk + u.Grow;
+        // 盾撃を受けたユニットは、攻撃力が耐久力との高い方になるので、攻撃の値もそれで数える
+        int atk = u.HpCombat ? Math.Max(u.Card.Atk + u.Grow, u.Hp) : u.Card.Atk + u.Grow;
         double v = atk * w.Atk + u.Hp * w.Hp;
         if (pos.Row == Row.Rear && u.Has(Keyword.Shooter) && g.At(pos.Player, Row.Front, pos.Col) is not null)
             v += (u.HpCombat ? atk : u.Card.Atk) * 0.5; // 守られた射撃は次も撃てる

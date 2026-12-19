@@ -238,9 +238,9 @@ public partial class CardScenarioTests
         Assert.Equal((4, 4, 3, 4), (same.Atk, adj.Hp, far.Atk, lord.Atk));
     }
 
-    // 盾撃: このターン、自分のユニットは戦闘で今の耐久力と同じダメージ（本体への攻撃も）。【禁呪】には効かない。1枚引く
+    // 盾撃: 今いる自分のユニットの攻撃力を、攻撃力と耐久力のうち高い方にする（場にある限り。本体への攻撃・反撃も）。【禁呪】には効かない。1枚引く
     [Fact, Covers(138)]
-    public void BodySlam_DealsHpInCombat()
+    public void ShieldBash_AtkBecomesHigherOfAtkAndHp()
     {
         var g = NewGame();
         StackDeck(g, 0, 3);
@@ -252,6 +252,7 @@ public partial class CardScenarioTests
         Cast(g, 0, 138, Target.None);
         Assert.Single(g.Hand[0]);
         Put(g, 0, Row.Front, 3, V(3, 1, 5)); // 後から出したユニットには効かない
+        Assert.Equal(6, g.At(0, Row.Front, 0)!.Atk); // 攻撃力そのものが耐久力との高い方になる
         g.Battle(0);
         Assert.Equal(3, e.Hp);
         Assert.Equal(14, g.Life[1]); // 5 + 1
@@ -262,6 +263,16 @@ public partial class CardScenarioTests
         g.Turn = 7;
         g.Battle(0);
         Assert.Equal(0, g.At(1, Row.Front, 0)?.Hp ?? 0);
+
+        // 攻撃力のほうが高ければ、攻撃力のまま。耐久が減れば、そのときの高い方
+        g = NewGame();
+        StackDeck(g, 0, 3);
+        var big = Put(g, 0, Row.Front, 0, V(3, 5, 2));
+        var wall = Put(g, 0, Row.Front, 1, V(3, 1, 6));
+        Cast(g, 0, 138, Target.None);
+        Assert.Equal((5, 6), (big.Atk, wall.Atk));
+        g.DamageUnit(new Pos(0, Row.Front, 1), 3);
+        Assert.Equal(3, wall.Atk);
 
         // 寝返りで奪ったユニット（持ち主は相手）にも、今いる側の盾撃が効く
         g = NewGame();

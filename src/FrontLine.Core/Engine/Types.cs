@@ -83,7 +83,7 @@ public sealed class Unit
     public Keyword TempKeywords;
     /// <summary>スペルで得たキーワード能力（毒塗り）。場にある限り続く</summary>
     public Keyword GrantedKeywords;
-    /// <summary>戦闘で、攻撃力ではなく今の耐久力と同じダメージを与える（盾撃）。場にある限り続く</summary>
+    /// <summary>攻撃力が、攻撃力と耐久力のうち高い方になる（盾撃）。場にある限り続く</summary>
     public bool HpCombat;
     /// <summary>同時の破壊（焦土）で、これから破壊される印</summary>
     internal bool Doomed;
@@ -118,6 +118,7 @@ public sealed class Unit
             if (Card.HasDynamicAtk)
                 foreach (var ab in Card._abilities)
                     a += ab.DynamicAtk(this);
+            if (HpCombat && Hp > a) a = Hp; // 盾撃：攻撃力と耐久力のうち高い方
             return Math.Max(0, a);
         }
     }
