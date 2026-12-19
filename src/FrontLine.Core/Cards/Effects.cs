@@ -360,7 +360,7 @@ public sealed class Monastery(int maxHand) : Installation
         if (g.Hand[owner].Count <= maxHand) g.DrawCard(owner);
     }
 
-    public override double AiValue(Game g, int owner) => 1.0;
+    public override double AiValue(Game g, int owner) => 2.5; // この先の数ターンで引く分（手札1枚は 1.2）
 }
 
 /// <summary>自分のユニットが破壊されるたび祈りを1つ。N 個になったら、手札にカードを加えて、この設置を墓地に置く。大聖堂</summary>
@@ -375,7 +375,7 @@ public sealed class Cathedral(int need, Card reward) : Installation
         g.RemoveInstallation(owner);
     }
 
-    public override double AiValue(Game g, int owner) => 1.0 + 1.5 * g.Marks[owner];
+    public override double AiValue(Game g, int owner) => 2.0 + 1.5 * g.Marks[owner]; // 大天使に近づくほど高い
 }
 
 /// <summary>自分の前衛すべてを +N/+0。【禁呪】のユニットには効かない。鬨の声</summary>
@@ -387,6 +387,8 @@ public sealed class WarCry(int amount) : Installation
             if (g.At(owner, Row.Front, c) is { } u && !u.Has(Keyword.Untargetable))
                 u.AddAura(amount);
     }
+
+    public override double AiValue(Game g, int owner) => 1.5; // これから出す前衛にも効く分（今の前衛の分は盤面の評価に出る）
 }
 
 /// <summary>自分の場に設置があれば、自分のライフを N 回復する。巡礼</summary>
@@ -396,6 +398,9 @@ public sealed class HealIfInstallation(int amount) : SpellEffect
     {
         if (g.InstallationOf(p) is not null) g.HealFace(p, amount);
     }
+
+    /// <summary>引き直し（手札の枚数は変わらない）にも少し価値を置く。0 だと設置のない時に一度もプレイしない</summary>
+    public override double AiValue(Game g, int p, Target target) => 0.3;
 }
 
 /// <summary>対象の相手のユニットを破壊する。その持ち主は、そのユニットの攻撃力と同じだけライフを回復する。昇天</summary>
