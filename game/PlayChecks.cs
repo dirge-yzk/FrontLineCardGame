@@ -101,7 +101,7 @@ public partial class Main
             SetPage(Page.Deck);
             Check(PackLabel(cardSets[setIndex])=="全て"&&cards.All(InPack),"all playable cards");
             ChangeSet(-1);
-            Check(cardSets[setIndex]==FrontLine.Core.Cards.CardPool.ExSet1&&cards.Count(InPack)==4&&PackLabel(cardSets[setIndex])=="EX1","EX1 in deck editor");
+            Check(cardSets[setIndex]==FrontLine.Core.Cards.CardPool.ExSet1&&cards.Count(InPack)==2&&PackLabel(cardSets[setIndex])=="EX1","EX1 in deck editor");
             ChangeSet(-1);
             Check(cardSets[setIndex]==6&&cards.Count(InPack)==VisibleCards,"sixth set in deck editor");
             ChangeSet(-1);

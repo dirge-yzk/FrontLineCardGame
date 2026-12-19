@@ -128,7 +128,7 @@ public partial class Main
                 }
                 return 1.15;
             case DeckChanged dc:
-                v.DeckCount[dc.Player]=dc.Count; // 調和・事前準備・仮面舞踏会
+                v.DeckCount[dc.Player]=dc.Count; // 事前準備・仮面舞踏会
                 break;
             case CardDiscarded d:
                 v.HandCount[d.Player]--;

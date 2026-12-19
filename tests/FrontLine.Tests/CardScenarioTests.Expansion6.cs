@@ -308,13 +308,13 @@ public partial class CardScenarioTests
         Assert.True(u.Has(Keyword.Plague));
     }
 
-    // 眠れる神（30コスト）: コストがターン数だけ少ない（最低1）。他のユニットすべて -2/-0。【貫通】
+    // 眠れる神（25コスト）: コストがターン数だけ少ない（最低1）。他のユニットすべて -2/-0。【貫通】
     [Fact, Covers(192)]
     public void SleepingGod_CheaperAndWeakensOthers()
     {
         var g = NewGame(7);
-        Assert.Equal(23, g.CostOf(0, Get(192))); // 30 - ターン7
-        g.Turn = 30;
+        Assert.Equal(18, g.CostOf(0, Get(192))); // 25 - ターン7
+        g.Turn = 25;
         Assert.Equal(1, g.CostOf(0, Get(192)));
         g = NewGame();
         var a = Put(g, 0, Row.Front, 1, V(3, 3, 3));
