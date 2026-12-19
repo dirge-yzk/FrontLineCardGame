@@ -110,7 +110,7 @@ public static class CardPool
         Unit(168, "吹矢使い", 4, 2, 3, Plague, "【衰弱】前衛にプレイ時、正面のユニットを-2/-2する。", new FacingWeakenOnPlay(2, 2)),
         Unit(169, "暴徒", 5, 6, 6, Charge, "【速攻】プレイ時、自分に6ダメージを与える。", new SelfDamageOnPlay(6)),
         Unit(170, "狂人", 5, 2, 4, Plague | DoubleStrike, "【衰弱】【二段攻撃】"),
-        Unit(172, "黒死", 8, 20, 20, Trample, "【貫通】自分のライフ1点につき、-1/-1する。", new ShrinkPerOwnLife()),
+        Unit(172, "黒死", 8, 20, 20, FirstStrike | Plague, "【先制攻撃】【衰弱】自分のライフ1点につき、-1/-1する。", new ShrinkPerOwnLife()),
     ]);
 
     // ---------------- 第六弾「道化と狂気」（docs/expansion-06.md。16枚。results/expansion6 の2回目の測定の後に確定） ----------------

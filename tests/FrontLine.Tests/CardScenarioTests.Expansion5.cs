@@ -268,7 +268,7 @@ public partial class CardScenarioTests
         g.Life[0] = 12;
         var u = PlaceUnit(g, 0, Get(172), Row.Front, 0);
         Assert.Equal((8, 8), (u.Atk, u.Hp));
-        Assert.True(u.Has(Keyword.Trample));
+        Assert.True(u.Has(Keyword.FirstStrike) && u.Has(Keyword.Plague) && !u.Has(Keyword.Trample));
         // AI の評価も 8/8 として数える（UnitValue はオーラの攻撃を見ないので、能力の AiValue で引く）
         var w = FrontLine.Core.Ai.AiWeights.Default;
         Assert.Equal(8 * w.Atk + 8 * w.Hp + 0.0, FrontLine.Core.Ai.SearchAi.UnitValue(g, new Pos(0, Row.Front, 0), u), 6);
