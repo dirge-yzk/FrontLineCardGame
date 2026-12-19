@@ -229,8 +229,8 @@ public partial class CardScenarioTests
         Assert.Equal(5, g.Clone().At(0, Row.Front, 0)!.MaxHp);
     }
 
-    // 櫓（同じ列 +0/+2）・射楼（同じ列に【射撃】【先制攻撃】）・城主（同じ列と隣の列 +1/+1）
-    [Fact, Covers(135), Covers(137), Covers(141)]
+    // 櫓（同じ列 +0/+2）・射楼（同じ列に【射撃】【先制攻撃】）
+    [Fact, Covers(135), Covers(137)]
     public void ColumnAuras()
     {
         var g = NewGame();
@@ -247,13 +247,24 @@ public partial class CardScenarioTests
         var e = Put(g, 1, Row.Front, 0, V(3, 0, 9));
         g.Battle(0);
         Assert.Equal(9 - 3, e.Hp); // 射楼（0/4）は0、後衛から撃つ3
+    }
 
-        g = NewGame();
+    // 城主：自分のユニットすべて（城主自身も）は【再生:2】を持つ。どちらのターンの終了時も働き、相手のユニットには効かない
+    [Fact, Covers(141)]
+    public void Lord_GivesRegenToAllOwnUnits()
+    {
+        var g = NewGame();
         var lord = Put(g, 0, Row.Front, 0, Get(141)); // 城主 4/6
-        same = Put(g, 0, Row.Rear, 0, V(3, 3, 3));
-        adj = Put(g, 0, Row.Front, 1, V(3, 3, 3));
-        var far = Put(g, 0, Row.Front, 2, V(3, 3, 3));
-        Assert.Equal((4, 4, 3, 4), (same.Atk, adj.Hp, far.Atk, lord.Atk));
+        var near = Put(g, 0, Row.Rear, 0, V(3, 3, 6));
+        var far = Put(g, 0, Row.Front, 3, V(3, 3, 6));
+        var foe = Put(g, 1, Row.Front, 1, V(3, 3, 6));
+        foreach (var u in new[] { lord, near, far, foe }) u.Hp -= 3;
+        Assert.Equal((4, 6), (lord.Atk, lord.MaxHp));
+        g.EndTurn(1);
+        Assert.Equal((5, 5, 5, 3), (lord.Hp, near.Hp, far.Hp, foe.Hp));
+        g.EndTurn(0);
+        Assert.Equal((6, 6, 6), (lord.Hp, near.Hp, far.Hp)); // 最大の耐久より多くは回復しない
+        Assert.Contains(KeywordHelp.For(Get(141)), h => h.Name == "再生");
     }
 
     // 盾撃: 今いる自分のユニットの攻撃力を、攻撃力と耐久力のうち高い方にする（場にある限り。本体への攻撃・反撃も）。【禁呪】には効かない。1枚引く

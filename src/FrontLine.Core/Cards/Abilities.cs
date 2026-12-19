@@ -211,6 +211,16 @@ public sealed class Regen(int amount) : Ability
         => g.Heal(self, amount);
 }
 
+/// <summary>自分のユニットすべて（自分自身を含む）は【再生:X】を持つ。各ターン終了時、それぞれのダメージを X 取り除く。城主</summary>
+public sealed class RegenAll(int amount) : Ability
+{
+    public override void OnTurnEnd(Game g, Unit self, Pos pos, int active)
+    {
+        foreach (var (_, u) in g.UnitsOf(pos.Player).ToList())
+            g.Heal(u, amount);
+    }
+}
+
 /// <summary>前進した時、ずっと +N/+N。後詰兵</summary>
 public sealed class Reinforce(int amount) : Ability
 {

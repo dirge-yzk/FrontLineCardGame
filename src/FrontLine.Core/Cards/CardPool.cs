@@ -84,7 +84,7 @@ public static class CardPool
         SpellCard(147, "籠城", 1, TargetRule.None, "自分のユニットすべてを+0/+2する。カードを1枚引く。", new GrowAllOwn(0, 2), new Draw(1)),
         SpellCard(138, "盾撃", 1, TargetRule.None, "プレイ時、自分のユニットすべての攻撃力を、攻撃力と耐久力のうち高い方にする。カードを1枚引く。", new GrantHpCombat(), new Draw(1)),
         Unit(139, "大弩", 5, 2, 6, Shooter | Trample, "【射撃】【貫通】"),
-        Unit(141, "城主", 6, 3, 5, "同じ列と隣の列の自分のユニットを+1/+1する。", new ColumnAura(1, 1, sameCol: true, adjCols: true)),
+        Unit(141, "城主", 6, 4, 6, "自分のユニットすべては【再生:2】を持つ。", new RegenAll(2)),
         // テーマなし
         SpellCard(142, "物々交換", 0, TargetRule.None, "手札からランダムに2枚捨て、カードを4枚引く。", new DiscardRandom(2), new Draw(4)),
     ]);
