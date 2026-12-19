@@ -351,8 +351,6 @@ public abstract class Installation : SpellEffect
     public bool HasContinuous => GetType().GetMethod(nameof(Continuous))!.DeclaringType != typeof(Installation);
     /// <summary>読みのあるAIの盤面の評価に足す、この設置の価値（盤面に出ない分）</summary>
     public virtual double AiValue(Game g, int owner) => 0;
-    /// <summary>持ち主のユニットが、戦闘で攻撃力ではなく今の耐久力と同じダメージを与える（鉄壁）</summary>
-    public virtual bool CombatByHp => false;
 }
 
 /// <summary>自分のターン終了時、手札が N 枚以下ならカードを1枚引く。修道院</summary>
@@ -484,12 +482,13 @@ public sealed class GrowOwnTarget(int atk, int hp) : SpellEffect
     }
 }
 
-/// <summary>自分のユニットは、戦闘で攻撃力ではなく今の耐久力と同じダメージを与える（処理は Game.CombatDamage）。鉄壁</summary>
-public sealed class IronWall : Installation
+/// <summary>このターン、自分のユニットは戦闘で攻撃力ではなく今の耐久力と同じダメージを与える（処理は Game.CombatDamage）。体当たり</summary>
+public sealed class HpCombatThisTurn : SpellEffect
 {
-    public override bool CombatByHp => true;
+    public override void Resolve(Game g, int p, Target t) => g.HpCombatTurn[p] = g.Turn;
 
-    // 耐久が攻撃を上回る分（これから出すユニットにも効く分を少し足す）
-    public override double AiValue(Game g, int owner)
-        => 1.0 + 0.5 * g.AllUnits().Where(x => x.Pos.Player == owner && !x.Unit.Has(Keyword.Untargetable)).Sum(x => Math.Max(0, x.Unit.Hp - x.Unit.Atk));
+    // 評価は戦闘を読まないので、このターンに増える戦闘のダメージ（耐久が攻撃を上回る分）を足す。すでに使ったターンは0
+    public override double AiValue(Game g, int p, Target t)
+        => g.HpCombatTurn[p] == g.Turn ? 0
+         : 0.5 * g.AllUnits().Where(x => x.Pos.Player == p && !x.Unit.Has(Keyword.Untargetable)).Sum(x => Math.Max(0, x.Unit.Hp - x.Unit.Atk)) - 1.0;
 }

@@ -33,6 +33,8 @@ public sealed class Game
     public readonly int[] Fatigue = new int[2];
     /// <summary>次の自分のターン開始時に足すマナ（魔力の泉）。そのターンの開始時に使い切る</summary>
     public readonly int[] NextTurnMana = new int[2];
+    /// <summary>このターン、そのプレイヤーのユニットが耐久力で戦闘のダメージを与えるターン（体当たり）。-1 はなし</summary>
+    public readonly int[] HpCombatTurn = [-1, -1];
     /// <summary>設置の上の印の数（大聖堂の祈り・宝の地図の宝）。設置が場を離れると0に戻る</summary>
     public readonly int[] Marks = new int[2];
     public readonly List<Card>[] Deck;
@@ -101,6 +103,7 @@ public sealed class Game
         Array.Copy(src.Life, Life, 2);
         Array.Copy(src.Fatigue, Fatigue, 2);
         Array.Copy(src.NextTurnMana, NextTurnMana, 2);
+        Array.Copy(src.HpCombatTurn, HpCombatTurn, 2);
         Array.Copy(src.Marks, Marks, 2);
         _lastUnitId = src._lastUnitId;
         Deck = [new List<Card>(src.Deck[0]), new List<Card>(src.Deck[1])];
@@ -708,7 +711,7 @@ public sealed class Game
 
     /// <summary>u が戦闘で与えるダメージ。ふつうは攻撃力。持ち主の場に鉄壁があれば今の耐久力（【禁呪】のユニットには効かない）</summary>
     public int CombatDamage(Unit u)
-        => !u.Has(Keyword.Untargetable) && InstallationOf(u.Owner) is { } s && s.Card.Spell!.Installation!.CombatByHp ? Math.Max(0, u.Hp) : u.Atk;
+        => !u.Has(Keyword.Untargetable) && HpCombatTurn[u.Owner] == Turn ? Math.Max(0, u.Hp) : u.Atk;
 
     /// <summary>
     /// 【側面攻撃】で攻撃する相手の列：同じ列と両隣の列の、相手 q の前衛のうち列0から最も遠いもの。最も遠いものが2体なら正面（空いていれば null＝本体）。

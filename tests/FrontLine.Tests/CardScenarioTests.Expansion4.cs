@@ -15,7 +15,7 @@ public partial class CardScenarioTests
     // ====================================================================
 
     // 側面攻撃: 同じ列と両隣の列の相手の前衛のうち、列0から最も遠いものを攻撃する。正面以外なら反撃を受けない
-    [Fact, Covers(120), Covers(124)]
+    [Fact, Covers(124)]
     public void Flank_AttacksFarthestWithoutCounter()
     {
         var g = NewGame();
@@ -48,11 +48,10 @@ public partial class CardScenarioTests
         // 攻撃した相手が【側面攻撃】を持っていれば、反撃を受ける
         g = NewGame();
         u = Put(g, 0, Row.Front, 1, Get(124));
-        var scout = Put(g, 1, Row.Front, 2, Get(120)); // 物見 1/2
+        var other = Put(g, 1, Row.Front, 2, Get(124)); // 馬賊 2/3
         g.Battle(0);
-        Assert.Null(g.At(1, Row.Front, 2));
-        Assert.Equal(2, u.Hp);
-        _ = scout;
+        Assert.Equal(1, other.Hp);
+        Assert.Equal(1, u.Hp);
     }
 
     // 狼乗り: 【速攻】なので、出したターンに側面攻撃で本体まで届く
@@ -71,11 +70,11 @@ public partial class CardScenarioTests
     public void Falcon_FlanksWithFirstStrike()
     {
         var g = NewGame();
-        var u = Put(g, 0, Row.Front, 1, Get(129)); // 3/5
+        var u = Put(g, 0, Row.Front, 1, Get(129)); // 3/4
         Put(g, 1, Row.Front, 1, V(3, 4, 3));
         g.Battle(0);
         Assert.Null(g.At(1, Row.Front, 1));
-        Assert.Equal(5, u.Hp);
+        Assert.Equal(4, u.Hp);
     }
 
     // 大汗: 【側面攻撃】【貫通】。余りは攻撃した列の後衛へ、さらに本体へ
@@ -99,11 +98,11 @@ public partial class CardScenarioTests
     public void MountedArcher_ShootsFarthestFront()
     {
         var g = NewGame();
-        Put(g, 0, Row.Rear, 1, Get(125)); // 2/3
+        Put(g, 0, Row.Rear, 1, Get(125)); // 弓騎兵 3/2
         var front = Put(g, 1, Row.Front, 1, V(3, 0, 9));
         var side = Put(g, 1, Row.Front, 2, V(3, 0, 9));
         g.Battle(0);
-        Assert.Equal(7, side.Hp);
+        Assert.Equal(6, side.Hp);
         Assert.Equal(9, front.Hp);
 
         g = NewGame();
@@ -167,36 +166,6 @@ public partial class CardScenarioTests
         Assert.Equal(3, g.NextTurnMana[0]);
     }
 
-    // 野営地: 自分のターン終了時、両隣の列の空いている前衛に猟犬（相手のターンには出さない）
-    [Fact, Covers(127)]
-    public void Camp_SummonsHoundsAtOwnTurnEnd()
-    {
-        var g = NewGame(6);
-        Put(g, 0, Row.Front, 0, Get(127));
-        g.EndTurn(1);
-        Assert.Null(g.At(0, Row.Front, 1));
-
-        g = NewGame();
-        Put(g, 0, Row.Front, 0, Get(127));
-        g.EndTurn(0);
-        Assert.Equal("猟犬", g.At(0, Row.Front, -1)!.Card.Name);
-        Assert.Equal("猟犬", g.At(0, Row.Front, 1)!.Card.Name);
-    }
-
-    // 族長: 自分のユニットがいる列1つにつき +1/+0
-    [Fact, Covers(128)]
-    public void Chieftain_GrowsPerOwnColumn()
-    {
-        var g = NewGame();
-        var u = Put(g, 0, Row.Front, 0, Get(128)); // 3/4
-        Assert.Equal(4, u.Atk);
-        Put(g, 0, Row.Rear, 0, V(3, 3, 3)); // 同じ列は数えない
-        Put(g, 0, Row.Rear, 1, V(3, 3, 3));
-        Put(g, 0, Row.Front, 3, V(3, 3, 3));
-        Put(g, 1, Row.Front, 2, V(3, 3, 3)); // 相手のユニットの列は数えない
-        Assert.Equal(6, u.Atk);
-    }
-
     // 放牧: 相手のユニットを0/1の羊にする（持ち主はそのまま）。破壊ではないので、破壊された時の効果・【撤退】は働かない。【禁呪】は対象にならない
     [Fact, Covers(145)]
     public void Pasture_TurnsUnitIntoSheep()
@@ -217,15 +186,22 @@ public partial class CardScenarioTests
         _ = spy;
     }
 
-    // 物々交換: 3枚引いて、手札からランダムに2枚捨てる
+    // 物々交換: 手札からランダムに2枚捨て（足りなければある分だけ）、その後4枚引く
     [Fact, Covers(142)]
-    public void Barter_DrawsThreeDiscardsTwo()
+    public void Barter_DiscardsTwoThenDrawsFour()
     {
         var g = NewGame();
         StackDeck(g, 0, 5);
-        Hold(g, 0, V(2, 2, 2));
+        var a = Hold(g, 0, V(2, 2, 2));
         Cast(g, 0, 142, Target.None);
-        Assert.Equal(2, g.Hand[0].Count);
+        Assert.Equal(4, g.Hand[0].Count);
+        Assert.Contains(a, g.Grave[0]);
+
+        g = NewGame();
+        StackDeck(g, 0, 5);
+        for (int i = 0; i < 3; i++) Hold(g, 0, V(2, 2, 2));
+        Cast(g, 0, 142, Target.None);
+        Assert.Equal(5, g.Hand[0].Count);
         Assert.Equal(2, g.Grave[0].Count(c => c.IsVanilla));
     }
 
@@ -233,30 +209,16 @@ public partial class CardScenarioTests
     // 城塞
     // ====================================================================
 
-    // 石工: 同じ列のもう一方の段が空いていれば、石塁を出す
-    [Fact, Covers(131)]
-    public void Mason_BuildsRampartInColumn()
+    // 矢狭間: 同じ列に他の自分のユニットがいる間 +2/+0
+    [Fact, Covers(136)]
+    public void ArrowSlit_GrowsWhenColumnShared()
     {
         var g = NewGame();
-        PlaceUnit(g, 0, Get(131), Row.Front, 0);
-        Assert.Equal("石塁", g.At(0, Row.Rear, 0)!.Card.Name);
-
-        g = NewGame();
-        PlaceUnit(g, 0, Get(131), Row.Rear, 0);
-        Assert.Equal("石塁", g.At(0, Row.Front, 0)!.Card.Name);
-    }
-
-    // 跳ね橋・矢狭間: 同じ列に他の自分のユニットがいる間 +N/+0
-    [Fact, Covers(132), Covers(136)]
-    public void Drawbridge_ArrowSlit_GrowWhenColumnShared()
-    {
-        var g = NewGame();
-        var bridge = Put(g, 0, Row.Front, 0, Get(132)); // 0/4
-        var slit = Put(g, 0, Row.Rear, 1, Get(136));    // 2/4
-        Assert.Equal((0, 2), (bridge.Atk, slit.Atk));
-        Put(g, 0, Row.Rear, 0, V(3, 3, 3));
+        var slit = Put(g, 0, Row.Rear, 1, Get(136)); // 2/4
+        Put(g, 0, Row.Front, 0, V(3, 3, 3));
+        Assert.Equal(2, slit.Atk);
         Put(g, 0, Row.Front, 1, V(3, 3, 3));
-        Assert.Equal((3, 4), (bridge.Atk, slit.Atk));
+        Assert.Equal(4, slit.Atk);
     }
 
     // 補強: 対象の自分のユニットを +0/+4、1枚引く
@@ -301,12 +263,14 @@ public partial class CardScenarioTests
         Assert.Equal((4, 4, 3, 4), (same.Atk, adj.Hp, far.Atk, lord.Atk));
     }
 
-    // 鉄壁: 自分のユニットは戦闘で今の耐久力と同じダメージ（本体への攻撃も）。【禁呪】には効かない
+    // 体当たり: このターン、自分のユニットは戦闘で今の耐久力と同じダメージ（本体への攻撃も）。【禁呪】には効かない。1枚引く
     [Fact, Covers(138)]
-    public void IronWall_DealsHpInCombat()
+    public void BodySlam_DealsHpInCombatThisTurn()
     {
         var g = NewGame();
-        FieldSpell(g, 0, 138);
+        StackDeck(g, 0, 3);
+        Cast(g, 0, 138, Target.None);
+        Assert.Single(g.Hand[0]);
         Put(g, 0, Row.Front, 0, V(3, 1, 6));
         var e = Put(g, 1, Row.Front, 0, V(3, 0, 9));
         Put(g, 0, Row.Front, 1, V(3, 1, 5));
@@ -316,6 +280,11 @@ public partial class CardScenarioTests
         Assert.Equal(3, e.Hp);
         Assert.Equal(15, g.Life[1]);
         Assert.Equal(5, e2.Hp);
+
+        // 次の自分のターンには効かない
+        g.Turn = 7;
+        g.Battle(0);
+        Assert.Equal(2, e.Hp);
     }
 
     // 大弩: 【射撃】【貫通】。前衛 → 後衛 → 本体の順に余りを送る。空いた列なら本体まで届く
@@ -337,30 +306,13 @@ public partial class CardScenarioTests
         g.Battle(0);
         Assert.Equal(18, g.Life[1]);
 
-        // 鉄壁なら耐久6で撃つ
+        // 体当たりのターンなら耐久6で撃つ
         g = NewGame();
-        FieldSpell(g, 0, 138);
+        StackDeck(g, 0, 3);
+        Cast(g, 0, 138, Target.None);
         Put(g, 0, Row.Rear, 0, Get(139));
         Put(g, 1, Row.Front, 1, V(3, 0, 1));
         g.Battle(0);
         Assert.Equal(14, g.Life[1]);
-    }
-
-    // 砲塔: ふつうの【射撃】。鉄壁なら耐久8で撃つ
-    [Fact, Covers(140)]
-    public void Turret_ShootsWithHpUnderIronWall()
-    {
-        var g = NewGame();
-        Put(g, 0, Row.Rear, 0, Get(140));
-        var e = Put(g, 1, Row.Front, 0, V(3, 0, 9));
-        g.Battle(0);
-        Assert.Equal(8, e.Hp);
-
-        g = NewGame();
-        FieldSpell(g, 0, 138);
-        Put(g, 0, Row.Rear, 0, Get(140));
-        e = Put(g, 1, Row.Front, 0, V(3, 0, 9));
-        g.Battle(0);
-        Assert.Equal(1, e.Hp);
     }
 }

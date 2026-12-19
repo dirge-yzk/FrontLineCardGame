@@ -597,38 +597,7 @@ public sealed class FlankTokensOnPlay(Card token) : Ability
     }
 }
 
-/// <summary>自分のターン終了時、両隣の列の空いている前衛にトークンを1体ずつ出す。野営地（猟犬）</summary>
-public sealed class FlankTokensOnTurnEnd(Card token) : Ability
-{
-    public override void OnTurnEnd(Game g, Unit self, Pos pos, int active)
-    {
-        if (active != pos.Player) return;
-        g.Summon(pos.Player, Row.Front, pos.Col - 1, token);
-        g.Summon(pos.Player, Row.Front, pos.Col + 1, token);
-        g.Refresh();
-    }
-}
-
-/// <summary>自分のユニットがいる列1つにつき +N/+0。族長</summary>
-public sealed class PerOwnColumn(int atk) : Ability
-{
-    public override void Continuous(Game g, Unit self, Pos pos)
-    {
-        int n = 0;
-        for (int c = g.MinCol; c <= g.MaxCol; c++)
-            if (g.At(pos.Player, Row.Front, c) is not null || g.At(pos.Player, Row.Rear, c) is not null) n++;
-        if (n > 0) self.AddAura(atk * n);
-    }
-}
-
-/// <summary>プレイした時、同じ列のもう一方の段が空いていれば、そこにトークンを出す。石工（石塁）</summary>
-public sealed class TokenInColumnOnPlay(Card token) : Ability
-{
-    public override void OnPlay(Game g, Unit self, Pos pos)
-        => g.Summon(pos.Player, pos.Row == Row.Front ? Row.Rear : Row.Front, pos.Col, token);
-}
-
-/// <summary>同じ列に他の自分のユニットがいる間 +N/+0。跳ね橋・矢狭間</summary>
+/// <summary>同じ列に他の自分のユニットがいる間 +N/+0。矢狭間</summary>
 public sealed class WhileColumnShared(int atk) : Ability
 {
     public override void Continuous(Game g, Unit self, Pos pos)
