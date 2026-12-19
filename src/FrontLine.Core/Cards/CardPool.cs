@@ -214,7 +214,7 @@ public static class CardPool
         Unit(53, "迅雷竜", 7, 5, 5, Charge | FirstStrike | Trample, "【速攻】【先制攻撃】【貫通】"),
         Unit(54, "崩地蟲", 7, 6, 8, "プレイした時、他のユニットすべてに2ダメージを与える。", new Quake(2)),
         Unit(55, "皇帝", 7, 5, 6, "プレイした時、他の自分のユニットすべてを+2/+2する。", new RallyAll(2)),
-        Unit(56, "殲滅竜", 10, 10, 10, Trample, "【貫通】プレイした時、相手のユニットすべてと相手プレイヤーに5ダメージを与える。", new ScorchEnemies(5, withFace: true)),
+        Unit(56, "殲滅竜", 10, 10, 10, "プレイした時、相手のユニットすべてと相手プレイヤーに5ダメージを与える。", new ScorchEnemies(5, withFace: true)),
 
         // スペル
         SpellCard(58, "火花", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体に1ダメージを与える。それがキーワード能力を持つなら、さらに2ダメージを与える。その後、カードを1枚引く。", new DamageTargetKeywordBonus(1, 2), new Draw(1)),
