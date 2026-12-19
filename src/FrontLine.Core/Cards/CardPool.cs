@@ -147,9 +147,9 @@ public static class CardPool
     public static IReadOnlyList<Card> ExpansionEx1 => _ex1 ??= InSet(ExSet1,
     [
         SpellCard(195, "調和", 1, TargetRule.None, "手札とデッキのコストが奇数のカードをすべて消滅させる。手札から消滅させた1枚につき、カードを1枚引く。", new Harmony()),
-        SpellCard(196, "事前準備", 2, TargetRule.None, "デッキに0コスト 4/5【先制攻撃】の用心棒を3枚加える。カードを1枚引く。", new ShuffleIntoDeck(Bodyguard, 3), new Draw(1)),
-        SpellCard(197, "魂の花", 3, TargetRule.None, "【設置】自分が敗北する時、代わりに墓地に置かれ、ライフを1にし、このターンを終了する。自分の次のターン終了時、自分は敗北する。", new SoulFlower()),
-        SpellCard(198, "仮面舞踏会", 4, TargetRule.None, "カードを6枚引き、手札からランダムに2枚を相手の手札に加える。自分と相手のデッキを入れ替える。", new Masquerade(6, 2)),
+        SpellCard(196, "事前準備", 2, TargetRule.None, "デッキに0コスト 4/5【先制攻撃】の用心棒を2枚加える。カードを1枚引く。", new ShuffleIntoDeck(Bodyguard, 2), new Draw(1)),
+        SpellCard(197, "魂の花", 2, TargetRule.None, "【設置】自分が敗北する時、代わりに墓地に置かれ、ライフを1にし、このターンを終了する。自分の次のターン終了時、自分は敗北する。", new SoulFlower()),
+        SpellCard(198, "仮面舞踏会", 3, TargetRule.None, "カードを6枚引き、手札からランダムに2枚を相手の手札に加える。自分と相手のデッキを入れ替える。", new Masquerade(6, 2)),
     ]);
     private static IReadOnlyList<Card>? _ex1;
 
