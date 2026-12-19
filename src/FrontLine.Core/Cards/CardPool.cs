@@ -51,7 +51,7 @@ public static class CardPool
         Unit(110, "聖騎士", 6, 4, 4, FirstStrike | Untargetable, "【先制攻撃】【禁呪】"),
         // 海賊
         SpellCard(112, "鬨の声", 2, TargetRule.None, "【設置】自分の前衛すべてを+1/+0する。", new WarCry(1)),
-        SpellCard(113, "焼き討ち", 2, TargetRule.EnemyInstallationOrOwnUnit, "相手の設置1枚か、自分のユニット1体を対象にする。設置なら、墓地に置く。ユニットなら、+1/+1する。その後、カードを1枚引く。", new BurnInstallationOrGrow(1), new Draw(1)),
+        SpellCard(113, "焼き討ち", 2, TargetRule.EnemyInstallationOrOwnUnit, "相手の設置1枚か、自分のユニット1体を対象にする。設置なら、墓地に置く。ユニットなら、+2/+1する。その後、カードを1枚引く。", new BurnInstallationOrGrow(2, 1), new Draw(1)),
         Unit(115, "銛投げ", 3, 2, 3, Shooter, "【射撃】"),
         Unit(116, "夜襲者", 4, 3, 4, "前衛にプレイした時、相手の設置を墓地に置く。なければ、正面のユニットに2ダメージを与える。", new RaidOnPlay(2)),
         Unit(117, "艦砲", 6, 2, 3, "自分の戦闘フェイズの初めに、同じ列の相手の前衛に4ダメージを与え、その両隣の相手の前衛と、同じ列の相手の後衛に1ダメージを与える。", new Broadside(4, 1)),

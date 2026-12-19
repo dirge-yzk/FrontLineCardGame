@@ -420,13 +420,13 @@ public sealed class DamageAllByOwnAtk : SpellEffect
     }
 }
 
-/// <summary>対象が相手の設置なら墓地に置く。自分のユニットなら +N/+N（場にある限り）。焼き討ち</summary>
-public sealed class BurnInstallationOrGrow(int grow) : SpellEffect
+/// <summary>対象が相手の設置なら墓地に置く。自分のユニットなら +A/+H（場にある限り）。焼き討ち</summary>
+public sealed class BurnInstallationOrGrow(int atk, int hp) : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
     {
         if (t.Kind == TargetKind.Spell) g.RemoveInstallation(1 - p);
-        else if (g.At(p, t.Row, t.Col) is { } u) g.GrowUnit(u, grow);
+        else if (g.At(p, t.Row, t.Col) is { } u) g.GrowUnit(u, atk, hp);
         g.Refresh();
     }
 }
