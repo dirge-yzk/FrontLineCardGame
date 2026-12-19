@@ -30,9 +30,9 @@ public static class CardPool
     public static IReadOnlyList<Card> Tokens { get; } = [Husk, EggBeast, ArcherToken, Bodyguard];
 
     /// <summary>セットの名前（<see cref="Card.Set"/>）</summary>
-    public static string SetName(int set) => set switch { 1 => "基本セット", 2 => "陰謀・錬金術", 3 => "宗教・海賊（仮）", _ => $"セット{set}" };
+    public static string SetName(int set) => set switch { 1 => "栄光と影", 2 => "陰謀と錬金", 3 => "信仰と略奪", _ => $"セット{set}" };
 
-    // ---------------- 第三弾「宗教・海賊」（docs/expansion-03.md。数値は測定前の案） ----------------
+    // ---------------- 第三弾「信仰と略奪」（docs/expansion-03.md。数値は測定前の案） ----------------
     // まだゲーム（All）には入れない。シミュレーターの --sets=1,2,3 で測るときだけ使う（絵がまだないため）
 
     /// <summary>大聖堂が手札に加える 0 コストのユニット（デッキには入れられない）。旧 大天使</summary>
@@ -57,14 +57,14 @@ public static class CardPool
         Unit(116, "夜襲者", 4, 3, 4, "前衛にプレイした時、相手の設置を墓地に置く。なければ、正面のユニットに2ダメージを与える。", new RaidOnPlay(2)),
         Unit(117, "艦砲", 6, 2, 3, "自分の戦闘フェイズの初めに、同じ列の相手の前衛に4ダメージを与え、その両隣の相手の前衛と、同じ列の相手の後衛に1ダメージを与える。", new Broadside(4, 1)),
         Unit(118, "大海魔", 7, 6, 9, "前衛にいる間、隣の列の相手の前衛は攻撃できない（射撃・先制攻撃も含む）。", new Tentacles()),
-        Unit(119, "呑海獣", 8, 5, 6, "前衛にプレイした時、正面の相手のユニットを破壊し、その元の攻撃力と耐久力の分だけ+X/+Yする。", new Devour()),
+        Unit(119, "呑海獣", 8, 5, 7, "前衛にプレイした時、正面の相手のユニットを破壊し、その攻撃力と耐久力の分だけ+X/+Yする。", new Devour()),
     ]);
 
     /// <summary>すべてのカード（ゲームの <see cref="All"/> と、まだゲームに入れていない第三弾）。--sets で絞るときと、No で探すときに使う</summary>
     public static IReadOnlyList<Card> Everything => _everything ??= [.. All, .. Expansion3]; // All より前に書いてあるので、初めて使う時に作る
     private static IReadOnlyList<Card>? _everything;
 
-    // ---------------- 第二弾「陰謀・錬金術」（docs/expansion-02.md。数値は測定前の案） ----------------
+    // ---------------- 第二弾「陰謀と錬金」（docs/expansion-02.md。数値は測定前の案） ----------------
     public static IReadOnlyList<Card> Expansion2 { get; } = InSet(2,
     [
         // 錬金術（スペル）

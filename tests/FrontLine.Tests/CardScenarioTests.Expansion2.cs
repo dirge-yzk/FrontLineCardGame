@@ -5,7 +5,7 @@ using static FrontLine.Tests.TestKit;
 namespace FrontLine.Tests;
 
 /// <summary>
-/// 第二弾「陰謀・錬金術」のカードの効果の試験。盤面の約束は CardScenarioTests と同じ
+/// 第二弾「陰謀と錬金」のカードの効果の試験。盤面の約束は CardScenarioTests と同じ
 /// （Turn=5 はプレイヤー0の手番。プレイヤー1の戦闘は g.Turn = 6 にしてから g.Battle(1)）。
 /// </summary>
 public partial class CardScenarioTests

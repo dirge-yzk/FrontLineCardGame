@@ -211,7 +211,7 @@ public sealed class DestroyAllUnits : SpellEffect
     }
 }
 
-// ---------------- 第二弾「陰謀・錬金術」 ----------------
+// ---------------- 第二弾「陰謀と錬金」 ----------------
 
 /// <summary>相手の本体に N ダメージ。自分の場に他のスペル1枚につき、さらに per ダメージ（合わせて1回）。大爆成</summary>
 public sealed class FacePerOwnSpell(int damage, int per) : SpellEffect
@@ -333,7 +333,7 @@ public sealed class SummonToken(Card token) : SpellEffect
     }
 }
 
-// ---------------- 第三弾（宗教・海賊。docs/expansion-03.md。数値は測定前の案） ----------------
+// ---------------- 第三弾「信仰と略奪」（docs/expansion-03.md） ----------------
 
 /// <summary>
 /// 【設置】の効果。相手のターン終了時に消えず、場を離れるまで残る（1人1枚。Game.Cast が古いものを墓地へ）。

@@ -401,7 +401,7 @@ public sealed class RallyAll(int amount) : Ability
     }
 }
 
-// ---------------- 第二弾「陰謀・錬金術」 ----------------
+// ---------------- 第二弾「陰謀と錬金」 ----------------
 
 /// <summary>後衛にいる間、自分の戦闘フェイズの初めに、相手の本体に N ダメージ（戦闘の本体へのダメージと一緒に与える）。鷹匠</summary>
 public sealed class Falconer(int damage) : Ability
@@ -479,7 +479,7 @@ public sealed class Tyrant(int atk, int hp) : Ability
     }
 }
 
-// ---------------- 第三弾（宗教・海賊。docs/expansion-03.md。数値は測定前の案） ----------------
+// ---------------- 第三弾「信仰と略奪」（docs/expansion-03.md） ----------------
 
 /// <summary>破壊された時、自分のライフを N 回復する。殉教者</summary>
 public sealed class HealOnDeath(int amount) : Ability
@@ -556,7 +556,7 @@ public sealed class Broadside(int main, int splash) : Ability
 }
 
 /// <summary>
-/// 前衛にプレイした時、正面の相手の前衛を破壊し、その元の攻撃力と耐久力の分だけずっと +X/+Y。呑海獣。
+/// 前衛にプレイした時、正面の相手の前衛を破壊し、その今の攻撃力と耐久力の分だけ +X/+Y。呑海獣。
 /// 正面にいなければ何もしない。【撤退】のユニットでも、破壊する前に数値を読むので奪える
 /// </summary>
 public sealed class Devour : Ability
@@ -566,7 +566,7 @@ public sealed class Devour : Ability
         if (pos.Row != Row.Front) return;
         var front = new Pos(1 - pos.Player, Row.Front, pos.Col);
         if (g.At(front) is not { } e) return;
-        int atk = e.Card.Atk, hp = e.Card.Hp;
+        int atk = e.Atk, hp = Math.Max(0, e.Hp);
         g.Kill(front);
         g.GrowUnit(self, atk, hp);
         g.Refresh();

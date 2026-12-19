@@ -46,7 +46,7 @@ public sealed class Card
     public SpellDef? Spell { get; }
     /// <summary>カードテキスト（表示用。処理には使わない）</summary>
     public string Text { get; }
-    /// <summary>収録されたセット（1 = 基本セット、2 = 陰謀・錬金術）。<see cref="CardPool.SetName"/></summary>
+    /// <summary>収録されたセット（1 = 栄光と影（基本セット）、2 = 陰謀と錬金、3 = 信仰と略奪）。<see cref="CardPool.SetName"/></summary>
     public int Set { get; private set; } = 1;
 
     internal readonly Ability[] _abilities;
