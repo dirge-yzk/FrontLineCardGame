@@ -87,12 +87,9 @@ public partial class Main
             .Append(CardPool.Hound).Append(CardPool.Sheep).DistinctBy(e=>e.No)
             .Select(e=>new Card(e)).ToDictionary(c=>c.No);
         cards=CardPool.All.Select(CardOf).OrderBy(c=>c.Cost).ThenBy(c=>c.No).ToArray();
-        int[] starters=[3,17,20,28,29,66,32,39,51,53];
-        lists.Add(starters.ToDictionary(no=>byNo[no],_=>2));
-        deckSets.Add(PackLabel(1));
-        deckSelect.AddItem("初期デッキ");
-        // サンプルデッキ：res://decks/*.txt（1行に「枚数 No 名前」。# から後ろは無視。シミュレーターの match でもそのまま読める）
-        foreach(var file in DirAccess.GetFilesAt("res://decks").Where(f=>f.EndsWith(".txt")).Order()){
+        // 初期デッキとサンプルデッキ：res://decks/*.txt（1行に「枚数 No 名前」。# から後ろは無視。シミュレーターの match でもそのまま読める）。
+        // 一覧の名前はファイル名。並びは初期デッキが先頭で、あとはファイル名の文字コード順（サンプル1〜4、サンプル（強デッキ…））
+        foreach(var file in DirAccess.GetFilesAt("res://decks").Where(f=>f.EndsWith(".txt")).OrderBy(f=>f=="初期デッキ.txt"?0:1).ThenBy(f=>f,StringComparer.Ordinal)){
             var deck=new Dictionary<Card,int>();
             string set=BaseSet; // 「# セット: 名前」の行があれば、そのセット
             foreach(var raw in Godot.FileAccess.GetFileAsString("res://decks/"+file).Split('\n')){
