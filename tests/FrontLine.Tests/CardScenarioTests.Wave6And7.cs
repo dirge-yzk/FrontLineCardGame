@@ -525,13 +525,13 @@ public partial class CardScenarioTests
         PlaceUnit(g, 0, Get(63), Row.Rear, 0);
         var k = PlaceUnit(g, 0, Get(49), Row.Front, 1);
         g.Refresh();
-        Assert.Equal((3, 4), (k.Atk, k.Hp)); // 魔力の泉がいる間は補正なし
+        Assert.Equal((2, 3), (k.Atk, k.Hp)); // 魔力の泉がいる間は補正なし
         g.EndTurn(0);
         g.StartTurn();
         g.EndTurn(1);
         g.StartTurn(); // 魔力の泉が割れる
         Assert.Null(g.At(0, Row.Rear, 0));
-        Assert.Equal((5, 6), (k.Atk, k.Hp));
+        Assert.Equal((4, 5), (k.Atk, k.Hp));
     }
 
     // 魔力の泉: ほかのユニットはマナに数える。2体なら +8。補給兵のマナも足される（割れる魔力の泉の分は足さない）
@@ -687,7 +687,7 @@ public partial class CardScenarioTests
         Assert.Contains(weak.Card, g.Grave[0]);
         Assert.Null(g.At(1, Row.Rear, 2));
         Assert.Contains(c.Card, g.Grave[1]);
-        Assert.Equal(8, q.Hp);
+        Assert.Equal(6, q.Hp);
         Assert.Equal(20, g.Life[0]);
         Assert.Equal(20, g.Life[1]);
     }

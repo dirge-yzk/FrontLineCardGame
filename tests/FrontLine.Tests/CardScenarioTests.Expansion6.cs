@@ -337,8 +337,8 @@ public partial class CardScenarioTests
         g = NewGame();
         var emp = PlaceUnit(g, 0, Get(55), Row.Front, 0); // 皇帝 3/4 +2/+2
         Assert.Equal((5, 6), (emp.Atk, emp.Hp));
-        var quake = PlaceUnit(g, 0, Get(54), Row.Front, 1); // 崩地蟲 6/10 に自分も2ダメージ
-        Assert.Equal(8, quake.Hp);
+        var quake = PlaceUnit(g, 0, Get(54), Row.Front, 1); // 崩地蟲 5/8 に自分も2ダメージ
+        Assert.Equal(6, quake.Hp);
         Assert.Equal(4, emp.Hp);
     }
 

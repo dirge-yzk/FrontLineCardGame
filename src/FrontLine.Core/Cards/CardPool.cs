@@ -110,7 +110,7 @@ public static class CardPool
         Unit(168, "吹矢使い", 4, 2, 3, Plague, "【衰弱】前衛にプレイ時、正面のユニットを-2/-2する。", new FacingWeakenOnPlay(2, 2)),
         Unit(169, "暴徒", 5, 6, 6, Charge, "【速攻】プレイ時、自分に6ダメージを与える。", new SelfDamageOnPlay(6)),
         Unit(170, "狂人", 5, 2, 4, Plague | DoubleStrike, "【衰弱】【二段攻撃】"),
-        Unit(172, "黒死", 8, 20, 20, FirstStrike | Plague, "【先制攻撃】【衰弱】自分のライフ1点につき、-1/-1する。", new ShrinkPerOwnLife()),
+        Unit(172, "黒死", 6, 20, 20, FirstStrike | Plague, "【先制攻撃】【衰弱】自分のライフ1点につき、-1/-1する。", new ShrinkPerOwnLife()),
     ]);
 
     // ---------------- 第六弾「道化と狂気」（docs/expansion-06.md。16枚。results/expansion6 の2回目の測定の後に確定） ----------------
@@ -197,7 +197,7 @@ public static class CardPool
         SpellCard(79, "火だるま", 0, TargetRule.OwnUnit, "対象の自分のユニット1体を破壊し、その耐久力と同じダメージを相手に与える。", new Immolate()),
         SpellCard(80, "腐食液", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体に1ダメージを与える。自分の戦場に他のスペルがあるなら、代わりに破壊する。", new DamageOrDestroyIfOwnSpell(1)),
         SpellCard(82, "霊薬", 2, TargetRule.EnemyFront, "対象の相手の前衛1体は攻撃できない。自分のライフを3回復する。カードを1枚引く。", new FreezeTarget(), new HealOwnFace(3), new Draw(1)),
-        SpellCard(84, "吸魂", 3, TargetRule.EnemyUnit, "対象の相手のユニット1体に4ダメージを与える。自分のライフを4回復する。", new DamageTarget(4), new HealOwnFace(4)),
+        SpellCard(84, "吸魂", 3, TargetRule.EnemyUnit, "対象の相手のユニット1体に3ダメージを与える。自分のライフを2回復する。", new DamageTarget(3), new HealOwnFace(2)),
         // 陰謀
         Unit(86, "密使", 2, 2, 3, "破壊時、カードを1枚引く。", new DrawOnDeath(1)),
         Unit(87, "奸臣", 2, 1, 4, Charge, "【速攻】自分の他のユニットが破壊されるたび、+1/+1する。", new Schemer(1)),
@@ -261,22 +261,22 @@ public static class CardPool
         // 5コスト
         Unit(38, "脱皮獣", 5, 4, 5, "破壊時、同じ場所に1/1の抜け殻を出す。", new LeaveToken(Husk)),
         Unit(39, "弓兵", 5, 3, 4, Shooter, "【射撃】後衛にいる間、【先制攻撃】を持つ。", new KeywordInRear(FirstStrike)),
-        Unit(40, "孤狼", 5, 3, 6, Flank, "【側面攻撃】隣の列に自分の前衛がいない間、+3/+0する。", new LoneWolf(3)),
+        Unit(40, "孤狼", 5, 2, 5, Flank, "【側面攻撃】隣の列に自分の前衛がいない間、+2/+0する。", new LoneWolf(2)),
         Unit(41, "破城槌", 5, 2, 7, "前衛にいて、正面にユニットがいる間、+3/+0する。", new Ram(3)),
         Unit(42, "狂戦士", 5, 4, 5, "受けているダメージ1につき、+1/+0する。", new Berserk()),
         Unit(43, "指揮官", 5, 3, 5, "後衛にいる間、同じ列の自分の前衛を+3/+0する。", new Commander(3)),
         Unit(44, "処刑人", 5, 3, 6, "戦闘で相手のユニットを破壊するたび、+2/+2する。", new Executioner(2)),
-        Unit(45, "死爆蟲", 5, 5, 5, Poison, "【道連れ】破壊時、すべてのユニットに2ダメージを与える。", new Calamity(2)),
+        Unit(45, "死爆蟲", 5, 4, 4, Poison, "【道連れ】破壊時、すべてのユニットに2ダメージを与える。", new Calamity(2)),
         Unit(46, "弩手部隊", 4, 2, 3, "前衛にプレイ時、同じ列の後衛が空いていれば、そこに2/2【射撃】の射手を出す。", new RearToken(ArcherToken)),
         Unit(47, "投石機", 5, 3, 4, "後衛にいる間、自分の戦闘フェイズ開始時、同じ列と隣の列の相手の前衛すべてに2ダメージを与える。", new Mortar(2)),
         // 6コスト以上
         Unit(48, "将軍", 6, 4, 6, "自分の前衛すべてを+1/+0する。", new General(1)),
-        Unit(49, "孤高の騎士", 4, 3, 4, FirstStrike, "【先制攻撃】他の自分のユニットがいない間、+2/+2する。", new Lone(2, 2)),
+        Unit(49, "孤高の騎士", 4, 2, 3, FirstStrike, "【先制攻撃】他の自分のユニットがいない間、+2/+2する。", new Lone(2, 2)),
         Unit(50, "共生獣", 6, 4, 6, "自分がダメージを受けるたび、同じだけダメージを取り除く。耐久力が0以下になっても、ターン終了時に1以上なら破壊されない。", new Symbiote()),
         Unit(51, "巨人", 7, 7, 8, Trample, "【貫通】"),
         Unit(52, "呪禁巨像", 6, 4, 8, Untargetable, "【禁呪】"),
         Unit(53, "迅雷竜", 7, 5, 5, Charge | FirstStrike | Trample, "【速攻】【先制攻撃】【貫通】"),
-        Unit(54, "崩地蟲", 7, 6, 10, "【再生:2】プレイ時、すべてのユニットに2ダメージを与える。", new Regen(2), new Quake(2)),
+        Unit(54, "崩地蟲", 7, 5, 8, "【再生:2】プレイ時、すべてのユニットに2ダメージを与える。", new Regen(2), new Quake(2)),
         Unit(55, "皇帝", 7, 3, 4, "プレイ時、自分のユニットすべてを+2/+2する。", new RallyAll(2)),
         Unit(56, "殲滅竜", 10, 10, 10, "プレイ時、相手と相手のユニットすべてに5ダメージを与える。", new ScorchEnemies(5, withFace: true)),
 

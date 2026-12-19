@@ -194,9 +194,9 @@ public partial class CardScenarioTests
     {
         var g = NewGame();
         var w = Put(g, 0, Row.Front, 0, Get(40));
-        Assert.Equal(6, w.Atk);
+        Assert.Equal(4, w.Atk);
         Put(g, 0, Row.Front, 1, V(1, 1, 2));
-        Assert.Equal(3, w.Atk);
+        Assert.Equal(2, w.Atk);
     }
 
     // 破城槌: 前衛にいて、正面に相手の前衛がいる間 +3/+0
@@ -316,12 +316,12 @@ public partial class CardScenarioTests
         Assert.Equal(4, g.CostOf(0, Get(49)));
         var k = Put(g, 0, Row.Front, 0, Get(49));
         Put(g, 1, Row.Front, 0, V(1, 1, 2));
-        Assert.Equal((5, 6), (k.Atk, k.Hp));
+        Assert.Equal((4, 5), (k.Atk, k.Hp));
         var o = Put(g, 0, Row.Rear, 3, V(1, 1, 2));
-        Assert.Equal((3, 4), (k.Atk, k.Hp));
+        Assert.Equal((2, 3), (k.Atk, k.Hp));
         g.Kill(new Pos(0, Row.Rear, 3));
         g.Refresh();
-        Assert.Equal((5, 6), (k.Atk, k.Hp));
+        Assert.Equal((4, 5), (k.Atk, k.Hp));
     }
 
     // 孤高の騎士: ダメージを受けた状態で味方が来ると、上乗せの耐久を失って倒れることがある
