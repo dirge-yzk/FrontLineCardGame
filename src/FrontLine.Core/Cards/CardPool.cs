@@ -122,14 +122,14 @@ public static class CardPool
         // 錬金術（スペル）
         SpellCard(78, "大爆成", 3, TargetRule.EnemyUnitOrFace, "相手のユニット1体か相手プレイヤーに4ダメージを与える。自分の場に他のスペル1枚につき、さらに2ダメージを与える。", new FacePerOwnSpell(4, 2)),
         SpellCard(79, "火だるま", 0, TargetRule.OwnUnit, "対象の自分のユニット1体を破壊する。その耐久力と同じダメージを相手プレイヤーに与える。", new Immolate()),
-        SpellCard(80, "腐食液", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体に2ダメージを与える。自分の場に他のスペルが1枚以上あるなら、代わりに破壊する。", new DamageOrDestroyIfOwnSpell(2)),
+        SpellCard(80, "腐食液", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体に1ダメージを与える。自分の場に他のスペルが1枚以上あるなら、代わりに破壊する。", new DamageOrDestroyIfOwnSpell(1)),
         SpellCard(82, "霊薬", 2, TargetRule.EnemyFront, "対象の相手の前衛1体は、このスペルが場にある限り攻撃できない。自分のライフを3回復する。カードを1枚引く。", new FreezeTarget(), new HealOwnFace(3), new Draw(1)),
         SpellCard(84, "吸魂", 3, TargetRule.EnemyUnit, "対象の相手のユニット1体に3ダメージを与える。自分のライフを2回復する。", new DamageTarget(3), new HealOwnFace(2)),
         // 陰謀
         Unit(86, "密使", 2, 2, 3, "このユニットが破壊された場合、カードを1枚引く。", new DrawOnDeath(1)),
         Unit(87, "奸臣", 2, 1, 4, Charge, "【速攻】自分の他のユニットが破壊されるたび、+1/+1する。", new Schemer(1)),
         Unit(88, "死士", 3, 3, 1, "このユニットが破壊された場合、同じ列の相手の前衛に5ダメージを与える。", new DeathBlow(5)),
-        Unit(89, "落武者", 6, 4, 3, Charge | Retreat, "【速攻】【撤退】"),
+        Unit(89, "落武者", 6, 4, 2, Charge | Retreat, "【速攻】【撤退】"),
         Unit(90, "暗殺者", 4, 4, 1, Poison | FirstStrike, "【道連れ】【先制攻撃】"),
         Unit(92, "黒幕", 5, 3, 6, "自分の他のユニットが破壊されるたび、相手プレイヤーに2ダメージを与える。", new Mastermind(2)),
         Unit(93, "簒奪者", 5, 4, 6, "同じ列の他の自分のユニットが破壊されるたび、+2/+2する。", new Usurp(2)),
@@ -216,10 +216,10 @@ public static class CardPool
         SpellCard(64, "火炎壺", 2, TargetRule.EnemyUnit, "対象の相手のユニット1体に2ダメージを与える。その後、相手プレイヤーに2ダメージを与える。", new DamageTarget(2), new DamageEnemyFace(2)),
         SpellCard(66, "掃射", 4, TargetRule.None, "相手のユニットすべてに3ダメージを与える。", new DamageEnemyUnits(3)),
         SpellCard(68, "占術", 2, TargetRule.None, "カードを3枚引く。", new Draw(3)),
-        SpellCard(69, "自刀", 3, TargetRule.EnemyUnit, "対象の相手のユニット1体に、その攻撃力と同じダメージを与える。", new DamageTargetByItsAtk()),
+        SpellCard(69, "自刃", 3, TargetRule.EnemyUnit, "対象の相手のユニット1体に、その攻撃力と同じダメージを与える。", new DamageTargetByItsAtk()),
         SpellCard(70, "抹消", 5, TargetRule.EnemyUnit, "対象の相手のユニット1体を破壊する。", new DestroyTarget()),
         SpellCard(71, "寝返り", 7, TargetRule.EnemyFrontFacingEmpty, "正面にユニットがいない、対象の相手プレイヤーの前衛1体を奪い、同じ列の自分の前衛に出す。奪ったターンは、そのユニットは相手プレイヤーを攻撃できない。", new StealFront()),
-        SpellCard(72, "焦土", 9, TargetRule.None, "戦場のユニット1体につき、コストを-1する。すべてのユニットを破壊する。", new DiscountPerAnyUnit(), new DestroyAllUnits()),
+        SpellCard(72, "焦土", 8, TargetRule.None, "戦場のユニット1体につき、コストを-1する。すべてのユニットを破壊する。", new DiscountPerAnyUnit(), new DestroyAllUnits()),
 
         // ---- 候補（測定用。決めたら消す。No 901〜）：今はなし ----
 
