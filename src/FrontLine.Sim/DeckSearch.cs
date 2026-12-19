@@ -111,7 +111,7 @@ internal static class DeckSearch
 
         void AddOne()
         {
-            var cs = CardPool.All.Where(d.CanAdd).ToList();
+            var cs = CardPool.InPlay.Where(d.CanAdd).ToList();
             d.Inc(cs[Measure.Weighted(rng, cs.Select(x => Math.Exp(Measure.Value(values, x) / 3)).ToList())]);
         }
 
@@ -133,7 +133,7 @@ internal static class DeckSearch
     private static Deck ValueDeck(Dictionary<int, double> values)
     {
         var d = new Deck();
-        foreach (var c in CardPool.All.OrderByDescending(c => Measure.Value(values, c)))
+        foreach (var c in CardPool.InPlay.OrderByDescending(c => Measure.Value(values, c)))
             while (d.Of(c) < 3 && d.Size < 25) d.Inc(c);
         return d;
     }
@@ -168,8 +168,8 @@ internal static class CurveSearch
         long seed = args.Length > 1 ? long.Parse(args[1]) : 1;
         var values = Measure.LoadValues(args.Length > 2 ? args[2] : "results/card_value.json");
 
-        var costs = CardPool.All.Select(c => c.Cost).Distinct().Order().ToList();
-        var byCost = costs.ToDictionary(c => c, c => CardPool.All.Where(x => x.Cost == c).OrderByDescending(x => Measure.Value(values, x)).ToList());
+        var costs = CardPool.InPlay.Select(c => c.Cost).Distinct().Order().ToList();
+        var byCost = costs.ToDictionary(c => c, c => CardPool.InPlay.Where(x => x.Cost == c).OrderByDescending(x => Measure.Value(values, x)).ToList());
         int Cap(int c) => byCost[c].Any(x => x.IsVanilla) ? int.MaxValue : 3 * byCost[c].Count;
 
         Deck Fill(Dictionary<int, int> curve)

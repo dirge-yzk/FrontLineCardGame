@@ -11,7 +11,7 @@ public readonly record struct Pos(int Player, Row Row, int Col)
     public override string ToString() => $"P{Player}{(Row == Row.Front ? "前衛" : "後衛")}{Col}";
 }
 
-public enum TargetKind { None, Slot, Column }
+public enum TargetKind { None, Slot, Column, Spell }
 
 /// <summary>カードの対象。ユニットなら置く場所（Slot）、スペルなら対象のユニットの場所（Slot）か列（Column）か、なし</summary>
 public readonly record struct Target(TargetKind Kind, Row Row, int Col)
@@ -19,11 +19,14 @@ public readonly record struct Target(TargetKind Kind, Row Row, int Col)
     public static readonly Target None = new(TargetKind.None, Row.Front, 0);
     public static Target Slot(Row row, int col) => new(TargetKind.Slot, row, col);
     public static Target Column(int col) => new(TargetKind.Column, Row.Front, col);
+    /// <summary>場のスペル（<see cref="Game.Spells"/> の index 番目）。複製</summary>
+    public static Target Spell(int index) => new(TargetKind.Spell, Row.Front, index);
 
     public override string ToString() => Kind switch
     {
         TargetKind.None => "なし",
         TargetKind.Column => $"列{Col}",
+        TargetKind.Spell => $"場のスペル{Col}",
         _ => $"{(Row == Row.Front ? "前衛" : "後衛")}{Col}",
     };
 }
@@ -74,6 +77,12 @@ public sealed class Unit
     internal int CloneEpoch;
     // 戦闘中、先制攻撃で攻撃を済ませた印
     internal int StruckStamp;
+    /// <summary>一時的に得ているキーワード能力（毒塗り。期限は Game の buff 一覧が管理）</summary>
+    public Keyword TempKeywords;
+    /// <summary>攻撃できない状態の数（凍結瓶。期限は Game の buff 一覧が管理）</summary>
+    public int Frozen;
+    /// <summary>キーワード能力を持つか（カードの能力と、一時的に得たもの）</summary>
+    public bool Has(Keyword k) => Card.Has(k) || (TempKeywords & k) != 0;
 
     public Unit(Card card, int hp, int owner, int played)
     {
@@ -105,7 +114,7 @@ public sealed class Unit
     }
 
     internal Unit CopyForClone()
-        => new(Card, Hp, Owner, Played) { Id = Id, Bonus = Bonus, Grow = Grow, AuraAtk = AuraAtk, AuraHp = AuraHp };
+        => new(Card, Hp, Owner, Played) { Id = Id, Bonus = Bonus, Grow = Grow, AuraAtk = AuraAtk, AuraHp = AuraHp, TempKeywords = TempKeywords, Frozen = Frozen };
 
     public override string ToString() => $"{Card.Name}({Atk}/{Hp})";
 }

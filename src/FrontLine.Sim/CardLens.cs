@@ -17,7 +17,7 @@ internal static class CardLens
     {
         var (va, ca) = Load(args[0]);
         var (vb, cb) = Load(args[1]);
-        var cards = va.Keys.Where(vb.ContainsKey).Select(n => CardPool.TryGet(n, out var c) ? c : null).OfType<Card>().Where(c => CardPool.All.Contains(c)).ToList();
+        var cards = va.Keys.Where(vb.ContainsKey).Select(n => CardPool.TryGet(n, out var c) ? c : null).OfType<Card>().Where(c => CardPool.InPlay.Contains(c)).ToList();
         double Val(Card c) => (va[c.No] + vb[c.No]) / 2;
         double Ci(Card c) => Math.Sqrt(ca[c.No] * ca[c.No] + cb[c.No] * cb[c.No]) / 2;
 

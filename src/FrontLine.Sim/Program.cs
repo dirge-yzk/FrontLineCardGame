@@ -4,6 +4,13 @@ using FrontLine.Sim;
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 
+// --sets=1 や --sets=1,2：測定に使うセットを絞る（既定はすべて。1 = 基本セット、2 = 陰謀・錬金術）
+if (args.FirstOrDefault(x => x.StartsWith("--sets=")) is { } setArg)
+{
+    FrontLine.Core.Cards.CardPool.UseSets(setArg["--sets=".Length..].Split(',').Select(int.Parse).ToList());
+    args = args.Where(x => x != setArg).ToArray();
+}
+
 return args.Length == 0 ? Usage() : args[0] switch
 {
     "card-value" => CardValue.Run(args[1..]),
@@ -42,6 +49,8 @@ static int Usage()
               AI の改善案を今の AI と対戦させる（席とデッキを入れ替えた2試合で1組）。案は AiDuel.cs の Variants
           play-rate <No> [試合数=100000] [種=1]
               そのカードをプレイした側・しなかった側の勝率と、プレイしたターン（重いカードが手札で腐っていないか）
+          --sets=1,2（どのコマンドにも付けられる）
+              測定に使うセットを絞る（1 = 基本セット、2 = 陰謀・錬金術。既定はすべて）
           cards
               今のカードプールの一覧（No・名前・種類・コスト・攻撃/耐久・テキスト）を表で出す
         """);

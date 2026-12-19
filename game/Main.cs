@@ -122,23 +122,27 @@ public partial class Main : Control
             tint.A=Mathf.Pow(1-i/400f,1.6f);
             DrawRect(Box(540+i,0,1,900),tint);
         }
-        string[] labels=["vs NPC","vs Player","deck","ルール"];
-        int top=(900-97*labels.Length)/2;
-        for(int i=0;i<labels.Length;i++){
+        (string Label,Action? Select)[] items=[
+            ("Rule",OpenRules),
+            ("vs NPC",()=>{session=null;SetPage(Page.Battle);}),
+            ("vs Player",null),
+            ("deck",()=>SetPage(Page.Deck))
+        ];
+        int top=(900-97*items.Length)/2;
+        for(int i=0;i<items.Length;i++){
+            var (label,select)=items[i];
             var r=Box(116,top+97*i,385,97);
             Fill(Box(r.Position.X,r.Position.Y,385,1),"826847");
-            bool hover=i!=1&&Hot(r);
+            bool hover=select!=null&&Hot(r);
             if(hover){
                 Fill(r,"bb833c27");
                 Fill(Box(116,r.Position.Y,4,97),Gold);
             }
-            Text(labels[i],r.GrowIndividual(-20,0,0,0),i==3?33:40,i==1?"aa9f91":hover?Gold:Ink,roman:i!=3);
-            if(i==1) Text("（未実装）",Box(314,r.Position.Y+4,160,97),16,"aa9f91");
-            if(i==0) Hit(r,()=>{session=null;SetPage(Page.Battle);});
-            if(i==2) Hit(r,()=>SetPage(Page.Deck));
-            if(i==3) Hit(r,OpenRules);
+            Text(label,r.GrowIndividual(-20,0,0,0),40,select==null?"aa9f91":hover?Gold:Ink,roman:true);
+            if(select==null) Text("（未実装）",Box(314,r.Position.Y+4,160,97),16,"aa9f91");
+            else Hit(r,select);
         }
-        Fill(Box(116,top+97*labels.Length,385,1),"826847");
+        Fill(Box(116,top+97*items.Length,385,1),"826847");
     }
 
     void Proof()

@@ -37,6 +37,9 @@ public sealed class SearchAi : IPlayerAi
                 var c = g.Clone();
                 c.Play(p, card, target);
                 double sc = Evaluate(c, p, W) + g.Rng.NextDouble() * Noise;
+                if (card.IsSpell)
+                    foreach (var e in card.Spell!._effects)
+                        sc += e.AiValue(g, p, target);
                 if (bestCard is null || sc > best)
                 {
                     best = sc;

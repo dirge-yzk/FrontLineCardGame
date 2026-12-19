@@ -45,6 +45,8 @@ public sealed class Game
     public List<GameEvent>? Events;
     /// <summary>手札を捨てる効果（喰札鬼）で捨てるカード。入っていればその順に捨て、空なら <see cref="ChooseDiscard"/> が自動で選ぶ（人が選ぶとき用）</summary>
     public Queue<Card>? PendingDiscards;
+    /// <summary>プレイする時に自分のユニットを破壊する効果（暴君）で破壊するユニットの個体ID。入っていればそれを、空なら <see cref="ChooseSacrifice"/> が自動で選ぶ（人が選ぶとき用）</summary>
+    public Queue<int>? PendingSacrifices;
     private int _lastUnitId;
     // 戦闘で同時に起きるダメージのまとまりの番号（イベント用。戦闘以外は0）
     private int _group;
@@ -322,6 +324,27 @@ public sealed class Game
                         if (At(q, (Row)r, c) is { } k && k.Card.Keywords != Keyword.None && !k.Card.Has(Keyword.Untargetable))
                             res.Add(Target.Slot((Row)r, c));
                 break;
+            case TargetRule.EnemyFront:
+                for (int c = _minCol; c <= _maxCol; c++)
+                    if (At(q, Row.Front, c) is { } f && !f.Card.Has(Keyword.Untargetable))
+                        res.Add(Target.Slot(Row.Front, c));
+                break;
+            case TargetRule.OwnEmptyFront:
+                foreach (var s in LegalSlots(p))
+                    if (s.Row == Row.Front) res.Add(s);
+                if (res.Count == 0) res.Add(Target.None); // 空きがなければ、何も出さずに使える
+                break;
+            case TargetRule.SpellOnField:
+                for (int i = 0; i < Spells.Count; i++)
+                {
+                    var sc = Spells[i].Card;
+                    if (sc.Name == card.Name) continue;
+                    bool dup = false;
+                    for (int j = 0; j < i; j++)
+                        if (ReferenceEquals(Spells[j].Card, sc)) { dup = true; break; }
+                    if (!dup) res.Add(Target.Spell(i));
+                }
+                break;
             case TargetRule.EnemyFrontFacingEmpty:
                 for (int c = _minCol; c <= _maxCol; c++)
                     if (At(q, Row.Front, c) is { } e && !e.Card.Has(Keyword.Untargetable) && At(p, Row.Front, c) is null)
@@ -539,6 +562,74 @@ public sealed class Game
         Events?.Add(new NextTurnManaAdded(p, amount, NextTurnMana[p]));
     }
 
+    /// <summary>pl の本体のライフを N 回復する（初期ライフを超えない）。実際に増えた分を返す</summary>
+    public int HealFace(int pl, int amount)
+    {
+        int h = Math.Min(Rules.Life, Life[pl] + amount) - Life[pl];
+        if (h <= 0) return 0;
+        Life[pl] += h;
+        Events?.Add(new FaceHealed(pl, h, Life[pl]));
+        return h;
+    }
+
+    /// <summary>p の場にある、自分のスペルの数（使っている途中のスペル自身も含む）</summary>
+    public int OwnSpellsOnField(int p)
+    {
+        int n = 0;
+        foreach (var s in Spells)
+            if (s.Owner == p) n++;
+        return n;
+    }
+
+    /// <summary>場のスペルと同じカードを手札に加える（複製）</summary>
+    public void CopyToHand(int p, Card card)
+    {
+        Hand[p].Add(card);
+        Events?.Add(new CardCopied(p, card));
+    }
+
+    /// <summary>トークンを出す（招集・雇い入れ）。出したターン扱い</summary>
+    public void Summon(int p, Row row, int col, Card token)
+    {
+        if (At(p, row, col) is not null || !IsLegalCol(col)) return;
+        Put(p, row, col, new Unit(token, token.Hp, p, Turn));
+    }
+
+    /// <summary>一時的にキーワード能力を与える（相手のターン終了時まで）。毒塗り</summary>
+    public void AddTempKeyword(Unit u, Keyword kw)
+    {
+        u.TempKeywords |= kw;
+        _buffs.Add(new Buff(u, 0, Turn, kw, false));
+        Events?.Add(new UnitStatusAdded(u.Id, kw.ToString()));
+    }
+
+    /// <summary>攻撃できなくする（相手のターン終了時まで。射撃と先制攻撃も。反撃と撃ち返しはする）。凍結瓶</summary>
+    public void Freeze(Unit u)
+    {
+        u.Frozen++;
+        _buffs.Add(new Buff(u, 0, Turn, Keyword.None, true));
+        Events?.Add(new UnitStatusAdded(u.Id, "Frozen"));
+    }
+
+    /// <summary>プレイする時に破壊する自分のユニットを選ぶ（暴君）。PendingSacrifices があればそれ、なければ盤面の価値（AI の評価）が一番低いもの。いなければ null</summary>
+    public Pos? ChooseSacrifice(int p)
+    {
+        if (PendingSacrifices is { Count: > 0 } q)
+        {
+            int id = q.Dequeue();
+            foreach (var (pos, u) in UnitsOf(p))
+                if (u.Id == id) return pos;
+        }
+        Pos? best = null;
+        double bv = 0;
+        foreach (var (pos, u) in UnitsOf(p))
+        {
+            double v = Ai.SearchAi.UnitValue(this, pos, u);
+            if (best is null || v < bv) { best = pos; bv = v; }
+        }
+        return best;
+    }
+
     /// <summary>攻撃力・耐久が前に出した値から変わったユニットの今の値を記録する（各操作の終わり）</summary>
     private void EmitStats()
     {
@@ -567,6 +658,12 @@ public sealed class Game
             Grave[u.Owner].Add(u.Card);
         foreach (var ab in u.Card._abilities)
             ab.OnDeath(this, u, pos);
+        // 同じ側の他のユニットが破壊された時（奸臣・黒幕）。破壊待ち（耐久0以下）のユニットは反応しない
+        for (int r = 0; r < 2; r++)
+            for (int c = _minCol; c <= _maxCol; c++)
+                if (At(pos.Player, (Row)r, c) is { Card.HasAllyDeath: true, Hp: > 0 } a)
+                    foreach (var ab in a.Card._abilities)
+                        ab.OnAllyDeath(this, a, new Pos(pos.Player, (Row)r, c), u);
         return u;
     }
 
@@ -711,6 +808,10 @@ public sealed class Game
     /// <summary>戦闘フェイズの初め（<see cref="Ability.OnOwnBattleStart"/>）に、射撃と同時に与えるダメージを足す。前衛のユニットだけを対象にできる</summary>
     public void QueueBattleDamage(Unit target, int damage, Unit? origin = null) => _hits.Add(new Hit(target, damage, null, true, origin));
 
+    /// <summary>戦闘フェイズの初め（<see cref="Ability.OnOwnBattleStart"/>）に、相手の本体へのダメージを足す（戦闘の本体へのダメージと一緒に与える。結界で減る）。鷹匠</summary>
+    public void QueueBattleFaceDamage(Unit origin, int damage) => _queuedFace.Add((origin, damage));
+    private readonly List<(Unit, int)> _queuedFace = new();
+
     /// <summary>手番 p の戦闘フェイズ。射撃と先制攻撃 → 前衛同士の戦闘と本体への攻撃（それぞれ同時に解決）</summary>
     public void Battle(int p)
     {
@@ -764,7 +865,8 @@ public sealed class Game
         {
             var a = At(p, Row.Rear, c);
             if (a is null || !a.Card.Has(Keyword.Shooter)) continue;
-            if (At(q, Row.Front, c) is { } e)
+            bool holds = a.Frozen > 0 || (a.Card.HoldsFireOnPlayTurn && a.Played == Turn); // 凍結瓶・魔術師（出したターン）
+            if (!holds && At(q, Row.Front, c) is { } e)
                 hits.Add(new Hit(e, a.Atk, a, true));
             var b = At(q, Row.Rear, c);
             var f = At(p, Row.Front, c);
@@ -780,6 +882,15 @@ public sealed class Game
             if (At(p, Row.Front, c) is { Card.HasOwnBattleStart: true } a)
                 foreach (var ab in a.Card._abilities)
                     ab.OnOwnBattleStart(this, a, new Pos(p, Row.Front, c));
+        // 戦闘フェイズの初めの本体へのダメージ（鷹匠）。戦闘の本体へのダメージと一緒に与える
+        foreach (var (src, d0) in _queuedFace)
+        {
+            int d = FaceDamage(q, d0);
+            if (d <= 0) continue;
+            face += d;
+            _faceParts?.Add((src, d, 1));
+        }
+        _queuedFace.Clear();
         // 先制攻撃の前衛：射撃と同じタイミングで正面の前衛を攻撃する（両者とも）
         for (int c = _minCol; c <= _maxCol; c++)
         {
@@ -787,7 +898,7 @@ public sealed class Game
             if (u is null) continue;
             var e = At(q, Row.Front, c);
             if (e is null || u.Card.Has(Keyword.Direct)) continue;
-            if (u.Card.Has(Keyword.FirstStrike))
+            if (u.Card.Has(Keyword.FirstStrike) && u.Frozen == 0)
             {
                 hits.Add(new Hit(e, u.Atk, u, true));
                 u.StruckStamp = stamp;
@@ -814,6 +925,11 @@ public sealed class Game
             var u = At(p, Row.Front, c);
             if (u is null) continue;
             var e = At(q, Row.Front, c);
+            if (u.Frozen > 0)
+            {
+                // 凍結瓶：攻撃しない。正面の相手からの反撃（相手は攻撃しないので、なし）もない
+                continue;
+            }
             bool canHitFace = u.Played != Turn || u.Card.Has(Keyword.Charge);
             if (u.Card.Has(Keyword.Direct))
             {
@@ -905,7 +1021,7 @@ public sealed class Game
         }
         // 道連れ：戦闘で破壊されたら、それにダメージを与えたユニットも破壊する
         foreach (var h in hits)
-            if (h.Source is not null && h.Damage > 0 && h.Target.Hp <= 0 && h.Target.Card.Has(Keyword.Poison) && h.Source.Hp > 0)
+            if (h.Source is not null && h.Damage > 0 && h.Target.Hp <= 0 && h.Target.Has(Keyword.Poison) && h.Source.Hp > 0)
             {
                 Events?.Add(new UnitPoisoned(h.Source.Id, h.Target.Id));
                 h.Source.Hp = 0;
@@ -954,7 +1070,7 @@ public sealed class Game
         // 前進（手番プレイヤーだけ）：前衛が空いている列の後衛が前へ
         for (int c = _minCol; c <= _maxCol; c++)
         {
-            if (At(p, Row.Front, c) is not null || At(p, Row.Rear, c) is null) continue;
+            if (At(p, Row.Front, c) is not null || At(p, Row.Rear, c) is not { } r || r.Card.NoAdvance) continue;
             var u = Take(p, Row.Rear, c);
             Put(p, Row.Front, c, u);
             foreach (var ab in u.Card._abilities)
@@ -986,7 +1102,16 @@ public sealed class Game
             if (b.Turn != Turn)
             {
                 b.Unit.Bonus -= b.Amount;
+                if (b.Freeze) b.Unit.Frozen--;
                 _buffs.RemoveAt(i);
+                if (b.Kw != Keyword.None)
+                {
+                    // 同じユニットに残っている一時的なキーワードから作り直す
+                    var kw = Keyword.None;
+                    foreach (var o in _buffs)
+                        if (o.Unit == b.Unit) kw |= o.Kw;
+                    b.Unit.TempKeywords = kw;
+                }
             }
             else i++;
         }
@@ -994,7 +1119,7 @@ public sealed class Game
         EmitStats();
     }
 
-    private readonly record struct Buff(Unit Unit, int Amount, int Turn);
+    private readonly record struct Buff(Unit Unit, int Amount, int Turn, Keyword Kw = Keyword.None, bool Freeze = false);
 
     // ====================================================================
     // 試験と状態の読み込み用

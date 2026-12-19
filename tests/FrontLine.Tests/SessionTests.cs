@@ -75,6 +75,11 @@ public class SessionTests
                     Life[f.Player] -= f.Amount;
                     Assert.Equal(Life[f.Player], f.Life);
                     break;
+                case FaceHealed f:
+                    Life[f.Player] += f.Amount;
+                    Assert.Equal(Life[f.Player], f.Life);
+                    break;
+                case CardCopied c: Hand[c.Player]++; break;
             }
         }
 

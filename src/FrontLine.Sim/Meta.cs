@@ -141,7 +141,7 @@ internal static class Meta
         Log($"## カードの採用（上位{top.Count}デッキ）");
         Log("| カード | コスト | 採用したデッキ | 平均枚数 |");
         Log("|---|---|---|---|");
-        foreach (var c in CardPool.All
+        foreach (var c in CardPool.InPlay
                      .Select(c => (Card: c, Decks: top.Count(i => champs[i].Deck.Of(c) > 0), Avg: top.Average(i => (double)champs[i].Deck.Of(c))))
                      .OrderByDescending(x => x.Avg).ThenBy(x => x.Card.Cost))
             Log($"| {c.Card.Name} | {c.Card.Cost} | {c.Decks}/{top.Count} | {c.Avg:F2} |");
@@ -206,7 +206,7 @@ internal static class Meta
 
     /// <summary>同じコスト以下で一番価値の高い通常ユニット（抜く比較の替え）。1コストの通常ユニットはないので、1コストのカードは2コスト以下と比べる</summary>
     private static Card Replacement(Card c, Dictionary<int, double> values)
-        => CardPool.All.Where(x => x.IsVanilla && x.Cost <= Math.Max(2, c.Cost)).MaxBy(x => (Measure.Value(values, x), x.Cost))!;
+        => CardPool.InPlay.Where(x => x.IsVanilla && x.Cost <= Math.Max(2, c.Cost)).MaxBy(x => (Measure.Value(values, x), x.Cost))!;
 
     private static Deck StartDeck(Start from, Rng rng, Dictionary<int, double> values)
     {
@@ -214,7 +214,7 @@ internal static class Meta
         {
             // 価値の高いカードから3枚ずつ（同じ価値なら順不同になるよう少し揺らす）
             var d = new Deck();
-            foreach (var c in CardPool.All.OrderByDescending(c => Measure.Value(values, c) + rng.NextDouble()))
+            foreach (var c in CardPool.InPlay.OrderByDescending(c => Measure.Value(values, c) + rng.NextDouble()))
                 while (d.Of(c) < 3 && d.Size < 25) d.Inc(c);
             return d;
         }
@@ -224,7 +224,7 @@ internal static class Meta
             Start.Heavy => c => c.Cost >= 5 || c.Abilities.Any(a => a is FrontLine.Core.Cards.Abilities.Supply),
             _ => _ => true,
         };
-        var pool = CardPool.All.Where(ok).ToList();
+        var pool = CardPool.InPlay.Where(ok).ToList();
         int size = rng.Range(22, 28);
         var deck = new Deck();
         while (deck.Size < size)
@@ -251,7 +251,7 @@ internal static class Meta
 
         void AddOne()
         {
-            var cs = CardPool.All.Where(d.CanAdd).ToList();
+            var cs = CardPool.InPlay.Where(d.CanAdd).ToList();
             d.Inc(cs[Measure.Weighted(rng, cs.Select(x => Math.Exp(Measure.Value(values, x) / 3)).ToList())]);
         }
 

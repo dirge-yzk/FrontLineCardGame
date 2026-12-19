@@ -385,3 +385,74 @@ public sealed class RallyAll(int amount) : Ability
             }
     }
 }
+
+// ---------------- 第二弾「陰謀・錬金術」 ----------------
+
+/// <summary>後衛にいる間、自分の戦闘フェイズの初めに、相手の本体に N ダメージ（戦闘の本体へのダメージと一緒に与える）。鷹匠</summary>
+public sealed class Falconer(int damage) : Ability
+{
+    public override void OnOwnBattleStart(Game g, Unit self, Pos pos)
+    {
+        if (pos.Row == Row.Rear) g.QueueBattleFaceDamage(self, damage);
+    }
+}
+
+/// <summary>前衛にいる間、同じ列の自分の後衛を +0/+N。大盾兵</summary>
+public sealed class Bulwark(int hp) : Ability
+{
+    public override void Continuous(Game g, Unit self, Pos pos)
+    {
+        if (pos.Row == Row.Front) g.At(pos.Player, Row.Rear, pos.Col)?.AddAura(0, hp);
+    }
+}
+
+/// <summary>前進しない。出したターンには【射撃】で撃たない。魔術師</summary>
+public sealed class Arcanist : Ability
+{
+    public override bool NoAdvance => true;
+    public override bool HoldsFireOnPlayTurn => true;
+}
+
+/// <summary>破壊された時、カードを N 枚引く（場所の側のプレイヤーが引く）。密使</summary>
+public sealed class DrawOnDeath(int count) : Ability
+{
+    public override void OnDeath(Game g, Unit self, Pos pos)
+    {
+        for (int i = 0; i < count; i++) g.DrawCard(pos.Player);
+    }
+}
+
+/// <summary>前衛にいる間に破壊された時、正面の相手のユニットに N ダメージ。死士</summary>
+public sealed class DeathBlow(int damage) : Ability
+{
+    public override void OnDeath(Game g, Unit self, Pos pos)
+    {
+        if (pos.Row == Row.Front && g.At(1 - pos.Player, Row.Front, pos.Col) is { } e)
+            g.Hurt(e, damage, self); // 倒れたら、呼び出し元の片付けで取り除く
+    }
+}
+
+/// <summary>同じ側の他のユニットが破壊されるたび、ずっと +N/+N。奸臣</summary>
+public sealed class Schemer(int amount) : Ability
+{
+    public override void OnAllyDeath(Game g, Unit self, Pos pos, Unit victim) => g.GrowUnit(self, amount);
+}
+
+/// <summary>同じ側の他のユニットが破壊されるたび、相手の本体に N ダメージ。黒幕</summary>
+public sealed class Mastermind(int damage) : Ability
+{
+    public override void OnAllyDeath(Game g, Unit self, Pos pos, Unit victim) => g.DamageEnemyFace(pos.Player, damage);
+}
+
+/// <summary>プレイする時、他の自分のユニット1体を破壊する（いなければ何もしない）。選び方は <see cref="Game.ChooseSacrifice"/>。暴君</summary>
+public sealed class Tyrant : Ability
+{
+    public override void BeforePlay(Game g, int p)
+    {
+        if (g.ChooseSacrifice(p) is { } pos)
+        {
+            g.Kill(pos);
+            g.Refresh();
+        }
+    }
+}

@@ -114,6 +114,8 @@ public partial class Main
             case CardDiscarded d: log.Add($"{Who(d.Player)}：{d.Card.Name} を捨てた");break;
             case UnitDestroyed d: log.Add($"{UnitName(d.UnitId)} が{(d.ToHand?"手札に戻った":"破壊された")}");break;
             case FaceDamaged f: log.Add($"{Who(f.Player)} {DamageText(f.Amount)}（残り {f.Life}）");break;
+            case FaceHealed f: log.Add($"{Who(f.Player)} ライフを{f.Amount}回復（{f.Life}）");break;
+            case CardCopied c: log.Add($"{Who(c.Player)}：{c.Card.Name}を手札に加えた");break;
             case Fatigued f: log.Add($"{Who(f.Player)}：山札切れ {DamageText(f.Damage)}");break;
             case GameOver g: log.Add(g.Winner<0?"引き分け":$"{Who(g.Winner)}の勝ち");break;
         }
@@ -128,7 +130,8 @@ public partial class Main
         foreach(var t in session.TargetsFor(i)){
             if(t.Kind==TargetKind.None){yield return (t,0,0);continue;}
             if(t.Kind==TargetKind.Column){yield return (t,t.Col,-1);continue;}
-            bool enemy=card.IsSpell&&card.Spell!.Target is TargetRule.EnemyUnit or TargetRule.EnemyKeywordUnit or TargetRule.EnemyFrontFacingEmpty;
+            if(t.Kind==TargetKind.Spell){yield return (t,t.Col,SpellLane);continue;} // 場のスペル（複製）。Col は場のスペルの番号
+            bool enemy=card.IsSpell&&card.Spell!.Target is TargetRule.EnemyUnit or TargetRule.EnemyKeywordUnit or TargetRule.EnemyFrontFacingEmpty or TargetRule.EnemyFront;
             yield return (t,t.Col,(enemy?-1:1)*(t.Row==Row.Front?1:2));
         }
     }
@@ -179,7 +182,7 @@ public partial class Main
     void LayoutBoard(){
         drops.Clear();
         var targets=Dragging?TargetSlots(selected).ToArray():[];
-        var cols=view!.Units.Select(u=>u.Pos.Col).Concat(targets.Where(t=>t.Lane!=0).Select(t=>t.Col)).DefaultIfEmpty(0).ToArray();
+        var cols=view!.Units.Select(u=>u.Pos.Col).Concat(targets.Where(t=>t.Lane!=0&&t.Lane!=SpellLane).Select(t=>t.Col)).DefaultIfEmpty(0).ToArray();
         boardMid=(cols.Min()+cols.Max())/2f;
         int radius=Math.Max(1,(int)Math.Ceiling((cols.Max()-cols.Min())/2f))+1;
         // Leave space between the rear ranks and the hand while spells are in play.
@@ -188,6 +191,7 @@ public partial class Main
             var area=t.T.Kind switch{
                 TargetKind.None=>CastArea,
                 TargetKind.Column=>Slot(t.Col,-2).Merge(Slot(t.Col,2)),
+                TargetKind.Spell=>SpellRectAt(t.Col),
                 _=>Slot(t.Col,t.Lane)
             };
             drops.Add((t.T,area));
@@ -281,6 +285,15 @@ public partial class Main
         float x=720+(index-(count-1)/2f)*pitch;
         float y=owner==Human?Slot(0,2).End.Y+10:Slot(0,-2).Position.Y-48;
         return Box(x-width/2,y,width,38);
+    }
+
+    const int SpellLane=99;
+    // 場のスペルの index 番目（ゲームの並び）を描く場所
+    Rect2 SpellRectAt(int index){
+        var s=view!.Spells[index];
+        var mine=view.Spells.Where(x=>x.Owner==s.Owner).ToList();
+        int i=view.Spells.Take(index).Count(x=>x.Owner==s.Owner);
+        return SpellRect(s.Owner,i,mine.Count);
     }
 
     void DrawSpells(bool myTurn){
@@ -386,7 +399,7 @@ public partial class Main
         Fill(Box(0,0,1440,900),"080603af");
         var panel=Box(520,275,400,350);
         Fill(panel,"211c18");Edge(panel,Gold);
-        string[] options=["ルール","新しい対戦","TOPへ戻る","閉じる"];
+        string[] options=["Rule","新しい対戦","TOPへ戻る","閉じる"];
         for(int i=0;i<options.Length;i++){
             int choice=i;
             Button(Box(558,319+i*70,324,52),options[i],()=>{

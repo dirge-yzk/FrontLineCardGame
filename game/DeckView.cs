@@ -33,8 +33,8 @@ public partial class Main
     const string BaseSet="基本セット";
     int setIndex,offset,rightOffset;
     readonly (string Name, Func<Card,bool> Includes)[] cardSets=[
-        ("基本セット",_=>true),
-        ("第2セット",_=>false)
+        (CardPool.SetName(1),c=>c.E.Set==1),
+        (CardPool.SetName(2),c=>c.E.Set==2)
     ];
     void ChangeSet(int step){
         setIndex=(setIndex+step+cardSets.Length)%cardSets.Length;

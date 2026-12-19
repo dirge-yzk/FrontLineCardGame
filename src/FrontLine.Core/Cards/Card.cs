@@ -44,6 +44,8 @@ public sealed class Card
     public SpellDef? Spell { get; }
     /// <summary>カードテキスト（表示用。処理には使わない）</summary>
     public string Text { get; }
+    /// <summary>収録されたセット（1 = 基本セット、2 = 陰謀・錬金術）。<see cref="CardPool.SetName"/></summary>
+    public int Set { get; private set; } = 1;
 
     internal readonly Ability[] _abilities;
     internal readonly bool HasDynamicAtk;
@@ -52,6 +54,11 @@ public sealed class Card
     internal readonly bool HasOwnerFaceDamaged;
     internal readonly bool HasOwnBattleStart;
     internal readonly bool HasCombatFaceDamage;
+    internal readonly bool HasAllyDeath;
+    /// <summary>後衛から前進しない（魔術師）</summary>
+    public bool NoAdvance { get; }
+    /// <summary>出したターンには【射撃】で撃たない（魔術師）</summary>
+    public bool HoldsFireOnPlayTurn { get; }
     /// <summary>場にいる間、すべての前衛が受ける戦闘ダメージの増加（能力の合計）</summary>
     public int FrontCombatDamageBonus { get; }
     /// <summary>自分の戦闘の間だけの攻撃の増加（能力の合計）</summary>
@@ -77,6 +84,9 @@ public sealed class Card
         HasOwnerFaceDamaged = abilities.Any(a => a.Overrides(nameof(Ability.OnOwnerFaceDamaged)));
         HasOwnBattleStart = abilities.Any(a => a.Overrides(nameof(Ability.OnOwnBattleStart)));
         HasCombatFaceDamage = abilities.Any(a => a.Overrides(nameof(Ability.OnCombatFaceDamage)));
+        HasAllyDeath = abilities.Any(a => a.Overrides(nameof(Ability.OnAllyDeath)));
+        NoAdvance = abilities.Any(a => a.NoAdvance);
+        HoldsFireOnPlayTurn = abilities.Any(a => a.HoldsFireOnPlayTurn);
         FrontCombatDamageBonus = abilities.Sum(a => a.FrontCombatDamageBonus);
         BattleAtkBonus = abilities.Sum(a => a.BattleAtkBonus);
         DefendAtkBonus = abilities.Sum(a => a.DefendAtkBonus);
@@ -127,6 +137,13 @@ public sealed class Card
         No = no;
         return this;
     }
+
+    /// <summary>セットを付ける（CardPool の定義用）</summary>
+    internal Card InSet(int set)
+    {
+        Set = set;
+        return this;
+    }
 }
 
 /// <summary>スペルの対象の選び方。スペルは対象を1つ選ぶか、何も選ばない</summary>
@@ -142,6 +159,12 @@ public enum TargetRule
     EnemyFrontFacingEmpty,
     /// <summary>キーワード能力（【】の付くもの）を持つ相手のユニット1体</summary>
     EnemyKeywordUnit,
+    /// <summary>相手の前衛1体</summary>
+    EnemyFront,
+    /// <summary>自分の空いている前衛1か所（トークンを出すスペル）。空きがなければ対象なしで使える（何も出ない）</summary>
+    OwnEmptyFront,
+    /// <summary>場にある、このカードと名前の違うスペル1枚（自分のでも相手のでも）。複製</summary>
+    SpellOnField,
 }
 
 public sealed class SpellDef

@@ -158,6 +158,19 @@ public partial class Main
                 if(f.SourceId is int attacker)highlighted.Add(attacker);
                 banner=f.Group>0?HitLabel(f.Group):$"{Who(f.Player)}にダメージ";
                 return .95;
+            case FaceHealed f:
+                v.Life[f.Player]=f.Life;
+                banner=$"{Who(f.Player)}　ライフ回復";
+                return .6;
+            case CardCopied c:
+                v.HandCount[c.Player]++;
+                if(c.Player==Human)view=v with {Hand=[..v.Hand,c.Card]};
+                banner=$"{Who(c.Player)}　{c.Card.Name}を複製";
+                return .6;
+            case UnitStatusAdded st:
+                highlighted.Add(st.UnitId);
+                banner=st.Status=="Frozen"?"凍結":"道連れ";
+                return .5;
             case UnitPoisoned p:
                 Change(p.UnitId,u=>u with {Hp=0});
                 highlighted.Add(p.UnitId);

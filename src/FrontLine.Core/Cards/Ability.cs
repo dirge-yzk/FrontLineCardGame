@@ -85,6 +85,15 @@ public abstract class Ability
     /// <summary>破壊された時（場から取り除き、墓地・手札へ送った後）。pos は破壊されたときの場所</summary>
     public virtual void OnDeath(Game g, Unit self, Pos pos) { }
 
+    /// <summary>同じ側の他のユニットが破壊された時（破壊されたユニットの OnDeath の後）。このユニットの耐久が0以下（破壊待ち）なら呼ばれない。奸臣・黒幕</summary>
+    public virtual void OnAllyDeath(Game g, Unit self, Pos pos, Unit victim) { }
+
+    /// <summary>後衛から前進しない。魔術師</summary>
+    public virtual bool NoAdvance => false;
+
+    /// <summary>出したターンには【射撃】で撃たない。魔術師</summary>
+    public virtual bool HoldsFireOnPlayTurn => false;
+
     // ---------- AI ----------
 
     /// <summary>読みのあるAIが盤面を評価するときの、体（攻撃・耐久）以外の価値</summary>
@@ -98,4 +107,7 @@ public abstract class Ability
 public abstract class SpellEffect
 {
     public abstract void Resolve(Game g, int p, Target target);
+
+    /// <summary>読みのあるAIが、この効果を使う手に足す価値（盤面の評価に出ない分。複製の「手札の質」）。使う前の盤面で呼ばれる</summary>
+    public virtual double AiValue(Game g, int p, Target target) => 0;
 }

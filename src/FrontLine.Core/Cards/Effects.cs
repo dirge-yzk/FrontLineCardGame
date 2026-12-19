@@ -206,3 +206,106 @@ public sealed class DestroyAllUnits : SpellEffect
         g.Refresh();
     }
 }
+
+// ---------------- 第二弾「陰謀・錬金術」 ----------------
+
+/// <summary>相手の本体に N ダメージ。自分の場に他のスペル1枚につき、さらに per ダメージ（合わせて1回）。大爆成</summary>
+public sealed class FacePerOwnSpell(int damage, int per) : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+        => g.DamageEnemyFace(p, damage + per * (g.OwnSpellsOnField(p) - 1));
+}
+
+/// <summary>対象の相手のユニットに N ダメージ。自分の場に他のスペルが1枚以上あるなら、代わりに boosted ダメージ。腐食液</summary>
+public sealed class DamageIfOwnSpell(int damage, int boosted) : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        g.DamageUnit(new Pos(1 - p, t.Row, t.Col), g.OwnSpellsOnField(p) > 1 ? boosted : damage);
+        g.Refresh();
+    }
+}
+
+/// <summary>対象の自分のユニットを破壊し、その耐久（破壊する直前の値）と同じダメージを相手の本体に与える。火だるま</summary>
+public sealed class Immolate : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        var pos = new Pos(p, t.Row, t.Col);
+        int hp = Math.Max(0, g.At(pos)!.Hp);
+        g.Kill(pos);
+        g.Refresh();
+        g.DamageEnemyFace(p, hp);
+    }
+}
+
+/// <summary>対象の相手の前衛は、相手のターン終了時まで攻撃できない（射撃と先制攻撃も。反撃はする）。凍結瓶</summary>
+public sealed class FreezeTarget : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t) => g.Freeze(g.At(1 - p, t.Row, t.Col)!);
+}
+
+/// <summary>自分のライフを N 回復する（初期ライフまで）。霊薬</summary>
+public sealed class HealOwnFace(int amount) : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t) => g.HealFace(p, amount);
+}
+
+/// <summary>対象の自分のユニットのダメージをすべて取り除く。膏薬</summary>
+public sealed class HealTargetFully : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        var u = g.At(p, t.Row, t.Col)!;
+        g.Heal(u, u.MaxHp);
+    }
+}
+
+/// <summary>対象の相手のユニットに N ダメージ。実際に減らした耐久（0未満にはしない）と同じだけ、自分のライフを回復する。吸魂</summary>
+public sealed class Drain(int damage) : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        var pos = new Pos(1 - p, t.Row, t.Col);
+        var u = g.At(pos)!;
+        int before = Math.Max(0, u.Hp);
+        g.Hurt(u, damage);
+        int dealt = before - Math.Max(0, u.Hp);
+        g.Refresh();
+        g.HealFace(p, dealt);
+    }
+}
+
+/// <summary>対象の場のスペルと同じカードを1枚、手札に加える。複製</summary>
+public sealed class CopySpell : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t) => g.CopyToHand(p, g.Spells[t.Col].Card);
+
+    /// <summary>今の評価は手札の枚数しか見ないので、複製は差し引き0で使われない。コピーするカードのコストで少しだけ価値を足す</summary>
+    public override double AiValue(Game g, int p, Target t)
+        => t.Kind == TargetKind.Spell && t.Col < g.Spells.Count ? 0.25 * g.Spells[t.Col].Card.Cost : 0;
+}
+
+/// <summary>対象の自分のユニットを、相手のターン終了時まで +atk/+0 し、キーワード能力を与える。毒塗り</summary>
+public sealed class CoatTarget(int atk, Keyword keyword) : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        var u = g.At(p, t.Row, t.Col)!;
+        g.AddBuff(u, atk);
+        g.AddTempKeyword(u, keyword);
+    }
+}
+
+/// <summary>対象の自分の空いている前衛にトークンを出す（対象なしなら何もしない）。招集・雇い入れ</summary>
+public sealed class SummonToken(Card token) : SpellEffect
+{
+    public Card Token => token;
+
+    public override void Resolve(Game g, int p, Target t)
+    {
+        if (t.Kind != TargetKind.Slot) return;
+        g.Summon(p, t.Row, t.Col, token);
+        g.Refresh();
+    }
+}

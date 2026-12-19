@@ -39,7 +39,7 @@ internal static class CardValue
         });
         double secs = sw.Elapsed.TotalSeconds;
 
-        var cards = CardPool.All.Where(c => c != Base).ToList();
+        var cards = CardPool.InPlay.Where(c => c != Base).ToList();
         var X = new List<double[]>();
         var y = new List<double>();
         int stalls = 0;

@@ -48,7 +48,7 @@ internal sealed class Deck : Dictionary<Card, int>
         var d = new Deck();
         while (d.Size < size)
         {
-            var c = rng.Choice(CardPool.All);
+            var c = rng.Choice(CardPool.InPlay);
             if (d.CanAdd(c)) d.Inc(c);
         }
         return d;
@@ -172,7 +172,7 @@ internal static class Measure
                 var (a, h) = cost <= 3 ? low[cost] : mix[cost][i % mix[cost].Length];
                 var key = (cost, a, h);
                 if (!cache.TryGetValue(key, out var card))
-                    cache[key] = card = CardPool.All.FirstOrDefault(c => c.IsVanilla && c.Cost == cost && c.Atk == a && c.Hp == h) ?? Card.Vanilla(cost, a, h);
+                    cache[key] = card = CardPool.InPlay.FirstOrDefault(c => c.IsVanilla && c.Cost == cost && c.Atk == a && c.Hp == h) ?? Card.Vanilla(cost, a, h);
                 d.Inc(card);
             }
         return d;
