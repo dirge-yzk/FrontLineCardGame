@@ -165,11 +165,14 @@ public sealed class SearchAi : IPlayerAi
 
     public static double UnitValue(Game g, Pos pos, Unit u, AiWeights w)
     {
+        // 攻撃は、カードの値に永続の修正を足したもの（GrowUnit(atk, hp) は攻撃の分を Grow と Bonus に分けて持つ。
+        // 期限つきの強化は評価の時点で切れているので、Bonus に残るのは永続の分だけ）。オーラと DynamicAtk は数えない
+        int baseAtk = Math.Max(0, u.Card.Atk + u.Grow + u.Bonus);
         // 盾撃を受けたユニットは、攻撃力が耐久力との高い方になるので、攻撃の値もそれで数える
-        int atk = u.HpCombat ? Math.Max(u.Card.Atk + u.Grow, u.Hp) : u.Card.Atk + u.Grow;
+        int atk = u.HpCombat ? Math.Max(baseAtk, u.Hp) : baseAtk;
         double v = atk * w.Atk + u.Hp * w.Hp;
         if (pos.Row == Row.Rear && u.Has(Keyword.Shooter) && g.At(pos.Player, Row.Front, pos.Col) is not null)
-            v += (u.HpCombat ? atk : u.Card.Atk) * 0.5; // 守られた射撃は次も撃てる
+            v += atk * 0.5; // 守られた射撃は次も撃てる
         foreach (var ab in u.Card._abilities)
             v += ab.AiValue(g, u, pos);
         return v;

@@ -499,4 +499,26 @@ public class EngineTests
         Assert.Same(CardPool.Husk, g.At(0, Row.Front, 1)!.Card);
         Assert.Equal(2, g.Grave[0].Count);
     }
+
+    // AI の評価は、攻撃と耐久で違う量の永続の修正（鼓舞 +2/+0、補強 +0/+4、汚染水 -2/-1）を、攻撃と耐久に分けて数える
+    [Fact]
+    public void UnitValue_CountsSplitGrowth()
+    {
+        var g = NewGame();
+        var pos = new Pos(0, Row.Front, 0);
+        var u = Put(g, 0, Row.Front, 0, V(3, 3, 3));
+        double base0 = SearchAi.UnitValue(g, pos, u);
+        g.GrowUnit(u, 2, 0);
+        Assert.Equal(base0 + 2 * AiWeights.Default.Atk, SearchAi.UnitValue(g, pos, u), 6);
+
+        var t = Put(g, 0, Row.Front, 1, V(3, 3, 3));
+        var tp = new Pos(0, Row.Front, 1);
+        g.GrowUnit(t, 0, 4);
+        Assert.Equal(base0 + 4 * AiWeights.Default.Hp, SearchAi.UnitValue(g, tp, t), 6);
+
+        var w = Put(g, 0, Row.Front, 2, V(3, 3, 3));
+        var wp = new Pos(0, Row.Front, 2);
+        g.Weaken(w, 2, 1);
+        Assert.Equal(base0 - 2 * AiWeights.Default.Atk - 1 * AiWeights.Default.Hp, SearchAi.UnitValue(g, wp, w), 6);
+    }
 }
