@@ -347,7 +347,7 @@ public sealed class Game
         return m;
     }
 
-    /// <summary>永続の -A/-H（疫病・汚染水）。攻撃力は0で止める（それより下の分は捨てる）</summary>
+    /// <summary>永続の -A/-H（衰弱・汚染水）。攻撃力は0で止める（それより下の分は捨てる）</summary>
     public void Weaken(Unit u, int atk, int hp)
     {
         int a = Math.Min(atk, u.Atk);
@@ -862,10 +862,12 @@ public sealed class Game
     {
         var u = Take(pos.Player, pos.Row, pos.Col);
         LastKilledPos = pos;
-        Events?.Add(new UnitDestroyed(u.Id, pos, u.Has(Keyword.Retreat)));
+        // トークンは戦場を離れたら消滅する（【撤退】を持っていても手札に戻らない）
+        bool toHand = u.Has(Keyword.Retreat) && !u.Card.IsToken;
+        Events?.Add(new UnitDestroyed(u.Id, pos, toHand));
         for (int i = _buffs.Count - 1; i >= 0; i--)
             if (_buffs[i].Unit == u) _buffs.RemoveAt(i);
-        if (u.Has(Keyword.Retreat))
+        if (toHand)
             Hand[u.Owner].Add(u.Card);
         else if (!u.Card.IsToken)
             Grave[u.Owner].Add(u.Card);
@@ -1380,9 +1382,11 @@ public sealed class Game
         for (int i = 0; i < hits.Count; i++)
         {
             var h = hits[i];
-            int d = Math.Max(0, h.Damage - UnitShield(h.Target));
-            if (d > 0 && h.Source is not null && h.Source.Has(Keyword.Plague))
-                Weaken(h.Target, d, d); // 【疫病】：ダメージの代わりに -d/-d（受ける前の攻撃力で反撃するのは、Hit を先に作っているため）
+            // 【衰弱】：ダメージの代わりに -d/-d。ダメージではないので、軽減（結界）を受けない（受ける前の攻撃力で反撃するのは、Hit を先に作っているため）
+            bool plague = h.Damage > 0 && h.Source is not null && h.Source.Has(Keyword.Plague);
+            int d = plague ? h.Damage : Math.Max(0, h.Damage - UnitShield(h.Target));
+            if (plague)
+                Weaken(h.Target, d, d);
             else
             {
                 h.Target.Hp -= d;

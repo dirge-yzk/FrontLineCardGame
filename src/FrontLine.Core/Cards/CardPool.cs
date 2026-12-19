@@ -102,14 +102,14 @@ public static class CardPool
         Unit(158, "大商人", 5, 3, 5, "プレイ時、手札が5枚になるまでカードを引く。", new DrawUpToOnPlay(5)),
         Unit(159, "傭兵団", 5, 7, 7, "【維持コスト:3】", new Upkeep(3)),
         // 貧民街
-        Unit(160, "溝鼠", 1, 2, 3, Plague, "【疫病】"),
+        Unit(160, "溝鼠", 1, 2, 3, Plague, "【衰弱】"),
         SpellCard(161, "汚染水", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体を-2/-0する。カードを1枚引く。", new WeakenTarget(2, 0), new Draw(1)),
-        Unit(165, "瘴気使い", 3, 2, 2, Plague | FirstStrike, "【疫病】【先制攻撃】"),
+        Unit(165, "瘴気使い", 3, 2, 2, Plague | FirstStrike, "【衰弱】【先制攻撃】"),
         SpellCard(166, "闇市", 2, TargetRule.None, "【設置】自分のターン開始時、自分に1ダメージを与え、カードを1枚引き、このターンのマナを+1する。", new BlackMarket(1)),
         SpellCard(167, "一揆", 3, TargetRule.None, "自分のライフが相手より少ないなら、その差と同じダメージを相手に与える。", new Uprising()),
-        Unit(168, "吹矢使い", 4, 2, 3, Plague, "【疫病】前衛にプレイ時、正面のユニットを-2/-2する。", new FacingWeakenOnPlay(2, 2)),
+        Unit(168, "吹矢使い", 4, 2, 3, Plague, "【衰弱】前衛にプレイ時、正面のユニットを-2/-2する。", new FacingWeakenOnPlay(2, 2)),
         Unit(169, "暴徒", 5, 6, 6, Charge, "【速攻】プレイ時、自分に6ダメージを与える。", new SelfDamageOnPlay(6)),
-        Unit(170, "狂人", 5, 2, 4, Plague | DoubleStrike, "【疫病】【二段攻撃】"),
+        Unit(170, "狂人", 5, 2, 4, Plague | DoubleStrike, "【衰弱】【二段攻撃】"),
         Unit(172, "黒死", 8, 20, 20, Trample, "【貫通】自分のライフ1点につき、-1/-1する。", new ShrinkPerOwnLife()),
     ]);
 
@@ -136,7 +136,7 @@ public static class CardPool
         Unit(186, "時の番人", 3, 2, 3, "ターン数が5以上、10以上、15以上なら、それぞれ+1/+1する。", new GrowWithTurns(5, 10, 15)),
         Unit(187, "虚空", 4, 4, 4, "すべてのユニットは【貫通】を持つ。", new AllTrample()),
         Unit(188, "頂点捕食者", 5, 3, 5, "ユニットと戦う時、その耐久力と同じ攻撃力で戦う。", new MatchHp()),
-        Unit(189, "落とし子", 6, 0, 1, Plague, "【疫病】プレイ時、攻撃力と耐久力を、戦場で最も高い値にする。", new CopyHighestStats()),
+        Unit(189, "落とし子", 6, 0, 1, Plague, "【衰弱】プレイ時、攻撃力と耐久力を、戦場で最も高い値にする。", new CopyHighestStats()),
         Unit(192, "眠れる神", 27, 12, 10, Trample, "【貫通】ターン数1につき、コストを-1する。すべてのユニットを-2/-0する。", new CheaperPerTurn(27), new WeakenAll(2)),
     ]);
 

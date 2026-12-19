@@ -11,7 +11,7 @@ namespace FrontLine.Tests;
 public partial class CardScenarioTests
 {
     // ====================================================================
-    // 【疫病】
+    // 【衰弱】
     // ====================================================================
 
     // 溝鼠: 相手のユニットへの戦闘ダメージは -1/-1（永続）。プレイヤーにはふつうのダメージ
@@ -40,6 +40,31 @@ public partial class CardScenarioTests
         Assert.Equal(2, e.Atk);
     }
 
+    // 【衰弱】はダメージではないので、結界の軽減を受けない
+    [Fact, Covers(160)]
+    public void Plague_IgnoresUnitShield()
+    {
+        var g = NewGame();
+        Put(g, 0, Row.Front, 0, Get(160)); // 1/3
+        var e = Put(g, 1, Row.Front, 0, V(3, 3, 5));
+        Cast(g, 1, 62, Target.None); // 結界：ユニットへのダメージを1軽減
+        g.Battle(0);
+        Assert.Equal((1, 3), (e.Atk, e.Hp));
+    }
+
+    // トークンは戦場を離れたら消滅する。【撤退】を持っていても手札に戻らない
+    [Fact]
+    public void Token_WithRetreat_Vanishes()
+    {
+        var g = NewGame();
+        var t = Put(g, 0, Row.Front, 0, CardPool.Bodyguard);
+        g.GrantKeyword(t, Keyword.Retreat);
+        int hand = g.Hand[0].Count;
+        g.Kill(new Pos(0, Row.Front, 0));
+        Assert.Equal(hand, g.Hand[0].Count);
+        Assert.DoesNotContain(CardPool.Bodyguard, g.Grave[0]);
+    }
+
     // 疫医: 【先制攻撃】で先に弱らせるので、反撃は弱ったあとの攻撃力
     [Fact, Covers(165)]
     public void PlagueDoctor_WeakensBeforeCounter()
@@ -52,7 +77,7 @@ public partial class CardScenarioTests
         Assert.Null(g.At(0, Row.Front, 0)); // 2/2 は弱ったあとの反撃 2 で倒れる
     }
 
-    // 吹矢使い: 前衛にプレイした時、正面のユニットを -2/-2。【疫病】
+    // 吹矢使い: 前衛にプレイした時、正面のユニットを -2/-2。【衰弱】
     [Fact, Covers(168)]
     public void Blowgunner_WeakensFacingOnPlay()
     {
@@ -74,7 +99,7 @@ public partial class CardScenarioTests
         Assert.Equal(5, e.Hp); // 後衛に出したときは何もしない
     }
 
-    // 狂人: 【疫病】【二段攻撃】
+    // 狂人: 【衰弱】【二段攻撃】
     [Fact, Covers(170)]
     public void Madman_DoubleStrikesPlague()
     {

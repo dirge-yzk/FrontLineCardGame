@@ -19,7 +19,7 @@ public static class KeywordHelp
         (Keyword.Poison, "道連れ", "戦闘で破壊時、ダメージを与えたユニットを破壊する。"),
         (Keyword.Retreat, "撤退", "破壊時、手札に戻る。"),
         (Keyword.Untargetable, "禁呪", "スペルの影響を受けない。"),
-        (Keyword.Plague, "疫病", "-X/-Xの形で戦闘ダメージを与える。"),
+        (Keyword.Plague, "衰弱", "-X/-Xの形で戦闘ダメージを与える。"),
         (Keyword.None, "維持コスト", "自分のターン開始時、マナをX支払う。"),
         (Keyword.None, "再生", "各ターン終了時、ダメージをX取り除く。"),
         (Keyword.None, "能力なし", "デッキに何枚でも入れられる。"),

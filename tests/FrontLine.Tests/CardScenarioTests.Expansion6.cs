@@ -222,7 +222,7 @@ public partial class CardScenarioTests
         Assert.Equal((17, 5), (g.Life[0], g.Life[1]));
     }
 
-    // 時間の逆行: ダメージと強化・弱体化（【疫病】を含む）をなくす。常在効果は残る。【禁呪】には効かない。1枚引く
+    // 時間の逆行: ダメージと強化・弱体化（【衰弱】を含む）をなくす。常在効果は残る。【禁呪】には効かない。1枚引く
     [Fact, Covers(184)]
     public void Rewind_ResetsModifiers()
     {
@@ -296,7 +296,7 @@ public partial class CardScenarioTests
         Assert.Null(g.At(0, Row.Front, 0));
     }
 
-    // 落とし子: プレイした時、攻撃力・耐久力を場で最も高い値にする（自分のユニットも数える）。【疫病】
+    // 落とし子: プレイした時、攻撃力・耐久力を場で最も高い値にする（自分のユニットも数える）。【衰弱】
     [Fact, Covers(189)]
     public void Spawn_CopiesHighestStats()
     {
