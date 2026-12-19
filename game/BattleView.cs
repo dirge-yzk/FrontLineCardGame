@@ -25,15 +25,24 @@ public partial class Main
     Card CardOf(ECard e)=>byNo[e.No];
 
     void Art(int index,Rect2 rect,float opacity=1){
-        if(index<1||index>sheets.Length*16){
+        if(index<1||index>151){
             DrawRect(rect,new Color(.16f,.13f,.1f,opacity));
-            Center($"No.{index}",rect,14,Gold);
+            Center($"No.{Math.Abs(index)}",rect,14,Gold);
             return;
         }
-        int slot=index-1;
-        var sheet=sheets[slot/16];
-        var size=sheet.GetWidth()/4f;
-        var src=Box(slot%4*size+3,slot/4%4*size+3,size-6,size-6);
+        // Each atlas has its own grid size.
+        var (sheetIndex,columns,tile)=index switch {
+            <=96=>((index-1)/16,4,(index-1)%16),
+            <=100=>(6,2,index-97),
+            <=116=>(7,4,index-101),
+            117=>(8,1,0),
+            <=126=>(9,3,index-118),
+            <=135=>(10,3,index-127),
+            _=>(11,4,index-136)
+        };
+        var sheet=sheets[sheetIndex];
+        var size=sheet.GetWidth()/(float)columns;
+        var src=Box(tile%columns*size+3,tile/columns*size+3,size-6,size-6);
         DrawTextureRectRegion(sheet,rect,src,new Color(1,1,1,opacity));
     }
     void Face(Card card,Rect2 r,string border,float scale=1)
@@ -55,21 +64,42 @@ public partial class Main
         Center(card.Atk.ToString(),Box(strip.Position.X,strip.Position.Y,pad,band),(int)(22*scale),"ffcd79",true);
         Center(card.Hp.ToString(),Box(strip.End.X-pad,strip.Position.Y,pad,band),(int)(22*scale),Blue,true);
     }
+
+    // Include keywords granted by spells and those of units summoned by this card.
+    // 説明欄の一覧はエンジンの KeywordHelp（【維持コスト:X】【再生:X】【能力なし】も含む）
+    static IEnumerable<(Keyword Flag,string Name,string Description)> HelpFor(Card c)=>KeywordHelp.For(c.E);
+
     void Detail(Card c,float x,float y){
-        Face(c,Box(x,y,198,232),Gold);
-        float height=ui.GetMultilineStringSize(c.Effect,HorizontalAlignment.Center,178,16).Y;
-        var info=Box(x,y+232,198,Math.Max(110,74+height));
-        Fill(info,"181410ef");
-        Center(c.Spell?"スペル":c.Vanilla?"通常ユニット":"ユニット",Box(x,y+244,198,30),17,Gold);
-        DrawMultilineString(ui,new(x+10,y+300),c.Effect,HorizontalAlignment.Center,178,16,-1,C(Ink));
+        var help=HelpFor(c).Select(k=>(k.Name,k.Description,Height:EffectHeight(k.Description,15))).ToArray();
+        var effect=c.DetailEffect;
+        float body=EffectHeight(effect,16)+50;
+        float total=body+help.Sum(k=>k.Height+34);
+        // Keep the detail between the two life counters even for three keywords.
+        float artHeight=page==Page.Battle?Math.Min(232,530-total):232;
+        if(page==Page.Battle)y=Math.Min(y,744-total-artHeight);
+        float scale=artHeight/232;
+        Face(c,Box(x+99*(1-scale),y,198*scale,artHeight),Gold,scale);
+        float top=y+artHeight;
+        Fill(Box(x,top,198,total),"181410ef");
+        Center(c.Spell?"スペル":c.Vanilla?"通常ユニット":"ユニット",Box(x,top+3,198,30),17,Gold);
+        DrawEffect(effect,x+10,top+36,16);
+        top+=body;
+        foreach(var item in help){
+            Fill(Box(x+10,top,DetailWidth,1),"735838");
+            Center(item.Name,Box(x,top+1,198,25),16,Gold);
+            DrawEffect(item.Description,x+10,top+26,15);
+            top+=item.Height+34;
+        }
     }
 
-    void NewGame(ulong seed){
+    void NewGame(ulong seed,bool usePreview=false){
         ResetPlayback();
         handStart=0;
         var rng=new Rng(seed);
-        var mine=picks.SelectMany(p=>Enumerable.Repeat(p.Key.E,p.Value)).ToList();
-        var game=new Game(Rules.Current,mine,RandomDeck(rng),[new SearchAi(),new SearchAi()],rng);
+        List<ECard> Deal(int player)=>matchDecks[player]<0&&!usePreview?RandomDeck(rng):BuildDeck(player);
+        var mine=Deal(Human);
+        var opponent=Deal(Npc);
+        var game=new Game(Rules.Current,mine,opponent,[new SearchAi(),new SearchAi()],rng);
         session=new GameSession(game,Human);
         log.Clear();unitNames.Clear();
         message="";selected=-1;inspect=null;pendingTarget=null;discards.Clear();
@@ -77,7 +107,7 @@ public partial class Main
         Refresh();
     }
 
-    // NPC のランダムなデッキ：22〜26枚。コストの帯ごとに枚数を決めてから、帯の中でランダムに選ぶ（手札が重すぎて何も出せない、を避ける）
+    // ランダムなデッキ：22〜26枚。コストの帯ごとに枚数を決めてから、帯の中でランダムに選ぶ（手札が重すぎて何も出せない、を避ける）
     // 帯の割合：1〜2コスト 30%、3〜4コスト 36%、5〜6コスト 22%、7コスト以上 12%。スペルは全体の 40% まで（残りはユニット）
     // （シミュレーターの Deck.Random はカードの価値を測る土台なので、こちらだけを変えている）
     static readonly (int Lo,int Hi,double Share)[] CostBands=[(0,2,0.30),(3,4,0.36),(5,6,0.22),(7,99,0.12)];
@@ -124,10 +154,22 @@ public partial class Main
     }
 
     string Who(int p)=>p==Human?"あなた":"NPC";
+    string manaBreakdown="";
+    static string ManaBreakdown(TurnStarted turn,Rules rules){
+        bool first=turn.Turn==1&&rules.FirstTurnMana.HasValue;
+        int basis=first?rules.FirstTurnMana.GetValueOrDefault():rules.BaseMana;
+        int field=first?0:turn.FieldMana;
+        int extra=turn.Mana-basis-field;
+        string formula=first?$"先攻初回 {basis}":$"場 {field} + {basis}";
+        return formula+(extra==0?"":$" {extra:+0;-0}");
+    }
     string UnitName(int id)=>unitNames.GetValueOrDefault(id,"ユニット");
     void Log(GameEvent e){
         switch(e){
-            case TurnStarted t: log.Add($"― 第{t.Turn}ターン（{Who(t.Player)}）マナ {t.Mana}");break;
+            case TurnStarted t:
+                manaBreakdown=ManaBreakdown(t,session!.Game.Rules);
+                log.Add($"― 第{t.Turn}ターン（{Who(t.Player)}）マナ {t.Mana}");
+                break;
             case UnitAppeared u: unitNames[u.UnitId]=u.Card.Name;break;
             case CardPlayed c: log.Add($"{Who(c.Player)}：{c.Card.Name} をプレイ");break;
             case CardDiscarded d: log.Add($"{Who(d.Player)}：{d.Card.Name} を捨てた");break;
@@ -359,6 +401,9 @@ public partial class Main
         DrawCircle(new(1340,450),45,C(Blue),false,2,true);
         Center(v.Mana.ToString(),Box(1295,411,90,47),35,Ink,true);
         Center(v.CurrentPlayer==Npc?"NPCマナ":"残りマナ",Box(1295,454,90,28),15);
+        var formula=Box(1250,502,180,28);
+        Fill(formula,"102334db");
+        Center($"開始時　{manaBreakdown}",formula,15,Blue);
 
         LayoutBoard();
         DrawSpells(myTurn);
@@ -401,9 +446,9 @@ public partial class Main
         for(int i=0;i<Math.Min(5,log.Count);i++)
             Text(log[log.Count-Math.Min(5,log.Count)+i],Box(1100,560+i*24,330,24),14,"e8dcc4",HorizontalAlignment.Right);
         if(message!="")Center(message,Box(420,v.Spells.Count>0?45:690,600,30),17,Gold);
-        if(inspect!=null)Detail(inspect,36,267);
         if(Playing||damageTime>0)DrawPlayback();
         if(Dragging)DrawDrag(CardOf(hand[selected]));
+        if(inspect!=null)Detail(inspect,36,267);
 
         if(v.IsOver){
             hits.Clear();
@@ -424,7 +469,7 @@ public partial class Main
             Button(Box(558,319+i*70,324,52),options[i],()=>{
                 menu=false;
                 if(choice==0)OpenRules();
-                if(choice==1)NewGame((ulong)System.Environment.TickCount64);
+                if(choice==1)SetPage(Page.MatchSetup);
                 if(choice==2)SetPage(Page.Home);
             });
         }

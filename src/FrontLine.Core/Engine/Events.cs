@@ -11,7 +11,10 @@ namespace FrontLine.Core.Engine;
 public abstract record GameEvent;
 
 /// <summary>ターンの始め（マナを数えた後、引く前）</summary>
-public sealed record TurnStarted(int Turn, int Player, int Mana) : GameEvent;
+public sealed record TurnStarted(int Turn, int Player, int Mana) : GameEvent
+{
+    public int FieldMana { get; init; }
+}
 
 /// <summary>1枚引いた（相手の画面では中身を見せないこと）</summary>
 public sealed record CardDrawn(int Player, Card Card) : GameEvent;

@@ -2,12 +2,40 @@ using Godot;
 
 public partial class Main : Control
 {
-    enum Page { Home, Battle, Deck, Proof, Rulebook }
+    enum Page { Home, Battle, Deck, Proof, Rulebook, MatchSetup }
     Page page;
     readonly Font ui = new SystemFont { FontNames = ["Yu Gothic UI", "Meiryo", "Noto Sans CJK JP"] };
+    const int DetailWidth=178;
+    // Measure and render the exact same lines, independent of automatic line breaking.
+    readonly Dictionary<(string,int),string[]> effectLines=new();
+    float LineWidth(string line,int size)=>ui.GetStringSize(line,HorizontalAlignment.Left,-1,size).X;
+    string[] EffectLines(string text,int size){
+        if(effectLines.TryGetValue((text,size),out var cached))return cached;
+        var lines=new List<string>();
+        foreach(var paragraph in text.Split('\n')){
+            if(paragraph.Length==0)lines.Add("");
+            for(int start=0;start<paragraph.Length;){
+                int end=start+1;
+                while(end<paragraph.Length&&LineWidth(paragraph[start..(end+1)],size)<=DetailWidth-2)end++;
+                while(end<paragraph.Length&&end>start+1&&
+                    ("、。）」】！？".Contains(paragraph[end])||"（「【".Contains(paragraph[end-1])))end--;
+                lines.Add(paragraph[start..end]);
+                start=end;
+            }
+        }
+        return effectLines[(text,size)]=lines.ToArray();
+    }
+    float EffectHeight(string text,int size)=>EffectLines(text,size).Length*ui.GetHeight(size);
+    void DrawEffect(string text,float x,float top,int size){
+        foreach(var line in EffectLines(text,size)){
+            float left=x+(DetailWidth-LineWidth(line,size))/2;
+            DrawString(ui,new(left,top+ui.GetAscent(size)),line,HorizontalAlignment.Left,-1,size,C(Ink));
+            top+=ui.GetHeight(size);
+        }
+    }
     readonly Font serif = new SystemFont { FontNames = ["Georgia", "Yu Mincho", "Meiryo"] };
     Texture2D cover = null!, ground = null!;
-    readonly Texture2D[] sheets=new Texture2D[5];
+    readonly Texture2D[] sheets=new Texture2D[12];
     readonly List<(Rect2 Rect, Action Left, Action? Right)> hits = [];
     Vector2 pointer = new(-1,-1);
     static Color C(string hex) => Color.FromHtml(hex);
@@ -46,7 +74,13 @@ public partial class Main : Control
 
     void SetPage(Page next)
     {
+        if(page==Page.Deck)matchDecks[Human]=deckSelect.Selected;
         page=next;
+        hits.Clear();
+        if(next==Page.MatchSetup){
+            RefreshMatchSelectors();
+        }
+        foreach(var selector in matchSelectors)selector.Visible=next==Page.MatchSetup;
         search.Visible=deckSelect.Visible=next==Page.Deck;
         menu=false;
         Cancel();
@@ -66,6 +100,7 @@ public partial class Main : Control
         if(page==Page.Deck) Deck();
         if(page==Page.Proof) Proof();
         if(page==Page.Rulebook) DrawRules();
+        if(page==Page.MatchSetup) DrawMatchSetup();
         MouseDefaultCursorShape=Dragging?CursorShape.Cross:
             hits.Any(h=>Hot(h.Rect))||HoveredHandIndex()>=0?CursorShape.PointingHand:CursorShape.Arrow;
     }
@@ -83,6 +118,7 @@ public partial class Main : Control
             if(b.ButtonIndex is MouseButton.WheelDown or MouseButton.WheelUp or MouseButton.WheelLeft or MouseButton.WheelRight){
                 int step=b.ButtonIndex is MouseButton.WheelDown or MouseButton.WheelRight?1:-1;
                 if(page==Page.Battle)ScrollHand(step);
+                else if(page==Page.MatchSetup)ScrollMatchDeck(step);
                 else Scroll(step);
             }
             else if(b.ButtonIndex is MouseButton.Left or MouseButton.Right)
@@ -124,7 +160,7 @@ public partial class Main : Control
         }
         (string Label,Action? Select)[] items=[
             ("Rule",OpenRules),
-            ("vs NPC",()=>{session=null;SetPage(Page.Battle);}),
+            ("vs NPC",()=>SetPage(Page.MatchSetup)),
             ("vs Player",null),
             ("deck",()=>SetPage(Page.Deck))
         ];
@@ -145,12 +181,24 @@ public partial class Main : Control
         Fill(Box(116,top+97*items.Length,385,1),"826847");
     }
 
+    int proofSet=1;
     void Proof()
     {
         Fill(Box(0,0,1440,900),"191511");
         Text("FRONTLINE     /     CARD ART",Box(40,12,800,54),24,Gold,roman:true);
-        Text("01–56  ユニット      57–72  スペル      73–75  トークン",Box(600,12,800,54),17,Ink,HorizontalAlignment.Right);
-        foreach(var card in byNo.Values){
+        Text(FrontLine.Core.Cards.CardPool.SetName(proofSet),Box(600,12,800,54),21,Ink,HorizontalAlignment.Right);
+        int i=0;
+        foreach(var card in byNo.Values.Where(c=>c.E.Set==proofSet).OrderBy(c=>c.Art)){
+            if(proofSet>=2){
+                int columns=proofSet>=4?6:7;
+                int stride=proofSet>=4?230:198;
+                int remaining=proofSet==5&&i>=12?4:columns;
+                int left=(1440-(remaining-1)*stride-184)/2+i%columns*stride,top=84+i/columns*264;
+                Art(card.Art,Box(left,top,184,184));
+                Center($"{card.No}　{card.Name}",Box(left,top+188,184,40),18);
+                i++;
+                continue;
+            }
             int n=card.No-1,x=42+n%13*105,y=76+n/13*135;
             Art(card.Art,Box(x,y,95,95));
             Text($"{card.No:00}",Box(x,y+95,23,28),13,Gold);
@@ -163,13 +211,28 @@ public partial class Main : Control
     {
         // 対戦は種を固定した新しい対戦。opening は初手、battle は2手番後、wide は8手番後（人の手番は AutoTurn で自動に進める）
         SetProcess(false);
-        foreach(var name in new[]{"top","rules","deck","opening","battle","spells","wide","proof","combat","npc","hand"}){
-            SetPage(name=="top"?Page.Home:name=="rules"?Page.Rulebook:name=="deck"?Page.Deck:name=="proof"?Page.Proof:Page.Battle);
+        foreach(var name in new[]{"top","rules","deck","drain","deck4","setup","opening","battle-drain","keywords","flank","battle","spells","wide","proof","expansion2","expansion3","expansion4","expansion5","combat","npc","hand"}){
+            proofSet=name switch {"expansion5"=>5,"expansion4"=>4,"expansion3"=>3,"expansion2"=>2,_=>1};
+            SetPage(name=="top"?Page.Home:name=="rules"?Page.Rulebook:name is "deck" or "drain" or "deck4"?Page.Deck:name=="proof"||proofSet>1?Page.Proof:Page.Battle);
+            if(name=="deck4"){ChangeSet(4);inspect=byNo[125];pointer=new(-1,-1);}
+            if(name=="drain"){ChangeSet(2);inspect=byNo[84];pointer=new(-1,-1);}
             if(name=="deck"&&deckSelect.ItemCount>1)deckSelect.Select(1); // サンプルデッキ
-            if(name=="opening"){deckSelect.Select(0);NewGame(7);}
+            if(name=="setup"){matchDecks[Human]=-1;matchDecks[Npc]=0;SetPage(Page.MatchSetup);}
+            if(name=="opening"){deckSelect.Select(0);matchDecks[Human]=0;matchDecks[Npc]=-1;NewGame(7);}
             if(name=="battle")for(int i=0;i<2;i++)AutoTurn();
             if(name=="wide")for(int i=0;i<6;i++)AutoTurn();
-            if(name=="spells"){
+            if(name=="battle-drain"){
+                var hand=view!.Hand.ToArray();
+                hand[0]=byNo[84].E;
+                view=view with {Hand=hand};
+                pointer=HandRect(0).GetCenter();
+            }else if(name is "keywords" or "flank"){
+                var sample=byNo[name=="flank"?130:53];
+                view=session!.View();
+                view=view with {Units=[new(999,sample.E,new(Human,FrontLine.Core.Engine.Row.Front,0),Human,sample.Atk,sample.Hp,sample.Hp,false)]};
+                LayoutBoard();
+                pointer=Slot(0,1).GetCenter();
+            }else if(name=="spells"){
                 // Preview both spell rows without changing the game session.
                 view=view! with {Spells=[new(Npc,byNo[62].E),new(Npc,byNo[68].E),
                     new(Human,byNo[61].E),new(Human,byNo[59].E),new(Human,byNo[62].E)]};

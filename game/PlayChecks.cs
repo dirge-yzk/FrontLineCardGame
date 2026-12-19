@@ -33,11 +33,102 @@ public partial class Main
             _GuiInput(mouse);
         }
         try{
+            Check(EffectLines(byNo[84].Effect,16).Length>1,"吸魂 wraps in detail");
+            float CheckLines(string text,int size){
+                var lines=EffectLines(text,size);
+                Check(string.Concat(lines)==text.Replace("\n",""),$"complete detail {text}");
+                Check(lines.All(line=>LineWidth(line,size)<=DetailWidth),$"detail width {text}");
+                return EffectHeight(text,size);
+            }
+            Check(byNo[32].DetailEffect.StartsWith("【速攻】\n自分")&&!byNo[32].Effect.Contains('\n'),"detail-only keyword break");
+            Check(byNo[53].DetailEffect==byNo[53].Effect&&byNo[46].DetailEffect==byNo[46].Effect,"preserve keyword groups and inline references");
+            foreach(var card in byNo.Values){
+                float height=CheckLines(card.DetailEffect,16)+50;
+                foreach(var k in HelpFor(card)){
+                    height+=CheckLines(k.Description,15)+34;
+                }
+                Check(height+232<=792&&height<530,$"detail height {card.Name}");
+            }
             using var esc=new InputEventKey{Pressed=true,Keycode=Key.Escape};
             SetPage(Page.Home);
             OpenRules();
             _UnhandledKeyInput(esc);
             Check(page==Page.Home,"rules return home");
+            SetPage(Page.MatchSetup);
+            void Choose(int player,int index){
+                var selector=matchSelectors[player];
+                Check(selector.Visible&&selector.ItemCount==lists.Count+1&&selector.GetItemText(0)=="ランダム","deck options");
+                selector.Select(index);
+                selector.EmitSignal(OptionButton.SignalName.ItemSelected,index);
+            }
+            Choose(Human,2);
+            Choose(Npc,1);
+            Check(matchDecks[Human]==1&&matchDecks[Npc]==0,"independent selection");
+            StartMatch();
+            void CheckMatchDecks(){
+                var game=session!.Game;
+                foreach(int player in new[]{Human,Npc}){
+                    var actual=game.Deck[player].Concat(game.Hand[player]).OrderBy(c=>c.No);
+                    Check(actual.SequenceEqual(BuildDeck(player).OrderBy(c=>c.No)),"selected deck contents");
+                }
+            }
+            Check(page==Page.Battle,"start selected game");
+            CheckMatchDecks();
+            NewGame(7);
+            CheckMatchDecks();
+            SetPage(Page.MatchSetup);
+            Check(matchSelectors[Human].Selected==2&&matchSelectors[Npc].Selected==1,"restore deck choices");
+            Choose(Human,0);
+            Check(matchDecks[Human]==-1&&matchDecks[Npc]==0,"random player only");
+            StartMatch();
+            Check(deckSelect.Selected==1,"keep editor selection");
+            SetPage(Page.MatchSetup);
+            Check(matchSelectors[Human].Selected==0,"restore random player");
+            Choose(Npc,0);
+            var cpuPreview=PreviewDeck(Npc);
+            var humanPreview=PreviewDeck(Human);
+            MovePreview(Human,30);
+            PreparePreview(Human);
+            Check(matchOffsets[Human]==0&&humanPreview!=PreviewDeck(Human)&&cpuPreview==PreviewDeck(Npc),"independent reroll");
+            StartMatch();
+            CheckMatchDecks();
+            Check(ManaBreakdown(new TurnStarted(2,1,9){FieldMana=4},Rules.Current)=="場 4 + 3 +2","mana bonus");
+            Check(byNo.Values.Where(c=>c.E.Set==3).Select(c=>c.Art).Order().SequenceEqual(Enumerable.Range(101,17)),"third set art");
+            Check(byNo.Values.Where(c=>c.E.Set==4).Select(c=>c.Art).Order().SequenceEqual(Enumerable.Range(118,18)),"fourth set art");
+            Check(byNo.Values.Where(c=>c.E.Set==5).OrderBy(c=>c.No).Select(c=>c.Art).SequenceEqual(Enumerable.Range(136,16)),"fifth set art");
+            Check(cards.All(c=>c.No is not (143 or 146)),"fourth set tokens cannot be drafted");
+            Check(byNo.Values.Count(c=>c.E.Set==6&&!c.Token)==16&&cards.All(c=>c.No!=194),"sixth set cards without mirror image");
+            SetPage(Page.Deck);
+            Check(PackLabel(cardSets[setIndex])=="全て"&&cards.All(InPack),"all playable cards");
+            ChangeSet(-1);
+            Check(cardSets[setIndex]==6&&cards.Count(InPack)==VisibleCards,"sixth set in deck editor");
+            ChangeSet(-1);
+            Check(cardSets[setIndex]==5&&cards.Count(InPack)==VisibleCards,"fifth set in deck editor");
+            ChangeSet(-1);
+            Check(cardSets[setIndex]==4&&cards.Count(InPack)==VisibleCards,"fourth set in deck editor");
+            Check(252+VisibleCards*CardRowHeight<=880,"16 cards fit");
+            var herder=byNo[121];
+            int previous=picks.GetValueOrDefault(herder);
+            Adjust(herder,1);
+            Check(picks[herder]==previous+1,"add fourth set card");
+            Adjust(herder,-1);
+            Check(picks.GetValueOrDefault(herder)==previous,"remove fourth set card");
+            ChangeSet(3);
+            Check(setIndex==0,"wrap to all sets");
+            Check(cards.All(c=>c.No!=111),"seraph cannot be drafted");
+            int[] Contents(int p)=>session!.Game.Deck[p].Concat(session.Game.Hand[p]).Select(c=>c.No).Order().ToArray();
+            NewGame(7);
+            var firstDeck=Contents(Human);
+            Check(firstDeck.Length is >=20 and <=30&&!firstDeck.SequenceEqual(Contents(Npc)),"independent random decks");
+            NewGame(8);
+            Check(!firstDeck.SequenceEqual(Contents(Human)),"random rematch");
+            Check(HelpFor(byNo[53]).Count()==3&&!HelpFor(byNo[2]).Any(),"keyword count");
+            foreach(var card in cards.Where(c=>c.Text.Contains("【側面攻撃】")))
+                Check(HelpFor(card).Count(k=>k.Name=="側面攻撃")==1,$"flank help {card.Name}");
+            Check(HelpFor(byNo[125]).Count()==2&&HelpFor(byNo[130]).Count()==2,"flank with shooting or trample");
+            Check(HelpFor(byNo[95]).Single().Name=="道連れ"&&HelpFor(byNo[97]).Single().Name=="先制攻撃","granted keywords");
+            matchDecks[Human]=0;
+            deckSelect.Select(0);
             var g=Setup(2,59,61,62);
             BeginDrag(0);
             Check(drops.Count==2,"opening target count");
@@ -105,8 +196,7 @@ public partial class Main
             Setup(33,2,62);
             BeginDrag(0);
             Release(Slot(0,1).GetCenter());
-            Check(pendingTarget!=null&&!Playing,"discard pending");
-            ToggleDiscard(1);ToggleDiscard(2);
+            Check(pendingTarget==null&&view!.Hand.Count==0&&view.Units.Single().Atk==byNo[33].Atk+2,"random discard and growth");
             _Process(10);
             Check(view!.Units.Count==1&&!Playing&&view.Turn==1,"discard complete");
             g=Setup(33,2,2,2,2,2,2,2,2,2,2,2,14);
@@ -124,10 +214,9 @@ public partial class Main
             Press(MouseButton.Left,left);
             Check(selected==0,"return to first card");
             Release(Slot(0,2).GetCenter());
-            Press(MouseButton.Left,right);
+            Check(g.Hand[0].Count==9&&pendingTarget==null,"random discard from long hand");
             for(int n=0;n<6;n++)Press(MouseButton.WheelDown,left);
-            Press(MouseButton.Left,right);
-            Check(g.Hand[0].Count==9&&handStart==3&&pendingTarget==null,"discard across hand windows");
+            Check(handStart==3&&HandEnd==9,"scroll after discard");
             for(ulong seed=1;seed<=20;seed++){
                 NewGame(seed);
                 for(int step=0;step<5000&&!view!.IsOver;step++){
