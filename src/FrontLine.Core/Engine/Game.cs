@@ -259,6 +259,29 @@ public sealed class Game
     /// <summary>すべてのユニット（走査の順番どおり）</summary>
     public IEnumerable<(Pos Pos, Unit Unit)> AllUnits() => UnitsOf(0).Concat(UnitsOf(1));
 
+    /// <summary>
+    /// カードの効果が言う「隣の列」（c の両隣）。時空の神が場にいれば、盤面の c 以外のすべての列（ユニットのいる範囲）。
+    /// 置ける列（<see cref="IsLegalCol"/>）や、移る先には使わない
+    /// </summary>
+    public IEnumerable<int> Neighbors(int c)
+    {
+        if (!AllColumnsAdjacent())
+            return [c - 1, c + 1];
+        var res = new List<int>();
+        for (int k = _minCol; k <= _maxCol; k++)
+            if (k != c) res.Add(k);
+        return res;
+    }
+
+    /// <summary>時空の神が場にいるか</summary>
+    public bool AllColumnsAdjacent()
+    {
+        for (int z = 0; z < 4; z++)
+            for (int c = _minCol; c <= _maxCol; c++)
+                if (_zones[z][c + _offset] is { Card.MakesAllAdjacent: true }) return true;
+        return false;
+    }
+
     /// <summary>ユニットを置ける列か（いずれかのユニットがいる列か、その隣。盤面が空なら列0だけ）</summary>
     public bool IsLegalCol(int col)
     {
@@ -804,7 +827,7 @@ public sealed class Game
         int? best = null;
         int bd = -1;
         bool tie = false;
-        for (int k = c - 1; k <= c + 1; k++)
+        foreach (int k in Neighbors(c).Append(c))
         {
             if (At(q, Row.Front, k) is null) continue;
             int d = Math.Abs(k);

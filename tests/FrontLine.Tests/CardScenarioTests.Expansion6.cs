@@ -66,7 +66,7 @@ public partial class CardScenarioTests
         Assert.Same(u, g.At(0, Row.Front, 1));
     }
 
-    // 綱渡り: 列0から1列離れるごとに +1/+0（最大+2）
+    // 綱渡り: 列0から1列離れるごとに +1/+0（上限なし）
     [Fact, Covers(176)]
     public void Tightrope_GainsAtkByDistance()
     {
@@ -75,7 +75,7 @@ public partial class CardScenarioTests
         var b = Put(g, 0, Row.Front, -1, Get(176));
         var c = Put(g, 0, Row.Front, 2, Get(176));
         var d = Put(g, 0, Row.Front, 3, Get(176));
-        Assert.Equal((2, 3, 4, 4), (a.Atk, b.Atk, c.Atk, d.Atk));
+        Assert.Equal((2, 3, 4, 5), (a.Atk, b.Atk, c.Atk, d.Atk));
         Assert.Equal(3, a.Hp + 0 * b.Hp);
     }
 
@@ -344,6 +344,31 @@ public partial class CardScenarioTests
         var u = PlaceUnit(g, 0, Get(189), Row.Front, 0);
         Assert.Equal((7, 9), (u.Atk, u.Hp));
         Assert.True(u.Has(Keyword.Plague));
+    }
+
+    // 時空の神: カードの効果の「隣の列」がすべての列になる（城主・伍長・側面攻撃・牧童）。置ける列は変わらない
+    [Fact, Covers(190)]
+    public void TimeGod_MakesAllColumnsAdjacent()
+    {
+        var g = NewGame();
+        var far = Put(g, 0, Row.Front, 3, V(3, 2, 2));
+        Put(g, 0, Row.Front, 2, V(1, 0, 1));
+        Put(g, 0, Row.Front, 1, V(1, 0, 1));
+        Put(g, 0, Row.Rear, 0, Get(141)); // 城主：同じ列と隣の列 +1/+1
+        Assert.Equal(2, far.Atk);
+        Put(g, 0, Row.Rear, 1, Get(190));
+        Assert.Equal((3, 3), (far.Atk, far.Hp));
+        Assert.Equal(new[] { -1, 0, 1, 2, 3, 4 }, g.LegalCols()); // 置ける列は今までどおり
+
+        // 【側面攻撃】：相手の前衛すべての中から、列0から最も遠いもの
+        g = NewGame();
+        Put(g, 0, Row.Rear, 1, Get(190));
+        var wolf = Put(g, 0, Row.Front, 0, Get(126)); // 狼乗り【側面攻撃】
+        var e = Put(g, 1, Row.Front, -3, V(3, 1, 9));
+        Put(g, 1, Row.Front, -2, V(1, 0, 1));
+        Put(g, 1, Row.Front, -1, V(1, 0, 1));
+        g.Battle(0);
+        Assert.Equal(9 - wolf.Atk, e.Hp);
     }
 
     // 深海の王: すべてのユニットの攻撃力は、耐久力（残り）を超えない。場を離れれば戻る

@@ -47,7 +47,7 @@ public sealed class Javelin(int damage, bool withSameCol = false) : Ability
     public override void OnPlay(Game g, Unit self, Pos pos)
     {
         int q = 1 - pos.Player;
-        foreach (int c in withSameCol ? new[] { pos.Col - 1, pos.Col, pos.Col + 1 } : new[] { pos.Col - 1, pos.Col + 1 })
+        foreach (int c in withSameCol ? g.Neighbors(pos.Col).Append(pos.Col) : g.Neighbors(pos.Col))
             if (g.At(q, Row.Front, c) is { } e)
                 g.Hurt(e, damage, self); // 倒れたユニットは、このあとの片付けで取り除く
     }
@@ -69,13 +69,13 @@ public sealed class Captain(int amount) : Ability
 {
     public override void Continuous(Game g, Unit self, Pos pos)
     {
-        g.At(pos.Player, Row.Front, pos.Col - 1)?.AddAura(amount); // 伍長自身はどこにいてもよい
-        g.At(pos.Player, Row.Front, pos.Col + 1)?.AddAura(amount);
+        foreach (int c in g.Neighbors(pos.Col)) // 伍長自身はどこにいてもよい
+            g.At(pos.Player, Row.Front, c)?.AddAura(amount);
     }
 
     public override double AiValue(Game g, Unit self, Pos pos)
     {
-        int n = (g.At(pos.Player, Row.Front, pos.Col - 1) is null ? 0 : 1) + (g.At(pos.Player, Row.Front, pos.Col + 1) is null ? 0 : 1);
+        int n = g.Neighbors(pos.Col).Count(c => g.At(pos.Player, Row.Front, c) is not null);
         return 0.5 * n;
     }
 }
@@ -96,7 +96,7 @@ public sealed class LoneWolf(int amount) : Ability
 {
     public override void Continuous(Game g, Unit self, Pos pos)
     {
-        if (g.At(pos.Player, Row.Front, pos.Col - 1) is null && g.At(pos.Player, Row.Front, pos.Col + 1) is null)
+        if (g.Neighbors(pos.Col).All(c => g.At(pos.Player, Row.Front, c) is null))
             self.AddAura(amount);
     }
 }
@@ -128,7 +128,8 @@ public sealed class Phalanx(int atk, int hp) : Ability
     {
         int k = 0; // 隣の列の自分のユニット（前衛・後衛とも）。方陣自身はどこにいてもよい
         for (int r = 0; r < 2; r++)
-            k += (g.At(pos.Player, (Row)r, pos.Col - 1) is null ? 0 : 1) + (g.At(pos.Player, (Row)r, pos.Col + 1) is null ? 0 : 1);
+            foreach (int c in g.Neighbors(pos.Col))
+                if (g.At(pos.Player, (Row)r, c) is not null) k++;
         self.AddAura(atk * k, hp * k);
     }
 }
@@ -317,7 +318,7 @@ public sealed class Mortar(int damage) : Ability
     {
         if (pos.Row != Row.Rear) return;
         int q = 1 - pos.Player;
-        foreach (int c in new[] { pos.Col - 1, pos.Col, pos.Col + 1 }) // 同じ列と隣の列（散棘蜥と同じ範囲）
+        foreach (int c in g.Neighbors(pos.Col).Append(pos.Col)) // 同じ列と隣の列（散棘蜥と同じ範囲）
             if (g.At(q, Row.Front, c) is { } e)
                 g.QueueBattleDamage(e, damage, self);
     }
@@ -550,7 +551,7 @@ public sealed class Broadside(int main, int splash) : Ability
     {
         int q = 1 - pos.Player;
         if (g.At(q, Row.Front, pos.Col) is { } t) g.QueueBattleDamage(t, main, self);
-        foreach (var (r, c) in new[] { (Row.Front, pos.Col - 1), (Row.Front, pos.Col + 1), (Row.Rear, pos.Col) })
+        foreach (var (r, c) in g.Neighbors(pos.Col).Select(c => (Row.Front, c)).Append((Row.Rear, pos.Col)))
             if (g.At(q, r, c) is { } n) g.QueueBattleDamage(n, splash, self);
     }
 }
@@ -580,8 +581,8 @@ public sealed class Tentacles : Ability
     {
         if (pos.Row != Row.Front) return;
         int q = 1 - pos.Player;
-        g.At(q, Row.Front, pos.Col - 1)?.AddAuraHold();
-        g.At(q, Row.Front, pos.Col + 1)?.AddAuraHold();
+        foreach (int c in g.Neighbors(pos.Col))
+            g.At(q, Row.Front, c)?.AddAuraHold();
     }
 }
 
@@ -592,8 +593,8 @@ public sealed class FlankTokensOnPlay(Card token) : Ability
 {
     public override void OnPlay(Game g, Unit self, Pos pos)
     {
-        g.Summon(pos.Player, Row.Front, pos.Col - 1, token);
-        g.Summon(pos.Player, Row.Front, pos.Col + 1, token);
+        foreach (int c in g.Neighbors(pos.Col))
+            g.Summon(pos.Player, Row.Front, c, token);
     }
 }
 
@@ -611,7 +612,7 @@ public sealed class ColumnAura(int atk, int hp, bool sameCol, bool adjCols) : Ab
 {
     public override void Continuous(Game g, Unit self, Pos pos)
     {
-        for (int c = pos.Col - 1; c <= pos.Col + 1; c++)
+        foreach (int c in g.Neighbors(pos.Col).Append(pos.Col))
         {
             if (c == pos.Col ? !sameCol : !adjCols) continue;
             for (int r = 0; r < 2; r++)
@@ -853,6 +854,12 @@ public sealed class CapAtkByHp : Ability
         }
         return v * Ai.AiWeights.Default.Atk;
     }
+}
+
+/// <summary>場にいる間、カードの効果の「隣の列」「両隣の列」は、すべての列を指す（置ける列・移る先は変わらない）。時空の神</summary>
+public sealed class AllColumnsAdjacent : Ability
+{
+    public override bool MakesAllAdjacent => true;
 }
 
 /// <summary>コストがこのゲームのターン数（両者の合計）だけ少ない（最低1）。cost はカードのコスト。眠れる神</summary>

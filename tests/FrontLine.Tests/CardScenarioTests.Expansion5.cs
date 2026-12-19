@@ -167,8 +167,8 @@ public partial class CardScenarioTests
         var g = NewGame();
         Cast(g, 0, 153, Target.None); // 大市場：6以上 -3
         Assert.NotNull(g.InstallationOf(0));
-        Assert.Equal(3, g.CostOf(0, Get(172))); // 疫病神 6
-        Assert.Equal(6, g.CostOf(1, Get(172))); // 相手には効かない
+        Assert.Equal(5, g.CostOf(0, Get(172))); // 疫病神 8
+        Assert.Equal(8, g.CostOf(1, Get(172))); // 相手には効かない
         Assert.Equal(5, g.CostOf(0, Get(158))); // 大商人 5 は対象外
         Assert.Equal(0, g.CostOf(0, Get(148))); // スペルは下がらない
     }

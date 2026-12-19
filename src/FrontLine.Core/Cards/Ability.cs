@@ -97,6 +97,9 @@ public abstract class Ability
     /// <summary>このユニットが受けたダメージを、今いる側のプレイヤーも受ける。生き人形</summary>
     public virtual bool LinksDamageToSide => false;
 
+    /// <summary>場にいる間、カードの効果の「隣の列」はすべての列を指す。時空の神</summary>
+    public virtual bool MakesAllAdjacent => false;
+
     /// <summary>ダメージを受けない。時空装置</summary>
     public virtual bool TakesNoDamage => false;
 

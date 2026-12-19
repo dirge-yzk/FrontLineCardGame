@@ -110,7 +110,7 @@ public static class CardPool
         Unit(168, "吹矢使い", 4, 2, 3, Plague, "【疫病】前衛にプレイした時、正面のユニットを-2/-2する。", new FacingWeakenOnPlay(2, 2)),
         Unit(169, "暴徒", 5, 6, 6, Charge, "【速攻】プレイした時、自分に6ダメージを与える。", new SelfDamageOnPlay(6)),
         Unit(170, "狂人", 5, 2, 4, Plague | DoubleStrike, "【疫病】【二段攻撃】"),
-        Unit(172, "疫病神", 6, 20, 20, Trample, "【貫通】自分のライフ1点につき、-1/-1する。", new ShrinkPerOwnLife()),
+        Unit(172, "疫病神", 8, 20, 20, Trample, "【貫通】自分のライフ1点につき、-1/-1する。", new ShrinkPerOwnLife()),
     ]);
 
     // ---------------- 第六弾「道化と狂気」（docs/expansion-06.md。候補。数値は測定前の案。16枚に絞るまで All には入れない） ----------------
@@ -125,7 +125,7 @@ public static class CardPool
         Unit(173, "道化師", 2, 3, 3, "前衛にプレイした時、正面の相手の前衛と攻撃力を入れ替える。", new SwapAtkWithFacing()),
         Unit(174, "腹話術師", 2, 0, 5, "このユニットは、1つ内側の列の同じ段にいる自分のユニットの攻撃力で戦う。", new Ventriloquist()),
         Unit(175, "玉乗り", 2, 2, 3, "攻撃した後、列0から遠い方の隣の列の同じところへ移る。", new MoveOutwardAfterAttack()),
-        Unit(176, "綱渡り", 2, 2, 3, "列0から1列離れるごとに、+1/+0する（最大+2/+0）。", new AtkPerColumnDistance(2)),
+        Unit(176, "綱渡り", 2, 2, 3, "列0から1列離れるごとに、+1/+0する。", new AtkPerColumnDistance(int.MaxValue)),
         Unit(177, "妖刀", 2, 7, 3, "攻撃した後、正面の相手の前衛が空いていれば、そこへ移り、相手のユニットになる。", new DefectAfterAttack()),
         Unit(178, "生き人形", 2, 5, 4, "このユニットがダメージを受けた時、今いる側のプレイヤーも同じダメージを受ける。", new LinkedDamage()),
         Unit(179, "人間大砲", 3, 0, 2, "後衛から前衛に移った時、相手プレイヤーに6ダメージを与え、このユニットを破壊する。", new CannonOnAdvance(6)),
@@ -140,7 +140,7 @@ public static class CardPool
         Unit(187, "虚空", 4, 4, 4, "このユニットが場にいる間、すべてのユニットは【貫通】を持つ。", new AllTrample()),
         Unit(188, "異界の捕食者", 5, 3, 6, "ユニットと戦う時、相手の耐久力と同じ攻撃力で戦う。", new MatchHp()),
         Unit(189, "落とし子", 6, 0, 1, Plague, "【疫病】プレイした時、攻撃力を場で最も高い攻撃力に、耐久力を場で最も高い耐久力にする。", new CopyHighestStats()),
-        // 190 時空の神は、仕様が決まってから
+        Unit(190, "時空の神", 8, 6, 8, Untargetable, "【禁呪】このユニットが場にいる間、すべての列は互いに隣り合っているものとして扱う。", new AllColumnsAdjacent()),
         Unit(191, "深海の王", 8, 6, 9, "このユニットが場にいる間、すべてのユニットの攻撃力は、耐久力を超えない。", new CapAtkByHp()),
         Unit(192, "眠れる神", 20, 10, 10, Trample, "【貫通】このカードのコストは、このゲームのターン数だけ少ない。このユニットが場にいる間、他のユニットすべてを-2/-0する。", new CheaperPerTurn(20), new WeakenOthers(2)),
     ]);
