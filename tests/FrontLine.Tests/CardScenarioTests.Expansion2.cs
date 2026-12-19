@@ -185,9 +185,9 @@ public partial class CardScenarioTests
         Put(g, 0, Row.Front, 1, V(1, 1, 2));
         Put(g, 1, Row.Front, 0, V(1, 1, 2));
         g.Kill(new Pos(0, Row.Front, 1));
-        Assert.Equal((3, 5, 5), (t.Atk, t.Hp, t.MaxHp));
+        Assert.Equal((2, 4, 4), (t.Atk, t.Hp, t.MaxHp));
         g.Kill(new Pos(1, Row.Front, 0)); // 相手のユニット
-        Assert.Equal(3, t.Atk);
+        Assert.Equal(2, t.Atk);
 
         g = NewGame();
         t = Put(g, 0, Row.Rear, 0, Get(87));
@@ -197,9 +197,9 @@ public partial class CardScenarioTests
         Assert.Equal(0, t.Hp); // 生き返らない
     }
 
-    // 死士: 前衛で破壊されたら正面のユニットに5。後衛では何もしない
+    // 死士: 破壊されたら（前衛でも後衛でも）同じ列の相手の前衛に5
     [Fact, Covers(88)]
-    public void Deathsworn_HitsFacingWhenDiesInFront()
+    public void Deathsworn_HitsSameColumnEnemyFront()
     {
         var g = NewGame();
         Put(g, 0, Row.Front, 0, Get(88));
@@ -211,7 +211,7 @@ public partial class CardScenarioTests
         Put(g, 0, Row.Rear, 0, Get(88));
         e = Put(g, 1, Row.Front, 0, V(5, 3, 9));
         g.Kill(new Pos(0, Row.Rear, 0));
-        Assert.Equal(9, e.Hp);
+        Assert.Equal(4, e.Hp);
     }
 
     // 落武者: 【速攻】【撤退】。出したターンに本体を攻撃でき、破壊されたら手札に戻る
@@ -287,72 +287,39 @@ public partial class CardScenarioTests
         Assert.Equal(20, g.Life[1]);
     }
 
-    // 簒奪者: 同じ列の前衛が相手のターンに破壊されていたら、前進した時 +3/+3
+    // 簒奪者: 同じ列の他の自分のユニットが破壊されるたび +2/+2（どちらのターンでも。前衛でも後衛でも）
     [Fact, Covers(93)]
-    public void Usurper_GrowsWhenFrontFellOnEnemyTurn()
+    public void Usurper_GrowsWhenSameColumnAllyDies()
     {
-        var g = NewGame(6); // 相手（プレイヤー1）のターン
+        var g = NewGame();
         var u = Put(g, 0, Row.Rear, 0, Get(93));
         Put(g, 0, Row.Front, 0, V(1, 1, 2));
-        g.Kill(new Pos(0, Row.Front, 0));
-        Assert.True(g.Clone().At(0, Row.Rear, 0)!.FrontLost); // AI の読みの複製にも残る
-        g.Turn = 7;
-        g.EndTurn(0);
-        Assert.Same(u, g.At(0, Row.Front, 0));
-        Assert.Equal((8, 9), (u.Atk, u.Hp));
-    }
-
-    // 簒奪者: 出したターンの前進や、自分のターンに前衛が倒れた後の前進では育たない
-    [Fact, Covers(93)]
-    public void Usurper_NoGrowthOtherwise()
-    {
-        var g = NewGame();
-        var u = PlaceUnit(g, 0, Get(93), Row.Rear, 0);
-        g.EndTurn(0);
-        Assert.Same(u, g.At(0, Row.Front, 0));
+        Put(g, 0, Row.Front, 1, V(1, 1, 2));
+        g.Kill(new Pos(0, Row.Front, 1)); // 隣の列では育たない
         Assert.Equal((5, 6), (u.Atk, u.Hp));
-
-        g = NewGame();
-        u = Put(g, 0, Row.Rear, 0, Get(93));
-        Put(g, 0, Row.Front, 0, V(1, 1, 2));
-        g.Kill(new Pos(0, Row.Front, 0)); // 自分のターン
-        g.EndTurn(0);
-        Assert.Equal(5, u.Atk);
-
-        g = NewGame(6);
-        u = Put(g, 0, Row.Rear, 0, Get(93));
-        Put(g, 0, Row.Front, 0, V(1, 1, 2));
         g.Kill(new Pos(0, Row.Front, 0));
-        g.Turn = 7;
-        Put(g, 0, Row.Front, 0, V(1, 1, 2)); // 置き直したので前進しない。印はターンの終わりに消える
-        g.EndTurn(0);
-        Assert.False(u.FrontLost);
+        Assert.Equal((7, 8), (u.Atk, u.Hp));
+        Put(g, 1, Row.Front, 0, V(1, 1, 2));
+        g.Kill(new Pos(1, Row.Front, 0)); // 相手のユニットでは育たない
+        Assert.Equal(7, u.Atk);
     }
 
-    // 暴君: プレイする時、他の自分のユニット1体（自動なら価値の一番低いもの）を破壊する。いなければ何もしない。【速攻】
+    // 暴君: プレイした時、他の自分のユニットすべてを破壊し、その数だけ +2/+1。【速攻】
     [Fact, Covers(94)]
-    public void Tyrant_SacrificesWeakestAllyAndCharges()
+    public void Tyrant_DestroysAlliesAndGrows()
     {
         var g = NewGame();
         Put(g, 0, Row.Front, 0, V(1, 1, 2));
-        var big = Put(g, 0, Row.Front, 1, V(6, 5, 9));
-        PlaceUnit(g, 0, Get(94), Row.Front, 2);
-        Assert.Null(g.At(0, Row.Front, 0));
-        Assert.Same(big, g.At(0, Row.Front, 1));
+        Put(g, 0, Row.Rear, 1, V(6, 5, 9));
+        var t = PlaceUnit(g, 0, Get(94), Row.Front, 2);
+        Assert.Equal(1, g.UnitsOf(0).Count());
+        Assert.Equal((9, 10), (t.Atk, t.Hp));
         g.Battle(0);
-        Assert.Equal(20 - 7 - 5, g.Life[1]); // 速攻で出したターンに本体へ
+        Assert.Equal(20 - 9, g.Life[1]); // 速攻で出したターンに本体へ
 
         g = NewGame();
-        var small = Put(g, 0, Row.Front, 0, V(1, 1, 2));
-        big = Put(g, 0, Row.Front, 1, V(6, 5, 9));
-        g.PendingSacrifices = new Queue<int>([big.Id]); // 人が選ぶ
-        PlaceUnit(g, 0, Get(94), Row.Front, 2);
-        Assert.Null(g.At(0, Row.Front, 1));
-        Assert.Same(small, g.At(0, Row.Front, 0));
-
-        g = NewGame();
-        PlaceUnit(g, 0, Get(94), Row.Front, 0); // 他にいなくても出せる
-        Assert.NotNull(g.At(0, Row.Front, 0));
+        t = PlaceUnit(g, 0, Get(94), Row.Front, 0); // 他にいなくても出せる
+        Assert.Equal((5, 8), (t.Atk, t.Hp));
     }
 
     // 毒塗り: 相手のターン終了時まで【道連れ】。1枚引く。AI の読みの複製にも残る

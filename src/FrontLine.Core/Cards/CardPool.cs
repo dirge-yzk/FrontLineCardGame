@@ -68,20 +68,20 @@ public static class CardPool
     [
         // 錬金術（スペル）
         SpellCard(78, "大爆成", 3, TargetRule.EnemyUnitOrFace, "相手のユニット1体か相手プレイヤーに4ダメージを与える。自分の場に他のスペル1枚につき、さらに2ダメージを与える。", new FacePerOwnSpell(4, 2)),
-        SpellCard(79, "火だるま", 1, TargetRule.OwnUnit, "対象の自分のユニット1体を破壊する。その耐久力と同じダメージを相手プレイヤーに与える。", new Immolate()),
+        SpellCard(79, "火だるま", 0, TargetRule.OwnUnit, "対象の自分のユニット1体を破壊する。その耐久力と同じダメージを相手プレイヤーに与える。", new Immolate()),
         SpellCard(80, "腐食液", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体に2ダメージを与える。自分の場に他のスペルが1枚以上あるなら、代わりに破壊する。", new DamageOrDestroyIfOwnSpell(2)),
-        SpellCard(82, "霊薬", 2, TargetRule.EnemyFront, "対象の相手の前衛1体は、このスペルが場にある限り攻撃できない（射撃と先制攻撃も含む）。自分のライフを3回復する。カードを1枚引く。", new FreezeTarget(), new HealOwnFace(3), new Draw(1)),
+        SpellCard(82, "霊薬", 2, TargetRule.EnemyFront, "対象の相手の前衛1体は、このスペルが場にある限り攻撃できない。自分のライフを3回復する。カードを1枚引く。", new FreezeTarget(), new HealOwnFace(3), new Draw(1)),
         SpellCard(84, "吸魂", 3, TargetRule.EnemyUnit, "対象の相手のユニット1体に3ダメージを与える。そのダメージで実際に減らした耐久力と同じだけ、自分のライフを回復する。", new Drain(3)),
         // 陰謀
         Unit(86, "密使", 2, 2, 3, "このユニットが破壊された場合、カードを1枚引く。", new DrawOnDeath(1)),
-        Unit(87, "奸臣", 3, 2, 4, "自分の他のユニットが破壊されるたび、+1/+1する。", new Schemer(1)),
-        Unit(88, "死士", 3, 2, 3, "前衛にいる間にこのユニットが破壊された場合、正面のユニットに5ダメージを与える。", new DeathBlow(5)),
+        Unit(87, "奸臣", 2, 1, 3, "自分の他のユニットが破壊されるたび、+1/+1する。", new Schemer(1)),
+        Unit(88, "死士", 3, 3, 1, "このユニットが破壊された場合、同じ列の相手の前衛に5ダメージを与える。", new DeathBlow(5)),
         Unit(89, "落武者", 6, 4, 3, Charge | Retreat, "【速攻】【撤退】"),
         Unit(90, "暗殺者", 4, 4, 1, Poison | FirstStrike, "【道連れ】【先制攻撃】"),
         Unit(91, "毒狩人", 4, 2, 3, Shooter | Poison, "【射撃】【道連れ】"),
         Unit(92, "黒幕", 5, 3, 6, "自分の他のユニットが破壊されるたび、相手プレイヤーに2ダメージを与える。", new Mastermind(2)),
-        Unit(93, "簒奪者", 5, 5, 6, "同じ列の自分の前衛が相手のターンに破壊されていた場合、前進した時、+3/+3する。", new Usurp(3)),
-        Unit(94, "暴君", 7, 7, 9, Charge, "【速攻】プレイする時、対象の他の自分のユニット1体を破壊する。", new Tyrant()),
+        Unit(93, "簒奪者", 5, 5, 6, "同じ列の他の自分のユニットが破壊されるたび、+2/+2する。", new Usurp(2)),
+        Unit(94, "暴君", 7, 5, 8, Charge, "【速攻】プレイした時、他の自分のユニットすべてを破壊し、その数だけ+2/+1する。", new Tyrant(2, 1)),
         SpellCard(95, "毒塗り", 1, TargetRule.OwnUnit, "対象の自分のユニット1体に、相手ターンの終了時まで【道連れ】を与える。カードを1枚引く。", new CoatTarget(0, Poison), new Draw(1)),
         SpellCard(97, "緊急招集", 5, TargetRule.OwnEmptyFront, "自分の空いている前衛1か所に、4/5【先制攻撃】の用心棒を出す。", new SummonToken(Bodyguard)),
         // テーマなし

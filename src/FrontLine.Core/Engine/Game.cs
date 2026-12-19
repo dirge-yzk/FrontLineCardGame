@@ -569,6 +569,15 @@ public sealed class Game
         Events?.Add(new UnitGrew(u.Id, amount, amount));
     }
 
+    /// <summary>ずっと +atk/+hp（攻撃と耐久で違う量。暴君）</summary>
+    public void GrowUnit(Unit u, int atk, int hp)
+    {
+        u.Grow += hp;
+        u.Bonus += atk - hp;
+        u.Hp += hp;
+        Events?.Add(new UnitGrew(u.Id, atk, hp));
+    }
+
     /// <summary>次の自分のターン開始時のマナ +N（魔力の泉）</summary>
     public void AddNextTurnMana(int p, int amount)
     {
@@ -668,6 +677,9 @@ public sealed class Game
                 }
     }
 
+    /// <summary>最後に破壊されたユニットの場所（破壊された時に反応する能力が見る。簒奪者）</summary>
+    public Pos LastKilledPos { get; private set; }
+
     /// <summary>p の場にある設置（なければ null）</summary>
     public SpellOnField? InstallationOf(int p)
     {
@@ -704,6 +716,7 @@ public sealed class Game
     public Unit Kill(Pos pos)
     {
         var u = Take(pos.Player, pos.Row, pos.Col);
+        LastKilledPos = pos;
         Events?.Add(new UnitDestroyed(u.Id, pos, u.Has(Keyword.Retreat)));
         for (int i = _buffs.Count - 1; i >= 0; i--)
             if (_buffs[i].Unit == u) _buffs.RemoveAt(i);

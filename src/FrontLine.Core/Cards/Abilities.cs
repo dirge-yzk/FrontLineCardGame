@@ -422,12 +422,12 @@ public sealed class DrawOnDeath(int count) : Ability
     }
 }
 
-/// <summary>前衛にいる間に破壊された時、正面の相手のユニットに N ダメージ。死士</summary>
+/// <summary>破壊された時（前衛でも後衛でも）、同じ列の相手の前衛に N ダメージ。死士</summary>
 public sealed class DeathBlow(int damage) : Ability
 {
     public override void OnDeath(Game g, Unit self, Pos pos)
     {
-        if (pos.Row == Row.Front && g.At(1 - pos.Player, Row.Front, pos.Col) is { } e)
+        if (g.At(1 - pos.Player, Row.Front, pos.Col) is { } e) // 後衛で破壊されても、同じ列の相手の前衛に
             g.Hurt(e, damage, self); // 倒れたら、呼び出し元の片付けで取り除く
     }
 }
@@ -444,25 +444,24 @@ public sealed class Mastermind(int damage) : Ability
     public override void OnAllyDeath(Game g, Unit self, Pos pos, Unit victim) => g.DamageEnemyFace(pos.Player, damage);
 }
 
-/// <summary>同じ列の自分の前衛が相手のターンに破壊されていて、その後に前進した時、ずっと +N/+N。簒奪者</summary>
+/// <summary>同じ列の他の自分のユニットが破壊されるたび、ずっと +N/+N。簒奪者</summary>
 public sealed class Usurp(int amount) : Ability
 {
-    public override void OnAdvance(Game g, Unit self)
+    public override void OnAllyDeath(Game g, Unit self, Pos pos, Unit victim)
     {
-        if (self.FrontLost) g.GrowUnit(self, amount);
+        if (g.LastKilledPos.Col == pos.Col) g.GrowUnit(self, amount);
     }
 }
 
-/// <summary>プレイする時、他の自分のユニット1体を破壊する（いなければ何もしない）。選び方は <see cref="Game.ChooseSacrifice"/>。暴君</summary>
-public sealed class Tyrant : Ability
+/// <summary>プレイした時、他の自分のユニットすべてを破壊し、その数だけずっと +A/+H。暴君</summary>
+public sealed class Tyrant(int atk, int hp) : Ability
 {
-    public override void BeforePlay(Game g, int p)
+    public override void OnPlay(Game g, Unit self, Pos pos)
     {
-        if (g.ChooseSacrifice(p) is { } pos)
-        {
-            g.Kill(pos);
-            g.Refresh();
-        }
+        var others = g.UnitsOf(pos.Player).Where(x => x.Unit != self).Select(x => x.Pos).ToList();
+        foreach (var o in others)
+            if (g.At(o) is not null) g.Kill(o);
+        if (others.Count > 0) g.GrowUnit(self, atk * others.Count, hp * others.Count);
     }
 }
 
