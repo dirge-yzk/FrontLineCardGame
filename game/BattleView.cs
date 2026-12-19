@@ -77,17 +77,36 @@ public partial class Main
         Refresh();
     }
 
-    // NPC のデッキ：20〜30枚のランダムなデッキ（シミュレーターの Deck.Random と同じ決まり）
+    // NPC のランダムなデッキ：22〜26枚。コストの帯ごとに枚数を決めてから、帯の中でランダムに選ぶ（手札が重すぎて何も出せない、を避ける）
+    // 帯の割合：1〜2コスト 30%、3〜4コスト 36%、5〜6コスト 22%、7コスト以上 12%。スペルは全体の 40% まで（残りはユニット）
+    // （シミュレーターの Deck.Random はカードの価値を測る土台なので、こちらだけを変えている）
+    static readonly (int Lo,int Hi,double Share)[] CostBands=[(0,2,0.30),(3,4,0.36),(5,6,0.22),(7,99,0.12)];
     static List<ECard> RandomDeck(Rng rng){
-        int size=rng.Range(20,30);
+        int size=rng.Range(22,26);
+        int spellCap=(int)(size*0.4);
         var count=new Dictionary<ECard,int>();
         var deck=new List<ECard>();
-        while(deck.Count<size){
-            var c=rng.Choice(CardPool.All);
-            if(count.GetValueOrDefault(c)>=c.MaxCopies)continue;
+        int spells=0;
+        bool TryAdd(ECard c){
+            if(count.GetValueOrDefault(c)>=c.MaxCopies)return false;
+            if(c.IsSpell&&spells>=spellCap)return false;
             count[c]=count.GetValueOrDefault(c)+1;
             deck.Add(c);
+            if(c.IsSpell)spells++;
+            return true;
         }
+        int filled=0;
+        for(int b=0;b<CostBands.Length;b++){
+            var (lo,hi,share)=CostBands[b];
+            int want=b==CostBands.Length-1?size-filled:(int)Math.Round(size*share);
+            var pool=CardPool.All.Where(c=>c.Cost>=lo&&c.Cost<=hi).ToList();
+            int got=0;
+            for(int tries=0;got<want&&tries<500;tries++)
+                if(TryAdd(rng.Choice(pool)))got++;
+            filled+=got;
+        }
+        for(int tries=0;deck.Count<size&&tries<1000;tries++) // 帯で埋まらなかった分は、プール全体から
+            TryAdd(rng.Choice(CardPool.All));
         return deck;
     }
 
