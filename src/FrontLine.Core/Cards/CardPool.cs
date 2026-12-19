@@ -32,7 +32,7 @@ public static class CardPool
     private static IReadOnlyList<Card>? _tokens;
 
     /// <summary>セットの名前（<see cref="Card.Set"/>）</summary>
-    public static string SetName(int set) => set switch { 1 => "栄光と影", 2 => "陰謀と錬金", 3 => "信仰と略奪", 4 => "遊牧と城塞", 5 => "商会・貧民街（仮）", _ => $"セット{set}" };
+    public static string SetName(int set) => set switch { 1 => "栄光と影", 2 => "陰謀と錬金", 3 => "信仰と略奪", 4 => "遊牧と城塞", 5 => "商会と貧民街", _ => $"セット{set}" };
 
     // ---------------- 第三弾「信仰と略奪」（docs/expansion-03.md） ----------------
 
@@ -89,8 +89,7 @@ public static class CardPool
         SpellCard(142, "物々交換", 0, TargetRule.None, "手札からランダムに2枚捨てる。その後、カードを4枚引く。", new DiscardRandom(2), new Draw(4)),
     ]);
 
-    // ---------------- 第五弾「商会・貧民街」（docs/expansion-05.md。候補25枚、数値は測定前の案） ----------------
-    // まだゲーム（All）には入れない。シミュレーターの --sets=1,2,3,4,5 で測るときだけ使う
+    // ---------------- 第五弾「商会と貧民街」（docs/expansion-05.md。16枚。results/expansion5 の10回目の測定で確定） ----------------
 
     public static IReadOnlyList<Card> Expansion5 { get; } = InSet(5,
     [
@@ -114,9 +113,8 @@ public static class CardPool
         Unit(172, "疫病神", 6, 20, 20, Trample, "【貫通】自分のライフ1点につき、-1/-1する。", new ShrinkPerOwnLife()),
     ]);
 
-    /// <summary>すべてのカード（ゲームの <see cref="All"/> と、まだゲームに入れていない第五弾の候補）。--sets で絞るときと、No で探すときに使う</summary>
-    public static IReadOnlyList<Card> Everything => _everything ??= [.. All, .. Expansion5];
-    private static IReadOnlyList<Card>? _everything;
+    /// <summary>すべてのカード（第五弾もゲームに入れたので <see cref="All"/> と同じ）。--sets で絞るときと、No で探すときに使う</summary>
+    public static IReadOnlyList<Card> Everything => All;
 
     // ---------------- 第二弾「陰謀と錬金」（docs/expansion-02.md。数値は測定前の案） ----------------
     public static IReadOnlyList<Card> Expansion2 { get; } = InSet(2,
@@ -228,6 +226,7 @@ public static class CardPool
         .. Expansion2,
         .. Expansion3,
         .. Expansion4,
+        .. Expansion5,
     ];
 
     /// <summary>
