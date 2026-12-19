@@ -344,8 +344,6 @@ public abstract class Installation : SpellEffect
     public override void Resolve(Game g, int p, Target t) => g.Refresh();
     /// <summary>持ち主のターン終了時（修道院）</summary>
     public virtual void OnOwnerTurnEnd(Game g, int owner) { }
-    /// <summary>相手が前衛にユニットをプレイした時（その OnPlay の後）。狡猾な罠</summary>
-    public virtual void OnEnemyFrontPlayed(Game g, int owner, Unit u) { }
     /// <summary>持ち主のユニットが破壊された時（大聖堂）</summary>
     public virtual void OnAllyDeath(Game g, int owner, Unit victim) { }
     /// <summary>常在効果（鬨の声）。ComputeAuras の中から呼ぶ</summary>
@@ -665,19 +663,6 @@ public sealed class GrantKeywordToOwnUnits(Keyword kw) : SpellEffect
     }
 }
 
-/// <summary>【設置】相手が前衛にユニットをプレイした時、そのユニットに N ダメージを与え、墓地に置かれる（【禁呪】のユニットでは働かない）。狡猾な罠</summary>
-public sealed class CunningTrap(int damage) : Installation
-{
-    public override void OnEnemyFrontPlayed(Game g, int owner, Unit u)
-    {
-        if (u.Has(Keyword.Untargetable)) return;
-        g.Hurt(u, damage);
-        g.RemoveInstallation(owner);
-    }
-
-    public override double AiValue(Game g, int owner) => 2.0;
-}
-
 /// <summary>【設置】自分のターン終了時、中央の前衛が空いていれば、そこにトークンを出す。量産工場</summary>
 public sealed class Factory(Card token) : Installation
 {
@@ -699,17 +684,6 @@ public sealed class ReturnToForest : SpellEffect
         g.Refresh();
         g.GainMana(p, x);
         g.HealFace(p, x);
-    }
-}
-
-/// <summary>すべてのユニットを -N/-N する（【禁呪】には効かない）。蝗害</summary>
-public sealed class WeakenAllUnits(int amount) : SpellEffect
-{
-    public override void Resolve(Game g, int p, Target t)
-    {
-        foreach (var (_, u) in g.AllUnits().ToList())
-            if (!u.Has(Keyword.Untargetable)) g.Weaken(u, amount, amount);
-        g.Refresh();
     }
 }
 

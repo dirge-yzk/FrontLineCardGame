@@ -6,7 +6,7 @@ using static FrontLine.Tests.TestKit;
 namespace FrontLine.Tests;
 
 /// <summary>
-/// 第七弾（候補21枚。docs/expansion-07.md）と、【装甲】【成長】の試験。盤面の約束は CardScenarioTests と同じ
+/// 第七弾（候補18枚。docs/expansion-07.md）と、【装甲】【成長】の試験。盤面の約束は CardScenarioTests と同じ
 /// （Turn=5 はプレイヤー0の手番）。
 /// </summary>
 public partial class CardScenarioTests
@@ -39,11 +39,11 @@ public partial class CardScenarioTests
     public void Growth_OnlyAtOwnTurnEnd()
     {
         var g = NewGame();
-        var u = Put(g, 0, Row.Rear, 0, Get(209)); // 0/2
+        var u = Put(g, 0, Row.Rear, 0, Get(209)); // 1/2
         var e = Put(g, 1, Row.Rear, 1, Get(209));
         g.EndTurn(0);
-        Assert.Equal((1, 3), (u.Atk, u.Hp));
-        Assert.Equal((0, 2), (e.Atk, e.Hp));
+        Assert.Equal((2, 3), (u.Atk, u.Hp));
+        Assert.Equal((1, 2), (e.Atk, e.Hp));
         Assert.True(Get(209).HasKeywordAbility);
     }
 
@@ -66,9 +66,9 @@ public partial class CardScenarioTests
     public void Cub_GrowsByTwo()
     {
         var g = NewGame();
-        var u = Put(g, 0, Row.Rear, 0, Get(216)); // 1/1
+        var u = Put(g, 0, Row.Rear, 0, Get(216)); // 2/2
         g.EndTurn(0);
-        Assert.Equal((3, 3), (u.Atk, u.Hp));
+        Assert.Equal((4, 4), (u.Atk, u.Hp));
     }
 
     // 森の祝福：【成長:1】を与えて1枚引く。カードの【成長】と足し合わせる。複製にも写る
@@ -84,7 +84,7 @@ public partial class CardScenarioTests
         var c = g.Clone();
         Assert.Equal(2, c.At(0, Row.Rear, 0)!.Growth);
         g.EndTurn(0);
-        Assert.Equal((2, 4), (u.Atk, u.Hp));
+        Assert.Equal((3, 4), (u.Atk, u.Hp));
         g.ResetUnit(u);
         Assert.Equal(1, u.Growth);
     }
@@ -120,7 +120,7 @@ public partial class CardScenarioTests
         Put(g, 0, Row.Front, 0, V(5, 6, 6));
         Put(g, 1, Row.Front, 0, V(5, 1, 8));
         var gust = Hold(g, 0, Get(199));
-        new SearchAi { Noise = 0 }.Play(g, 0, 1);
+        new SearchAi { Noise = 0 }.Play(g, 0, 2);
         Assert.DoesNotContain(gust, g.Hand[0]);
     }
 
@@ -155,23 +155,7 @@ public partial class CardScenarioTests
         Assert.Contains(Get(209), g.Hand[0]);
     }
 
-    // 狡猾な罠：相手が前衛にプレイしたユニットに3ダメージを与えて墓地へ。後衛と、トークンを出すだけの時は働かない
-    [Fact, Covers(202)]
-    public void CunningTrap_HitsFrontPlay()
-    {
-        var g = NewGame();
-        Cast(g, 0, 202, Target.None);
-        g.Turn = 6;
-        var r = PlaceUnit(g, 1, V(3, 3, 5), Row.Rear, 0);
-        Assert.Equal(5, r.Hp);
-        Assert.NotNull(g.InstallationOf(0));
-        var f = PlaceUnit(g, 1, V(3, 3, 5), Row.Front, 0);
-        Assert.Equal(2, f.Hp);
-        Assert.Null(g.InstallationOf(0));
-        Assert.Contains(Get(202), g.Grave[0]);
-    }
-
-    // 量産工場：自分のターン終了時、中央の前衛が空いていれば 1/1【装甲:1】の部品を出す
+    // 量産工場：自分のターン終了時、中央の前衛が空いていれば 2/2【装甲:1】の部品を出す
     [Fact, Covers(203)]
     public void Factory_MakesPartsInCenter()
     {
@@ -180,7 +164,7 @@ public partial class CardScenarioTests
         g.EndTurn(0);
         var part = g.At(0, Row.Front, 0)!;
         Assert.Equal(CardPool.Part, part.Card);
-        g.Hurt(part, 1);
+        g.Hurt(part, 2);
         Assert.Equal(1, part.Hp);
         g.Turn = 7;
         g.EndTurn(0);
@@ -214,19 +198,6 @@ public partial class CardScenarioTests
         g.Battle(1);
         Assert.Null(g.At(1, Row.Front, 0)); // 道連れ
         Assert.Equal(0, e.Hp);
-    }
-
-    // 放熱機械：攻撃後、ずっと +1/+0
-    [Fact, Covers(206)]
-    public void Radiator_GainsAtkAfterAttack()
-    {
-        var g = NewGame();
-        var u = Put(g, 0, Row.Front, 0, Get(206)); // 2/5
-        g.Battle(0);
-        Assert.Equal(3, u.Atk);
-        g.Turn = 7;
-        g.EndTurn(0);
-        Assert.Equal(3, u.Atk);
     }
 
     // 双螺旋：破壊時、同じ場所に 3/3【貫通】の螺旋。螺旋は戦場を離れたら消える
@@ -288,21 +259,6 @@ public partial class CardScenarioTests
         Assert.Equal(14, g.Life[0]);
     }
 
-    // 蝗害：すべてのユニットを -1/-1（【禁呪】には効かない）
-    [Fact, Covers(215)]
-    public void Locusts_WeakenAll()
-    {
-        var g = NewGame();
-        var a = Put(g, 0, Row.Front, 0, V(3, 3, 3));
-        var b = Put(g, 1, Row.Front, 0, V(3, 2, 1));
-        var w = Put(g, 1, Row.Front, 1, Get(218));
-        Cast(g, 0, 215, Target.None);
-        Assert.Equal((2, 2), (a.Atk, a.Hp));
-        Assert.Null(g.At(1, Row.Front, 0));
-        Assert.Equal((1, 4), (w.Atk, w.Hp));
-        Assert.Equal(0, b.Hp);
-    }
-
     // 森の狩人：【射撃】【衰弱】
     [Fact, Covers(217)]
     public void ForestHunter_ShootsWithPlague()
@@ -361,20 +317,11 @@ public partial class CardScenarioTests
         Assert.Equal(20, g.Life[1]);
     }
 
-    // AI：ほかに出す物がなければ、狡猾な罠と量産工場を出す。相手の小さいユニットばかりの時は蝗害を撃つ
-    [Fact, Covers(202), Covers(203), Covers(215)]
-    public void Ai_UsesTrapFactoryAndLocusts()
+    // AI：ほかに出す物がなければ、量産工場を出す
+    [Fact, Covers(203)]
+    public void Ai_UsesFactory()
     {
         var g = NewGame();
-        StackDeck(g, 0, 5);
-        StackDeck(g, 1, 5);
-        Put(g, 0, Row.Front, 1, V(3, 3, 3));
-        Put(g, 1, Row.Front, 1, V(3, 3, 3));
-        var trap = Hold(g, 0, Get(202));
-        new SearchAi { Noise = 0 }.Play(g, 0, 2);
-        Assert.DoesNotContain(trap, g.Hand[0]);
-
-        g = NewGame();
         StackDeck(g, 0, 5);
         StackDeck(g, 1, 5);
         Put(g, 0, Row.Front, 1, V(3, 3, 3));
@@ -382,16 +329,6 @@ public partial class CardScenarioTests
         var factory = Hold(g, 0, Get(203));
         new SearchAi { Noise = 0 }.Play(g, 0, 3);
         Assert.DoesNotContain(factory, g.Hand[0]);
-
-        g = NewGame();
-        StackDeck(g, 0, 5);
-        StackDeck(g, 1, 5);
-        Put(g, 0, Row.Front, 0, V(5, 5, 5));
-        for (int c = -1; c <= 1; c++) Put(g, 1, Row.Front, c, V(1, 1, 1));
-        Put(g, 1, Row.Rear, 0, V(1, 1, 1));
-        var locusts = Hold(g, 0, Get(215));
-        new SearchAi { Noise = 0 }.Play(g, 0, 2);
-        Assert.DoesNotContain(locusts, g.Hand[0]);
     }
 
     // 第七弾を入れたデッキ同士で、AI同士と人の窓口（GameSession）の両方で、例外なく決着まで進む

@@ -878,12 +878,6 @@ public sealed class GrowthAbility(int amount) : Ability
     public override int Growth => amount;
 }
 
-/// <summary>攻撃後、ずっと +N/+0。放熱機械</summary>
-public sealed class AtkUpAfterAttack(int amount) : Ability
-{
-    public override void OnAfterAttack(Game g, Unit self, Pos pos) => g.GrowUnit(self, amount, 0);
-}
-
 /// <summary>正面（同じ列の相手の前衛）のユニットは【撤退】を持つ。排除装置</summary>
 public sealed class FacingRetreats : Ability
 {

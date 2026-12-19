@@ -467,9 +467,6 @@ public sealed class Game
         var pos = new Pos(p, slot.Row, slot.Col);
         foreach (var ab in card._abilities)
             ab.OnPlay(this, u, pos);
-        // 相手の設置（狡猾な罠）：前衛にプレイした時
-        if (slot.Row == Row.Front && At(pos) == u && InstallationOf(1 - p) is { } trap)
-            trap.Card.Spell!.Installation!.OnEnemyFrontPlayed(this, 1 - p, u);
         Refresh();
         EmitStats();
     }
