@@ -325,12 +325,12 @@ public sealed class Game
             case TargetRule.EnemyKeywordUnit:
                 for (int r = 0; r < 2; r++)
                     for (int c = _minCol; c <= _maxCol; c++)
-                        if (At(q, (Row)r, c) is { } k && k.Card.Keywords != Keyword.None && !k.Card.Has(Keyword.Untargetable))
+                        if (At(q, (Row)r, c) is { } k && k.Card.Keywords != Keyword.None && !k.Has(Keyword.Untargetable))
                             res.Add(Target.Slot((Row)r, c));
                 break;
             case TargetRule.EnemyFront:
                 for (int c = _minCol; c <= _maxCol; c++)
-                    if (At(q, Row.Front, c) is { } f && !f.Card.Has(Keyword.Untargetable))
+                    if (At(q, Row.Front, c) is { } f && !f.Has(Keyword.Untargetable))
                         res.Add(Target.Slot(Row.Front, c));
                 if (res.Count == 0) res.Add(Target.None); // 相手の前衛がいなければ、凍結なしで使える（霊薬）
                 break;
@@ -352,7 +352,7 @@ public sealed class Game
                 break;
             case TargetRule.EnemyFrontFacingEmpty:
                 for (int c = _minCol; c <= _maxCol; c++)
-                    if (At(q, Row.Front, c) is { } e && !e.Card.Has(Keyword.Untargetable) && At(p, Row.Front, c) is null)
+                    if (At(q, Row.Front, c) is { } e && !e.Has(Keyword.Untargetable) && At(p, Row.Front, c) is null)
                         res.Add(Target.Column(c));
                 break;
         }
@@ -363,7 +363,7 @@ public sealed class Game
     {
         for (int r = 0; r < 2; r++)
             for (int c = _minCol; c <= _maxCol; c++)
-                if (At(pl, (Row)r, c) is { } u && !u.Card.Has(Keyword.Untargetable))
+                if (At(pl, (Row)r, c) is { } u && !u.Has(Keyword.Untargetable))
                     res.Add(Target.Slot((Row)r, c));
     }
 
@@ -523,7 +523,7 @@ public sealed class Game
     /// <summary>u のいる側のプレイヤーの場にある、ユニットへのダメージを減らすスペルの合計（なければ0）</summary>
     private int UnitShield(Unit u)
     {
-        if (u.Card.Has(Keyword.Untargetable)) return 0; // 【禁呪】はスペルの影響を受けない
+        if (u.Has(Keyword.Untargetable)) return 0; // 【禁呪】はスペルの影響を受けない
         int total = 0, side = -1;
         foreach (var s in Spells)
         {
@@ -654,10 +654,10 @@ public sealed class Game
     public Unit Kill(Pos pos)
     {
         var u = Take(pos.Player, pos.Row, pos.Col);
-        Events?.Add(new UnitDestroyed(u.Id, pos, u.Card.Has(Keyword.Retreat)));
+        Events?.Add(new UnitDestroyed(u.Id, pos, u.Has(Keyword.Retreat)));
         for (int i = _buffs.Count - 1; i >= 0; i--)
             if (_buffs[i].Unit == u) _buffs.RemoveAt(i);
-        if (u.Card.Has(Keyword.Retreat))
+        if (u.Has(Keyword.Retreat))
             Hand[u.Owner].Add(u.Card);
         else if (!u.Card.IsToken)
             Grave[u.Owner].Add(u.Card);
@@ -720,7 +720,8 @@ public sealed class Game
                 if (_zones[z][c + _offset] is { } u)
                 {
                     u.NextAuraAtk = u.NextAuraHp = 0;
-                    if (u.Card.HasContinuous || u.AuraAtk != 0 || u.AuraHp != 0) any = true;
+                    u.NextAuraKeywords = Keyword.None;
+                    if (u.Card.HasContinuous || u.AuraAtk != 0 || u.AuraHp != 0 || u.AuraKeywords != Keyword.None) any = true;
                 }
         if (!any) return false;
         bool changed = false;
@@ -736,8 +737,9 @@ public sealed class Game
             for (int c = _minCol; c <= _maxCol; c++)
                 if (_zones[z][c + _offset] is { } u)
                 {
-                    if (u.AuraAtk != u.NextAuraAtk) changed = true;
+                    if (u.AuraAtk != u.NextAuraAtk || u.AuraKeywords != u.NextAuraKeywords) changed = true;
                     u.AuraAtk = u.NextAuraAtk;
+                    u.AuraKeywords = u.NextAuraKeywords;
                     if (u.NextAuraHp != u.AuraHp)
                     {
                         u.Hp += u.NextAuraHp - u.AuraHp;
@@ -894,15 +896,15 @@ public sealed class Game
             var u = At(p, Row.Front, c);
             if (u is null) continue;
             var e = At(q, Row.Front, c);
-            if (e is null || u.Card.Has(Keyword.Direct)) continue;
+            if (e is null || u.Has(Keyword.Direct)) continue;
             if (u.Frozen > 0) continue; // 霊薬の凍結：攻撃しないので、先制攻撃のやり取りも起きない（通常の相手と同じ）
-            if (u.Card.Has(Keyword.FirstStrike))
+            if (u.Has(Keyword.FirstStrike))
             {
                 hits.Add(new Hit(e, u.Atk, u, true));
                 u.StruckStamp = stamp;
                 face += Trample(q, c, u, e, hits);
             }
-            if (e.Card.Has(Keyword.FirstStrike))
+            if (e.Has(Keyword.FirstStrike))
             {
                 hits.Add(new Hit(u, e.Atk, e, true));
                 e.StruckStamp = stamp;
@@ -931,8 +933,8 @@ public sealed class Game
                 // 霊薬の凍結：攻撃しない。正面の相手からの反撃（相手は攻撃しないので、なし）もない
                 continue;
             }
-            bool canHitFace = u.Played != Turn || u.Card.Has(Keyword.Charge);
-            if (u.Card.Has(Keyword.Direct))
+            bool canHitFace = u.Played != Turn || u.Has(Keyword.Charge);
+            if (u.Has(Keyword.Direct))
             {
                 // 直接攻撃：正面のユニットをすり抜けて本体を攻撃する
                 if (canHitFace) face += HitFace(q, u, ref faceDealers);
@@ -984,13 +986,13 @@ public sealed class Game
         for (int c = _minCol; c <= _maxCol; c++)
         {
             var a = At(p, Row.Rear, c);
-            if (a is null || !a.Card.Has(Keyword.Shooter)) continue;
+            if (a is null || !a.Has(Keyword.Shooter)) continue;
             bool holds = a.Frozen > 0 || (a.Card.HoldsFireOnPlayTurn && a.Played == Turn); // 霊薬の凍結
-            if (!holds && a.Card.Has(Keyword.FirstStrike) == firstStrike && At(q, Row.Front, c) is { } e)
+            if (!holds && a.Has(Keyword.FirstStrike) == firstStrike && At(q, Row.Front, c) is { } e)
                 hits.Add(new Hit(e, a.Atk, a, true));
             var b = At(q, Row.Rear, c);
             var f = At(p, Row.Front, c);
-            if (b is not null && b.Card.Has(Keyword.Shooter) && b.Card.Has(Keyword.FirstStrike) == firstStrike && f is not null)
+            if (b is not null && b.Has(Keyword.Shooter) && b.Has(Keyword.FirstStrike) == firstStrike && f is not null)
                 hits.Add(new Hit(f, b.Atk, b, true));
         }
     }
@@ -1007,7 +1009,7 @@ public sealed class Game
     /// <summary>貫通：余ったダメージを同じ列の後衛へ。後衛も倒して余れば（後衛がいなければそのまま）本体へ。本体に入る分を返す</summary>
     private int Trample(int q, int col, Unit u, Unit e, List<Hit> hits)
     {
-        if (!u.Card.Has(Keyword.Trample)) return 0;
+        if (!u.Has(Keyword.Trample)) return 0;
         int excess = u.Atk - Math.Max(0, e.Hp);
         if (excess <= 0) return 0;
         if (At(q, Row.Rear, col) is { } b)

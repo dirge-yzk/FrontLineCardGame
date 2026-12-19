@@ -71,7 +71,7 @@ public sealed class DamageEnemyUnits(int damage) : SpellEffect
             for (int c = g.MinCol; c <= g.MaxCol; c++)
                 if (g.At(pl, row, c) is not null) cols.Add(c);
             foreach (int c in cols)
-                if (g.At(pl, row, c) is { } u && !u.Card.Has(Keyword.Untargetable)) // 【禁呪】には効かない
+                if (g.At(pl, row, c) is { } u && !u.Has(Keyword.Untargetable)) // 【禁呪】には効かない
                     g.DamageUnit(new Pos(pl, row, c), damage);
         }
     }
@@ -202,7 +202,7 @@ public sealed class DestroyAllUnits : SpellEffect
     public override void Resolve(Game g, int p, Target t)
     {
         // 同時に破壊する：先に全員に印を付けてから壊すので、一緒に破壊される「他のユニットが破壊されるたび」（奸臣・黒幕）は反応しない
-        var doomed = g.AllUnits().Where(x => !x.Unit.Card.Has(Keyword.Untargetable)).ToList(); // 【禁呪】には効かない
+        var doomed = g.AllUnits().Where(x => !x.Unit.Has(Keyword.Untargetable)).ToList(); // 【禁呪】には効かない
         foreach (var (_, u) in doomed) u.Doomed = true;
         foreach (var (pos, u) in doomed)
             if (g.At(pos) == u) g.Kill(pos);
