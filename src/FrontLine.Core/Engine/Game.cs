@@ -338,11 +338,6 @@ public sealed class Game
             case TargetRule.OwnUnit:
                 AddUnitSlots(res, p);
                 break;
-            case TargetRule.OwnFront:
-                for (int c = _minCol; c <= _maxCol; c++)
-                    if (At(p, Row.Front, c) is { } f && !f.Has(Keyword.Untargetable))
-                        res.Add(Target.Slot(Row.Front, c));
-                break;
             case TargetRule.EnemyInstallationOrOwnUnit:
                 AddUnitSlots(res, p);
                 for (int i = 0; i < Spells.Count; i++)

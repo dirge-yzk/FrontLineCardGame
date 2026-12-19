@@ -62,16 +62,14 @@ public static class CardPool
     // ---------------- 第四弾「遊牧・城塞」（docs/expansion-04.md。候補。1回目の測定の後に直した案） ----------------
     // まだゲーム（All）には入れない。シミュレーターの --sets=1,2,3,4 で測るときだけ使う
 
-    public static readonly Card Hound = Token(143, "猟犬", 1, 1).InSet(4);
+    public static readonly Card Hound = Token(143, "猟犬", 1, 1, FirstStrike, "【先制攻撃】").InSet(4);
     public static readonly Card Sheep = Token(146, "羊", 0, 1).InSet(4);
 
     public static IReadOnlyList<Card> Expansion4 { get; } = InSet(4,
     [
         // 遊牧
-        Unit(121, "牧童", 2, 1, 1, "プレイした時、両隣の列の空いている前衛に、1/1の猟犬を1体ずつ出す。", new FlankTokensOnPlay(Hound)),
-        SpellCard(122, "遠征", 2, TargetRule.OwnFront, "対象の自分の前衛1体の両隣の列の空いている前衛に、1/1の猟犬を1体ずつ出す。カードを1枚引く。", new FlankTokensAroundTarget(Hound), new Draw(1)),
-        SpellCard(123, "荷下ろし", 1, TargetRule.None, "手札をすべて捨てる。その後、捨てた枚数と同じだけカードを引く。", new DiscardHandRedraw()),
-        Unit(124, "馬賊", 3, 2, 3, Flank, "【側面攻撃】"),
+        Unit(121, "牧童", 2, 1, 1, "プレイした時、両隣の列の空いている前衛に、1/1【先制攻撃】の猟犬を1体ずつ出す。", new FlankTokensOnPlay(Hound)),
+        Unit(124, "馬賊", 3, 3, 2, Flank, "【側面攻撃】"),
         Unit(125, "弓騎兵", 4, 3, 2, Shooter | Flank, "【射撃】【側面攻撃】"),
         Unit(126, "狼乗り", 4, 3, 3, Flank | Charge, "【側面攻撃】【速攻】"),
         Unit(129, "隼", 5, 3, 4, Flank | FirstStrike, "【側面攻撃】【先制攻撃】"),
@@ -79,7 +77,6 @@ public static class CardPool
         SpellCard(145, "放牧", 4, TargetRule.EnemyUnit, "対象の相手のユニット1体を、0/1の羊にする。", new TransformTarget(Sheep)),
         // 城塞
         SpellCard(133, "補強", 2, TargetRule.OwnUnit, "対象の自分のユニット1体を+0/+4する。カードを1枚引く。", new GrowOwnTarget(0, 4), new Draw(1)),
-        Unit(134, "石垣", 3, 1, 5, "隣の列の自分のユニットを+0/+2する。", new ColumnAura(0, 2, sameCol: false, adjCols: true)),
         Unit(135, "櫓", 3, 1, 4, Shooter, "【射撃】同じ列の他の自分のユニットを+0/+2する。", new ColumnAura(0, 2, sameCol: true, adjCols: false)),
         Unit(136, "矢狭間", 4, 2, 4, Shooter, "【射撃】同じ列に他の自分のユニットがいる間、+2/+0する。", new WhileColumnShared(2)),
         Unit(137, "射楼", 4, 1, 6, "同じ列の他の自分のユニットを+3/+0する。", new ColumnAura(3, 0, sameCol: true, adjCols: false)),
@@ -87,7 +84,7 @@ public static class CardPool
         Unit(139, "大弩", 5, 2, 6, Shooter | Trample, "【射撃】【貫通】"),
         Unit(141, "城主", 6, 4, 6, "同じ列と隣の列の他の自分のユニットを+1/+1する。", new ColumnAura(1, 1, sameCol: true, adjCols: true)),
         // テーマなし
-        SpellCard(142, "物々交換", 1, TargetRule.None, "手札からランダムに2枚捨てる。その後、カードを4枚引く。", new DiscardRandom(2), new Draw(4)),
+        SpellCard(142, "物々交換", 0, TargetRule.None, "手札からランダムに2枚捨てる。その後、カードを4枚引く。", new DiscardRandom(2), new Draw(4)),
     ]);
 
     /// <summary>すべてのカード（ゲームの <see cref="All"/> と、まだゲームに入れていない第四弾の候補）。--sets で絞るときと、No で探すときに使う</summary>
@@ -220,7 +217,7 @@ public static class CardPool
     /// 欠番（削除したカードの No）。カードを消したら、その No をここに足す。同じ No を新しいカードに使うと、
     /// 古いデッキのファイルや測定結果が別のカードを指してしまうので、使い回しを禁止する（BuildIndex が弾く）
     /// </summary>
-    public static IReadOnlyList<int> RetiredNos { get; } = [1, 11, 13, 31, 57, 60, 65, 67, 76, 81, 83, 85, 91, 96, 98, 99, 103, 114, 120, 127, 128, 131, 132, 140, 144]; // 1 剣士・11 灰熊（第一弾を70種にするため削除）、57 供犠、60 奇襲、65 特訓（第9弾で削除）。76 手下・81 凍結瓶（霊薬に統合）・96 招集・98 鷹匠・99 大盾兵（第二弾の調整で削除）。13 壁傀儡・31 略奪者・67 乱射・83 膏薬・85 複製（第二弾のテストプレイ前に削除）。103 巡礼・114 甲板長（第三弾の1回目の測定の後に削除）。91 毒狩人（弾を16枚にするため削除）。120 物見・127 野営地・128 族長・131 石工・132 跳ね橋・140 砲塔・144 石塁（第四弾の候補。1回目の測定の後に削除）
+    public static IReadOnlyList<int> RetiredNos { get; } = [1, 11, 13, 31, 57, 60, 65, 67, 76, 81, 83, 85, 91, 96, 98, 99, 103, 114, 120, 127, 128, 131, 132, 140, 144, 122, 123, 134]; // 1 剣士・11 灰熊（第一弾を70種にするため削除）、57 供犠、60 奇襲、65 特訓（第9弾で削除）。76 手下・81 凍結瓶（霊薬に統合）・96 招集・98 鷹匠・99 大盾兵（第二弾の調整で削除）。13 壁傀儡・31 略奪者・67 乱射・83 膏薬・85 複製（第二弾のテストプレイ前に削除）。103 巡礼・114 甲板長（第三弾の1回目の測定の後に削除）。91 毒狩人（弾を16枚にするため削除）。120 物見・127 野営地・128 族長・131 石工・132 跳ね橋・140 砲塔・144 石塁（第四弾の候補。1回目の測定の後に削除）。122 遠征・123 荷下ろし・134 石垣（第四弾の候補。2回目の測定の後に削除）
 
     private static readonly Dictionary<int, Card> _byNo = BuildIndex();
 

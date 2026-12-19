@@ -179,8 +179,6 @@ public enum TargetRule
     SpellOnField,
     /// <summary>相手の設置1枚か、自分のユニット1体。焼き討ち</summary>
     EnemyInstallationOrOwnUnit,
-    /// <summary>自分の前衛1体。遠征</summary>
-    OwnFront,
 }
 
 public sealed class SpellDef

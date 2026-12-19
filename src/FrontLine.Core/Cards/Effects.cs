@@ -433,33 +433,10 @@ public sealed class BurnInstallationOrGrow(int grow) : SpellEffect
 
 // ---------------- 第四弾「遊牧・城塞」（docs/expansion-04.md。候補23枚、数値は測定前の案） ----------------
 
-/// <summary>対象の自分の前衛の両隣の列の空いている前衛に、トークンを1体ずつ出す。遠征（猟犬）</summary>
-public sealed class FlankTokensAroundTarget(Card token) : SpellEffect
-{
-    public override void Resolve(Game g, int p, Target t)
-    {
-        if (t.Kind != TargetKind.Slot) return;
-        g.Summon(p, Row.Front, t.Col - 1, token);
-        g.Summon(p, Row.Front, t.Col + 1, token);
-        g.Refresh();
-    }
-}
-
 /// <summary>対象の相手のユニットを、トークンに変える（破壊ではない）。放牧（羊）</summary>
 public sealed class TransformTarget(Card token) : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t) => g.Transform(new Pos(1 - p, t.Row, t.Col), token);
-}
-
-/// <summary>手札をすべて捨て、捨てた枚数と同じだけ引く。荷下ろし</summary>
-public sealed class DiscardHandRedraw : SpellEffect
-{
-    public override void Resolve(Game g, int p, Target t)
-    {
-        int n = g.Hand[p].Count;
-        foreach (var c in g.Hand[p].ToList()) g.Discard(p, c);
-        for (int i = 0; i < n; i++) g.DrawCard(p);
-    }
 }
 
 /// <summary>手札からランダムに N 枚捨てる（足りなければある分だけ）。物々交換</summary>

@@ -19,13 +19,13 @@ public partial class CardScenarioTests
     public void Flank_AttacksFarthestWithoutCounter()
     {
         var g = NewGame();
-        var u = Put(g, 0, Row.Front, 1, Get(124)); // 馬賊 2/3
+        var u = Put(g, 0, Row.Front, 1, Get(124)); // 馬賊 3/2
         var front = Put(g, 1, Row.Front, 1, V(3, 3, 5));
         var side = Put(g, 1, Row.Front, 2, V(3, 3, 5));
         g.Battle(0);
-        Assert.Equal(3, side.Hp);
+        Assert.Equal(2, side.Hp);
         Assert.Equal(5, front.Hp);
-        Assert.Equal(3, u.Hp); // 反撃なし
+        Assert.Equal(2, u.Hp); // 反撃なし
         Assert.Equal(20, g.Life[1]);
 
         // 正面だけなら正面と戦う（反撃あり）
@@ -34,8 +34,8 @@ public partial class CardScenarioTests
         front = Put(g, 1, Row.Front, 1, V(3, 1, 5));
         Put(g, 1, Row.Front, 0, V(3, 1, 5)); // 列0は正面より近いので選ばない
         g.Battle(0);
-        Assert.Equal(3, front.Hp);
-        Assert.Equal(2, u.Hp);
+        Assert.Equal(2, front.Hp);
+        Assert.Equal(1, u.Hp);
 
         // 列0にいて、両隣が同じ遠さ：正面を攻撃。正面が空いていれば本体
         g = NewGame();
@@ -43,15 +43,15 @@ public partial class CardScenarioTests
         Put(g, 1, Row.Front, -1, V(3, 1, 5));
         Put(g, 1, Row.Front, 1, V(3, 1, 5));
         g.Battle(0);
-        Assert.Equal(18, g.Life[1]);
+        Assert.Equal(17, g.Life[1]);
 
         // 攻撃した相手が【側面攻撃】を持っていれば、反撃を受ける
         g = NewGame();
         u = Put(g, 0, Row.Front, 1, Get(124));
-        var other = Put(g, 1, Row.Front, 2, Get(124)); // 馬賊 2/3
+        Put(g, 1, Row.Front, 2, Get(124)); // 馬賊 3/2
         g.Battle(0);
-        Assert.Equal(1, other.Hp);
-        Assert.Equal(1, u.Hp);
+        Assert.Null(g.At(1, Row.Front, 2));
+        Assert.Null(g.At(0, Row.Front, 1)); // 反撃で相打ち
     }
 
     // 狼乗り: 【速攻】なので、出したターンに側面攻撃で本体まで届く
@@ -116,54 +116,16 @@ public partial class CardScenarioTests
     // 猟犬を出すカード・遊牧のほか
     // ====================================================================
 
-    // 牧童: プレイした時、両隣の列の空いている前衛に猟犬
+    // 牧童: プレイした時、両隣の列の空いている前衛に、1/1【先制攻撃】の猟犬
     [Fact, Covers(121)]
     public void Herder_SummonsHoundsBeside()
     {
         var g = NewGame();
         Put(g, 0, Row.Front, 1, V(3, 3, 3));
         PlaceUnit(g, 0, Get(121), Row.Front, 0);
-        Assert.Equal("猟犬", g.At(0, Row.Front, -1)!.Card.Name);
+        var hound = g.At(0, Row.Front, -1)!;
+        Assert.Equal(("猟犬", 1, 1, true), (hound.Card.Name, hound.Atk, hound.Hp, hound.Has(Keyword.FirstStrike)));
         Assert.NotEqual("猟犬", g.At(0, Row.Front, 1)!.Card.Name); // 埋まっている列には出ない
-    }
-
-    // 遠征: 対象の自分の前衛の両隣に猟犬、1枚引く。後衛は対象にならない
-    [Fact, Covers(122)]
-    public void Expedition_SummonsAroundTargetAndDraws()
-    {
-        var g = NewGame();
-        StackDeck(g, 0, 3);
-        Put(g, 0, Row.Front, 0, V(3, 3, 3));
-        Put(g, 0, Row.Rear, 2, V(3, 3, 3));
-        Assert.Equal([Target.Slot(Row.Front, 0)], g.Targets(0, Get(122)));
-        Cast(g, 0, 122, Target.Slot(Row.Front, 0));
-        Assert.Equal("猟犬", g.At(0, Row.Front, -1)!.Card.Name);
-        Assert.Equal("猟犬", g.At(0, Row.Front, 1)!.Card.Name);
-        Assert.Single(g.Hand[0]);
-    }
-
-    // 荷下ろし: 手札をすべて捨て、同じ枚数引く。山札が足りなければデッキ切れのダメージとマナ
-    [Fact, Covers(123)]
-    public void Unload_RedrawsWholeHand()
-    {
-        var g = NewGame();
-        StackDeck(g, 0, 5);
-        var a = Hold(g, 0, V(2, 2, 2));
-        var b = Hold(g, 0, V(3, 3, 3));
-        var c = Hold(g, 0, V(4, 4, 4));
-        Cast(g, 0, 123, Target.None);
-        Assert.Equal(3, g.Hand[0].Count);
-        Assert.DoesNotContain(a, g.Hand[0]);
-        Assert.Contains(a, g.Grave[0]);
-        Assert.Contains(b, g.Grave[0]);
-        Assert.Contains(c, g.Grave[0]);
-
-        g = NewGame();
-        Hold(g, 0, V(2, 2, 2));
-        Hold(g, 0, V(3, 3, 3));
-        Cast(g, 0, 123, Target.None);
-        Assert.Equal(17, g.Life[0]); // 1 + 2
-        Assert.Equal(3, g.NextTurnMana[0]);
     }
 
     // 放牧: 相手のユニットを0/1の羊にする（持ち主はそのまま）。破壊ではないので、破壊された時の効果・【撤退】は働かない。【禁呪】は対象にならない
@@ -233,20 +195,14 @@ public partial class CardScenarioTests
         Assert.Single(g.Hand[0]);
     }
 
-    // 石垣（隣の列 +0/+2）・櫓（同じ列 +0/+2）・射楼（同じ列 +3/+0）・城主（同じ列と隣の列 +1/+1）
-    [Fact, Covers(134), Covers(135), Covers(137), Covers(141)]
+    // 櫓（同じ列 +0/+2）・射楼（同じ列 +3/+0）・城主（同じ列と隣の列 +1/+1）
+    [Fact, Covers(135), Covers(137), Covers(141)]
     public void ColumnAuras()
     {
         var g = NewGame();
-        Put(g, 0, Row.Front, 0, Get(134)); // 石垣
-        var same = Put(g, 0, Row.Rear, 0, V(3, 3, 3));
-        var adj = Put(g, 0, Row.Rear, 1, V(3, 3, 3));
-        Assert.Equal((3, 5), (same.Hp, adj.Hp));
-
-        g = NewGame();
         var tower = Put(g, 0, Row.Rear, 0, Get(135)); // 櫓
-        same = Put(g, 0, Row.Front, 0, V(3, 3, 3));
-        adj = Put(g, 0, Row.Front, 1, V(3, 3, 3));
+        var same = Put(g, 0, Row.Front, 0, V(3, 3, 3));
+        var adj = Put(g, 0, Row.Front, 1, V(3, 3, 3));
         Assert.Equal((5, 3, 4), (same.Hp, adj.Hp, tower.Hp));
 
         g = NewGame();
