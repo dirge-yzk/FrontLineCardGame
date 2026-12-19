@@ -22,7 +22,7 @@ public sealed class DamageTargetKeywordBonus(int damage, int extra) : SpellEffec
     public override void Resolve(Game g, int p, Target t)
     {
         var pos = new Pos(1 - p, t.Row, t.Col);
-        int d = damage + (g.At(pos) is { } u && u.Card.Keywords != Keyword.None ? extra : 0);
+        int d = damage + (g.At(pos) is { } u && u.Card.HasKeywordAbility ? extra : 0);
         g.DamageUnit(pos, d);
         g.Refresh();
     }

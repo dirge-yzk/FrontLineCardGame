@@ -99,9 +99,6 @@ public sealed class Unit
     /// <summary>常在効果で攻撃できない（大海魔。Game が常在効果の計算のたびに決め直す）</summary>
     public bool AuraHeld;
     internal bool NextAuraHeld;
-    /// <summary>常在効果で、攻撃力が耐久力を超えない（深海の王。Game が常在効果の計算のたびに決め直す）</summary>
-    public bool AuraCapped;
-    internal bool NextAuraCapped;
     /// <summary>除外して預かっているカードと、その持ち主（時空装置。破壊された時に同じ場所へ出す）</summary>
     public Card? Held;
     public int HeldOwner;
@@ -125,7 +122,6 @@ public sealed class Unit
                 foreach (var ab in Card._abilities)
                     a += ab.DynamicAtk(this);
             if (HpCombat && Hp > a) a = Hp; // 盾撃：攻撃力と耐久力のうち高い方
-            if (AuraCapped && a > Hp) a = Hp; // 深海の王：耐久力（受けているダメージを引いた残り）を超えない
             return Math.Max(0, a);
         }
     }
@@ -145,11 +141,8 @@ public sealed class Unit
     /// <summary>常在効果で攻撃できなくする（ComputeAuras の中から）</summary>
     public void AddAuraHold() => NextAuraHeld = true;
 
-    /// <summary>常在効果で、攻撃力が耐久力を超えないようにする（ComputeAurasの中から）。深海の王</summary>
-    public void AddAuraCap() => NextAuraCapped = true;
-
     internal Unit CopyForClone()
-        => new(Card, Hp, Owner, Played) { Id = Id, Bonus = Bonus, Grow = Grow, AuraAtk = AuraAtk, AuraHp = AuraHp, TempKeywords = TempKeywords, GrantedKeywords = GrantedKeywords, HpCombat = HpCombat, AuraKeywords = AuraKeywords, AuraHeld = AuraHeld, NoFaceTurn = NoFaceTurn, Frozen = Frozen, FrontLost = FrontLost, AuraCapped = AuraCapped, Held = Held, HeldOwner = HeldOwner };
+        => new(Card, Hp, Owner, Played) { Id = Id, Bonus = Bonus, Grow = Grow, AuraAtk = AuraAtk, AuraHp = AuraHp, TempKeywords = TempKeywords, GrantedKeywords = GrantedKeywords, HpCombat = HpCombat, AuraKeywords = AuraKeywords, AuraHeld = AuraHeld, NoFaceTurn = NoFaceTurn, Frozen = Frozen, FrontLost = FrontLost, Held = Held, HeldOwner = HeldOwner };
 
     public override string ToString() => $"{Card.Name}({Atk}/{Hp})";
 }

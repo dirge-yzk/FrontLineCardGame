@@ -140,14 +140,14 @@ public partial class CardScenarioTests
         Assert.Equal(20, g.Life[1]);
     }
 
-    // 人間大砲: 後衛から前進した時、相手に6ダメージを与えて自分を破壊する。前衛に出しても撃たない
+    // 人間大砲: 後衛から前進した時、相手に5ダメージを与えて自分を破壊する。前衛に出しても撃たない
     [Fact, Covers(179)]
     public void HumanCannon_FiresOnAdvance()
     {
         var g = NewGame();
         Put(g, 0, Row.Rear, 0, Get(179));
         g.EndTurn(0);
-        Assert.Equal(14, g.Life[1]);
+        Assert.Equal(15, g.Life[1]);
         Assert.Null(g.At(0, Row.Front, 0));
         Assert.Contains(Get(179), g.Grave[0]);
 
@@ -200,6 +200,32 @@ public partial class CardScenarioTests
         Put(g, 1, Row.Front, 0, V(1, 0, 5));
         g.DamageUnit(new Pos(0, Row.Front, 0), 9);
         Assert.Equal("不死の棺", g.At(1, Row.Rear, 0)!.Card.Name);
+
+        // 【再生:5】各ターンの終了時にダメージを5取り除く
+        g = NewGame();
+        var c = Put(g, 0, Row.Front, 0, Get(181));
+        g.Hurt(c, 4);
+        g.EndTurn(0);
+        Assert.Equal(5, c.Hp);
+    }
+
+    // 火花: 【維持コスト:X】【再生:X】もキーワード能力として数え、【能力なし】は数えない
+    [Fact, Covers(58)]
+    public void Spark_CountsTextKeywordsButNotNoAbility()
+    {
+        foreach (int no in new[] { 152, 30, 181 })
+        {
+            var g = NewGame();
+            var e = Put(g, 1, Row.Front, 0, Get(no));
+            int hp = e.Hp;
+            Cast(g, 0, 58, Target.Slot(Row.Front, 0));
+            Assert.Equal(hp - 3, e.Hp);
+        }
+        var g2 = NewGame();
+        var v = Put(g2, 1, Row.Front, 0, V(3, 3, 5));
+        Cast(g2, 0, 58, Target.Slot(Row.Front, 0));
+        Assert.Equal(4, v.Hp);
+        Assert.False(V(3, 3, 5).HasKeywordAbility);
     }
 
     // 写し鏡: 対象の相手の前衛と同じ攻撃力と耐久力（残り）の鏡像を正面に出す
@@ -319,7 +345,7 @@ public partial class CardScenarioTests
         Put(g, 1, Row.Front, 0, V(5, 1, 9));
         g.Battle(0);
         Assert.Null(g.At(1, Row.Front, 0));
-        Assert.Equal(5, u.Hp);
+        Assert.Equal(4, u.Hp); // 3/5 が反撃 1 を受ける
 
         g = NewGame();
         Put(g, 0, Row.Front, 0, Get(188));
@@ -346,53 +372,12 @@ public partial class CardScenarioTests
         Assert.True(u.Has(Keyword.Plague));
     }
 
-    // 時空の神: カードの効果の「隣の列」がすべての列になる（城主・伍長・側面攻撃・牧童）。置ける列は変わらない
-    [Fact, Covers(190)]
-    public void TimeGod_MakesAllColumnsAdjacent()
-    {
-        var g = NewGame();
-        var far = Put(g, 0, Row.Front, 3, V(3, 2, 2));
-        Put(g, 0, Row.Front, 2, V(1, 0, 1));
-        Put(g, 0, Row.Front, 1, V(1, 0, 1));
-        Put(g, 0, Row.Rear, 0, Get(141)); // 城主：同じ列と隣の列 +1/+1
-        Assert.Equal(2, far.Atk);
-        Put(g, 0, Row.Rear, 1, Get(190));
-        Assert.Equal((3, 3), (far.Atk, far.Hp));
-        Assert.Equal(new[] { -1, 0, 1, 2, 3, 4 }, g.LegalCols()); // 置ける列は今までどおり
-
-        // 【側面攻撃】：相手の前衛すべての中から、列0から最も遠いもの
-        g = NewGame();
-        Put(g, 0, Row.Rear, 1, Get(190));
-        var wolf = Put(g, 0, Row.Front, 0, Get(126)); // 狼乗り【側面攻撃】
-        var e = Put(g, 1, Row.Front, -3, V(3, 1, 9));
-        Put(g, 1, Row.Front, -2, V(1, 0, 1));
-        Put(g, 1, Row.Front, -1, V(1, 0, 1));
-        g.Battle(0);
-        Assert.Equal(9 - wolf.Atk, e.Hp);
-    }
-
-    // 深海の王: すべてのユニットの攻撃力は、耐久力（残り）を超えない。場を離れれば戻る
-    [Fact, Covers(191)]
-    public void DeepKing_CapsAtkByHp()
-    {
-        var g = NewGame();
-        var e = Put(g, 1, Row.Front, 0, V(3, 7, 3));
-        var k = Put(g, 0, Row.Rear, 0, Get(191));
-        Assert.Equal(3, e.Atk);
-        g.Hurt(e, 1);
-        Assert.Equal(2, e.Atk);
-        Assert.Equal(6, k.Atk);
-        g.DamageUnit(new Pos(0, Row.Rear, 0), 9);
-        g.Refresh();
-        Assert.Equal(7, e.Atk);
-    }
-
-    // 眠れる神: コストがターン数だけ少ない（最低1）。他のユニットすべて -2/-0。【貫通】
+    // 眠れる神（30コスト）: コストがターン数だけ少ない（最低1）。他のユニットすべて -2/-0。【貫通】
     [Fact, Covers(192)]
     public void SleepingGod_CheaperAndWeakensOthers()
     {
         var g = NewGame(7);
-        Assert.Equal(13, g.CostOf(0, Get(192)));
+        Assert.Equal(23, g.CostOf(0, Get(192))); // 30 - ターン7
         g.Turn = 30;
         Assert.Equal(1, g.CostOf(0, Get(192)));
         g = NewGame();

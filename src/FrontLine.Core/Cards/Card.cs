@@ -76,8 +76,6 @@ public sealed class Card
     public bool LinksDamageToSide { get; }
     /// <summary>ダメージを受けない（時空装置）</summary>
     public bool TakesNoDamage { get; }
-    /// <summary>場にいる間、カードの効果の「隣の列」はすべての列（時空の神）</summary>
-    public bool MakesAllAdjacent { get; }
     /// <summary>ユニットと戦う時、相手の耐久力と同じ攻撃力で戦う（異界の捕食者）</summary>
     public bool MatchesHp { get; }
     /// <summary>破壊をターン終了時まで待つ（<see cref="Ability.DefersDeath"/>）</summary>
@@ -116,7 +114,6 @@ public sealed class Card
         Vaults = abilities.Any(a => a.Vaults);
         LinksDamageToSide = abilities.Any(a => a.LinksDamageToSide);
         TakesNoDamage = abilities.Any(a => a.TakesNoDamage);
-        MakesAllAdjacent = abilities.Any(a => a.MakesAllAdjacent);
         MatchesHp = abilities.Any(a => a.MatchesHp);
         DefersDeath = abilities.Any(a => a.DefersDeath);
         HoldsFireOnPlayTurn = abilities.Any(a => a.HoldsFireOnPlayTurn);
@@ -131,6 +128,9 @@ public sealed class Card
 
     /// <summary>能力を持たないユニット・トークンのテキスト</summary>
     public const string NoAbilityText = "【能力なし】";
+
+    /// <summary>キーワード能力を持つか（【】の付く能力。【再生】【維持コスト】も含み、表示用の【能力なし】は含まない）。火花</summary>
+    public bool HasKeywordAbility => Keywords != Keyword.None || _abilities.Any(a => a is FrontLine.Core.Cards.Abilities.Regen or FrontLine.Core.Cards.Abilities.Upkeep);
 
     public bool IsSpell => Kind == CardKind.Spell;
     public bool IsToken => Kind == CardKind.Token;

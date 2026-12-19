@@ -832,33 +832,6 @@ public sealed class CopyHighestStats : Ability
     }
 }
 
-/// <summary>場にいる間、すべてのユニットの攻撃力は耐久力（受けているダメージを引いた残り）を超えない。深海の王</summary>
-public sealed class CapAtkByHp : Ability
-{
-    public override void Continuous(Game g, Unit self, Pos pos)
-    {
-        foreach (var (_, u) in g.AllUnits()) u.AddAuraCap();
-    }
-
-    // AI の UnitValue は上限を見ないので、抑えた分をここで数える（相手のユニットは得、自分のユニットは損）
-    public override double AiValue(Game g, Unit self, Pos pos)
-    {
-        double v = 0;
-        foreach (var (p2, u) in g.AllUnits())
-        {
-            int red = Math.Max(0, Math.Max(0, u.Card.Atk + u.Grow + u.Bonus) - u.Hp);
-            v += p2.Player == pos.Player ? -red : red;
-        }
-        return v * Ai.AiWeights.Default.Atk;
-    }
-}
-
-/// <summary>場にいる間、カードの効果の「隣の列」「両隣の列」は、すべての列を指す（置ける列・移る先は変わらない）。時空の神</summary>
-public sealed class AllColumnsAdjacent : Ability
-{
-    public override bool MakesAllAdjacent => true;
-}
-
 /// <summary>コストがこのゲームのターン数（両者の合計）だけ少ない（最低1）。cost はカードのコスト。眠れる神</summary>
 public sealed class CheaperPerTurn(int cost) : Ability
 {

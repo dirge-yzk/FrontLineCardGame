@@ -259,28 +259,8 @@ public sealed class Game
     /// <summary>すべてのユニット（走査の順番どおり）</summary>
     public IEnumerable<(Pos Pos, Unit Unit)> AllUnits() => UnitsOf(0).Concat(UnitsOf(1));
 
-    /// <summary>
-    /// カードの効果が言う「隣の列」（c の両隣）。時空の神が場にいれば、盤面の c 以外のすべての列（ユニットのいる範囲）。
-    /// 置ける列（<see cref="IsLegalCol"/>）や、移る先には使わない
-    /// </summary>
-    public IEnumerable<int> Neighbors(int c)
-    {
-        if (!AllColumnsAdjacent())
-            return [c - 1, c + 1];
-        var res = new List<int>();
-        for (int k = _minCol; k <= _maxCol; k++)
-            if (k != c) res.Add(k);
-        return res;
-    }
-
-    /// <summary>時空の神が場にいるか</summary>
-    public bool AllColumnsAdjacent()
-    {
-        for (int z = 0; z < 4; z++)
-            for (int c = _minCol; c <= _maxCol; c++)
-                if (_zones[z][c + _offset] is { Card.MakesAllAdjacent: true }) return true;
-        return false;
-    }
+    /// <summary>カードの効果が言う「隣の列」（c の両隣）。置ける列（<see cref="IsLegalCol"/>）や、移る先には使わない</summary>
+    public IEnumerable<int> Neighbors(int c) => [c - 1, c + 1];
 
     /// <summary>ユニットを置ける列か（いずれかのユニットがいる列か、その隣。盤面が空なら列0だけ）</summary>
     public bool IsLegalCol(int col)
@@ -418,7 +398,7 @@ public sealed class Game
             case TargetRule.EnemyKeywordUnit:
                 for (int r = 0; r < 2; r++)
                     for (int c = _minCol; c <= _maxCol; c++)
-                        if (At(q, (Row)r, c) is { } k && k.Card.Keywords != Keyword.None && !k.Has(Keyword.Untargetable))
+                        if (At(q, (Row)r, c) is { } k && k.Card.HasKeywordAbility && !k.Has(Keyword.Untargetable))
                             res.Add(Target.Slot((Row)r, c));
                 break;
             case TargetRule.EnemyFront:
@@ -955,8 +935,7 @@ public sealed class Game
                     u.NextAuraAtk = u.NextAuraHp = 0;
                     u.NextAuraKeywords = Keyword.None;
                     u.NextAuraHeld = false;
-                    u.NextAuraCapped = false;
-                    if (u.Card.HasContinuous || u.AuraAtk != 0 || u.AuraHp != 0 || u.AuraKeywords != Keyword.None || u.AuraHeld || u.AuraCapped) any = true;
+                    if (u.Card.HasContinuous || u.AuraAtk != 0 || u.AuraHp != 0 || u.AuraKeywords != Keyword.None || u.AuraHeld) any = true;
                 }
         foreach (var s in Spells)
             if (s.Card.Spell!.Installation is { HasContinuous: true }) any = true;
@@ -978,8 +957,7 @@ public sealed class Game
             for (int c = _minCol; c <= _maxCol; c++)
                 if (_zones[z][c + _offset] is { } u)
                 {
-                    if (u.AuraAtk != u.NextAuraAtk || u.AuraKeywords != u.NextAuraKeywords || u.AuraHeld != u.NextAuraHeld || u.AuraCapped != u.NextAuraCapped) changed = true;
-                    u.AuraCapped = u.NextAuraCapped;
+                    if (u.AuraAtk != u.NextAuraAtk || u.AuraKeywords != u.NextAuraKeywords || u.AuraHeld != u.NextAuraHeld) changed = true;
                     u.AuraAtk = u.NextAuraAtk;
                     u.AuraKeywords = u.NextAuraKeywords;
                     u.AuraHeld = u.NextAuraHeld;
