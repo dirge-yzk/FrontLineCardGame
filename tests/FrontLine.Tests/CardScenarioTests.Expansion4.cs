@@ -229,7 +229,7 @@ public partial class CardScenarioTests
         Assert.Equal(5, g.Clone().At(0, Row.Front, 0)!.MaxHp);
     }
 
-    // 櫓（同じ列 +0/+2）・射楼（同じ列に【射撃】）・城主（同じ列と隣の列 +1/+1）
+    // 櫓（同じ列 +0/+2）・射楼（同じ列に【射撃】【先制攻撃】）・城主（同じ列と隣の列 +1/+1）
     [Fact, Covers(135), Covers(137), Covers(141)]
     public void ColumnAuras()
     {
@@ -240,10 +240,10 @@ public partial class CardScenarioTests
         Assert.Equal((5, 3, 4), (same.Hp, adj.Hp, tower.Hp));
 
         g = NewGame();
-        Put(g, 0, Row.Front, 0, Get(137)); // 射楼：同じ列の他の自分のユニットは【射撃】
+        Put(g, 0, Row.Front, 0, Get(137)); // 射楼：同じ列の他の自分のユニットは【射撃】【先制攻撃】
         same = Put(g, 0, Row.Rear, 0, V(3, 3, 3));
         adj = Put(g, 0, Row.Rear, 1, V(3, 3, 3));
-        Assert.Equal((true, false, 3), (same.Has(Keyword.Shooter), adj.Has(Keyword.Shooter), same.Atk));
+        Assert.Equal((true, true, false, 3), (same.Has(Keyword.Shooter), same.Has(Keyword.FirstStrike), adj.Has(Keyword.Shooter), same.Atk));
         var e = Put(g, 1, Row.Front, 0, V(3, 0, 9));
         g.Battle(0);
         Assert.Equal(9 - 3, e.Hp); // 射楼（0/4）は0、後衛から撃つ3

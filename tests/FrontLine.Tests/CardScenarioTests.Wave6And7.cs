@@ -630,16 +630,16 @@ public partial class CardScenarioTests
         var mine = Put(g, 0, Row.Front, 3, Get(52));
         var other = Put(g, 1, Row.Rear, 0, V(3, 3, 5));
         CastCard(g, 0, AreaThree, Target.None); // 乱射
-        Assert.Equal(9, theirs.Hp);
-        Assert.Equal(9, mine.Hp);
+        Assert.Equal(8, theirs.Hp);
+        Assert.Equal(8, mine.Hp);
         Assert.Equal(2, other.Hp); // ほかのユニットには当たる
 
         g = NewGame();
         theirs = Put(g, 1, Row.Front, 0, Get(52));
         mine = Put(g, 0, Row.Front, 3, Get(52));
         Cast(g, 0, 66, Target.None); // 斉射
-        Assert.Equal(9, theirs.Hp);
-        Assert.Equal(9, mine.Hp);
+        Assert.Equal(8, theirs.Hp);
+        Assert.Equal(8, mine.Hp);
 
         g = NewGame();
         theirs = Put(g, 1, Row.Front, 0, Get(52));
@@ -663,7 +663,7 @@ public partial class CardScenarioTests
         Cast(g, 0, 62, Target.None);
         g.Hurt(colossus, 3);
         g.Hurt(normal, 3);
-        Assert.Equal(6, colossus.Hp); // 軽減されない
+        Assert.Equal(5, colossus.Hp); // 軽減されない
         Assert.Equal(7, normal.Hp); // 3-1=2
     }
 
