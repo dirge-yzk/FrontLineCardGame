@@ -254,7 +254,7 @@ public sealed class Immolate : SpellEffect
     }
 }
 
-/// <summary>対象の相手の前衛は、相手のターン終了時まで攻撃できない（射撃と先制攻撃も。反撃はする）。凍結瓶</summary>
+/// <summary>対象の相手の前衛は、相手のターン終了時まで攻撃できない（射撃と先制攻撃も。反撃はする）。霊薬の凍結</summary>
 public sealed class FreezeTarget : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
@@ -315,7 +315,7 @@ public sealed class CoatTarget(int atk, Keyword keyword) : SpellEffect
     }
 }
 
-/// <summary>対象の自分の空いている前衛にトークンを出す（対象なしなら何もしない）。招集・雇い入れ</summary>
+/// <summary>対象の自分の空いている前衛にトークンを出す（対象なしなら何もしない）。緊急招集</summary>
 public sealed class SummonToken(Card token) : SpellEffect
 {
     public Card Token => token;

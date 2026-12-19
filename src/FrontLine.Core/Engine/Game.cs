@@ -589,7 +589,7 @@ public sealed class Game
         Events?.Add(new CardCopied(p, card));
     }
 
-    /// <summary>トークンを出す（招集・雇い入れ）。出したターン扱い</summary>
+    /// <summary>トークンを出す（緊急招集）。出したターン扱い</summary>
     public void Summon(int p, Row row, int col, Card token)
     {
         if (At(p, row, col) is not null || !IsLegalCol(col)) return;
@@ -604,7 +604,7 @@ public sealed class Game
         Events?.Add(new UnitStatusAdded(u.Id, kw.ToString()));
     }
 
-    /// <summary>攻撃できなくする（相手のターン終了時まで。射撃と先制攻撃も。反撃と撃ち返しはする）。凍結瓶</summary>
+    /// <summary>攻撃できなくする（相手のターン終了時まで。射撃と先制攻撃も。反撃と撃ち返しはする）。霊薬の凍結</summary>
     public void Freeze(Unit u)
     {
         u.Frozen++;
@@ -869,7 +869,7 @@ public sealed class Game
         {
             var a = At(p, Row.Rear, c);
             if (a is null || !a.Card.Has(Keyword.Shooter)) continue;
-            bool holds = a.Frozen > 0 || (a.Card.HoldsFireOnPlayTurn && a.Played == Turn); // 凍結瓶・魔術師（出したターン）
+            bool holds = a.Frozen > 0 || (a.Card.HoldsFireOnPlayTurn && a.Played == Turn); // 霊薬の凍結
             if (!holds && At(q, Row.Front, c) is { } e)
                 hits.Add(new Hit(e, a.Atk, a, true));
             var b = At(q, Row.Rear, c);
@@ -902,7 +902,7 @@ public sealed class Game
             if (u is null) continue;
             var e = At(q, Row.Front, c);
             if (e is null || u.Card.Has(Keyword.Direct)) continue;
-            if (u.Frozen > 0) continue; // 凍結瓶：攻撃しないので、先制攻撃のやり取りも起きない（通常の相手と同じ）
+            if (u.Frozen > 0) continue; // 霊薬の凍結：攻撃しないので、先制攻撃のやり取りも起きない（通常の相手と同じ）
             if (u.Card.Has(Keyword.FirstStrike))
             {
                 hits.Add(new Hit(e, u.Atk, u, true));
@@ -932,7 +932,7 @@ public sealed class Game
             var e = At(q, Row.Front, c);
             if (u.Frozen > 0)
             {
-                // 凍結瓶：攻撃しない。正面の相手からの反撃（相手は攻撃しないので、なし）もない
+                // 霊薬の凍結：攻撃しない。正面の相手からの反撃（相手は攻撃しないので、なし）もない
                 continue;
             }
             bool canHitFace = u.Played != Turn || u.Card.Has(Keyword.Charge);

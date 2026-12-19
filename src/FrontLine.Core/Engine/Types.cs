@@ -83,7 +83,7 @@ public sealed class Unit
     internal bool Doomed;
     /// <summary>後衛にいて、同じ列の自分の前衛が相手のターンに破壊された（次の自分のターンの終了時に消える）。簒奪者</summary>
     public bool FrontLost;
-    /// <summary>攻撃できない状態の数（凍結瓶。期限は Game の buff 一覧が管理）</summary>
+    /// <summary>攻撃できない状態の数（霊薬の凍結。期限は Game の buff 一覧が管理）</summary>
     public int Frozen;
     /// <summary>キーワード能力を持つか（カードの能力と、一時的に得たもの）</summary>
     public bool Has(Keyword k) => Card.Has(k) || (TempKeywords & k) != 0;
