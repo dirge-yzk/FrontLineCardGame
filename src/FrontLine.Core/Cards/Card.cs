@@ -102,7 +102,8 @@ public sealed class Card
         Keywords = keywords;
         _abilities = abilities;
         Spell = spell;
-        Text = text;
+        // 能力を持たないユニット・トークンは【能力なし】（表示用のキーワード。KeywordHelp）
+        Text = kind != CardKind.Spell && keywords == Keyword.None && abilities.Length == 0 && text == "" ? NoAbilityText : text;
         HasDynamicAtk = abilities.Any(a => a.Overrides(nameof(Ability.DynamicAtk)));
         HasContinuous = abilities.Any(a => a.Overrides(nameof(Ability.Continuous)));
         HasCombatKill = abilities.Any(a => a.Overrides(nameof(Ability.OnCombatKill)));
@@ -127,6 +128,9 @@ public sealed class Card
 
     /// <summary>プレイする時に捨てる、他の手札の枚数（喰札鬼。足りなければある分だけ）</summary>
     public int DiscardOnPlay { get; }
+
+    /// <summary>能力を持たないユニット・トークンのテキスト</summary>
+    public const string NoAbilityText = "【能力なし】";
 
     public bool IsSpell => Kind == CardKind.Spell;
     public bool IsToken => Kind == CardKind.Token;

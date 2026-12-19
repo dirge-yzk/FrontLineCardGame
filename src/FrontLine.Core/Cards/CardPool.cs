@@ -117,7 +117,7 @@ public static class CardPool
 
     public static readonly Card ChronoDevice = Token(193, "時空装置", 0, 1, Untargetable, "【禁呪】ダメージを受けない。置かれた側のプレイヤーのターン終了時に破壊され、除外したユニットを同じ場所に出す。", new ChronoDevice()).InSet(6);
     /// <summary>写し鏡が出す鏡像の見本（実際の鏡像は、対象と同じ攻撃力と耐久力で、使うたびに作る）</summary>
-    public static readonly Card MirrorImage = Token(194, "鏡像", 0, 1, None, "対象と同じ攻撃力と耐久力を持つ。").InSet(6);
+    public static readonly Card MirrorImage = Token(194, "鏡像", 0, 1, None, "【能力なし】対象と同じ攻撃力と耐久力を持つ。").InSet(6);
 
     public static IReadOnlyList<Card> Expansion6 { get; } = InSet(6,
     [

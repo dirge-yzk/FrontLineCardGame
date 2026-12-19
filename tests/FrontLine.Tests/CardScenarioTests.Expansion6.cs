@@ -431,6 +431,11 @@ public partial class CardScenarioTests
             Assert.Contains(KeywordHelp.All, h => h.Flag == k);
         Assert.Contains(KeywordHelp.For(Get(152)), h => h.Name == "維持コスト"); // 剣客【維持コスト2】
         Assert.Contains(KeywordHelp.For(Get(170)), h => h.Name == "二段攻撃"); // 狂人
+        // 能力を持たないユニットとトークンは【能力なし】
+        Assert.Equal("【能力なし】", V(3, 3, 3).Text);
+        Assert.Contains(KeywordHelp.For(V(3, 3, 3)), h => h.Name == "能力なし");
+        Assert.Equal("【能力なし】", CardPool.Sheep.Text);
+        Assert.DoesNotContain(KeywordHelp.For(Get(152)), h => h.Name == "能力なし");
     }
 
     // 第六弾は候補なので All には入らず、Everything と --sets=6 で使う

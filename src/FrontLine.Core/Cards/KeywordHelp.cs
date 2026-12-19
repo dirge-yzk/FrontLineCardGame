@@ -3,7 +3,7 @@ namespace FrontLine.Core.Cards;
 /// <summary>
 /// キーワード能力の表示用の一覧（名前と、説明欄の文）。画面の説明欄はここから引く。
 /// 文の元は docs/rules.md の「キーワード能力の説明欄（Godot）の文（2026-12-19）」。
-/// Flag が None のものは、Keyword の値を持たず、カードのテキストの【名前N】で見分けるもの（維持コスト）
+/// Flag が None のものは、Keyword の値を持たず、カードのテキストの【名前】で見分けるもの（維持コスト・能力なし）
 /// </summary>
 public static class KeywordHelp
 {
@@ -21,6 +21,7 @@ public static class KeywordHelp
         (Keyword.Untargetable, "禁呪", "スペルの影響を受けない。"),
         (Keyword.Plague, "疫病", "相手のユニットに戦闘ダメージを与える場合、代わりにその点数だけ-1/-1する。"),
         (Keyword.None, "維持コスト", "自分のターン開始時のマナが、【維持コストN】のNだけ減る。"),
+        (Keyword.None, "能力なし", "能力を持たない。トークンでなければ、デッキに何枚でも入れられる。"),
     ];
 
     /// <summary>カードの説明欄に出す項目（持っているキーワードと、テキストに【名前】があるもの。トークンを出すカードや、与えるカードも拾う）</summary>
