@@ -622,7 +622,7 @@ public partial class CardScenarioTests
         Assert.Equal(3, g.StartTurn()); // 次の次のターンには残らない
     }
 
-    // 魔力の泉: 割れた直後に盤面の補正を計算し直す（隣の単騎士は、割れた後は「他のユニットがいない」）
+    // 魔力の泉: 割れた直後に盤面の補正を計算し直す（隣の孤高の騎士は、割れた後は「他のユニットがいない」）
     [Fact, Covers(63)]
     public void ManaWell_RefreshesAurasAfterBurst()
     {

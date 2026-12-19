@@ -769,7 +769,7 @@ public sealed class Game
         Events?.Add(new TurnStarted(Turn, p, mana));
         foreach (var (pos, u) in bursting)
             if (At(pos) == u) Kill(pos);
-        if (bursting.Count > 0) Refresh(); // 単騎士などの「他のユニットがいない間」を割れた後の盤面で計算し直す
+        if (bursting.Count > 0) Refresh(); // 孤高の騎士などの「他のユニットがいない間」を割れた後の盤面で計算し直す
         for (int i = 0; i < draws; i++)
             DrawCard(p);
         EmitStats();
