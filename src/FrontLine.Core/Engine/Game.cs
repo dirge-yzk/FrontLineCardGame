@@ -845,7 +845,8 @@ public sealed class Game
         // 魔力の泉：このターンの開始時に割れるユニット。マナには数えず（自身の +1 もなし）、割れた時のマナを足す。破壊は TurnStarted の後
         var bursting = UnitsOf(p).Where(x => x.Unit.Card._abilities.Any(ab => ab.DiesAtTurnStart(this, x.Unit))).ToList();
         int burst = bursting.Sum(x => x.Unit.Card._abilities.Sum(ab => ab.BurstMana));
-        int mana = Rules.BaseMana + UnitCount() - bursting.Count + Spells.Count + NextTurnMana[p] + burst;
+        int fieldMana = UnitCount() - bursting.Count + Spells.Count;
+        int mana = Rules.BaseMana + fieldMana + NextTurnMana[p] + burst;
         NextTurnMana[p] = 0;
         int draws = Rules.DrawPerTurn;
         for (int r = 0; r < 2; r++)
@@ -861,7 +862,7 @@ public sealed class Game
         // デッキ切れ：引けない分は、受けるダメージ（1,2,3…）と同じだけ、このターンのマナを足す
         for (int k = 1, short_ = draws - Deck[p].Count; k <= short_; k++)
             mana += Fatigue[p] + k;
-        Events?.Add(new TurnStarted(Turn, p, mana));
+        Events?.Add(new TurnStarted(Turn, p, mana) { FieldMana = fieldMana });
         foreach (var (pos, u) in bursting)
             if (At(pos) == u) Kill(pos);
         if (bursting.Count > 0) Refresh(); // 孤高の騎士などの「他のユニットがいない間」を割れた後の盤面で計算し直す
@@ -1243,6 +1244,7 @@ public sealed class Game
                     // 一時的な +N/+N（焼き討ち）が切れる。受けたダメージは残るので、耐久が0以下なら下の片付けで破壊
                     b.Unit.Grow -= b.Grow;
                     b.Unit.Hp -= b.Grow;
+                    Events?.Add(new UnitGrew(b.Unit.Id, -b.Grow, -b.Grow)); // 画面の盤面も同じだけ戻す
                     growExpired = true;
                 }
                 _buffs.RemoveAt(i);

@@ -60,9 +60,8 @@ public static class CardPool
         Unit(119, "呑海獣", 8, 5, 7, "前衛にプレイした時、正面の相手のユニットを破壊し、その攻撃力と耐久力の分だけ+X/+Yする。", new Devour()),
     ]);
 
-    /// <summary>すべてのカード（ゲームの <see cref="All"/> と、まだゲームに入れていない第三弾）。--sets で絞るときと、No で探すときに使う</summary>
-    public static IReadOnlyList<Card> Everything => _everything ??= [.. All, .. Expansion3]; // All より前に書いてあるので、初めて使う時に作る
-    private static IReadOnlyList<Card>? _everything;
+    /// <summary>すべてのカード（第三弾もゲームに入れたので <see cref="All"/> と同じ）。--sets で絞るときと、No で探すときに使う</summary>
+    public static IReadOnlyList<Card> Everything => All;
 
     // ---------------- 第二弾「陰謀と錬金」（docs/expansion-02.md。数値は測定前の案） ----------------
     public static IReadOnlyList<Card> Expansion2 { get; } = InSet(2,
@@ -172,6 +171,7 @@ public static class CardPool
         // ---- 候補（測定用。決めたら消す。No 901〜）：今はなし ----
 
         .. Expansion2,
+        .. Expansion3,
     ];
 
     /// <summary>
