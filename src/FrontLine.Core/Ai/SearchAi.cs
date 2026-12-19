@@ -161,9 +161,23 @@ public sealed class SearchAi : IPlayerAi
             if (g.InstallationOf(pl) is { } inst) v += sign * inst.Card.Spell!.Installation!.AiValue(g, pl); // 設置（盤面に出ない分）
             if (g.Deck[pl].Count == 0)
                 v -= sign * (g.Fatigue[pl] + 1) * 1.0; // デッキ切れが近い
+            v += sign * DeckTokenValue(g, pl, g.Deck[pl].Count, g.Deck[pl].Count(c => c.IsToken)); // デッキの中の用心棒（事前準備）
         }
         return v;
     }
+
+    /// <summary>この先、自分が引く見込みの枚数（平均の決着はターン15前後。全体のターン数の半分が自分のターン。少なくとも2枚）</summary>
+    public static double DrawsAhead(Game g) => Math.Max(2, (18 - g.Turn) / 2.0);
+
+    /// <summary>デッキにある0コストのトークン（事前準備の用心棒）1枚が、引かれた時の価値（盤面に 4/5 が無料で出る分を、時間の分だけ割り引く）</summary>
+    public const double TokenInDeck = 3.0;
+
+    /// <summary>デッキ（枚数 deck、そのうちトークン tokens 枚）の中のトークンの価値。引かれる見込み（残りのドロー ÷ デッキの枚数）を掛ける。デッキが薄いほど高い</summary>
+    public static double DeckTokenValue(Game g, int p, int deck, int tokens)
+        => deck <= 0 || tokens <= 0 ? 0 : tokens * TokenInDeck * Math.Min(1, DrawsAhead(g) / deck);
+
+    /// <summary>デッキが deck 枚の時の、デッキ切れの危険（残りのドローに足りない1枚につき1点）。デッキを減らす・入れ替える効果の評価に使う</summary>
+    public static double DeckOutRisk(Game g, int deck) => -Math.Max(0, DrawsAhead(g) - deck);
 
     public static double UnitValue(Game g, Pos pos, Unit u) => UnitValue(g, pos, u, AiWeights.Default);
 

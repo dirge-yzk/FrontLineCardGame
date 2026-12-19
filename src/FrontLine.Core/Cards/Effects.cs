@@ -585,6 +585,14 @@ public sealed class Harmony : SpellEffect
         g.Deck[p].RemoveAll(c => c.Cost % 2 == 1);
         for (int i = 0; i < fromHand.Count; i++) g.DrawCard(p);
     }
+
+    /// <summary>デッキが減る分のデッキ切れの危険（デッキの中のトークンが引きやすくなる分は、盤面の評価が数える）</summary>
+    public override double AiValue(Game g, int p, Target t)
+    {
+        int before = g.Deck[p].Count;
+        int after = before - g.Deck[p].Count(c => c.Cost % 2 == 1) - g.Hand[p].Count(c => c.Cost % 2 == 1);
+        return FrontLine.Core.Ai.SearchAi.DeckOutRisk(g, after) - FrontLine.Core.Ai.SearchAi.DeckOutRisk(g, before - g.Hand[p].Count(c => c.Cost % 2 == 1));
+    }
 }
 
 /// <summary>デッキのランダムな位置に、トークンを N 枚加える。事前準備</summary>
@@ -621,5 +629,13 @@ public sealed class Masquerade(int draw, int give) : SpellEffect
         g.Deck[p].AddRange(g.Deck[q]);
         g.Deck[q].Clear();
         g.Deck[q].AddRange(mine);
+    }
+
+    /// <summary>デッキを入れ替える分のデッキ切れの危険（自分の得と相手の損。引いた枚数と渡した枚数は、盤面の評価が手札で数える）</summary>
+    public override double AiValue(Game g, int p, Target t)
+    {
+        int mine = Math.Max(0, g.Deck[p].Count - draw), theirs = g.Deck[1 - p].Count;
+        double gain = FrontLine.Core.Ai.SearchAi.DeckOutRisk(g, theirs) - FrontLine.Core.Ai.SearchAi.DeckOutRisk(g, mine);
+        return 2 * gain;
     }
 }

@@ -145,6 +145,60 @@ public partial class CardScenarioTests
         Assert.Equal(5, g.Fatigue[0]);
     }
 
+    // AI：デッキの中の用心棒を、引かれる見込みで数える。デッキが薄いほど事前準備の価値が高く、薄いデッキなら事前準備を出す
+    [Fact, Covers(196)]
+    public void Ai_ValuesBodyguardsInDeckMoreWhenDeckIsThin()
+    {
+        var g = NewGame();
+        double thick = SearchAi.DeckTokenValue(g, 0, 30, 3), thin = SearchAi.DeckTokenValue(g, 0, 6, 3);
+        Assert.True(thin > thick * 2, $"薄い {thin} 厚い {thick}");
+        Assert.Equal(0, SearchAi.DeckTokenValue(g, 0, 20, 0));
+
+        double ValueOfPreparation(int deck)
+        {
+            var g = NewGame();
+            StackDeck(g, 0, deck);
+            var before = SearchAi.StaticEval(g, 0);
+            Cast(g, 0, 196, Target.None);
+            return SearchAi.StaticEval(g, 0) - before;
+        }
+        Assert.True(ValueOfPreparation(5) > ValueOfPreparation(30) + 2);
+
+        var h = NewGame();
+        StackDeck(h, 0, 6);
+        var prep = Hold(h, 0, Get(196));
+        new SearchAi { Noise = 0 }.Play(h, 0, 2);
+        Assert.DoesNotContain(prep, h.Hand[0]);
+    }
+
+    // AI：調和でデッキの奇数のカードを消すと、用心棒が引きやすくなる分を数えて出す。デッキ切れになるほど削る時は数えて控える
+    [Fact, Covers(195)]
+    public void Ai_PlaysHarmonyToThinTowardBodyguards()
+    {
+        var g = NewGame();
+        SetDeck(g, 0, [.. Enumerable.Range(0, 12).Select(_ => V(3, 3, 3)), CardPool.Bodyguard, CardPool.Bodyguard, CardPool.Bodyguard, V(2, 2, 2), V(2, 2, 2), V(2, 2, 2)]);
+        var harmony = Hold(g, 0, Get(195));
+        new SearchAi { Noise = 0 }.Play(g, 0, 1);
+        Assert.DoesNotContain(harmony, g.Hand[0]);
+
+        g = NewGame();
+        SetDeck(g, 0, [.. Enumerable.Range(0, 10).Select(_ => V(3, 3, 3)), V(2, 2, 2)]);
+        Assert.True(Get(195).Spell!._effects[0].AiValue(g, 0, Target.None) < 0);
+    }
+
+    // AI：仮面舞踏会は、相手のデッキが薄いと（自分がそれを受け取るので）価値が下がる
+    [Fact, Covers(198)]
+    public void Ai_MasqueradeFearsThinOpponentDeck()
+    {
+        var g = NewGame();
+        StackDeck(g, 0, 20);
+        StackDeck(g, 1, 2);
+        var e = Get(198).Spell!._effects[0];
+        double thinTheirs = e.AiValue(g, 0, Target.None);
+        StackDeck(g, 1, 20);
+        Assert.True(thinTheirs < e.AiValue(g, 0, Target.None));
+    }
+
     // EX1弾を入れたデッキ同士で、AI同士と人の窓口（GameSession）の両方で、例外なく決着まで進む
     [Fact]
     public void ExpansionEx1_RandomGamesFinish()
