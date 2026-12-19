@@ -62,20 +62,20 @@ public partial class CardScenarioTests
         Assert.Equal(16, g.Life[1]);
     }
 
-    // 腐食液: 2ダメージ。自分の場に他のスペルがあれば、代わりに破壊する
+    // 腐食液: 1ダメージ。自分の場に他のスペルがあれば、代わりに破壊する
     [Fact, Covers(80)]
     public void Corrosion_DestroysWithAnotherOwnSpell()
     {
         var g = NewGame();
         var e = Put(g, 1, Row.Front, 0, V(5, 3, 9));
         Cast(g, 0, 80, Target.Slot(Row.Front, 0));
-        Assert.Equal(7, e.Hp);
+        Assert.Equal(8, e.Hp);
 
         g = NewGame();
         e = Put(g, 1, Row.Front, 0, V(5, 3, 9));
-        FieldSpell(g, 1, 59); // 相手のスペルだけでは5にならない
+        FieldSpell(g, 1, 59); // 相手のスペルだけでは破壊にならない
         Cast(g, 0, 80, Target.Slot(Row.Front, 0));
-        Assert.Equal(7, e.Hp);
+        Assert.Equal(8, e.Hp);
         FieldSpell(g, 0, 62);
         Cast(g, 0, 80, Target.Slot(Row.Front, 0));
         Assert.Null(g.At(1, Row.Front, 0));
