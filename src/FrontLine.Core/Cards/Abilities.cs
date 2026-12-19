@@ -585,7 +585,7 @@ public sealed class Tentacles : Ability
     }
 }
 
-// ---------------- 第四弾「遊牧・城塞」（docs/expansion-04.md。候補23枚、数値は測定前の案） ----------------
+// ---------------- 第四弾「遊牧・城塞」（docs/expansion-04.md） ----------------
 
 /// <summary>プレイした時、両隣の列の空いている前衛にトークンを1体ずつ出す。牧童（猟犬）</summary>
 public sealed class FlankTokensOnPlay(Card token) : Ability

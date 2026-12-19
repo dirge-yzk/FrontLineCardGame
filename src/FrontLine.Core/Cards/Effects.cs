@@ -431,7 +431,7 @@ public sealed class BurnInstallationOrGrow(int atk, int hp) : SpellEffect
     }
 }
 
-// ---------------- 第四弾「遊牧・城塞」（docs/expansion-04.md。候補23枚、数値は測定前の案） ----------------
+// ---------------- 第四弾「遊牧・城塞」（docs/expansion-04.md） ----------------
 
 /// <summary>対象の相手のユニットを、トークンに変える（破壊ではない）。放牧（羊）</summary>
 public sealed class TransformTarget(Card token) : SpellEffect

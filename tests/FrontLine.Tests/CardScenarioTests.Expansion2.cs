@@ -371,6 +371,10 @@ public partial class CardScenarioTests
         Assert.Equal(16, CardPool.Expansion2.Count);
         Assert.Equal(16, CardPool.Expansion3.Count);
         Assert.All(CardPool.Expansion3, c => Assert.Equal(3, c.Set));
+        Assert.Equal(16, CardPool.Expansion4.Count);
+        Assert.All(CardPool.Expansion4, c => Assert.Equal(4, c.Set));
+        Assert.Contains(CardPool.Hound, CardPool.Tokens);
+        Assert.Contains(CardPool.Sheep, CardPool.Tokens);
         Assert.Equal(2, CardPool.Bodyguard.Set);
         Assert.Equal(1, Get(59).Set);
         Assert.Equal(64, CardPool.All.Count(c => c.Set == 1));

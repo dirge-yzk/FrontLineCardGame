@@ -27,10 +27,12 @@ public static class CardPool
     public static readonly Card ArcherToken = Token(75, "射手", 2, 2, Shooter, "【射撃】後衛にいる間、【先制攻撃】を持つ。", new KeywordInRear(FirstStrike));
     public static readonly Card Bodyguard = Token(77, "用心棒", 4, 5, FirstStrike, "【先制攻撃】").InSet(2);
 
-    public static IReadOnlyList<Card> Tokens { get; } = [Husk, EggBeast, ArcherToken, Bodyguard];
+    // 第四弾のトークン（猟犬・羊）は後ろで定義するので、初めて使うときに作る
+    public static IReadOnlyList<Card> Tokens => _tokens ??= [Husk, EggBeast, ArcherToken, Bodyguard, Hound, Sheep];
+    private static IReadOnlyList<Card>? _tokens;
 
     /// <summary>セットの名前（<see cref="Card.Set"/>）</summary>
-    public static string SetName(int set) => set switch { 1 => "栄光と影", 2 => "陰謀と錬金", 3 => "信仰と略奪", 4 => "遊牧・城塞（仮）", _ => $"セット{set}" };
+    public static string SetName(int set) => set switch { 1 => "栄光と影", 2 => "陰謀と錬金", 3 => "信仰と略奪", 4 => "遊牧・城塞", _ => $"セット{set}" };
 
     // ---------------- 第三弾「信仰と略奪」（docs/expansion-03.md） ----------------
 
@@ -59,8 +61,7 @@ public static class CardPool
         Unit(119, "呑海獣", 8, 5, 7, "前衛にプレイした時、正面の相手のユニットを破壊し、その攻撃力と耐久力の分だけ+X/+Yする。", new Devour()),
     ]);
 
-    // ---------------- 第四弾「遊牧・城塞」（docs/expansion-04.md。候補。1回目の測定の後に直した案） ----------------
-    // まだゲーム（All）には入れない。シミュレーターの --sets=1,2,3,4 で測るときだけ使う
+    // ---------------- 第四弾「遊牧・城塞」（docs/expansion-04.md） ----------------
 
     public static readonly Card Hound = Token(143, "猟犬", 1, 1, FirstStrike, "【先制攻撃】").InSet(4);
     public static readonly Card Sheep = Token(146, "羊", 0, 1).InSet(4);
@@ -88,9 +89,8 @@ public static class CardPool
         SpellCard(142, "物々交換", 0, TargetRule.None, "手札からランダムに2枚捨てる。その後、カードを4枚引く。", new DiscardRandom(2), new Draw(4)),
     ]);
 
-    /// <summary>すべてのカード（ゲームの <see cref="All"/> と、まだゲームに入れていない第四弾の候補）。--sets で絞るときと、No で探すときに使う</summary>
-    public static IReadOnlyList<Card> Everything => _everything ??= [.. All, .. Expansion4];
-    private static IReadOnlyList<Card>? _everything;
+    /// <summary>すべてのカード（第四弾もゲームに入れたので <see cref="All"/> と同じ）。--sets で絞るときと、No で探すときに使う</summary>
+    public static IReadOnlyList<Card> Everything => All;
 
     // ---------------- 第二弾「陰謀と錬金」（docs/expansion-02.md。数値は測定前の案） ----------------
     public static IReadOnlyList<Card> Expansion2 { get; } = InSet(2,
@@ -201,6 +201,7 @@ public static class CardPool
 
         .. Expansion2,
         .. Expansion3,
+        .. Expansion4,
     ];
 
     /// <summary>
@@ -226,7 +227,7 @@ public static class CardPool
     {
         var d = new Dictionary<int, Card>();
         var names = new HashSet<string>();
-        foreach (var c in Everything.Concat(Tokens).Append(Archangel).Append(Hound).Append(Sheep))
+        foreach (var c in Everything.Concat(Tokens).Append(Archangel))
         {
             if (c.No <= 0 || !d.TryAdd(c.No, c))
                 throw new InvalidOperationException($"カードの No が正しくないか重なっている: {c.No} {c.Name}");
