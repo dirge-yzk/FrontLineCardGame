@@ -449,6 +449,17 @@ public sealed class DiscardRandom(int count) : SpellEffect
     }
 }
 
+/// <summary>自分のユニットすべて（【禁呪】は除く）を +A/+H（場にある限り）。籠城</summary>
+public sealed class GrowAllOwn(int atk, int hp) : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        foreach (var (_, u) in g.UnitsOf(p).ToList())
+            if (!u.Has(Keyword.Untargetable)) g.GrowUnit(u, atk, hp);
+        g.Refresh();
+    }
+}
+
 /// <summary>対象の自分のユニットを +A/+H（期限なし）。補強</summary>
 public sealed class GrowOwnTarget(int atk, int hp) : SpellEffect
 {

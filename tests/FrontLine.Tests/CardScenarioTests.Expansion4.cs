@@ -195,6 +195,25 @@ public partial class CardScenarioTests
         Assert.Single(g.Hand[0]);
     }
 
+    // 籠城: 自分のユニットすべてを +0/+2（場にある限り。【禁呪】は除く）、1枚引く
+    [Fact, Covers(147)]
+    public void Siege_GrowsAllOwnAndDraws()
+    {
+        var g = NewGame();
+        StackDeck(g, 0, 3);
+        var a = Put(g, 0, Row.Front, 0, V(3, 3, 3));
+        var b = Put(g, 0, Row.Rear, 1, V(3, 3, 3));
+        var paladin = Put(g, 0, Row.Front, 2, Get(110)); // 聖騎士 4/4【禁呪】
+        var e = Put(g, 1, Row.Front, 0, V(3, 3, 3));
+        Cast(g, 0, 147, Target.None);
+        Assert.Equal((5, 5, 5, 5, 4, 3), (a.Hp, a.MaxHp, b.Hp, b.MaxHp, paladin.Hp, e.Hp));
+        Assert.Equal(3, a.Atk);
+        Assert.Single(g.Hand[0]);
+        g.Turn = 6;
+        g.EndTurn(1);
+        Assert.Equal(5, g.Clone().At(0, Row.Front, 0)!.MaxHp);
+    }
+
     // 櫓（同じ列 +0/+2）・射楼（同じ列 +3/+0）・城主（同じ列と隣の列 +1/+1）
     [Fact, Covers(135), Covers(137), Covers(141)]
     public void ColumnAuras()
