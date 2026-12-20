@@ -6,7 +6,7 @@ using static FrontLine.Tests.TestKit;
 namespace FrontLine.Tests;
 
 /// <summary>
-/// 第七弾（候補18枚。docs/expansion-07.md）と、【装甲】【成長】の試験。盤面の約束は CardScenarioTests と同じ
+/// 第七弾（候補16枚。docs/expansion-07.md）と、【装甲】【成長】の試験。盤面の約束は CardScenarioTests と同じ
 /// （Turn=5 はプレイヤー0の手番）。
 /// </summary>
 public partial class CardScenarioTests
@@ -20,18 +20,18 @@ public partial class CardScenarioTests
     public void Armor_ReducesCombatAndEffectDamageButNotPlague()
     {
         var g = NewGame();
-        var a = Put(g, 1, Row.Front, 0, Get(207)); // 4/5
+        var a = Put(g, 1, Row.Front, 0, Get(207)); // 4/2
         Put(g, 0, Row.Front, 0, V(3, 3, 9));
         g.Battle(0);
-        Assert.Equal(4, a.Hp); // 3 - 2
-        g.Hurt(a, 3);
-        Assert.Equal(3, a.Hp);
+        Assert.Equal(1, a.Hp); // 3 - 2
+        g.Hurt(a, 2);
+        Assert.Equal(1, a.Hp);
 
         g = NewGame();
         a = Put(g, 1, Row.Front, 0, Get(207));
         Put(g, 0, Row.Front, 0, Get(160)); // 溝鼠 2/3【衰弱】
         g.Battle(0);
-        Assert.Equal((2, 3), (a.Atk, a.Hp)); // 装甲で減らない
+        Assert.Null(g.At(1, Row.Front, 0)); // 【衰弱】の -2/-2 は装甲で減らない
     }
 
     // 幼虫【成長:1】：自分のターン終了時だけ +1/+1。相手のターン終了時には育たない
@@ -93,7 +93,7 @@ public partial class CardScenarioTests
     // 機械
     // ====================================================================
 
-    // 突風：後衛が空いている相手の前衛だけを選べ、後衛に動かす。1枚引く
+    // 突風：後衛が空いている相手の前衛だけを選べ、後衛に動かす
     [Fact, Covers(199)]
     public void Gust_PushesFrontToEmptyRear()
     {
@@ -106,7 +106,7 @@ public partial class CardScenarioTests
         Cast(g, 0, 199, Target.Slot(Row.Front, 0));
         Assert.Null(g.At(1, Row.Front, 0));
         Assert.NotNull(g.At(1, Row.Rear, 0));
-        Assert.Single(g.Hand[0]);
+        Assert.Empty(g.Hand[0]);
     }
 
     // 突風：AI は、列を開ければ自分の前衛が相手を攻撃できて勝てる盤面で使う
@@ -136,7 +136,7 @@ public partial class CardScenarioTests
         var w = Put(g, 1, Row.Front, -1, Get(218)); // 木霊【禁呪】
         var x = Put(g, 1, Row.Front, -2, V(3, 1, 9)); // 木霊の向こう
         Cast(g, 0, 200, Target.Slot(Row.Front, 0));
-        Assert.Equal((6, 6, 6, 9, 4, 9), (a.Hp, b.Hp, c.Hp, d.Hp, w.Hp, x.Hp));
+        Assert.Equal((6, 6, 6, 9, 3, 9), (a.Hp, b.Hp, c.Hp, d.Hp, w.Hp, x.Hp));
     }
 
     // 脱出口：自分のユニットすべてに【撤退】（破壊されたら手札へ）。トークンは手札に戻らない。1枚引く
@@ -186,20 +186,6 @@ public partial class CardScenarioTests
         Assert.Contains(Get(209), g.Hand[1]);
     }
 
-    // 自律機：【側面攻撃】【道連れ】
-    [Fact, Covers(205)]
-    public void Autonomous_FlankAndPoison()
-    {
-        var c = Get(205);
-        Assert.True(c.Has(Keyword.Flank) && c.Has(Keyword.Poison));
-        var g = NewGame();
-        Put(g, 0, Row.Front, 0, c);
-        var e = Put(g, 1, Row.Front, 0, V(5, 5, 5));
-        g.Battle(1);
-        Assert.Null(g.At(1, Row.Front, 0)); // 道連れ
-        Assert.Equal(0, e.Hp);
-    }
-
     // 双螺旋：破壊時、同じ場所に 3/3【貫通】の螺旋。螺旋は戦場を離れたら消える
     [Fact, Covers(208)]
     public void DoubleHelix_LeavesSpiral()
@@ -243,20 +229,6 @@ public partial class CardScenarioTests
         Assert.Equal((2, 2), (e.Atk, e.Hp));
         g.EndTurn(1); // 相手のターン終了時には働かない
         Assert.Equal((2, 2), (e.Atk, e.Hp));
-    }
-
-    // 森へ還す：自分のユニットを破壊し、耐久力ぶんのマナとライフを得る
-    [Fact, Covers(214)]
-    public void ReturnToForest_GivesManaAndLife()
-    {
-        var g = NewGame();
-        g.Life[0] = 10;
-        var u = Put(g, 0, Row.Front, 0, V(3, 2, 6));
-        u.Hp = 4;
-        Cast(g, 0, 214, Target.Slot(Row.Front, 0));
-        Assert.Null(g.At(0, Row.Front, 0));
-        Assert.Equal(4, g.TakeManaGain(0));
-        Assert.Equal(14, g.Life[0]);
     }
 
     // 森の狩人：【射撃】【衰弱】

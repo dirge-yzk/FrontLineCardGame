@@ -673,20 +673,6 @@ public sealed class Factory(Card token) : Installation
     public override double AiValue(Game g, int owner) => g.At(owner, Row.Front, 0) is null ? 3.0 : 2.0;
 }
 
-/// <summary>対象の自分のユニットを破壊し、その耐久力を X として、このターンのマナを +X し、自分のライフを X 回復する。森へ還す</summary>
-public sealed class ReturnToForest : SpellEffect
-{
-    public override void Resolve(Game g, int p, Target t)
-    {
-        var pos = new Pos(p, t.Row, t.Col);
-        int x = Math.Max(0, g.At(pos)!.Hp);
-        g.Kill(pos);
-        g.Refresh();
-        g.GainMana(p, x);
-        g.HealFace(p, x);
-    }
-}
-
 /// <summary>対象の自分のユニットに【成長:N】を与える。森の祝福</summary>
 public sealed class GrantGrowthTarget(int amount) : SpellEffect
 {
