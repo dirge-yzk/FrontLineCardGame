@@ -308,6 +308,8 @@ public sealed class RandomAi : IPlayerAi
 public sealed record AiWeights
 {
     public static readonly AiWeights Default = new();
+    /// <summary>ゲームの対戦相手（NPC）の AI。測定用の AI に、勝ち切り・負け筋の読み（案1）を足したもの。ai-duel で今の AI に 52.5%</summary>
+    public static readonly AiWeights Npc = Default with { Lethal = true };
     /// <summary>ユニットの攻撃力1の値</summary>
     public double Atk { get; init; } = 1.0;
     /// <summary>ユニットの耐久1の値</summary>

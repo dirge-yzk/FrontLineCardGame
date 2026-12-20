@@ -99,7 +99,7 @@ public partial class Main
         List<ECard> Deal(int player)=>matchDecks[player]<0&&!usePreview?RandomDeck(rng):BuildDeck(player);
         var mine=Deal(Human);
         var opponent=Deal(Npc);
-        var game=new Game(Rules.Current,mine,opponent,[new SearchAi(),new SearchAi()],rng);
+        var game=new Game(Rules.Current,mine,opponent,[new SearchAi(),new SearchAi{W=AiWeights.Npc}],rng); // NPC は勝ち切り・負け筋の読みつき
         session=new GameSession(game,Human);
         log.Clear();unitNames.Clear();
         message="";selected=-1;inspect=null;pendingTarget=null;discards.Clear();
