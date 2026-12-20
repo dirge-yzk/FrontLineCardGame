@@ -20,18 +20,18 @@ public partial class CardScenarioTests
     public void Armor_ReducesCombatAndEffectDamageButNotPlague()
     {
         var g = NewGame();
-        var a = Put(g, 1, Row.Front, 0, Get(207)); // 4/2
+        var a = Put(g, 1, Row.Front, 0, Get(207)); // 4/3
         Put(g, 0, Row.Front, 0, V(3, 3, 9));
         g.Battle(0);
-        Assert.Equal(1, a.Hp); // 3 - 2
+        Assert.Equal(2, a.Hp); // 3 - 2
         g.Hurt(a, 2);
-        Assert.Equal(1, a.Hp);
+        Assert.Equal(2, a.Hp);
 
         g = NewGame();
         a = Put(g, 1, Row.Front, 0, Get(207));
         Put(g, 0, Row.Front, 0, Get(160)); // 溝鼠 2/3【衰弱】
         g.Battle(0);
-        Assert.Null(g.At(1, Row.Front, 0)); // 【衰弱】の -2/-2 は装甲で減らない
+        Assert.Equal((2, 1), (a.Atk, a.Hp)); // 【衰弱】の -2/-2 は装甲で減らない
     }
 
     // 幼虫【成長:1】：自分のターン終了時だけ +1/+1。相手のターン終了時には育たない
@@ -124,7 +124,7 @@ public partial class CardScenarioTests
         Assert.DoesNotContain(gust, g.Hand[0]);
     }
 
-    // 誘導電流：対象と、上下左右につながる相手のユニットに3ダメージ。離れたユニットと【禁呪】には伝わらない
+    // 誘導電流：対象に3ダメージ、上下左右につながる相手のユニットに2ダメージ。離れたユニットと【禁呪】には伝わらない
     [Fact, Covers(200)]
     public void InducedCurrent_SpreadsOrthogonally()
     {
@@ -136,7 +136,7 @@ public partial class CardScenarioTests
         var w = Put(g, 1, Row.Front, -1, Get(218)); // 木霊【禁呪】
         var x = Put(g, 1, Row.Front, -2, V(3, 1, 9)); // 木霊の向こう
         Cast(g, 0, 200, Target.Slot(Row.Front, 0));
-        Assert.Equal((6, 6, 6, 9, 3, 9), (a.Hp, b.Hp, c.Hp, d.Hp, w.Hp, x.Hp));
+        Assert.Equal((6, 7, 7, 9, 3, 9), (a.Hp, b.Hp, c.Hp, d.Hp, w.Hp, x.Hp));
     }
 
     // 脱出口：自分のユニットすべてに【撤退】（破壊されたら手札へ）。トークンは手札に戻らない。1枚引く

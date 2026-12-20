@@ -165,17 +165,17 @@ public static class CardPool
     [
         // 機械
         SpellCard(199, "突風", 2, TargetRule.EnemyFrontWithEmptyRear, "後衛が空いている相手の前衛1体を、同じ列の後衛に移動させる。", new PushToRear()),
-        SpellCard(200, "誘導電流", 3, TargetRule.EnemyUnit, "対象の相手のユニット1体に3ダメージを与える。そこから上下左右につながっている相手のユニットすべてにも3ダメージを与える。", new ChainDamage(3)),
+        SpellCard(200, "誘導電流", 3, TargetRule.EnemyUnit, "対象の相手のユニット1体に3ダメージを与える。そこから上下左右につながっている相手のユニットすべてに2ダメージを与える。", new ChainDamage(3, 2)),
         SpellCard(201, "脱出口", 2, TargetRule.None, "自分のユニットすべてに【撤退】を与える。カードを1枚引く。", new GrantKeywordToOwnUnits(Retreat), new Draw(1)),
         SpellCard(203, "量産工場", 3, TargetRule.None, "【設置】自分のターン終了時、中央の前衛が空いていれば、そこに2/2【装甲:1】の部品を出す。", new Factory(Part)),
         Unit(204, "排除装置", 4, 6, 6, "正面のユニットは【撤退】を持つ。", new FacingRetreats()),
-        Unit(207, "巡回機", 5, 4, 2, None, "【装甲:2】", new ArmorAbility(2)),
+        Unit(207, "巡回機", 5, 4, 3, None, "【装甲:2】", new ArmorAbility(2)),
         Unit(208, "双螺旋", 7, 6, 6, Trample, "【貫通】破壊時、同じ場所に3/3【貫通】の螺旋を出す。", new LeaveToken(Spiral)),
         // 森
         Unit(209, "幼虫", 1, 1, 2, None, "【成長:1】", new GrowthAbility(1)),
         SpellCard(210, "森の祝福", 1, TargetRule.OwnUnit, "対象の自分のユニット1体に【成長:1】を与える。カードを1枚引く。", new GrantGrowthTarget(1), new Draw(1)),
         Unit(211, "蜉蝣", 2, 4, 4, None, "【成長:-1】", new GrowthAbility(-1)),
-        Unit(212, "母蜘蛛", 3, 1, 1, Plague, "【衰弱】【成長:1】破壊時、両隣の列の空いている前衛に、0/1【衰弱】【成長:1】の子蜘蛛を1体ずつ出す。", new GrowthAbility(1), new FlankTokensOnDeath(Spiderling)),
+        Unit(212, "母蜘蛛", 4, 1, 1, Plague, "【衰弱】【成長:1】破壊時、両隣の列の空いている前衛に、0/1【衰弱】【成長:1】の子蜘蛛を1体ずつ出す。", new GrowthAbility(1), new FlankTokensOnDeath(Spiderling)),
         Unit(213, "吸血蛭", 2, 1, 2, Plague, "【衰弱】自分のターン終了時、正面にユニットがいれば、それを-1/-1し、+1/+1する。", new Leech(1)),
         Unit(216, "仔熊", 3, 2, 2, None, "【成長:2】", new GrowthAbility(2)),
         Unit(217, "森の狩人", 3, 2, 2, Shooter | Plague, "【射撃】【衰弱】"),
