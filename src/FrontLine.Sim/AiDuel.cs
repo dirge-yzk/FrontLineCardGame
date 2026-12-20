@@ -21,6 +21,10 @@ internal static class AiDuel
         ["ライフ12"] = AiWeights.Default with { LifeKnee = 12 },
         ["ライフ重め"] = AiWeights.Default with { LowLife = 1.0 },
         ["2枚読み"] = AiWeights.Default with { Pairs = true },
+        ["勝ち切り読み"] = AiWeights.Default with { Lethal = true },
+        ["除去温存0.5"] = AiWeights.Default with { RemovalHold = 0.5 },
+        ["除去温存1.0"] = AiWeights.Default with { RemovalHold = 1.0 },
+        ["勝ち切り+温存0.5"] = AiWeights.Default with { Lethal = true, RemovalHold = 0.5 },
     };
 
     public static int Run(string[] args)
@@ -34,6 +38,7 @@ internal static class AiDuel
         foreach (var name in names)
         {
             var ai = new SearchAi { W = Variants[name] };
+            SearchAi.LethalPlays = SearchAi.DefensePlays = 0;
             var score = new double[pairs];
             var sw = Stopwatch.StartNew();
             Parallel.For(0, pairs, i =>
@@ -57,7 +62,8 @@ internal static class AiDuel
             });
             double mean = score.Average();
             double sd = Math.Sqrt(score.Select(x => (x - mean) * (x - mean)).Sum() / (pairs - 1));
-            Console.WriteLine($"| {name} | {mean:P1} | {1.96 * sd / Math.Sqrt(pairs) * 100:F1} | {sw.Elapsed.TotalMilliseconds * Environment.ProcessorCount / (pairs * 2):F2} ms（並列を1本に直した目安） |");
+            Console.WriteLine($"| {name} | {mean:P1} | {1.96 * sd / Math.Sqrt(pairs) * 100:F1} | {sw.Elapsed.TotalMilliseconds * Environment.ProcessorCount / (pairs * 2):F2} ms（並列を1本に直した目安） |"
+                + (SearchAi.LethalPlays + SearchAi.DefensePlays > 0 ? $" 勝ち切り {SearchAi.LethalPlays}・負け筋 {SearchAi.DefensePlays} 回" : ""));
         }
         return 0;
     }

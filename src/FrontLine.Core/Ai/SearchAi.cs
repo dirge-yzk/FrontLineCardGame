@@ -24,11 +24,21 @@ public sealed class SearchAi : IPlayerAi
     /// <summary>評価の重み。既定値は測定に使っている AI そのもの（変えると測定の値がすべて変わる）</summary>
     public AiWeights W { get; init; } = AiWeights.Default;
 
+    /// <summary>勝ち切り・負け筋の読み（AiWeights.Lethal）が、貪欲な選び方と違う手を出した回数（ai-duel の確認用）</summary>
+    public static long LethalPlays, DefensePlays;
+
     public void Play(Game g, int p, int mana)
     {
         while (!g.IsOver)
         {
             double baseScore = Evaluate(g.Clone(), p, W);
+            if (W.Lethal && SearchSequence(g, p, mana, baseScore) is { } seq)
+            {
+                g.Play(p, seq.Card, seq.Target);
+                mana -= seq.Cost;
+                mana += g.TakeManaGain(p);
+                continue;
+            }
             Card? bestCard = null;
             Target bestTarget = default;
             double best = 0;
@@ -55,6 +65,7 @@ public sealed class SearchAi : IPlayerAi
                 if (card.IsSpell)
                     foreach (var e in card.Spell!._effects)
                         sc += e.AiValue(g, p, target);
+                if (W.RemovalHold > 0 && IsRemoval(card)) sc -= RemovalHoldValue(g, card, W.RemovalHold);
                 if (bestCard is null || sc > best)
                 {
                     best = sc;
@@ -96,6 +107,76 @@ public sealed class SearchAi : IPlayerAi
         g.Play(p, first, firstTarget);
         return true;
     }
+
+    /// <summary>勝ち切り・負け筋の読みで試す手の数の上限（1回の判断あたり）</summary>
+    public const int SequenceNodeLimit = 3000;
+
+    /// <summary>
+    /// 案1（AiWeights.Lethal）。根の手札にあるカードだけで、最大 LethalDepth 枚の出し方を深さ優先で試す。
+    /// ・相手のライフが LethalLife 以下なら、このターンの戦闘で勝てる出し方を探す
+    /// ・今のままでは相手の次の戦闘で負けるなら、負けない出し方のうち評価が一番高いものを探す
+    /// 1枚で足りる場面（1枚で勝てる・1枚で負けを防げる）は、今までの貪欲な選び方に任せて null を返す。
+    /// 2枚以上で初めて足りるときだけ1枚目を返す（出した後は次の判断で読み直す）。探索の中で引いたカードは使わない（複製は本物のデッキを写すので、引いた先を読むと山札をのぞくことになる）
+    /// </summary>
+    private (Card Card, Target Target, int Cost)? SearchSequence(Game g, int p, int mana, double baseScore)
+    {
+        bool lethal = g.Life[1 - p] <= W.LethalLife;
+        bool losing = baseScore <= -1e4;
+        if (!lethal && !losing) return null;
+        var rootHand = new Dictionary<Card, int>(ReferenceEqualityComparer.Instance);
+        foreach (var c in g.Hand[p]) rootHand[c] = rootHand.GetValueOrDefault(c) + 1;
+        int nodes = 0;
+        (Card, Target, int)? first = null, bestFirst = null;
+        double bestScore = double.NegativeInfinity;
+        bool won = false, singleWins = false, singleSaves = false;
+
+        void Dfs(Game cur, int left, int depth, int maxDepth)
+        {
+            foreach (var (card, target) in Actions(cur, p, left))
+            {
+                if (won || nodes >= SequenceNodeLimit) return;
+                if (rootHand.GetValueOrDefault(card) == 0) continue; // 探索の中で引いたカード
+                nodes++;
+                var next = cur.Clone();
+                int cost = next.CostOf(p, card);
+                next.Play(p, card, target);
+                int l = left - cost + next.TakeManaGain(p);
+                if (depth == 0) first = (card, target, cost);
+                rootHand[card]--;
+                double sc = Evaluate(next.Clone(), p, W);
+                if (sc >= 1e6 && lethal)
+                {
+                    if (depth == 0) singleWins = true;
+                    won = true; bestFirst = first;
+                }
+                else if (losing && sc > -1e4)
+                {
+                    if (depth == 0) singleSaves = true;
+                    if (sc > bestScore) { bestScore = sc; bestFirst = first; }
+                }
+                if (!won && !next.IsOver && depth + 1 < maxDepth) Dfs(next, l, depth + 1, maxDepth);
+                rootHand[card]++;
+            }
+        }
+
+        Dfs(g, mana, 0, 1); // まず1枚で足りるかを見る（足りれば今までの選び方に任せる）
+        if (singleWins || singleSaves) return null;
+        bestFirst = null;
+        bestScore = double.NegativeInfinity;
+        Dfs(g, mana, 0, W.LethalDepth);
+        if (bestFirst is not { } f || singleWins || (!won && singleSaves)) return null;
+        if (won) Interlocked.Increment(ref LethalPlays); else Interlocked.Increment(ref DefensePlays);
+        return f;
+    }
+
+    /// <summary>案2（AiWeights.RemovalHold）で温存する、相手のユニットを対象にするスペル</summary>
+    public static bool IsRemoval(Card card)
+        => card.IsSpell && card.Spell!.Target is TargetRule.EnemyUnit or TargetRule.EnemyUnitOrFace or TargetRule.EnemyKeywordUnit
+            or TargetRule.EnemyFrontFacingEmpty or TargetRule.EnemyUnitOrNone or TargetRule.EnemyFrontWithEmptyRear;
+
+    /// <summary>除去スペルを手札に残しておく価値（コスト1につき hold。この先引く枚数が減る終盤ほど小さく、ターン14前後で0）</summary>
+    public static double RemovalHoldValue(Game g, Card card, double hold)
+        => hold * card.Cost * Math.Clamp((DrawsAhead(g) - 2) / 6.5, 0, 1);
 
     private static bool HasDiscount(Card card)
         => card.IsSpell ? card.Spell!._effects.Any(e => e is ICostDiscount) : card._abilities.Any(ab => ab is ICostDiscount);
@@ -241,4 +322,12 @@ public sealed record AiWeights
     public double Margin { get; init; } = 0.05;
     /// <summary>1枚では上がらないとき、2枚の組み合わせも試す（遅くなる）</summary>
     public bool Pairs { get; init; }
+    /// <summary>案1：複数枚の出し方で、このターンに勝てる手と、次の相手の戦闘で負けない手を探す</summary>
+    public bool Lethal { get; init; }
+    /// <summary>案1で勝ち切りを探すのは、相手のライフがこれ以下のとき</summary>
+    public int LethalLife { get; init; } = 12;
+    /// <summary>案1で試す枚数の上限</summary>
+    public int LethalDepth { get; init; } = 3;
+    /// <summary>案2：除去スペルを出すときに引く、手札に残しておく価値（コスト1あたり。0 なら使わない）</summary>
+    public double RemovalHold { get; init; }
 }
