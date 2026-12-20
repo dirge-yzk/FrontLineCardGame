@@ -123,7 +123,8 @@ internal sealed class Deck : Dictionary<Card, int>
 
 internal static class Measure
 {
-    public static readonly SearchAi Ai = new();
+    /// <summary>測定に使う AI（既定は AiWeights.Default。--ai=npc でゲームの NPC と同じ AI にする）</summary>
+    public static SearchAi Ai = new();
 
     /// <summary>deck を先手（seat=0）か後手（seat=1）にして n 試合。deck の勝ち数（引き分けは0.5）と、膠着（誰もユニットを出さなかった）の数</summary>
     public static (double Wins, int Stalls) Games(Deck deck, Deck opp, int seat, Rng rng, int n)

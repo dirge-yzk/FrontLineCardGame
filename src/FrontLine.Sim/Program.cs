@@ -37,6 +37,18 @@ if (args.FirstOrDefault(x => x.StartsWith("--require=")) is { } reqArg)
     args = args.Where(x => x != reqArg).ToArray();
 }
 
+// --ai=npc：測定の AI を、ゲームの NPC と同じ AI（勝ち切り・負け筋の読みつき）にする。既定は測定用の AI
+if (args.FirstOrDefault(x => x.StartsWith("--ai=")) is { } aiArg)
+{
+    Measure.Ai = aiArg["--ai=".Length..] switch
+    {
+        "npc" => new FrontLine.Core.Ai.SearchAi { W = FrontLine.Core.Ai.AiWeights.Npc },
+        "default" => new FrontLine.Core.Ai.SearchAi(),
+        var x => throw new ArgumentException($"--ai={x} は分からない（npc か default）"),
+    };
+    args = args.Where(x => x != aiArg).ToArray();
+}
+
 return args.Length == 0 ? Usage() : args[0] switch
 {
     "card-value" => CardValue.Run(args[1..]),
