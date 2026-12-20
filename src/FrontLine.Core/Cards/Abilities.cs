@@ -80,13 +80,14 @@ public sealed class Captain(int amount) : Ability
     }
 }
 
-/// <summary>自分の前衛すべて（前衛にいればこのユニット自身も含む）の攻撃 +N。後衛にいても働く。将軍</summary>
-public sealed class General(int amount) : Ability
+/// <summary>自分のユニットすべて（このユニット自身も含む）を +A/+H。将軍</summary>
+public sealed class General(int atk, int hp) : Ability
 {
     public override void Continuous(Game g, Unit self, Pos pos)
     {
-        for (int c = g.MinCol; c <= g.MaxCol; c++)
-            g.At(pos.Player, Row.Front, c)?.AddAura(amount); // 後衛にいても働く。前衛にいれば自分自身も含む
+        for (int r = 0; r < 2; r++)
+            for (int c = g.MinCol; c <= g.MaxCol; c++)
+                g.At(pos.Player, (Row)r, c)?.AddAura(atk, hp);
     }
 }
 
@@ -465,12 +466,12 @@ public sealed class Mastermind(int damage) : Ability
     public override void OnAllyDeath(Game g, Unit self, Pos pos, Unit victim) => g.DamageEnemyFace(pos.Player, damage);
 }
 
-/// <summary>同じ列の他の自分のユニットが破壊されるたび、ずっと +N/+N。簒奪者</summary>
-public sealed class Usurp(int amount) : Ability
+/// <summary>同じ列の他の自分のユニットが破壊されるたび、ずっと +A/+H。簒奪者</summary>
+public sealed class Usurp(int atk, int hp) : Ability
 {
     public override void OnAllyDeath(Game g, Unit self, Pos pos, Unit victim)
     {
-        if (g.LastKilledPos.Col == pos.Col) g.GrowUnit(self, amount);
+        if (g.LastKilledPos.Col == pos.Col) g.GrowUnit(self, atk, hp);
     }
 }
 
@@ -754,7 +755,7 @@ public sealed class DefectAfterAttack : Ability
     }
 }
 
-/// <summary>後衛から前衛に移った時、相手プレイヤーに N ダメージを与え、このユニットを破壊する。人間大砲</summary>
+/// <summary>後衛から前衛に移った時、相手プレイヤーに N ダメージを与える。人間大砲</summary>
 public sealed class CannonOnAdvance(int damage) : Ability
 {
     public override void OnAdvance(Game g, Unit self)
@@ -763,7 +764,6 @@ public sealed class CannonOnAdvance(int damage) : Ability
             if (u == self)
             {
                 g.DamageEnemyFace(pos.Player, damage);
-                g.Kill(pos);
                 g.Refresh();
                 return;
             }
@@ -869,7 +869,7 @@ public sealed class WeakenAll(int amount) : Ability
 public sealed class ArmorAbility(int amount) : Ability
 {
     public override int Armor => amount;
-    public override double AiValue(Game g, Unit self, Pos pos) => amount * 1.2;
+    public override double AiValue(Game g, Unit self, Pos pos) => amount * FrontLine.Core.Ai.SearchAi.ArmorValue;
 }
 
 /// <summary>【成長:X】自分のターン終了時、+X/+X する（X が負なら -X/-X）。処理は Game.EndTurn。幼虫・蜉蝣・仔熊・子蜘蛛</summary>

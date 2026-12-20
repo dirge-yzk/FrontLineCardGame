@@ -85,6 +85,10 @@ public sealed class Unit
     public Keyword GrantedKeywords;
     /// <summary>スペルで得た【成長:X】（森の祝福）。カードの【成長】と足し合わせる。場にある限り続く</summary>
     public int GrantedGrowth;
+    /// <summary>スペルで得た【装甲:X】（籠城）。カードの【装甲】と足し合わせる。場にある限り続く</summary>
+    public int GrantedArmor;
+    /// <summary>【装甲:X】の合計（カードと、スペルで得たもの）</summary>
+    public int Armor => Card.Armor + GrantedArmor;
     /// <summary>【成長:X】の合計（カードと、スペルで得たもの）</summary>
     public int Growth => Card.Growth + GrantedGrowth;
     /// <summary>攻撃力が、攻撃力と耐久力のうち高い方になる（盾撃）。場にある限り続く</summary>
@@ -143,7 +147,7 @@ public sealed class Unit
     public void AddAuraHold() => NextAuraHeld = true;
 
     internal Unit CopyForClone()
-        => new(Card, Hp, Owner, Played) { Id = Id, Bonus = Bonus, Grow = Grow, AuraAtk = AuraAtk, AuraHp = AuraHp, TempKeywords = TempKeywords, GrantedKeywords = GrantedKeywords, GrantedGrowth = GrantedGrowth, HpCombat = HpCombat, AuraKeywords = AuraKeywords, AuraHeld = AuraHeld, NoFaceTurn = NoFaceTurn, Frozen = Frozen, FrontLost = FrontLost };
+        => new(Card, Hp, Owner, Played) { Id = Id, Bonus = Bonus, Grow = Grow, AuraAtk = AuraAtk, AuraHp = AuraHp, TempKeywords = TempKeywords, GrantedKeywords = GrantedKeywords, GrantedGrowth = GrantedGrowth, GrantedArmor = GrantedArmor, HpCombat = HpCombat, AuraKeywords = AuraKeywords, AuraHeld = AuraHeld, NoFaceTurn = NoFaceTurn, Frozen = Frozen, FrontLost = FrontLost };
 
     public override string ToString() => $"{Card.Name}({Atk}/{Hp})";
 }

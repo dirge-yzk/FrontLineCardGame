@@ -233,7 +233,7 @@ public partial class CardScenarioTests
     // 海賊
     // ====================================================================
 
-    // 焼き討ち: 相手の設置を墓地へ。または自分のユニットを相手ターンの終了時まで +2/+2。どちらでも1枚引く
+    // 焼き討ち: 相手の設置を墓地へ。または自分のユニットを +2/+0（場にある限り）。どちらでも1枚引く
     [Fact, Covers(113)]
     public void Burn_DestroysInstallationOrGrows()
     {
@@ -250,12 +250,12 @@ public partial class CardScenarioTests
 
         Cast(g, 0, 113, Target.Slot(Row.Front, 0));
         Assert.Equal(4, u.Atk);
-        Assert.Equal(4, u.Hp);
+        Assert.Equal(3, u.Hp);
         g.EndTurn(0);
         g.Turn = 6;
         g.EndTurn(1);
         Assert.Equal(4, u.Atk); // 場にある限り続く
-        Assert.Equal(4, u.Hp);
+        Assert.Equal(3, u.Hp);
     }
 
     // 銛投げ: 【先制攻撃】を持たない射撃。前衛同士の戦闘と同時に撃つ

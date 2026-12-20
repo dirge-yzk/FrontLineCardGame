@@ -16,7 +16,7 @@ public sealed record TurnStarted(int Turn, int Player, int Mana) : GameEvent
     public int FieldMana { get; init; }
 }
 
-/// <summary>デッキの枚数が、引く以外の理由で変わった（事前準備・仮面舞踏会）。Count は変わった後の枚数</summary>
+/// <summary>デッキの枚数が、引く以外の理由で変わった（事前準備）。Count は変わった後の枚数</summary>
 public sealed record DeckChanged(int Player, int Count) : GameEvent;
 
 /// <summary>1枚引いた（相手の画面では中身を見せないこと）</summary>

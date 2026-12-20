@@ -83,11 +83,11 @@ public partial class CardScenarioTests
     public void Falcon_FlanksWithFirstStrike()
     {
         var g = NewGame();
-        var u = Put(g, 0, Row.Front, 1, Get(129)); // 3/4
+        var u = Put(g, 0, Row.Front, 1, Get(129)); // 3/3
         Put(g, 1, Row.Front, 1, V(3, 4, 3));
         g.Battle(0);
         Assert.Null(g.At(1, Row.Front, 1));
-        Assert.Equal(4, u.Hp);
+        Assert.Equal(3, u.Hp);
     }
 
     // 大汗: 【側面攻撃】【貫通】。余りは攻撃した列の後衛へ、さらに本体へ
@@ -210,9 +210,9 @@ public partial class CardScenarioTests
         Assert.Single(g.Hand[0]);
     }
 
-    // 籠城: 自分のユニットすべてを +0/+2（場にある限り。【禁呪】は除く）、1枚引く
+    // 籠城: 自分のユニットすべてに【装甲:2】（場にある限り。【禁呪】は除く）、1枚引く
     [Fact, Covers(147)]
-    public void Siege_GrowsAllOwnAndDraws()
+    public void Siege_GrantsArmorToAllOwnAndDraws()
     {
         var g = NewGame();
         StackDeck(g, 0, 3);
@@ -221,12 +221,27 @@ public partial class CardScenarioTests
         var paladin = Put(g, 0, Row.Front, 2, Get(110)); // 聖騎士 4/4【禁呪】
         var e = Put(g, 1, Row.Front, 0, V(3, 3, 3));
         Cast(g, 0, 147, Target.None);
-        Assert.Equal((5, 5, 5, 5, 4, 3), (a.Hp, a.MaxHp, b.Hp, b.MaxHp, paladin.Hp, e.Hp));
-        Assert.Equal(3, a.Atk);
+        Assert.Equal((2, 2, 0, 0), (a.Armor, b.Armor, paladin.Armor, e.Armor));
+        Assert.Equal((3, 3), (a.Atk, a.Hp));
         Assert.Single(g.Hand[0]);
+        g.Hurt(a, 3);
+        g.Hurt(paladin, 3);
+        Assert.Equal((2, 1), (a.Hp, paladin.Hp)); // 3-2=1。【禁呪】は軽減されない
         g.Turn = 6;
         g.EndTurn(1);
-        Assert.Equal(5, g.Clone().At(0, Row.Front, 0)!.MaxHp);
+        Assert.Equal(2, g.Clone().At(0, Row.Rear, 1)!.Armor); // 切れない。AI の読みの複製にも残る
+    }
+
+    // AI：籠城で得た【装甲】を盤面の評価に数える
+    [Fact, Covers(147)]
+    public void Ai_ValuesGrantedArmor()
+    {
+        var g = NewGame();
+        StackDeck(g, 0, 3);
+        var a = Put(g, 0, Row.Front, 0, V(3, 3, 3));
+        double before = FrontLine.Core.Ai.SearchAi.UnitValue(g, new Pos(0, Row.Front, 0), a);
+        Cast(g, 0, 147, Target.None);
+        Assert.True(FrontLine.Core.Ai.SearchAi.UnitValue(g, new Pos(0, Row.Front, 0), a) > before + 2);
     }
 
     // 櫓（同じ列 +0/+2）・射楼（同じ列に【射撃】【先制攻撃】）

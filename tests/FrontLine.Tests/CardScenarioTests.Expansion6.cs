@@ -109,7 +109,7 @@ public partial class CardScenarioTests
         Assert.Contains(Get(177), g.Grave[0]);
     }
 
-    // 人間大砲: 後衛から前進した時、相手に5ダメージを与えて自分を破壊する。前衛に出しても撃たない
+    // 人間大砲: 後衛から前進した時、相手に5ダメージを与える（自分は残る）。前衛に出しても撃たない。【撤退】
     [Fact, Covers(179)]
     public void HumanCannon_FiresOnAdvance()
     {
@@ -117,8 +117,9 @@ public partial class CardScenarioTests
         Put(g, 0, Row.Rear, 0, Get(179));
         g.EndTurn(0);
         Assert.Equal(15, g.Life[1]);
-        Assert.Null(g.At(0, Row.Front, 0));
-        Assert.Contains(Get(179), g.Grave[0]);
+        Assert.Same(Get(179), g.At(0, Row.Front, 0)!.Card);
+        g.Kill(new Pos(0, Row.Front, 0));
+        Assert.Same(Get(179), Assert.Single(g.Hand[0]));
 
         g = NewGame();
         Put(g, 0, Row.Front, 0, Get(179));
@@ -331,8 +332,8 @@ public partial class CardScenarioTests
         var g = NewGame();
         var tower = Put(g, 0, Row.Rear, 0, Get(135)); // 櫓 1/2 +0/+2
         Assert.Equal((1, 4), (tower.Atk, tower.Hp));
-        var gen = Put(g, 0, Row.Front, 3, Get(48)); // 将軍 4/6 前衛で +1/+0
-        Assert.Equal(5, gen.Atk);
+        var gen = Put(g, 0, Row.Front, 3, Get(48)); // 将軍 4/6 +0/+2
+        Assert.Equal((4, 8), (gen.Atk, gen.Hp));
 
         g = NewGame();
         var emp = PlaceUnit(g, 0, Get(55), Row.Front, 0); // 皇帝 3/4 +2/+2

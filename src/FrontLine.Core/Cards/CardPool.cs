@@ -42,10 +42,10 @@ public static class CardPool
     public static IReadOnlyList<Card> Expansion3 { get; } = InSet(3,
     [
         // 宗教
-        SpellCard(101, "修道院", 2, TargetRule.None, "【設置】自分のターン終了時、手札が5枚以下なら、カードを1枚引く。", new Monastery(5)),
+        SpellCard(101, "修道院", 2, TargetRule.None, "【設置】自分のターン終了時、手札が4枚以下なら、カードを1枚引く。", new Monastery(4)),
         SpellCard(102, "大聖堂", 3, TargetRule.None, "【設置】自分のユニットが破壊されるたび、祈りを1つ置く。祈りが3つになった時、手札に0コスト 4/8【禁呪】【二段攻撃】の熾天使を加え、墓地に置かれる。", new Cathedral(3, Archangel)),
         SpellCard(104, "昇天", 3, TargetRule.EnemyUnit, "対象の相手のユニット1体を破壊する。相手は、その攻撃力と同じだけライフを回復する。", new DestroyTargetOwnerHeals()),
-        SpellCard(105, "黙示録", 5, TargetRule.None, "すべてのユニットを+1/+0し、それぞれに自身の攻撃力と同じダメージを与える。", new DamageAllByOwnAtk()),
+        SpellCard(105, "黙示録", 6, TargetRule.None, "すべてのユニットを+1/+0し、それぞれに自身の攻撃力と同じダメージを与える。", new DamageAllByOwnAtk()),
         Unit(106, "殉教者", 2, 2, 2, "破壊時、自分のライフを3回復する。", new HealOnDeath(3)),
         Unit(107, "聖歌隊", 1, 1, 3, Untargetable, "【禁呪】同じ列の他の自分のユニットは【先制攻撃】を持つ。", new GrantToColumn(FirstStrike)),
         Unit(108, "異端審問官", 4, 3, 5, "戦闘で相手のユニットを破壊するたび、自分のライフを2回復し、ダメージを2取り除く。", new HealOnCombatKill(2)),
@@ -53,7 +53,7 @@ public static class CardPool
         Unit(110, "聖騎士", 6, 4, 4, FirstStrike | Untargetable, "【先制攻撃】【禁呪】"),
         // 海賊
         SpellCard(112, "鬨の声", 2, TargetRule.None, "【設置】自分の前衛すべてを+1/+0する。", new WarCry(1)),
-        SpellCard(113, "焼き討ち", 2, TargetRule.EnemyInstallationOrOwnUnit, "対象の相手の設置を墓地に置くか、対象の自分のユニット1体を+2/+1する。カードを1枚引く。", new BurnInstallationOrGrow(2, 1), new Draw(1)),
+        SpellCard(113, "焼き討ち", 2, TargetRule.EnemyInstallationOrOwnUnit, "対象の相手の設置を墓地に置くか、対象の自分のユニット1体を+2/+0する。カードを1枚引く。", new BurnInstallationOrGrow(2, 0), new Draw(1)),
         Unit(115, "銛投げ", 3, 2, 3, Shooter, "【射撃】"),
         Unit(116, "夜襲者", 4, 3, 4, "前衛にプレイ時、相手の設置を墓地に置く。なければ、正面のユニットに2ダメージを与える。", new RaidOnPlay(2)),
         Unit(117, "艦砲", 6, 2, 3, "自分の戦闘フェイズ開始時、同じ列の相手の前衛に4ダメージ、その両隣の相手の前衛と同じ列の相手の後衛に1ダメージを与える。", new Broadside(4, 1)),
@@ -73,7 +73,7 @@ public static class CardPool
         Unit(124, "馬賊", 3, 3, 2, Flank, "【側面攻撃】"),
         Unit(125, "弓騎兵", 4, 3, 2, Shooter | Flank, "【射撃】【側面攻撃】"),
         Unit(126, "狼乗り", 5, 3, 3, Flank | Retreat, "【側面攻撃】【撤退】"),
-        Unit(129, "隼", 5, 3, 4, Flank | FirstStrike, "【側面攻撃】【先制攻撃】"),
+        Unit(129, "隼", 5, 3, 3, Flank | FirstStrike, "【側面攻撃】【先制攻撃】"),
         Unit(130, "大汗", 7, 5, 6, Flank | Trample, "【側面攻撃】【貫通】"),
         SpellCard(145, "放牧", 2, TargetRule.EnemyUnit, "対象の攻撃力3以下の相手のユニット1体を、0/1の羊にする。", new TransformTarget(Sheep, maxAtk: 3)),
         // 城塞
@@ -81,12 +81,12 @@ public static class CardPool
         Unit(135, "櫓", 3, 1, 2, Shooter, "【射撃】同じ列の自分のユニットを+0/+2する。", new ColumnAura(0, 2, sameCol: true, adjCols: false)),
         Unit(136, "矢狭間", 4, 2, 4, Shooter, "【射撃】同じ列に他の自分のユニットがいる間、+2/+0する。", new WhileColumnShared(2)),
         Unit(137, "射楼", 1, 0, 4, "同じ列の他の自分のユニットは【射撃】と【先制攻撃】を持つ。", new GrantToColumn(Shooter | FirstStrike)),
-        SpellCard(147, "籠城", 1, TargetRule.None, "自分のユニットすべてを+0/+2する。カードを1枚引く。", new GrowAllOwn(0, 2), new Draw(1)),
+        SpellCard(147, "籠城", 2, TargetRule.None, "自分のユニットすべてに【装甲:2】を与える。カードを1枚引く。", new GrantArmorAllOwn(2), new Draw(1)),
         SpellCard(138, "盾撃", 1, TargetRule.None, "プレイ時、自分のユニットすべての攻撃力を、攻撃力と耐久力のうち高い方にする。カードを1枚引く。", new GrantHpCombat(), new Draw(1)),
         Unit(139, "大弩", 5, 2, 6, Shooter | Trample, "【射撃】【貫通】"),
         Unit(141, "城主", 6, 4, 6, "自分のユニットすべては【再生:2】を持つ。", new RegenAll(2)),
         // テーマなし
-        SpellCard(142, "物々交換", 0, TargetRule.None, "手札からランダムに2枚捨て、カードを4枚引く。", new DiscardRandom(2), new Draw(4)),
+        SpellCard(142, "物々交換", 1, TargetRule.None, "手札からランダムに2枚捨て、カードを4枚引く。", new DiscardRandom(2), new Draw(4)),
     ]);
 
     // ---------------- 第五弾「繁栄と没落」（もとの仮の名前は商会・貧民街）（docs/expansion-05.md。16枚。results/expansion5 の10回目の測定で確定） ----------------
@@ -103,7 +103,7 @@ public static class CardPool
         Unit(159, "傭兵団", 5, 7, 7, "【維持コスト:3】", new Upkeep(3)),
         // 貧民街
         Unit(160, "溝鼠", 1, 2, 3, Plague, "【衰弱】"),
-        SpellCard(161, "汚染水", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体を-2/-0する。カードを1枚引く。", new WeakenTarget(2, 0), new Draw(1)),
+        SpellCard(161, "汚染水", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体を-2/-0し、【衰弱】を与える。カードを1枚引く。", new WeakenTarget(2, 0), new GrantKeywordEnemyTarget(Plague), new Draw(1)),
         Unit(165, "瘴気使い", 3, 2, 2, Plague | FirstStrike, "【衰弱】【先制攻撃】"),
         SpellCard(166, "闇市", 2, TargetRule.None, "【設置】自分のターン開始時、自分に1ダメージを与え、カードを1枚引き、このターンのマナを+1する。", new BlackMarket(1)),
         SpellCard(167, "一揆", 3, TargetRule.None, "自分のライフが相手より少ないなら、その差と同じダメージを相手に与える。", new Uprising()),
@@ -126,11 +126,11 @@ public static class CardPool
         Unit(175, "玉乗り", 2, 2, 4, "攻撃後、中央から遠い方の隣の列へ移る。", new MoveOutwardAfterAttack()),
         Unit(176, "綱渡り", 2, 2, 3, "中央から1列離れるごとに、+1/+0する。", new AtkPerColumnDistance(int.MaxValue)),
         Unit(177, "妖刀", 2, 7, 3, "攻撃後、正面が空いていれば、そこへ移り、相手のユニットになる。", new DefectAfterAttack()),
-        Unit(179, "人間大砲", 3, 0, 2, "前進時、相手に5ダメージを与え、破壊される。", new CannonOnAdvance(5)),
+        Unit(179, "人間大砲", 5, 1, 1, Retreat, "【撤退】前進時、相手に5ダメージを与える。", new CannonOnAdvance(5)),
         Unit(180, "軽業師", 2, 3, 3, "正面の相手の前衛を飛び越え、同じ列の相手の後衛を攻撃する。後衛がいなければ、相手を攻撃する。", new Vault()),
         Unit(181, "復活の棺", 3, 5, 5, "【再生:5】自分の戦場で破壊時、相手の同じ列の空いている場所に出て、相手のユニットになる。", new Regen(5), new DefectOnDeath()),
         SpellCard(182, "写し鏡", 3, TargetRule.EnemyFrontFacingEmpty, "対象の相手の前衛と同じ攻撃力と耐久力の鏡像を、その正面に出す。", new MirrorFacing()),
-        SpellCard(183, "魂の天秤", 5, TargetRule.None, "自分と相手のライフを入れ替える。", new SwapLife()),
+        SpellCard(183, "魂の天秤", 6, TargetRule.None, "自分と相手のライフを入れ替える。", new SwapLife()),
         // 深淵
         SpellCard(184, "時間の逆行", 1, TargetRule.None, "すべてのユニットのダメージを取り除き、強化と弱体化をすべてなくす。カードを1枚引く。", new RewindAll(), new Draw(1)),
         Unit(186, "時の番人", 3, 2, 3, "ターン数が5以上、10以上、15以上なら、それぞれ+1/+1する。", new GrowWithTurns(5, 10, 15)),
@@ -146,8 +146,7 @@ public static class CardPool
 
     public static IReadOnlyList<Card> ExpansionEx1 => _ex1 ??= InSet(ExSet1,
     [
-        SpellCard(196, "事前準備", 2, TargetRule.None, "デッキに0コスト 4/5【先制攻撃】の用心棒を2枚加える。カードを1枚引く。", new ShuffleIntoDeck(Bodyguard, 2), new Draw(1)),
-        SpellCard(198, "仮面舞踏会", 3, TargetRule.None, "カードを6枚引き、手札からランダムに2枚を相手の手札に加える。自分と相手のデッキを入れ替える。", new Masquerade(6, 2)),
+        SpellCard(196, "事前準備", 3, TargetRule.None, "デッキに0コスト 4/5【先制攻撃】の用心棒を3枚加える。カードを1枚引く。", new ShuffleIntoDeck(Bodyguard, 3), new Draw(1)),
     ]);
     private static IReadOnlyList<Card>? _ex1;
 
@@ -187,19 +186,19 @@ public static class CardPool
     public static IReadOnlyList<Card> Expansion2 { get; } = InSet(2,
     [
         // 錬金術（スペル）
-        SpellCard(78, "大爆発", 3, TargetRule.EnemyUnitOrFace, "対象の相手のユニット1体か相手に4ダメージを与える。自分の戦場の他のスペル1枚につき、さらに2ダメージを与える。", new FacePerOwnSpell(4, 2)),
+        SpellCard(78, "大爆発", 3, TargetRule.EnemyUnitOrFace, "対象の相手のユニット1体か相手に3ダメージを与える。自分の戦場の他のスペル1枚につき、さらに3ダメージを与える。", new FacePerOwnSpell(3, 3)),
         SpellCard(79, "火だるま", 0, TargetRule.OwnUnit, "対象の自分のユニット1体を破壊し、その耐久力と同じダメージを相手に与える。", new Immolate()),
         SpellCard(80, "腐食液", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体に1ダメージを与える。自分の戦場に他のスペルがあるなら、代わりに破壊する。", new DamageOrDestroyIfOwnSpell(1)),
-        SpellCard(82, "霊薬", 2, TargetRule.EnemyFront, "対象の相手の前衛1体は攻撃できない。自分のライフを3回復する。カードを1枚引く。", new FreezeTarget(), new HealOwnFace(3), new Draw(1)),
+        SpellCard(82, "霊薬", 2, TargetRule.EnemyUnitOrNone, "対象の相手のユニット1体は攻撃できない。自分のライフを2回復する。カードを1枚引く。", new FreezeTarget(), new HealOwnFace(2), new Draw(1)),
         SpellCard(84, "吸魂", 3, TargetRule.EnemyUnit, "対象の相手のユニット1体に3ダメージを与える。自分のライフを2回復する。", new DamageTarget(3), new HealOwnFace(2)),
         // 陰謀
         Unit(86, "密使", 2, 2, 3, "破壊時、カードを1枚引く。", new DrawOnDeath(1)),
         Unit(87, "奸臣", 2, 1, 4, Charge, "【速攻】自分の他のユニットが破壊されるたび、+1/+1する。", new Schemer(1)),
         Unit(88, "死士", 3, 3, 1, "破壊時、同じ列の相手の前衛に5ダメージを与える。", new DeathBlow(5)),
-        Unit(89, "落武者", 6, 4, 2, Charge | Retreat, "【速攻】【撤退】"),
-        Unit(90, "暗殺者", 4, 4, 1, Poison | FirstStrike, "【道連れ】【先制攻撃】"),
+        Unit(89, "落武者", 6, 4, 5, Retreat, "【撤退】"),
+        Unit(90, "暗殺者", 4, 3, 3, Poison | FirstStrike, "【道連れ】【先制攻撃】"),
         Unit(92, "黒幕", 5, 3, 6, "自分の他のユニットが破壊されるたび、相手に2ダメージを与える。", new Mastermind(2)),
-        Unit(93, "簒奪者", 5, 4, 6, "同じ列の他の自分のユニットが破壊されるたび、+2/+2する。", new Usurp(2)),
+        Unit(93, "簒奪者", 5, 4, 6, "同じ列の他の自分のユニットが破壊されるたび、+1/+2する。", new Usurp(1, 2)),
         Unit(94, "大悪魔", 7, 5, 8, Charge, "【速攻】プレイ時、他の自分のユニットすべてを破壊し、破壊した1体につき、+2/+1する。", new Tyrant(2, 1)),
         SpellCard(95, "毒塗り", 1, TargetRule.OwnUnit, "対象の自分のユニット1体に【道連れ】を与える。カードを1枚引く。", new CoatTarget(0, Poison), new Draw(1)),
         SpellCard(97, "緊急招集", 5, TargetRule.OwnEmptyFront, "自分の空いている前衛1か所に、4/5【先制攻撃】の用心棒を出す。", new SummonToken(Bodyguard)),
@@ -229,7 +228,7 @@ public static class CardPool
         Unit(14, "斥候", 2, 2, 2, Retreat, "【撤退】"),
         // 2コスト
         Unit(15, "刺客", 2, 2, 3, Charge | Direct, "【速攻】【直接攻撃】"),
-        Unit(16, "毒蛇", 2, 2, 2, Poison, "【道連れ】"),
+        Unit(16, "毒蛇", 2, 2, 1, Poison, "【道連れ】"),
         Unit(17, "先斬螂", 2, 3, 1, FirstStrike, "【先制攻撃】"),
         Unit(18, "突進猪", 2, 1, 3, "自分の戦闘フェイズの間、+4/+0する。", new Assault(4)),
         Unit(19, "爆裂茸", 2, 3, 3, "破壊時、相手に1ダメージを与える。", new DeathFace(1)),
@@ -264,7 +263,7 @@ public static class CardPool
         Unit(46, "弩手部隊", 4, 2, 3, "前衛にプレイ時、同じ列の後衛が空いていれば、そこに2/2【射撃】の射手を出す。", new RearToken(ArcherToken)),
         Unit(47, "投石機", 5, 3, 4, "後衛にいる間、自分の戦闘フェイズ開始時、同じ列と隣の列の相手の前衛すべてに2ダメージを与える。", new Mortar(2)),
         // 6コスト以上
-        Unit(48, "将軍", 6, 4, 6, "自分の前衛すべてを+1/+0する。", new General(1)),
+        Unit(48, "将軍", 6, 4, 6, "自分のユニットすべてを+0/+2する。", new General(0, 2)),
         Unit(49, "孤高の騎士", 4, 2, 3, FirstStrike, "【先制攻撃】他の自分のユニットがいない間、+2/+2する。", new Lone(2, 2)),
         Unit(50, "共生獣", 6, 4, 6, "自分がダメージを受けるたび、同じだけダメージを取り除く。耐久力が0以下になっても、ターン終了時に1以上なら破壊されない。", new Symbiote()),
         Unit(51, "巨人", 7, 7, 8, Trample, "【貫通】"),
@@ -277,14 +276,14 @@ public static class CardPool
         // スペル
         SpellCard(58, "火花", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体に1ダメージを与える。それがキーワード能力（【能力なし】を除く）を持つなら、さらに2ダメージを与える。カードを1枚引く。", new DamageTargetKeywordBonus(1, 2), new Draw(1)),
         SpellCard(59, "雷撃", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体に4ダメージを与える。", new DamageTarget(4)),
-        SpellCard(61, "鼓舞", 1, TargetRule.OwnUnit, "対象の自分のユニット1体を+2/+0する。カードを1枚引く。", new BuffTarget(2), new Draw(1)),
-        SpellCard(62, "結界", 1, TargetRule.None, "自分が受けるダメージを3、自分のユニットが受けるダメージを1軽減する。戦場を離れた時、カードを1枚引く。", new ShieldWhileOnField(3), new ShieldUnitsWhileOnField(1), new DrawOnLeave(1)),
+        SpellCard(61, "鼓舞", 2, TargetRule.OwnUnit, "対象の自分のユニット1体を+2/+0し、【成長:1】を与える。カードを1枚引く。", new BuffTarget(2), new GrantGrowthTarget(1), new Draw(1)),
+        SpellCard(62, "結界", 1, TargetRule.None, "自分が受けるダメージを3軽減する。戦場を離れた時、カードを1枚引く。", new ShieldWhileOnField(3), new DrawOnLeave(1)),
         Unit(63, "魔力の泉", 3, 0, 4, "自分のターン開始時、破壊され、このターンのマナを+5する。", new ManaWell(5)),
         SpellCard(64, "火炎壺", 2, TargetRule.EnemyUnit, "対象の相手のユニット1体と相手に、2ダメージずつ与える。", new DamageTarget(2), new DamageEnemyFace(2)),
         SpellCard(66, "掃射", 4, TargetRule.None, "相手のユニットすべてに3ダメージを与える。", new DamageEnemyUnits(3)),
-        SpellCard(68, "占術", 2, TargetRule.None, "カードを3枚引く。", new Draw(3)),
-        SpellCard(69, "自刃", 3, TargetRule.EnemyUnit, "対象の相手のユニット1体に、その攻撃力と同じダメージを与える。", new DamageTargetByItsAtk()),
-        SpellCard(70, "抹消", 5, TargetRule.EnemyUnit, "対象の相手のユニット1体を破壊する。", new DestroyTarget()),
+        SpellCard(68, "占術", 3, TargetRule.None, "カードを3枚引く。", new Draw(3)),
+        SpellCard(69, "自刃", 4, TargetRule.EnemyUnit, "対象の相手のユニット1体に、その攻撃力と同じダメージを与える。", new DamageTargetByItsAtk()),
+        SpellCard(70, "抹消", 6, TargetRule.EnemyUnit, "対象の相手のユニット1体を破壊する。", new DestroyTarget()),
         SpellCard(71, "離反工作", 7, TargetRule.EnemyFrontFacingEmpty, "正面が空いている対象の相手の前衛1体を奪い、その正面に出す。そのターンは相手を攻撃できない。", new StealFront()),
         SpellCard(72, "焦土", 8, TargetRule.None, "戦場のユニット1体につき、コストを-1する。すべてのユニットを破壊する。", new DiscountPerAnyUnit(), new DestroyAllUnits()),
 

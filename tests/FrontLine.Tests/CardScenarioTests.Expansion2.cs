@@ -16,20 +16,20 @@ public partial class CardScenarioTests
     // 錬金術
     // ====================================================================
 
-    // 大爆発: 本体に4。自分の場の他のスペル1枚につき+2（相手のスペルは数えない）
+    // 大爆発: 本体に3。自分の場の他のスペル1枚につき+3（相手のスペルは数えない）
     [Fact, Covers(78)]
     public void Detonation_CountsOwnOtherSpells()
     {
         var g = NewGame();
         Cast(g, 0, 78, Target.None);
-        Assert.Equal(16, g.Life[1]);
+        Assert.Equal(17, g.Life[1]);
 
         g = NewGame();
         FieldSpell(g, 0, 62);
         FieldSpell(g, 0, 68);
         FieldSpell(g, 1, 59); // 相手のスペルは数えない
         Cast(g, 0, 78, Target.None);
-        Assert.Equal(20 - 8, g.Life[1]);
+        Assert.Equal(20 - 9, g.Life[1]);
         Assert.Equal(3, g.OwnSpellsOnField(0)); // 大爆発自身も場に残る
     }
 
@@ -81,7 +81,7 @@ public partial class CardScenarioTests
         Assert.Null(g.At(1, Row.Front, 0));
     }
 
-    // 霊薬（凍結）: 相手の前衛は相手のターン終了時まで攻撃しない（反撃はする）。3回復、1枚引く。後衛は対象にできない
+    // 霊薬（凍結）: 相手のユニットは相手のターン終了時まで攻撃しない（反撃はする）。2回復、1枚引く。後衛も対象にできる
     [Fact, Covers(82)]
     public void FreezeVial_StopsAttackUntilOpponentsTurnEnd()
     {
@@ -92,10 +92,10 @@ public partial class CardScenarioTests
         var mine = Put(g, 0, Row.Front, 0, V(2, 2, 9));
         g.Life[0] = 10;
         var s = Hold(g, 0, Get(82));
-        Assert.Equal([Target.Slot(Row.Front, 0)], g.Targets(0, s)); // 後衛は対象にならない
+        Assert.Equal([Target.Slot(Row.Front, 0), Target.Slot(Row.Rear, 1)], g.Targets(0, s)); // 後衛も対象になる
         g.Cast(0, s, Target.Slot(Row.Front, 0));
         Assert.Single(g.Hand[0]);
-        Assert.Equal(13, g.Life[0]);
+        Assert.Equal(12, g.Life[0]);
         Assert.Equal(1, g.Clone().At(1, Row.Front, 0)!.Frozen); // AI の読みの複製にも残る
 
         g.Battle(0);
@@ -105,7 +105,7 @@ public partial class CardScenarioTests
         g.Turn = 6;
         g.Battle(1);
         Assert.Equal(6, mine.Hp); // 相手の戦闘で攻撃しない
-        Assert.Equal(13, g.Life[0]);
+        Assert.Equal(12, g.Life[0]);
         g.EndTurn(1);
         Assert.Equal(0, e.Frozen); // 相手のターン終了時に切れる
     }
@@ -126,7 +126,7 @@ public partial class CardScenarioTests
         Assert.Equal(1, fs.Hp);
     }
 
-    // 霊薬: ライフを3回復（上限なし。初期ライフの20を超えてもよい）。1枚引く。相手の前衛がいなければ対象なしで使える
+    // 霊薬: ライフを2回復（上限なし。初期ライフの20を超えてもよい）。1枚引く。相手のユニットがいなければ対象なしで使える
     [Fact, Covers(82)]
     public void Elixir_HealsFaceWithoutCap()
     {
@@ -135,9 +135,9 @@ public partial class CardScenarioTests
         g.Life[0] = 15;
         Assert.Equal([Target.None], g.Targets(0, Get(82)));
         Cast(g, 0, 82, Target.None);
-        Assert.Equal(18, g.Life[0]);
+        Assert.Equal(17, g.Life[0]);
         Cast(g, 0, 82, Target.None);
-        Assert.Equal(21, g.Life[0]);
+        Assert.Equal(19, g.Life[0]);
         Assert.Equal(2, g.Hand[0].Count);
     }
 
@@ -213,14 +213,15 @@ public partial class CardScenarioTests
         Assert.Equal(4, e.Hp);
     }
 
-    // 落武者: 【速攻】【撤退】。出したターンに本体を攻撃でき、破壊されたら手札に戻る
+    // 落武者: 4/5【撤退】。出したターンは本体を攻撃できず、破壊されたら手札に戻る
     [Fact, Covers(89)]
-    public void Ronin_ChargesAndRetreats()
+    public void Ronin_Retreats()
     {
         var g = NewGame();
-        PlaceUnit(g, 0, Get(89), Row.Front, 0);
+        var u = PlaceUnit(g, 0, Get(89), Row.Front, 0);
+        Assert.Equal((4, 5), (u.Atk, u.Hp));
         g.Battle(0);
-        Assert.Equal(16, g.Life[1]);
+        Assert.Equal(20, g.Life[1]);
         g.Kill(new Pos(0, Row.Front, 0));
         Assert.Same(Get(89), Assert.Single(g.Hand[0]));
     }
@@ -234,7 +235,7 @@ public partial class CardScenarioTests
         Put(g, 1, Row.Front, 0, V(2, 4, 3));
         g.Battle(0);
         Assert.Null(g.At(1, Row.Front, 0));
-        Assert.Equal(1, a.Hp);
+        Assert.Equal(3, a.Hp);
 
         g = NewGame();
         Put(g, 0, Row.Front, 0, Get(90));
@@ -269,7 +270,7 @@ public partial class CardScenarioTests
         Assert.Equal(20, g.Life[1]);
     }
 
-    // 簒奪者: 同じ列の他の自分のユニットが破壊されるたび +2/+2（どちらのターンでも。前衛でも後衛でも）
+    // 簒奪者: 同じ列の他の自分のユニットが破壊されるたび +1/+2（どちらのターンでも。前衛でも後衛でも）
     [Fact, Covers(93)]
     public void Usurper_GrowsWhenSameColumnAllyDies()
     {
@@ -280,10 +281,10 @@ public partial class CardScenarioTests
         g.Kill(new Pos(0, Row.Front, 1)); // 隣の列では育たない
         Assert.Equal((4, 6), (u.Atk, u.Hp));
         g.Kill(new Pos(0, Row.Front, 0));
-        Assert.Equal((6, 8), (u.Atk, u.Hp));
+        Assert.Equal((5, 8), (u.Atk, u.Hp));
         Put(g, 1, Row.Front, 0, V(1, 1, 2));
         g.Kill(new Pos(1, Row.Front, 0)); // 相手のユニットでは育たない
-        Assert.Equal(6, u.Atk);
+        Assert.Equal(5, u.Atk);
     }
 
     // 大悪魔: プレイした時、他の自分のユニットすべてを破壊し、その数だけ +2/+1。【速攻】

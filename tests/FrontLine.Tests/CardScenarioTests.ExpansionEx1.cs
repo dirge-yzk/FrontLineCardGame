@@ -6,7 +6,7 @@ using static FrontLine.Tests.TestKit;
 namespace FrontLine.Tests;
 
 /// <summary>
-/// EX1弾（事前準備・仮面舞踏会）のカードの効果の試験。盤面の約束は CardScenarioTests と同じ
+/// EX1弾（事前準備）のカードの効果の試験。盤面の約束は CardScenarioTests と同じ
 /// （Turn=5 はプレイヤー0の手番）。
 /// </summary>
 public partial class CardScenarioTests
@@ -17,16 +17,16 @@ public partial class CardScenarioTests
         g.Deck[p].AddRange(cards);
     }
 
-    // 事前準備: デッキに0コスト 4/5【先制攻撃】の用心棒を2枚加え、1枚引く。用心棒は手札から0マナで出せる
+    // 事前準備: デッキに0コスト 4/5【先制攻撃】の用心棒を3枚加え、1枚引く。用心棒は手札から0マナで出せる
     [Fact, Covers(196)]
     public void Preparation_ShufflesBodyguardsAndDraws()
     {
         var g = NewGame();
         StackDeck(g, 0, 5);
         Cast(g, 0, 196, Target.None);
-        Assert.Equal(6, g.Deck[0].Count);
+        Assert.Equal(7, g.Deck[0].Count);
         Assert.Single(g.Hand[0]);
-        Assert.Equal(2, g.Deck[0].Concat(g.Hand[0]).Count(c => c == CardPool.Bodyguard));
+        Assert.Equal(3, g.Deck[0].Concat(g.Hand[0]).Count(c => c == CardPool.Bodyguard));
 
         var guard = Hold(g, 0, CardPool.Bodyguard);
         Assert.Equal(0, g.CostOf(0, guard));
@@ -34,29 +34,6 @@ public partial class CardScenarioTests
         g.Play(0, guard, slot);
         var u = g.At(0, slot.Row, slot.Col)!;
         Assert.Equal((4, 5, true), (u.Atk, u.Hp, u.Has(Keyword.FirstStrike)));
-    }
-
-    // 仮面舞踏会: 6枚引き、手札からランダムに2枚を相手の手札に加え、デッキを入れ替える。デッキ切れの回数は入れ替えない
-    [Fact, Covers(198)]
-    public void Masquerade_DrawsGivesAndSwapsDecks()
-    {
-        var g = NewGame();
-        StackDeck(g, 0, 10);
-        SetDeck(g, 1, V(9, 9, 9), V(9, 9, 9), V(9, 9, 9));
-        g.Fatigue[1] = 2;
-        Cast(g, 0, 198, Target.None);
-        Assert.Equal((4, 2), (g.Hand[0].Count, g.Hand[1].Count));
-        Assert.Equal(3, g.Deck[0].Count);
-        Assert.All(g.Deck[0], c => Assert.Equal(9, c.Atk));
-        Assert.Equal(4, g.Deck[1].Count);
-        Assert.Equal((0, 2), (g.Fatigue[0], g.Fatigue[1]));
-
-        // 手札が2枚より少なければ、ある分だけ渡す（引けない分はデッキ切れのダメージ）
-        g = NewGame();
-        SetDeck(g, 0, V(1, 1, 1));
-        Cast(g, 0, 198, Target.None);
-        Assert.Equal((0, 1), (g.Hand[0].Count, g.Hand[1].Count));
-        Assert.Equal(5, g.Fatigue[0]);
     }
 
     // AI：デッキの中の用心棒を、引かれる見込みで数える。デッキが薄いほど事前準備の価値が高く、薄いデッキなら事前準備を出す
@@ -81,21 +58,8 @@ public partial class CardScenarioTests
         var h = NewGame();
         StackDeck(h, 0, 6);
         var prep = Hold(h, 0, Get(196));
-        new SearchAi { Noise = 0 }.Play(h, 0, 2);
+        new SearchAi { Noise = 0 }.Play(h, 0, 3);
         Assert.DoesNotContain(prep, h.Hand[0]);
-    }
-
-    // AI：仮面舞踏会は、相手のデッキが薄いと（自分がそれを受け取るので）価値が下がる
-    [Fact, Covers(198)]
-    public void Ai_MasqueradeFearsThinOpponentDeck()
-    {
-        var g = NewGame();
-        StackDeck(g, 0, 20);
-        StackDeck(g, 1, 2);
-        var e = Get(198).Spell!._effects[0];
-        double thinTheirs = e.AiValue(g, 0, Target.None);
-        StackDeck(g, 1, 20);
-        Assert.True(thinTheirs < e.AiValue(g, 0, Target.None));
     }
 
     // EX1弾を入れたデッキ同士で、AI同士と人の窓口（GameSession）の両方で、例外なく決着まで進む

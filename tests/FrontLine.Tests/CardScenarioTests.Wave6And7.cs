@@ -652,7 +652,7 @@ public partial class CardScenarioTests
         Assert.Contains(normal.Card, g.Grave[1]);
     }
 
-    // 呪禁巨像: 結界のユニットのダメージ軽減も効かない（受けるダメージはそのまま）
+    // 呪禁巨像: 籠城の【装甲】も得ない（受けるダメージはそのまま）
     [Fact, Covers(52)]
     public void Untargetable_NotAffectedByShieldReduction()
     {
@@ -660,11 +660,11 @@ public partial class CardScenarioTests
         StackDeck(g, 0, 5);
         var colossus = Put(g, 0, Row.Front, 3, Get(52));
         var normal = Put(g, 0, Row.Front, 4, V(1, 1, 9));
-        Cast(g, 0, 62, Target.None);
+        Cast(g, 0, 147, Target.None);
         g.Hurt(colossus, 3);
         g.Hurt(normal, 3);
         Assert.Equal(5, colossus.Hp); // 軽減されない
-        Assert.Equal(7, normal.Hp); // 3-1=2
+        Assert.Equal(8, normal.Hp); // 3-2=1
     }
 
     // ====================================================================

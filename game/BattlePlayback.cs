@@ -128,7 +128,7 @@ public partial class Main
                 }
                 return 1.15;
             case DeckChanged dc:
-                v.DeckCount[dc.Player]=dc.Count; // 事前準備・仮面舞踏会
+                v.DeckCount[dc.Player]=dc.Count; // 事前準備
                 break;
             case CardDiscarded d:
                 v.HandCount[d.Player]--;
@@ -172,7 +172,7 @@ public partial class Main
                 return .6;
             case UnitStatusAdded st:
                 highlighted.Add(st.UnitId);
-                banner=st.Status switch {"Frozen"=>"凍結","Growth"=>"成長","Retreat"=>"撤退",_=>"道連れ"};
+                banner=st.Status switch {"Frozen"=>"凍結","Growth"=>"成長","Armor"=>"装甲","Plague"=>"衰弱","Retreat"=>"撤退",_=>"道連れ"};
                 return .5;
             case UnitPoisoned p:
                 Change(p.UnitId,u=>u with {Hp=0});

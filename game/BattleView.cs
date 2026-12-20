@@ -193,7 +193,7 @@ public partial class Main
             if(t.Kind==TargetKind.None){yield return (t,0,0);continue;}
             if(t.Kind==TargetKind.Column){yield return (t,t.Col,-1);continue;}
             if(t.Kind==TargetKind.Spell){yield return (t,t.Col,SpellLane);continue;} // 場のスペル（複製）。Col は場のスペルの番号
-            bool enemy=card.IsSpell&&card.Spell!.Target is TargetRule.EnemyUnit or TargetRule.EnemyUnitOrFace or TargetRule.EnemyKeywordUnit or TargetRule.EnemyFrontFacingEmpty or TargetRule.EnemyFront;
+            bool enemy=card.IsSpell&&card.Spell!.Target is TargetRule.EnemyUnit or TargetRule.EnemyUnitOrFace or TargetRule.EnemyKeywordUnit or TargetRule.EnemyFrontFacingEmpty or TargetRule.EnemyUnitOrNone;
             yield return (t,t.Col,(enemy?-1:1)*(t.Row==Row.Front?1:2));
         }
     }

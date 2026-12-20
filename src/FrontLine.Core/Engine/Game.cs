@@ -401,11 +401,12 @@ public sealed class Game
                         if (At(q, (Row)r, c) is { } k && k.Card.HasKeywordAbility && !k.Has(Keyword.Untargetable))
                             res.Add(Target.Slot((Row)r, c));
                 break;
-            case TargetRule.EnemyFront:
-                for (int c = _minCol; c <= _maxCol; c++)
-                    if (At(q, Row.Front, c) is { } f && !f.Has(Keyword.Untargetable))
-                        res.Add(Target.Slot(Row.Front, c));
-                if (res.Count == 0) res.Add(Target.None); // 相手の前衛がいなければ、凍結なしで使える（霊薬）
+            case TargetRule.EnemyUnitOrNone:
+                for (int r = 0; r < 2; r++)
+                    for (int c = _minCol; c <= _maxCol; c++)
+                        if (At(q, (Row)r, c) is { } f && !f.Has(Keyword.Untargetable))
+                            res.Add(Target.Slot((Row)r, c));
+                if (res.Count == 0) res.Add(Target.None); // 相手のユニットがいなければ、凍結なしで使える（霊薬）
                 break;
             case TargetRule.OwnEmptyFront:
                 foreach (var s in LegalSlots(p))
@@ -599,32 +600,9 @@ public sealed class Game
     /// <summary>ユニットに戦闘以外のダメージを与える（破壊は呼び出し元の片付けで）。耐久を減らす処理はすべてここか戦闘を通す（イベントの記録のため）</summary>
     public void Hurt(Unit u, int amount, Unit? source = null)
     {
-        amount = Math.Max(0, amount - UnitShield(u) - u.Card.Armor);
+        amount = Math.Max(0, amount - u.Armor);
         u.Hp -= amount;
         Events?.Add(new UnitDamaged(u.Id, amount, source?.Id, _group, u.Hp));
-    }
-
-    /// <summary>u のいる側のプレイヤーの場にある、ユニットへのダメージを減らすスペルの合計（なければ0）</summary>
-    private int UnitShield(Unit u)
-    {
-        if (u.Has(Keyword.Untargetable)) return 0; // 【禁呪】はスペルの影響を受けない
-        int total = 0, side = -1;
-        foreach (var s in Spells)
-        {
-            int n = s.Card.Spell!.UnitShield;
-            if (n == 0) continue;
-            if (side < 0) side = SideOf(u);
-            if (s.Owner == side) total += n;
-        }
-        return total;
-    }
-
-    private int SideOf(Unit u)
-    {
-        for (int z = 0; z < 4; z++)
-            for (int c = _minCol; c <= _maxCol; c++)
-                if (_zones[z][c + _offset] == u) return z / 2;
-        return -1;
     }
 
     /// <summary>ダメージを N 取り除く（最大の耐久まで）</summary>
@@ -676,6 +654,7 @@ public sealed class Game
         u.TempKeywords = Keyword.None;
         u.GrantedKeywords = Keyword.None;
         u.GrantedGrowth = 0;
+        u.GrantedArmor = 0;
         u.HpCombat = false;
         u.Frozen = 0;
         if (atk0 != 0 || hp0 != 0) Events?.Add(new UnitGrew(u.Id, -atk0, -hp0));
@@ -736,6 +715,13 @@ public sealed class Game
     {
         u.GrantedGrowth += n;
         Events?.Add(new UnitStatusAdded(u.Id, "Growth"));
+    }
+
+    /// <summary>【装甲:N】を与える（場にある限り続く）。籠城</summary>
+    public void GrantArmor(Unit u, int n)
+    {
+        u.GrantedArmor += n;
+        Events?.Add(new UnitStatusAdded(u.Id, "Armor"));
     }
 
     /// <summary>一時的にキーワード能力を与える（相手のターン終了時まで）。毒塗り</summary>
@@ -1402,9 +1388,9 @@ public sealed class Game
         for (int i = 0; i < hits.Count; i++)
         {
             var h = hits[i];
-            // 【衰弱】：ダメージの代わりに -d/-d。ダメージではないので、軽減（結界）を受けない（受ける前の攻撃力で反撃するのは、Hit を先に作っているため）
+            // 【衰弱】：ダメージの代わりに -d/-d。ダメージではないので、軽減（【装甲】）を受けない（受ける前の攻撃力で反撃するのは、Hit を先に作っているため）
             bool plague = h.Damage > 0 && h.Source is not null && h.Source.Has(Keyword.Plague);
-            int d = plague ? h.Damage : Math.Max(0, h.Damage - UnitShield(h.Target) - h.Target.Card.Armor); // 【装甲】も軽減
+            int d = plague ? h.Damage : Math.Max(0, h.Damage - h.Target.Armor); // 【装甲】で軽減
             if (plague)
                 Weaken(h.Target, d, d);
             else

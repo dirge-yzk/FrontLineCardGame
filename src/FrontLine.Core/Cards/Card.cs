@@ -196,8 +196,8 @@ public enum TargetRule
     EnemyFrontFacingEmpty,
     /// <summary>キーワード能力（【】の付くもの）を持つ相手のユニット1体</summary>
     EnemyKeywordUnit,
-    /// <summary>相手の前衛1体。いなければ対象なしで使える（霊薬の凍結）</summary>
-    EnemyFront,
+    /// <summary>相手のユニット1体（前衛・後衛）。いなければ対象なしで使える（霊薬の凍結）</summary>
+    EnemyUnitOrNone,
     /// <summary>自分の空いている前衛1か所（トークンを出すスペル）。空きがなければ対象なしで使える（何も出ない）</summary>
     OwnEmptyFront,
     /// <summary>相手のユニット1体か、相手プレイヤー（Target.None）。大爆発</summary>
@@ -217,8 +217,6 @@ public sealed class SpellDef
     internal readonly SpellEffect[] _effects;
     /// <summary>場にある間、持ち主の本体が受けるダメージを1回ごとに減らす量</summary>
     public int Shield { get; }
-    /// <summary>場にある間、持ち主のユニットが受けるダメージを1回ごとに減らす量（結界の候補）</summary>
-    public int UnitShield { get; }
     /// <summary>場を離れた時に、持ち主が引く枚数（守りの結界）</summary>
     public int DrawOnLeave { get; }
     /// <summary>【設置】相手のターン終了時に消えず、場を離れるまで残る。1人1枚（新しく出すと古いものは墓地へ）</summary>
@@ -231,7 +229,6 @@ public sealed class SpellDef
         Target = target;
         _effects = effects;
         Shield = effects.OfType<Effects.ShieldWhileOnField>().Sum(e => e.Amount);
-        UnitShield = effects.OfType<Effects.ShieldUnitsWhileOnField>().Sum(e => e.Amount);
         DrawOnLeave = effects.OfType<Effects.DrawOnLeave>().Sum(e => e.Count);
         Installation = effects.OfType<Effects.Installation>().FirstOrDefault();
         Persistent = Installation is not null;

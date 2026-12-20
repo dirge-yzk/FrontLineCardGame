@@ -460,54 +460,50 @@ public partial class CardScenarioTests
         Assert.Equal(20 - 0 - 1, g.Life[0]); // 3-3=0 と 4-3=1
     }
 
-    // 結界: 自分のユニットが受けるダメージを1回ごとに1減らす（スペル・効果のダメージも戦闘のダメージも。相手のユニットには働かない）
-    [Fact, Covers(62)]
-    public void Shield_ReducesUnitDamage()
+    // 籠城の【装甲:2】: 自分のユニットが受けるダメージを1回ごとに2減らす（スペル・効果のダメージも戦闘のダメージも。相手のユニットには働かない）
+    [Fact, Covers(147)]
+    public void SiegeArmor_ReducesUnitDamage()
     {
         var g = NewGame();
         StackDeck(g, 0, 10);
         var mine = Put(g, 0, Row.Front, 0, V(1, 1, 9));
         var theirs = Put(g, 1, Row.Front, 0, V(1, 1, 9));
-        Cast(g, 0, 62, Target.None);
+        Cast(g, 0, 147, Target.None);
         g.Hurt(mine, 3);
         g.Hurt(theirs, 3);
-        Assert.Equal(7, mine.Hp); // 3-1=2
+        Assert.Equal(8, mine.Hp); // 3-2=1
         Assert.Equal(6, theirs.Hp);
         g.Hurt(mine, 1);
-        Assert.Equal(7, mine.Hp); // 0 未満にはならない
+        Assert.Equal(8, mine.Hp); // 0 未満にはならない
 
-        // 乱射（スペルのダメージ）でも1減る
+        // 乱射（スペルのダメージ）でも2減る
         CastCard(g, 1, AreaThree, Target.None);
-        Assert.Equal(5, mine.Hp); // 3-1=2
+        Assert.Equal(7, mine.Hp); // 3-2=1
         Assert.Equal(3, theirs.Hp);
     }
 
-    // 結界: 戦闘で受けるダメージも、攻撃してくるユニットごとに1減る。反撃のダメージは減らない（相手のユニットだから）
-    [Fact, Covers(62)]
-    public void Shield_ReducesUnitCombatDamage()
+    // 籠城の【装甲:2】: 戦闘で受けるダメージも、攻撃してくるユニットごとに2減る。反撃のダメージは減らない（相手のユニットだから）
+    [Fact, Covers(147)]
+    public void SiegeArmor_ReducesUnitCombatDamage()
     {
         var g = NewGame(6);
         StackDeck(g, 0, 10);
         var mine = Put(g, 0, Row.Front, 0, V(1, 2, 9));
         var attacker = Put(g, 1, Row.Front, 0, V(3, 3, 9));
-        Cast(g, 0, 62, Target.None);
+        Cast(g, 0, 147, Target.None);
         g.Battle(1);
-        Assert.Equal(7, mine.Hp); // 3-1=2
+        Assert.Equal(8, mine.Hp); // 3-2=1
         Assert.Equal(7, attacker.Hp); // 反撃の 2 は減らない
     }
 
-    // 結界: 場を離れたあとは、ユニットのダメージも減らない
+    // 結界: 自分のユニットのダメージは減らさない（本体のダメージだけ）
     [Fact, Covers(62)]
-    public void Shield_UnitReductionEndsWhenLeaving()
+    public void Shield_DoesNotReduceUnitDamage()
     {
         var g = NewGame();
         StackDeck(g, 0, 10);
-        StackDeck(g, 1, 10);
         var mine = Put(g, 0, Row.Front, 0, V(1, 1, 9));
         Cast(g, 0, 62, Target.None);
-        g.Turn = 6;
-        g.EndTurn(1);
-        Assert.Empty(g.Spells);
         g.Hurt(mine, 3);
         Assert.Equal(6, mine.Hp);
     }
@@ -1005,9 +1001,9 @@ public partial class CardScenarioTests
         Assert.Equal((7, 7), (g.At(0, Row.Front, 0)!.Atk, g.At(0, Row.Front, 0)!.Hp));
     }
 
-    // 将軍: 自分の前衛すべて（前衛にいれば自分自身も）は +1/+0。後衛と相手には働かない
+    // 将軍: 自分のユニットすべて（自分自身も、後衛も）は +0/+2。相手には働かない
     [Fact, Covers(48)]
-    public void General_BuffsOtherFronts()
+    public void General_BuffsAllOwnUnits()
     {
         var g = NewGame();
         var gen = Put(g, 0, Row.Front, 0, Get(48));
@@ -1015,21 +1011,21 @@ public partial class CardScenarioTests
         var b = Put(g, 0, Row.Front, 5, V(1, 1, 2));
         var rear = Put(g, 0, Row.Rear, 1, V(1, 1, 2));
         var enemy = Put(g, 1, Row.Front, 0, V(1, 1, 2));
-        Assert.Equal(5, gen.Atk);
-        Assert.Equal(2, a.Atk);
-        Assert.Equal(2, b.Atk);
-        Assert.Equal(1, rear.Atk);
-        Assert.Equal(1, enemy.Atk);
+        Assert.Equal((4, 8), (gen.Atk, gen.Hp));
+        Assert.Equal((1, 4), (a.Atk, a.Hp));
+        Assert.Equal((1, 4), (b.Atk, b.Hp));
+        Assert.Equal((1, 4), (rear.Atk, rear.Hp));
+        Assert.Equal((1, 2), (enemy.Atk, enemy.Hp));
     }
 
-    // 将軍: 後衛にいても、自分の前衛すべてを +1/+0（後衛の将軍自身には働かない）
+    // 将軍: 後衛にいても、自分のユニットすべてを +0/+2
     [Fact, Covers(48)]
     public void General_WorksFromRear()
     {
         var g = NewGame();
         var gen = Put(g, 0, Row.Rear, 0, Get(48));
         var a = Put(g, 0, Row.Front, 1, V(1, 1, 2));
-        Assert.Equal((2, 4), (a.Atk, gen.Atk));
+        Assert.Equal((4, 8), (a.Hp, gen.Hp));
     }
 
     // 貫通: 余りを後衛へ
@@ -1069,10 +1065,10 @@ public partial class CardScenarioTests
         StackDeck(g, 1, 5);
         var weak = Put(g, 0, Row.Rear, 0, Card.Unit("射撃1（試験用）", 2, 1, 9, Keyword.Shooter));
         Put(g, 0, Row.Front, 0, V(4, 4, 9));
-        Put(g, 1, Row.Front, 0, Get(16)); // 毒蛇 2/3
-        CastCard(g, 1, Get(62), Target.None); // 相手の結界：相手のユニットが受けるダメージ -1
+        Put(g, 1, Row.Front, 0, Get(16)); // 毒蛇 2/1
+        CastCard(g, 1, Get(147), Target.None); // 相手の籠城：毒蛇に【装甲:2】
         g.Battle(0);
-        Assert.Null(g.At(1, Row.Front, 0)); // 前衛の 4-1=3 で倒れる。射撃は 1-1=0
+        Assert.Null(g.At(1, Row.Front, 0)); // 前衛の 4-2=2 で倒れる。射撃は 1-2=0
         Assert.Null(g.At(0, Row.Front, 0)); // 前衛は道連れ
         Assert.Same(weak, g.At(0, Row.Rear, 0)); // 0ダメージの射撃は道連れにならない
     }
@@ -1204,22 +1200,22 @@ public partial class CardScenarioTests
         Assert.Null(g.At(1, Row.Rear, 1));
     }
 
-    // 鼓舞: 自分のユニット1体を +2/+0（場にある限り）。カードを1枚引く
+    // 鼓舞: 自分のユニット1体を +2/+0（場にある限り）し、【成長:1】を与える。カードを1枚引く
     [Fact, Covers(61)]
-    public void Inspire_PlusThree()
+    public void Inspire_PlusTwoAndGrowth()
     {
         var g = NewGame();
         StackDeck(g, 0, 5);
         var u = Put(g, 0, Row.Front, 0, V(1, 1, 2));
         Cast(g, 0, 61, Target.Slot(Row.Front, 0));
-        Assert.Equal(3, u.Atk);
+        Assert.Equal((3, 2, 1), (u.Atk, u.Hp, u.Growth));
         Assert.Single(g.Hand[0]);
         g.EndTurn(0);
-        Assert.Equal(3, u.Atk); // 自分のターン終了では残る
+        Assert.Equal((4, 3), (u.Atk, u.Hp)); // 自分のターン終了時に【成長】で +1/+1
         g.Turn = 6;
         g.EndTurn(1);
-        Assert.Equal(3, u.Atk); // 切れない
-        Assert.Equal(3, g.Clone().At(0, Row.Front, 0)!.Atk);
+        Assert.Equal(4, u.Atk); // 切れない
+        Assert.Equal(4, g.Clone().At(0, Row.Front, 0)!.Atk);
     }
 
     // 鼓舞: 相手のターンの戦闘でも、反撃の攻撃力が上がっている
@@ -1234,7 +1230,7 @@ public partial class CardScenarioTests
         g.Turn = 6;
         var e = Put(g, 1, Row.Front, 0, V(2, 1, 5));
         g.Battle(1);
-        Assert.Equal(2, e.Hp); // 反撃は 1+2=3
+        Assert.Equal(1, e.Hp); // 反撃は 1+2+1（成長）=4
     }
 
     // 業火: すべてのユニットに3ダメージ（自分のも）

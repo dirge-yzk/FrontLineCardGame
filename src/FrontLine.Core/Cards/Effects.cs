@@ -173,13 +173,6 @@ public sealed class StealFront : SpellEffect
 }
 
 /// <summary>場にある間（相手のターン終了時まで）、自分の本体が受けるダメージを1回ごとに N 減らす。守りの結界</summary>
-/// <summary>場にある間、自分のユニットが受けるダメージを1回ごとに N 減らす（処理は Game.Hurt と戦闘のダメージ）</summary>
-public sealed class ShieldUnitsWhileOnField(int amount) : SpellEffect
-{
-    public int Amount => amount;
-    public override void Resolve(Game g, int p, Target t) { }
-}
-
 public sealed class ShieldWhileOnField(int amount) : SpellEffect
 {
     public int Amount { get; } = amount;
@@ -455,14 +448,13 @@ public sealed class DiscardRandom(int count) : SpellEffect
     }
 }
 
-/// <summary>自分のユニットすべて（【禁呪】は除く）を +A/+H（場にある限り）。籠城</summary>
-public sealed class GrowAllOwn(int atk, int hp) : SpellEffect
+/// <summary>自分のユニットすべてに【装甲:N】を与える（場にある限り。【禁呪】には効かない）。籠城</summary>
+public sealed class GrantArmorAllOwn(int amount) : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
     {
         foreach (var (_, u) in g.UnitsOf(p).ToList())
-            if (!u.Has(Keyword.Untargetable)) g.GrowUnit(u, atk, hp);
-        g.Refresh();
+            if (!u.Has(Keyword.Untargetable)) g.GrantArmor(u, amount);
     }
 }
 
@@ -582,38 +574,6 @@ public sealed class ShuffleIntoDeck(Card card, int count) : SpellEffect
     }
 }
 
-/// <summary>N 枚引き、手札からランダムに M 枚を相手の手札に加える。自分と相手のデッキを入れ替える（デッキ切れの回数は入れ替えない）。仮面舞踏会</summary>
-public sealed class Masquerade(int draw, int give) : SpellEffect
-{
-    public override void Resolve(Game g, int p, Target t)
-    {
-        int q = 1 - p;
-        for (int i = 0; i < draw; i++) g.DrawCard(p);
-        for (int i = 0; i < give && g.Hand[p].Count > 0; i++)
-        {
-            var c = g.Hand[p][g.Rng.Next(g.Hand[p].Count)];
-            g.Hand[p].Remove(c);
-            g.Events?.Add(new CardDiscarded(p, c));
-            g.GiveCard(q, c);
-        }
-        var mine = g.Deck[p].ToList();
-        g.Deck[p].Clear();
-        g.Deck[p].AddRange(g.Deck[q]);
-        g.Deck[q].Clear();
-        g.Deck[q].AddRange(mine);
-        g.Events?.Add(new DeckChanged(p, g.Deck[p].Count));
-        g.Events?.Add(new DeckChanged(q, g.Deck[q].Count));
-    }
-
-    /// <summary>デッキを入れ替える分のデッキ切れの危険（自分の得と相手の損。引いた枚数と渡した枚数は、盤面の評価が手札で数える）</summary>
-    public override double AiValue(Game g, int p, Target t)
-    {
-        int mine = Math.Max(0, g.Deck[p].Count - draw), theirs = g.Deck[1 - p].Count;
-        double gain = FrontLine.Core.Ai.SearchAi.DeckOutRisk(g, theirs) - FrontLine.Core.Ai.SearchAi.DeckOutRisk(g, mine);
-        return 2 * gain;
-    }
-}
-
 // ---------------- 第七弾（docs/expansion-07.md。候補） ----------------
 
 /// <summary>対象の相手の前衛を、同じ列の（空いている）後衛に動かす。突風</summary>
@@ -671,6 +631,15 @@ public sealed class Factory(Card token) : Installation
     public override void OnOwnerTurnEnd(Game g, int owner) => g.Summon(owner, Row.Front, 0, Token);
 
     public override double AiValue(Game g, int owner) => g.At(owner, Row.Front, 0) is null ? 3.0 : 2.0;
+}
+
+/// <summary>対象の相手のユニットにキーワード能力を与える（場にある限り）。汚染水の【衰弱】</summary>
+public sealed class GrantKeywordEnemyTarget(Keyword keyword) : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        if (g.At(1 - p, t.Row, t.Col) is { } u) g.GrantKeyword(u, keyword);
+    }
 }
 
 /// <summary>対象の自分のユニットに【成長:N】を与える。森の祝福</summary>

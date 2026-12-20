@@ -40,14 +40,14 @@ public partial class CardScenarioTests
         Assert.Equal(2, e.Atk);
     }
 
-    // 【衰弱】はダメージではないので、結界の軽減を受けない
+    // 【衰弱】はダメージではないので、籠城で得た【装甲】の軽減を受けない
     [Fact, Covers(160)]
-    public void Plague_IgnoresUnitShield()
+    public void Plague_IgnoresGrantedArmor()
     {
         var g = NewGame();
         Put(g, 0, Row.Front, 0, Get(160)); // 1/3
         var e = Put(g, 1, Row.Front, 0, V(3, 3, 5));
-        Cast(g, 1, 62, Target.None); // 結界：ユニットへのダメージを1軽減
+        Cast(g, 1, 147, Target.None); // 籠城：【装甲:2】
         g.Battle(0);
         Assert.Equal((1, 3), (e.Atk, e.Hp));
     }
