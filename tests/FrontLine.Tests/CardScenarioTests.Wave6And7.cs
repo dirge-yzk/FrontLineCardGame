@@ -103,13 +103,13 @@ public partial class CardScenarioTests
     public void Outpost_FirstStrikeOnOpponentsBattle()
     {
         var g = NewGame(6);
-        var o = Put(g, 0, Row.Front, 0, Get(27)); // 2/3
-        Assert.Equal((2, 3), (o.Atk, o.Hp));
+        var o = Put(g, 0, Row.Front, 0, Get(27)); // 2/4
+        Assert.Equal((2, 4), (o.Atk, o.Hp));
         Assert.False(o.Has(Keyword.FirstStrike));
         Put(g, 1, Row.Front, 0, V(3, 2, 2), played: 1);
         g.Battle(1);
         Assert.Null(g.At(1, Row.Front, 0)); // 先制の 2 で倒れる
-        Assert.Equal(3, o.Hp); // 反撃の 2 を受けない
+        Assert.Equal(4, o.Hp); // 反撃の 2 を受けない
         Assert.False(o.Has(Keyword.FirstStrike)); // 戦闘のあとは外れる
         Assert.Equal(Keyword.None, o.BattleKeywords);
     }
@@ -123,7 +123,7 @@ public partial class CardScenarioTests
         Put(g, 1, Row.Front, 0, V(3, 2, 2));
         g.Battle(0);
         Assert.Null(g.At(1, Row.Front, 0)); // 2 を受けて倒れる
-        Assert.Equal(1, o.Hp); // 3-2。先に倒せないので、反撃を受ける
+        Assert.Equal(2, o.Hp); // 4-2。先に倒せないので、反撃を受ける
         Assert.Equal(Keyword.None, o.BattleKeywords);
     }
 
@@ -679,7 +679,7 @@ public partial class CardScenarioTests
         Assert.Equal(6, normal.Hp); // 軽減されない
         g.EndTurn(0);
         Assert.Equal(5, colossus.Hp); // 癒えない
-        Assert.Equal(7, normal.Hp); // 【再生:1】で +1
+        Assert.Equal(8, normal.Hp); // 【再生:2】で +2
     }
 
     // ====================================================================

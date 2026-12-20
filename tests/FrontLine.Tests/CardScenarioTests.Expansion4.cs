@@ -219,7 +219,7 @@ public partial class CardScenarioTests
         Assert.Equal([Target.Slot(Row.Front, 0), Target.Slot(Row.Front, 1)], g.Targets(0, Get(133)));
     }
 
-    // 籠城: 自分のユニットすべてに【再生:1】（場にある限り。【禁呪】は除く）、1枚引く。【装甲】はもう与えない
+    // 籠城: 自分のユニットすべてに【再生:2】（場にある限り。【禁呪】は除く）、1枚引く。【装甲】はもう与えない
     [Fact, Covers(147)]
     public void Siege_GrantsRegenToAllOwnAndDraws()
     {
@@ -230,7 +230,7 @@ public partial class CardScenarioTests
         var paladin = Put(g, 0, Row.Front, 2, Get(110)); // 聖騎士 4/4【禁呪】
         var e = Put(g, 1, Row.Front, 0, V(3, 3, 5));
         Cast(g, 0, 147, Target.None);
-        Assert.Equal((1, 1, 0, 0), (a.GrantedRegen, b.GrantedRegen, paladin.GrantedRegen, e.GrantedRegen));
+        Assert.Equal((2, 2, 0, 0), (a.GrantedRegen, b.GrantedRegen, paladin.GrantedRegen, e.GrantedRegen));
         Assert.Equal((0, 0, 0, 0), (a.Armor, b.Armor, paladin.Armor, e.Armor)); // 【装甲】は与えない
         Assert.Equal((3, 5), (a.Atk, a.Hp));
         Assert.Single(g.Hand[0]);
@@ -239,14 +239,14 @@ public partial class CardScenarioTests
         g.Hurt(e, 3);
         Assert.Equal((2, 1, 2), (a.Hp, paladin.Hp, e.Hp)); // ダメージは軽減されない
         g.EndTurn(0);
-        Assert.Equal((3, 1, 2), (a.Hp, paladin.Hp, e.Hp)); // 【再生:1】で +1。【禁呪】と相手のユニットは癒えない
+        Assert.Equal((4, 1, 2), (a.Hp, paladin.Hp, e.Hp)); // 【再生:2】で +2。【禁呪】と相手のユニットは癒えない
         g.Turn = 6;
         g.EndTurn(1);
-        Assert.Equal(4, a.Hp); // 切れない。相手のターン終了時にも効く
-        Assert.Equal(1, g.Clone().At(0, Row.Front, 1)!.GrantedRegen); // AI の読みの複製にも残る（後衛 b は自分のターン終了時に前へ出ている）
+        Assert.Equal(5, a.Hp); // 切れない。相手のターン終了時にも効く（4+2 でも最大耐久 5 で止まる）
+        Assert.Equal(2, g.Clone().At(0, Row.Front, 1)!.GrantedRegen); // AI の読みの複製にも残る（後衛 b は自分のターン終了時に前へ出ている）
     }
 
-    // AI：補強で得た【装甲:2】【再生:2】、籠城で得た【再生:1】を盤面の評価に数える（装甲 1.2 と再生 0.8 を1点ごとに足す）
+    // AI：補強で得た【装甲:2】【再生:2】、籠城で得た【再生:2】を盤面の評価に数える（装甲 1.2 と再生 0.8 を1点ごとに足す）
     [Fact, Covers(133), Covers(147)]
     public void Ai_ValuesGrantedArmorAndRegen()
     {
@@ -259,7 +259,7 @@ public partial class CardScenarioTests
         double afterReinforce = FrontLine.Core.Ai.SearchAi.UnitValue(g, pos, a);
         Assert.Equal(2 * 1.2 + 2 * 0.8, afterReinforce - before, 6); // 4.0
         Cast(g, 0, 147, Target.None);
-        Assert.Equal(1 * 0.8, FrontLine.Core.Ai.SearchAi.UnitValue(g, pos, a) - afterReinforce, 6);
+        Assert.Equal(2 * 0.8, FrontLine.Core.Ai.SearchAi.UnitValue(g, pos, a) - afterReinforce, 6);
     }
 
     // 櫓（同じ列 +0/+2）・射楼（【装甲:1】。同じ列の他の自分のユニットに【射撃】を与える。【先制攻撃】は与えない）
@@ -402,12 +402,12 @@ public partial class CardScenarioTests
         Assert.Equal(6, cu.Hp); // 5+2 でも最大耐久まで
         Assert.Equal(5, u.Hp);
 
-        // 補強と籠城は重なる：2+1 = 3
+        // 補強と籠城は重なる：2+2 = 4
         Cast(g, 0, 147, Target.None);
-        Assert.Equal(3, u.GrantedRegen);
+        Assert.Equal(4, u.GrantedRegen);
         u.Hp = 1;
         g.EndTurn(0);
-        Assert.Equal(4, u.Hp);
+        Assert.Equal(5, u.Hp);
     }
 
     // 補強で【再生】を得た【撤退】のユニットが場を離れて、また出されたら、【装甲】も【再生】もない（場にある限りの効果）

@@ -90,7 +90,7 @@ public partial class CardScenarioTests
         Assert.Null(g.At(0, Row.Front, 0));
         Assert.Same(u, g.At(1, Row.Front, 0));
         Assert.Equal(0, u.Owner);
-        Assert.Equal(1, u.Hp);
+        Assert.Equal(3, u.Hp); // 5-2
 
         // 倒しきれなければ移らない
         g = NewGame();
@@ -103,7 +103,7 @@ public partial class CardScenarioTests
         g = NewGame();
         u = Put(g, 0, Row.Front, 0, Get(177));
         g.Battle(0); // 正面は空いているので本体を攻撃し、相手の前衛へ移る
-        Assert.Equal(13, g.Life[1]);
+        Assert.Equal(14, g.Life[1]);
         Assert.Same(u, g.At(1, Row.Front, 0));
         g.DamageUnit(new Pos(1, Row.Front, 0), 5);
         Assert.Contains(Get(177), g.Grave[0]);
@@ -273,7 +273,7 @@ public partial class CardScenarioTests
         Assert.Equal(17, g.Life[1]);
     }
 
-    // 頂点捕食者（6コスト・【先制攻撃】）: ユニットとは相手の耐久力で戦う。本体にはふつうの攻撃力
+    // 頂点捕食者（5コスト。【先制攻撃】なし）: ユニットとは相手の耐久力で戦う。本体にはふつうの攻撃力
     [Fact, Covers(188)]
     public void Predator_MatchesHp()
     {
@@ -282,19 +282,20 @@ public partial class CardScenarioTests
         Put(g, 1, Row.Front, 0, V(5, 1, 9));
         g.Battle(0);
         Assert.Null(g.At(1, Row.Front, 0));
-        Assert.Equal(5, u.Hp); // 【先制攻撃】で耐久9分の攻撃力で先に倒すので、反撃は受けない
+        Assert.Equal(4, u.Hp); // 耐久9分の攻撃力で倒すが、【先制攻撃】はないので、反撃の1を受ける（5-1）
 
         g = NewGame();
         Put(g, 0, Row.Front, 0, Get(188));
         g.Battle(0);
         Assert.Equal(17, g.Life[1]);
 
-        // 反撃も相手の耐久力（【先制攻撃】なので、攻撃してきた相手を先に倒す）
+        // 反撃も相手の耐久力（同時に戦う：攻撃してきた相手を倒すが、相手の2も受ける）
         g = NewGame();
         var a = Put(g, 0, Row.Front, 0, V(5, 2, 7));
-        Put(g, 1, Row.Front, 0, Get(188));
+        var p = Put(g, 1, Row.Front, 0, Get(188));
         g.Battle(0);
         Assert.Null(g.At(0, Row.Front, 0));
+        Assert.Equal(3, p.Hp); // 5-2
     }
 
     // 落とし子: プレイした時、攻撃力・耐久力を場で最も高い値にする（自分のユニットも数える）。【衰弱】
