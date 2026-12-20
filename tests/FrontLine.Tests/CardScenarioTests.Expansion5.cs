@@ -48,7 +48,7 @@ public partial class CardScenarioTests
         StackDeck(g, 1, 3);
         Put(g, 0, Row.Front, 0, Get(160)); // 2/3
         var e = Put(g, 1, Row.Front, 0, V(3, 3, 5));
-        Cast(g, 1, 133, Target.Slot(Row.Front, 0)); // 補強：【装甲:2】
+        Cast(g, 1, 133, Target.Slot(Row.Front, 0)); // 補強：【装甲:1】
         g.Battle(0);
         Assert.Equal((1, 3), (e.Atk, e.Hp));
     }

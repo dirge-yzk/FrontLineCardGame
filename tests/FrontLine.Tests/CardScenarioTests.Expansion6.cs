@@ -90,7 +90,7 @@ public partial class CardScenarioTests
         Assert.Null(g.At(0, Row.Front, 0));
         Assert.Same(u, g.At(1, Row.Front, 0));
         Assert.Equal(0, u.Owner);
-        Assert.Equal(3, u.Hp); // 5-2
+        Assert.Equal(2, u.Hp); // 4-2
 
         // 倒しきれなければ移らない
         g = NewGame();
@@ -105,7 +105,7 @@ public partial class CardScenarioTests
         g.Battle(0); // 正面は空いているので本体を攻撃し、相手の前衛へ移る
         Assert.Equal(14, g.Life[1]);
         Assert.Same(u, g.At(1, Row.Front, 0));
-        g.DamageUnit(new Pos(1, Row.Front, 0), 5);
+        g.DamageUnit(new Pos(1, Row.Front, 0), 4);
         Assert.Contains(Get(177), g.Grave[0]);
     }
 

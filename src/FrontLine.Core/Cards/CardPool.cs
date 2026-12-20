@@ -77,7 +77,7 @@ public static class CardPool
         Unit(130, "大汗", 7, 5, 6, Flank | Trample, "【側面攻撃】【貫通】"),
         SpellCard(145, "放牧", 5, TargetRule.EnemyUnit, "対象の相手のユニット1体を、0/1の羊にする。", new TransformTarget(Sheep)),
         // 城塞
-        SpellCard(133, "補強", 2, TargetRule.OwnUnit, "対象の自分のユニット1体に【装甲:2】と【再生:2】を与える。カードを1枚引く。", new GrantArmorRegenTarget(2, 2), new Draw(1)),
+        SpellCard(133, "補強", 2, TargetRule.OwnUnit, "対象の自分のユニット1体に【装甲:1】と【再生:2】を与える。カードを1枚引く。", new GrantArmorRegenTarget(1, 2), new Draw(1)),
         Unit(135, "櫓", 3, 1, 2, Shooter, "【射撃】同じ列の自分のユニットを+0/+2する。", new ColumnAura(0, 2, sameCol: true, adjCols: false)),
         Unit(136, "矢狭間", 4, 2, 4, Shooter, "【射撃】同じ列に他の自分のユニットがいる間、+2/+0する。", new WhileColumnShared(2)),
         Unit(137, "射楼", 1, 0, 4, None, "【装甲:1】同じ列の他の自分のユニットは【射撃】を持つ。", new ArmorAbility(1), new GrantToColumn(Shooter)),
@@ -125,7 +125,7 @@ public static class CardPool
         Unit(174, "腹話術師", 2, 0, 5, "1つ中央寄りの列の同じ段にいる自分のユニットの攻撃力で戦う。", new Ventriloquist()),
         Unit(175, "玉乗り", 2, 2, 4, "攻撃後、中央から遠い方の隣の列へ移る。", new MoveOutwardAfterAttack()),
         Unit(176, "綱渡り", 2, 2, 3, "中央から1列離れるごとに、+1/+0する。", new AtkPerColumnDistance(int.MaxValue)),
-        Unit(177, "妖刀", 2, 6, 5, "攻撃後、正面が空いていれば、そこへ移り、相手のユニットになる。", new DefectAfterAttack()),
+        Unit(177, "妖刀", 2, 6, 4, "攻撃後、正面が空いていれば、そこへ移り、相手のユニットになる。", new DefectAfterAttack()),
         Unit(179, "人間大砲", 7, 1, 1, Retreat, "【撤退】前進時、相手に5ダメージを与える。", new CannonOnAdvance(5)),
         Unit(180, "軽業師", 2, 3, 3, "正面の相手の前衛を飛び越え、同じ列の相手の後衛を攻撃する。後衛がいなければ、相手を攻撃する。", new Vault()),
         Unit(181, "復活の棺", 3, 5, 5, "【再生:5】自分の戦場で破壊時、相手の同じ列の空いている場所に出て、相手のユニットになる。", new Regen(5), new DefectOnDeath()),

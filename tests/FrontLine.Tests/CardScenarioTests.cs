@@ -479,7 +479,7 @@ public partial class CardScenarioTests
         Assert.Equal(20 - 0 - 1, g.Life[0]); // 3-3=0 と 4-3=1
     }
 
-    // 補強の【装甲:2】: 対象のユニットが受けるダメージを1回ごとに2減らす（スペル・効果のダメージも）。ほかの自分のユニットと相手のユニットには働かない
+    // 補強の【装甲:1】: 対象のユニットが受けるダメージを1回ごとに1減らす（スペル・効果のダメージも）。ほかの自分のユニットと相手のユニットには働かない
     [Fact, Covers(133)]
     public void ReinforceArmor_ReducesUnitDamage()
     {
@@ -489,34 +489,34 @@ public partial class CardScenarioTests
         var other = Put(g, 0, Row.Front, 1, V(1, 1, 9)); // 対象にしていない自分のユニット
         var theirs = Put(g, 1, Row.Front, 0, V(1, 1, 9));
         Cast(g, 0, 133, Target.Slot(Row.Front, 0));
-        Assert.Equal((2, 0, 0), (mine.Armor, other.Armor, theirs.Armor));
+        Assert.Equal((1, 0, 0), (mine.Armor, other.Armor, theirs.Armor));
         g.Hurt(mine, 3);
         g.Hurt(other, 3);
         g.Hurt(theirs, 3);
-        Assert.Equal(8, mine.Hp); // 3-2=1
+        Assert.Equal(7, mine.Hp); // 3-1=2
         Assert.Equal(6, other.Hp);
         Assert.Equal(6, theirs.Hp);
-        g.Hurt(mine, 2);
-        Assert.Equal(8, mine.Hp); // 2-2=0。0 未満にはならない
+        g.Hurt(mine, 1);
+        Assert.Equal(7, mine.Hp); // 1-1=0。0 未満にはならない
 
-        // スペルのダメージ（全体に3）でも2減る
+        // スペルのダメージ（全体に3）でも1減る
         CastCard(g, 1, AreaThree, Target.None);
-        Assert.Equal(7, mine.Hp); // 3-2=1
+        Assert.Equal(5, mine.Hp); // 3-1=2
         Assert.Equal(3, other.Hp);
         Assert.Equal(3, theirs.Hp);
     }
 
-    // 補強の【装甲:2】: 戦闘で受けるダメージも、攻撃してくるユニットごとに2減る。反撃のダメージは減らない（相手のユニットだから）
+    // 補強の【装甲:1】: 戦闘で受けるダメージも、攻撃してくるユニットごとに1減る。反撃のダメージは減らない（相手のユニットだから）
     [Fact, Covers(133)]
     public void ReinforceArmor_ReducesUnitCombatDamage()
     {
         var g = NewGame(6);
         StackDeck(g, 0, 10);
         var mine = Put(g, 0, Row.Front, 0, V(1, 2, 9));
-        var attacker = Put(g, 1, Row.Front, 0, V(3, 3, 9));
+        var attacker = Put(g, 1, Row.Front, 0, V(3, 4, 9));
         Cast(g, 0, 133, Target.Slot(Row.Front, 0));
         g.Battle(1);
-        Assert.Equal(8, mine.Hp); // 3-2=1
+        Assert.Equal(6, mine.Hp); // 4-1=3
         Assert.Equal(7, attacker.Hp); // 反撃の 2 は減らない
     }
 
@@ -1088,9 +1088,9 @@ public partial class CardScenarioTests
         var weak = Put(g, 0, Row.Rear, 0, Card.Unit("射撃1（試験用）", 2, 1, 9, Keyword.Shooter));
         Put(g, 0, Row.Front, 0, V(4, 4, 9));
         Put(g, 1, Row.Front, 0, Get(16)); // 毒蛇 2/1
-        Cast(g, 1, 133, Target.Slot(Row.Front, 0)); // 相手の補強：毒蛇に【装甲:2】
+        Cast(g, 1, 133, Target.Slot(Row.Front, 0)); // 相手の補強：毒蛇に【装甲:1】
         g.Battle(0);
-        Assert.Null(g.At(1, Row.Front, 0)); // 前衛の 4-2=2 で倒れる。射撃は 1-2<0 で 0
+        Assert.Null(g.At(1, Row.Front, 0)); // 前衛の 4-1=3 で倒れる。射撃は 1-1=0
         Assert.Null(g.At(0, Row.Front, 0)); // 前衛は道連れ
         Assert.Same(weak, g.At(0, Row.Rear, 0)); // 0ダメージの射撃は道連れにならない
     }
