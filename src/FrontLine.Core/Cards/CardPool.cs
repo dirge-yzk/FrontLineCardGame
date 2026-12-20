@@ -32,7 +32,7 @@ public static class CardPool
     private static IReadOnlyList<Card>? _tokens;
 
     /// <summary>セットの名前（<see cref="Card.Set"/>）</summary>
-    public static string SetName(int set) => set switch { 1 => "栄光と暗黒", 2 => "陰謀と錬金", 3 => "信仰と略奪", 4 => "遊牧と城塞", 5 => "繁栄と没落", 6 => "道化と狂気", ExSet1 => "EX1", 7 => "機巧と森羅（仮）", _ => $"セット{set}" };
+    public static string SetName(int set) => set switch { 1 => "栄光と暗黒", 2 => "陰謀と錬金", 3 => "信仰と略奪", 4 => "遊牧と城塞", 5 => "繁栄と没落", 6 => "道化と狂気", ExSet1 => "EX1", 7 => "自然と機械", _ => $"セット{set}" };
 
     // ---------------- 第三弾「信仰と略奪」（docs/expansion-03.md） ----------------
 
