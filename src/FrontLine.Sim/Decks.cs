@@ -25,11 +25,23 @@ internal sealed class Deck : Dictionary<Card, int>
     /// <summary>必ず入れるカード（--require=No:枚数,...）。専用のデッキを探す時に使う。山登りの入れ替えと出発点にだけ効く</summary>
     public static Dictionary<int, int> Require = new();
 
+    /// <summary>
+    /// コストの縛り（--curve=平均:重さ:枚数）：平均コストを MaxAvgCost 以下、コスト HeavyCost 以上を MaxHeavy 枚以下にする。
+    /// 何もできないターンが続く重いデッキを避ける。MaxAvgCost が 0 なら縛りなし。山登りの入れ替えと出発点にだけ効く
+    /// </summary>
+    public static double MaxAvgCost;
+    public static int HeavyCost = 6;
+    public static int MaxHeavy = int.MaxValue;
+
+    public double AvgCost => Size == 0 ? 0 : (double)this.Sum(x => x.Key.Cost * x.Value) / Size;
+    public int HeavyCount => this.Where(x => x.Key.Cost >= HeavyCost).Sum(x => x.Value);
+    private bool MeetsCurve => MaxAvgCost <= 0 || (AvgCost <= MaxAvgCost + 1e-9 && HeavyCount <= MaxHeavy);
+
     public int ThemeCount => this.Where(x => x.Key.Set == ThemeSet).Sum(x => x.Value);
     private int CountNo(int no) => this.Where(x => x.Key.No == no).Sum(x => x.Value);
     private bool MeetsRequire => Require.All(kv => CountNo(kv.Key) >= kv.Value);
     private bool MeetsTheme => ThemeSet == 0 || ThemeCount >= ThemeMin;
-    public bool MeetsRule => MeetsTheme && MeetsRequire;
+    public bool MeetsRule => MeetsTheme && MeetsRequire && MeetsCurve;
 
     /// <summary>
     /// 縛りを満たすまで直す。必ず入れるカードが足りなければ、ほかのカードを1枚抜いて入れる。
@@ -54,6 +66,16 @@ internal sealed class Deck : Dictionary<Card, int>
             if (adds.Count == 0) break;
             if (others.Count > 0 && d.Size >= 20) d.Inc(rng.Choice(others), -1);
             d.Inc(rng.Choice(adds));
+        }
+        // コストの縛り：一番重いカード（必ず入れるカードは除く）を抜き、コスト3以下のカードを入れる。抜いたのが縛りのセットなら、同じセットから
+        for (int guard = 0; !d.MeetsCurve && guard < 200; guard++)
+        {
+            var heavy = d.Keys.Where(c => !Require.ContainsKey(c.No)).OrderByDescending(c => c.Cost).FirstOrDefault();
+            if (heavy is null) break;
+            d.Inc(heavy, -1);
+            var light = CardPool.InPlay.Where(c => c.Cost <= 3 && d.CanAdd(c) && (heavy.Set != ThemeSet || ThemeSet == 0 || c.Set == ThemeSet)).ToList();
+            if (light.Count == 0) light = CardPool.InPlay.Where(c => c.Cost <= 3 && d.CanAdd(c)).ToList();
+            if (light.Count > 0) d.Inc(rng.Choice(light));
         }
         return d;
     }

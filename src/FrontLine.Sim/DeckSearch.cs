@@ -143,7 +143,8 @@ internal static class DeckSearch
         for (int tries = 0; ; tries++)
         {
             var d = MutateOnce(src, rng, values);
-            if (d.MeetsRule || tries >= 100) return d;
+            if (d.MeetsRule) return d;
+            if (tries >= 100) return new Deck(src); // 縛りを満たす候補が作れなければ、元のまま（縛りを破るデッキを返さない）
         }
     }
 

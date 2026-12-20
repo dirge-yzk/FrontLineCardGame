@@ -37,6 +37,16 @@ if (args.FirstOrDefault(x => x.StartsWith("--require=")) is { } reqArg)
     args = args.Where(x => x != reqArg).ToArray();
 }
 
+// --curve=3.8:6:4：山登りで探すデッキの平均コストを3.8以下、コスト6以上を4枚以下にする（deck-search と meta に効く）
+if (args.FirstOrDefault(x => x.StartsWith("--curve=")) is { } curveArg)
+{
+    var t = curveArg["--curve=".Length..].Split(':');
+    Deck.MaxAvgCost = double.Parse(t[0], System.Globalization.CultureInfo.InvariantCulture);
+    Deck.HeavyCost = int.Parse(t[1]);
+    Deck.MaxHeavy = int.Parse(t[2]);
+    args = args.Where(x => x != curveArg).ToArray();
+}
+
 // --ai=npc：測定の AI を、ゲームの NPC と同じ AI（勝ち切り・負け筋の読みつき）にする。既定は測定用の AI
 if (args.FirstOrDefault(x => x.StartsWith("--ai=")) is { } aiArg)
 {
@@ -58,6 +68,7 @@ return args.Length == 0 ? Usage() : args[0] switch
     "curve-search" => CurveSearch.Run(args[1..]),
     "meta" => Meta.Run(args[1..]),
     "match" => Match(args[1..]),
+    "pass-rate" => PassRate.Run(args[1..]),
     "bench" => Bench(args[1..]),
     "cards" => Cards(),
     "play-rate" => PlayRate.Run(args[1..]),
@@ -88,6 +99,10 @@ static int Usage()
               AI の改善案を今の AI と対戦させる（席とデッキを入れ替えた2試合で1組）。案は AiDuel.cs の Variants
           play-rate <No> [試合数=100000] [種=1]
               そのカードをプレイした側・しなかった側の勝率と、プレイしたターン（重いカードが手札で腐っていないか）
+          pass-rate <試合数> <デッキ1> <デッキ2> …
+              デッキの総当たり（先手・後手半分ずつ）で、勝率と、1枚も出さなかった自分のターンの割合（全体・ターン10まで）、平均コスト
+          --curve=3.8:6:4（deck-search と meta に付けられる）
+              探すデッキの平均コストを3.8以下、コスト6以上を4枚以下にする
           --sets=1,2（どのコマンドにも付けられる）
               測定に使うセットを絞る（1 = 栄光と暗黒（基本セット）、2 = 陰謀と錬金、3 = 信仰と略奪、4 = 遊牧と城塞、5 = 繁栄と没落、6 = 道化と狂気。既定はすべて）
           --exclude=78,79（どのコマンドにも付けられる）
