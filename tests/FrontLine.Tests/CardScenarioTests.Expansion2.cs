@@ -141,7 +141,7 @@ public partial class CardScenarioTests
         Assert.Equal(2, g.Hand[0].Count);
     }
 
-    // 吸魂: 3ダメージ。自分のライフを2回復する（倒したかどうかに関わらず）
+    // 吸魂: 3ダメージ。自分のライフを3回復する（倒したかどうかに関わらず）
     [Fact, Covers(84)]
     public void SoulDrain_DamagesAndHeals()
     {
@@ -150,14 +150,14 @@ public partial class CardScenarioTests
         Put(g, 1, Row.Front, 0, V(2, 2, 3));
         Cast(g, 0, 84, Target.Slot(Row.Front, 0));
         Assert.Null(g.At(1, Row.Front, 0));
-        Assert.Equal(12, g.Life[0]);
+        Assert.Equal(13, g.Life[0]);
 
         g = NewGame();
         g.Life[0] = 10;
         var e = Put(g, 1, Row.Front, 0, V(5, 3, 9));
         Cast(g, 0, 84, Target.Slot(Row.Front, 0));
         Assert.Equal(6, e.Hp);
-        Assert.Equal(12, g.Life[0]);
+        Assert.Equal(13, g.Life[0]);
     }
 
     // ====================================================================
@@ -175,18 +175,20 @@ public partial class CardScenarioTests
         Assert.Single(g.Hand[0]);
     }
 
-    // 奸臣: 自分の他のユニットが破壊されるたび +1/+1。相手のユニットと、破壊待ちの間は反応しない
+    // 奸臣（2/4。【速攻】なし）: 自分の他のユニットが破壊されるたび +1/+1。相手のユニットと、破壊待ちの間は反応しない
     [Fact, Covers(87)]
     public void Traitor_GrowsWhenAllyDies()
     {
         var g = NewGame();
+        Assert.False(Get(87).Has(Keyword.Charge));
         var t = Put(g, 0, Row.Rear, 0, Get(87));
+        Assert.Equal((2, 4), (t.Atk, t.Hp));
         Put(g, 0, Row.Front, 1, V(1, 1, 2));
         Put(g, 1, Row.Front, 0, V(1, 1, 2));
         g.Kill(new Pos(0, Row.Front, 1));
-        Assert.Equal((2, 5, 5), (t.Atk, t.Hp, t.MaxHp));
+        Assert.Equal((3, 5, 5), (t.Atk, t.Hp, t.MaxHp));
         g.Kill(new Pos(1, Row.Front, 0)); // 相手のユニット
-        Assert.Equal(2, t.Atk);
+        Assert.Equal(3, t.Atk);
 
         g = NewGame();
         t = Put(g, 0, Row.Rear, 0, Get(87));
@@ -196,21 +198,35 @@ public partial class CardScenarioTests
         Assert.Equal(0, t.Hp); // 生き返らない
     }
 
-    // 死士: 破壊されたら（前衛でも後衛でも）同じ列の相手の前衛に5
+    // 死士（3/1【道連れ】）: 破壊されても、同じ列の相手の前衛にダメージを与えない（前でも後ろでも）
     [Fact, Covers(88)]
-    public void Deathsworn_HitsSameColumnEnemyFront()
+    public void Deathsworn_HasNoEffectOnDeath()
     {
         var g = NewGame();
         Put(g, 0, Row.Front, 0, Get(88));
         var e = Put(g, 1, Row.Front, 0, V(5, 3, 9));
         g.Kill(new Pos(0, Row.Front, 0));
-        Assert.Equal(4, e.Hp);
+        Assert.Equal(9, e.Hp);
 
         g = NewGame();
         Put(g, 0, Row.Rear, 0, Get(88));
         e = Put(g, 1, Row.Front, 0, V(5, 3, 9));
         g.Kill(new Pos(0, Row.Rear, 0));
-        Assert.Equal(4, e.Hp);
+        Assert.Equal(9, e.Hp);
+    }
+
+    // 死士: 【道連れ】で、戦闘の相手を耐久9でも道連れにする（3ダメージを与えれば破壊）。自分も反撃の3で倒れる
+    [Fact, Covers(88)]
+    public void Deathsworn_PoisonTakesBigEnemyWithIt()
+    {
+        var g = NewGame();
+        var d = Get(88);
+        Assert.Equal((3, 1, true), (d.Atk, d.Hp, d.Has(Keyword.Poison)));
+        Put(g, 0, Row.Front, 0, d);
+        Put(g, 1, Row.Front, 0, V(5, 3, 9));
+        g.Battle(0);
+        Assert.Null(g.At(1, Row.Front, 0)); // 9-3=6 でも道連れで破壊
+        Assert.Null(g.At(0, Row.Front, 0)); // 3 の反撃で倒れる
     }
 
     // 落武者: 4/5【撤退】。出したターンは本体を攻撃できず、破壊されたら手札に戻る

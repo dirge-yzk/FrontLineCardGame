@@ -141,18 +141,19 @@ public partial class CardScenarioTests
         Assert.NotEqual("猟犬", g.At(0, Row.Front, 1)!.Card.Name); // 埋まっている列には出ない
     }
 
-    // 放牧: 攻撃力3以下の相手のユニットを0/1の羊にする（持ち主はそのまま）。破壊ではないので、破壊された時の効果・【撤退】は働かない。【禁呪】は対象にならない
+    // 放牧（5コスト）: 相手のユニットを0/1の羊にする（攻撃力の上限なし。持ち主はそのまま）。破壊ではないので、破壊された時の効果・【撤退】は働かない。【禁呪】は対象にならない
     [Fact, Covers(145)]
     public void Pasture_TurnsUnitIntoSheep()
     {
         var g = NewGame();
+        Assert.Equal(5, Get(145).Cost);
         StackDeck(g, 1, 3);
         var spy = Put(g, 1, Row.Front, 0, Get(86)); // 密使（破壊されたら1枚引く）
         Put(g, 1, Row.Rear, 0, Get(14)); // 斥候 2/2【撤退】
         Put(g, 1, Row.Front, 1, Get(110)); // 聖騎士【禁呪】
-        Put(g, 1, Row.Front, 2, Get(89)); // 落武者 4/3：攻撃力4は対象にならない
+        Put(g, 1, Row.Front, 2, Get(89)); // 落武者 4/5【撤退】：攻撃力4でも対象になる
         Assert.DoesNotContain(Target.Slot(Row.Front, 1), g.Targets(0, Get(145)));
-        Assert.DoesNotContain(Target.Slot(Row.Front, 2), g.Targets(0, Get(145)));
+        Assert.Contains(Target.Slot(Row.Front, 2), g.Targets(0, Get(145)));
         Cast(g, 0, 145, Target.Slot(Row.Front, 0));
         var sheep = g.At(1, Row.Front, 0)!;
         Assert.Equal(("羊", 0, 1, 1), (sheep.Card.Name, sheep.Atk, sheep.Hp, sheep.Owner));
@@ -160,6 +161,10 @@ public partial class CardScenarioTests
         Cast(g, 0, 145, Target.Slot(Row.Rear, 0));
         Assert.Equal("羊", g.At(1, Row.Rear, 0)!.Card.Name);
         Assert.Empty(g.Hand[1]); // 【撤退】で手札に戻らない
+        Cast(g, 0, 145, Target.Slot(Row.Front, 2));
+        var big = g.At(1, Row.Front, 2)!;
+        Assert.Equal(("羊", 0, 1), (big.Card.Name, big.Atk, big.Hp)); // 攻撃力4の落武者も羊になる
+        Assert.Empty(g.Hand[1]);
         _ = spy;
     }
 
@@ -198,53 +203,66 @@ public partial class CardScenarioTests
         Assert.Equal(4, slit.Atk);
     }
 
-    // 補強: 対象の自分のユニットを +0/+4、1枚引く
+    // 補強: 対象の自分のユニット1体に【装甲:2】と【再生:2】を与える（場にある限り）、1枚引く。攻撃力・耐久力は変わらない
     [Fact, Covers(133)]
-    public void Reinforce_GrowsAndDraws()
+    public void Reinforce_GrantsArmorRegenAndDraws()
     {
         var g = NewGame();
         StackDeck(g, 0, 3);
-        var u = Put(g, 0, Row.Front, 0, V(3, 3, 3));
+        var u = Put(g, 0, Row.Front, 0, V(3, 3, 5));
+        var other = Put(g, 0, Row.Front, 1, V(3, 3, 5));
         Cast(g, 0, 133, Target.Slot(Row.Front, 0));
-        Assert.Equal((3, 7, 7), (u.Atk, u.Hp, u.MaxHp));
+        Assert.Equal((3, 5, 5), (u.Atk, u.Hp, u.MaxHp));
+        Assert.Equal((2, 2), (u.Armor, u.GrantedRegen));
+        Assert.Equal((0, 0), (other.Armor, other.GrantedRegen)); // 対象だけ
         Assert.Single(g.Hand[0]);
+        Assert.Equal([Target.Slot(Row.Front, 0), Target.Slot(Row.Front, 1)], g.Targets(0, Get(133)));
     }
 
-    // 籠城: 自分のユニットすべてに【装甲:1】（場にある限り。【禁呪】は除く）、1枚引く
+    // 籠城: 自分のユニットすべてに【再生:1】（場にある限り。【禁呪】は除く）、1枚引く。【装甲】はもう与えない
     [Fact, Covers(147)]
-    public void Siege_GrantsArmorToAllOwnAndDraws()
+    public void Siege_GrantsRegenToAllOwnAndDraws()
     {
         var g = NewGame();
         StackDeck(g, 0, 3);
-        var a = Put(g, 0, Row.Front, 0, V(3, 3, 3));
-        var b = Put(g, 0, Row.Rear, 1, V(3, 3, 3));
+        var a = Put(g, 0, Row.Front, 0, V(3, 3, 5));
+        var b = Put(g, 0, Row.Rear, 1, V(3, 3, 5));
         var paladin = Put(g, 0, Row.Front, 2, Get(110)); // 聖騎士 4/4【禁呪】
-        var e = Put(g, 1, Row.Front, 0, V(3, 3, 3));
+        var e = Put(g, 1, Row.Front, 0, V(3, 3, 5));
         Cast(g, 0, 147, Target.None);
-        Assert.Equal((1, 1, 0, 0), (a.Armor, b.Armor, paladin.Armor, e.Armor));
-        Assert.Equal((3, 3), (a.Atk, a.Hp));
+        Assert.Equal((1, 1, 0, 0), (a.GrantedRegen, b.GrantedRegen, paladin.GrantedRegen, e.GrantedRegen));
+        Assert.Equal((0, 0, 0, 0), (a.Armor, b.Armor, paladin.Armor, e.Armor)); // 【装甲】は与えない
+        Assert.Equal((3, 5), (a.Atk, a.Hp));
         Assert.Single(g.Hand[0]);
         g.Hurt(a, 3);
         g.Hurt(paladin, 3);
-        Assert.Equal((1, 1), (a.Hp, paladin.Hp)); // 3-1=2。【禁呪】は軽減されない
+        g.Hurt(e, 3);
+        Assert.Equal((2, 1, 2), (a.Hp, paladin.Hp, e.Hp)); // ダメージは軽減されない
+        g.EndTurn(0);
+        Assert.Equal((3, 1, 2), (a.Hp, paladin.Hp, e.Hp)); // 【再生:1】で +1。【禁呪】と相手のユニットは癒えない
         g.Turn = 6;
         g.EndTurn(1);
-        Assert.Equal(1, g.Clone().At(0, Row.Rear, 1)!.Armor); // 切れない。AI の読みの複製にも残る
+        Assert.Equal(4, a.Hp); // 切れない。相手のターン終了時にも効く
+        Assert.Equal(1, g.Clone().At(0, Row.Front, 1)!.GrantedRegen); // AI の読みの複製にも残る（後衛 b は自分のターン終了時に前へ出ている）
     }
 
-    // AI：籠城で得た【装甲】を盤面の評価に数える
-    [Fact, Covers(147)]
-    public void Ai_ValuesGrantedArmor()
+    // AI：補強で得た【装甲:2】【再生:2】、籠城で得た【再生:1】を盤面の評価に数える（装甲 1.2 と再生 0.8 を1点ごとに足す）
+    [Fact, Covers(133), Covers(147)]
+    public void Ai_ValuesGrantedArmorAndRegen()
     {
         var g = NewGame();
         StackDeck(g, 0, 3);
         var a = Put(g, 0, Row.Front, 0, V(3, 3, 3));
-        double before = FrontLine.Core.Ai.SearchAi.UnitValue(g, new Pos(0, Row.Front, 0), a);
+        var pos = new Pos(0, Row.Front, 0);
+        double before = FrontLine.Core.Ai.SearchAi.UnitValue(g, pos, a);
+        Cast(g, 0, 133, Target.Slot(Row.Front, 0));
+        double afterReinforce = FrontLine.Core.Ai.SearchAi.UnitValue(g, pos, a);
+        Assert.Equal(2 * 1.2 + 2 * 0.8, afterReinforce - before, 6); // 4.0
         Cast(g, 0, 147, Target.None);
-        Assert.True(FrontLine.Core.Ai.SearchAi.UnitValue(g, new Pos(0, Row.Front, 0), a) > before + 1);
+        Assert.Equal(1 * 0.8, FrontLine.Core.Ai.SearchAi.UnitValue(g, pos, a) - afterReinforce, 6);
     }
 
-    // 櫓（同じ列 +0/+2）・射楼（同じ列に【射撃】【先制攻撃】）
+    // 櫓（同じ列 +0/+2）・射楼（【装甲:1】。同じ列の他の自分のユニットに【射撃】を与える。【先制攻撃】は与えない）
     [Fact, Covers(135), Covers(137)]
     public void ColumnAuras()
     {
@@ -255,10 +273,13 @@ public partial class CardScenarioTests
         Assert.Equal((5, 3, 4), (same.Hp, adj.Hp, tower.Hp));
 
         g = NewGame();
-        Put(g, 0, Row.Front, 0, Get(137)); // 射楼：同じ列の他の自分のユニットは【射撃】【先制攻撃】
+        var lodge = Put(g, 0, Row.Front, 0, Get(137)); // 射楼 0/4：同じ列の他の自分のユニットは【射撃】を持つ
+        Assert.Equal((1, 0, 4), (Get(137).Cost, lodge.Atk, lodge.Hp));
+        Assert.Equal(1, lodge.Armor);
         same = Put(g, 0, Row.Rear, 0, V(3, 3, 3));
         adj = Put(g, 0, Row.Rear, 1, V(3, 3, 3));
-        Assert.Equal((true, true, false, 3), (same.Has(Keyword.Shooter), same.Has(Keyword.FirstStrike), adj.Has(Keyword.Shooter), same.Atk));
+        Assert.Equal((true, false, false, 3), (same.Has(Keyword.Shooter), same.Has(Keyword.FirstStrike), adj.Has(Keyword.Shooter), same.Atk));
+        Assert.False(lodge.Has(Keyword.Shooter)); // 射楼自身は持たない
         var e = Put(g, 1, Row.Front, 0, V(3, 0, 9));
         g.Battle(0);
         Assert.Equal(9 - 3, e.Hp); // 射楼（0/4）は0、後衛から撃つ3
@@ -357,5 +378,55 @@ public partial class CardScenarioTests
         Cast(g, 0, 138, Target.None);
         g.Battle(0);
         Assert.Equal(14, g.Life[1]);
+    }
+
+    // 補強・籠城で得た【再生】: 両者のターン終了時にダメージを取り除く（最大耐久まで）。複製（AI の読み）にも残り、場を離れると消える
+    [Fact, Covers(133), Covers(147)]
+    public void GrantedRegen_HealsAtBothTurnEndsAndLastsWhileOnField()
+    {
+        var g = NewGame();
+        StackDeck(g, 0, 5);
+        var u = Put(g, 0, Row.Front, 0, V(3, 3, 6));
+        u.Hp = 1;
+        Cast(g, 0, 133, Target.Slot(Row.Front, 0)); // 【再生:2】
+        g.EndTurn(1); // 相手のターン終了時にも癒える
+        Assert.Equal(3, u.Hp);
+        g.EndTurn(0); // 自分のターン終了時
+        Assert.Equal(5, u.Hp);
+
+        // 複製（AI の読み）にも残り、複製のターン終了でも癒える。元の盤面は変わらない
+        var clone = g.Clone();
+        var cu = clone.At(0, Row.Front, 0)!;
+        Assert.Equal((2, 2), (cu.GrantedRegen, cu.Armor));
+        clone.EndTurn(0);
+        Assert.Equal(6, cu.Hp); // 5+2 でも最大耐久まで
+        Assert.Equal(5, u.Hp);
+
+        // 補強と籠城は重なる：2+1 = 3
+        Cast(g, 0, 147, Target.None);
+        Assert.Equal(3, u.GrantedRegen);
+        u.Hp = 1;
+        g.EndTurn(0);
+        Assert.Equal(4, u.Hp);
+    }
+
+    // 補強で【再生】を得た【撤退】のユニットが場を離れて、また出されたら、【装甲】も【再生】もない（場にある限りの効果）
+    [Fact, Covers(133)]
+    public void GrantedRegen_VanishesWhenUnitLeavesField()
+    {
+        var g = NewGame();
+        StackDeck(g, 0, 5);
+        var u = PlaceUnit(g, 0, Get(14), Row.Front, 0); // 斥候 2/2【撤退】
+        Cast(g, 0, 133, Target.Slot(Row.Front, 0));
+        Assert.Equal((2, 2), (u.Armor, u.GrantedRegen));
+        g.Kill(new Pos(0, Row.Front, 0));
+        Assert.Contains(Get(14), g.Hand[0]); // 【撤退】で手札に戻る
+        g.Place(0, Get(14), Target.Slot(Row.Front, 0));
+        var again = g.At(0, Row.Front, 0)!;
+        Assert.NotSame(u, again);
+        Assert.Equal((0, 0), (again.Armor, again.GrantedRegen));
+        again.Hp = 1;
+        g.EndTurn(0);
+        Assert.Equal(1, again.Hp);
     }
 }

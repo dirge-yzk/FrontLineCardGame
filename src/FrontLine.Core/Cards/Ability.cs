@@ -41,6 +41,8 @@ public abstract class Ability
 
     /// <summary>相手の戦闘の間だけの攻撃の増加（相手ターン+N）</summary>
     public virtual int DefendAtkBonus => 0;
+    /// <summary>相手の戦闘の間だけ持つキーワード能力（前哨）</summary>
+    public virtual Keyword DefendKeywords => Keyword.None;
 
     /// <summary>このユニットの側のプレイヤーがスペルを使った時（効果の解決より前）</summary>
     public virtual void OnControllerCastSpell(Game g, Unit self) { }

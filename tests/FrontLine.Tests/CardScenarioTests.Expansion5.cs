@@ -40,14 +40,15 @@ public partial class CardScenarioTests
         Assert.Equal(2, e.Atk);
     }
 
-    // 【衰弱】はダメージではないので、籠城で得た【装甲】の軽減を受けない
+    // 【衰弱】はダメージではないので、補強で得た【装甲】の軽減を受けない
     [Fact, Covers(160)]
     public void Plague_IgnoresGrantedArmor()
     {
         var g = NewGame();
-        Put(g, 0, Row.Front, 0, Get(160)); // 1/3
+        StackDeck(g, 1, 3);
+        Put(g, 0, Row.Front, 0, Get(160)); // 2/3
         var e = Put(g, 1, Row.Front, 0, V(3, 3, 5));
-        Cast(g, 1, 147, Target.None); // 籠城：【装甲:2】
+        Cast(g, 1, 133, Target.Slot(Row.Front, 0)); // 補強：【装甲:2】
         g.Battle(0);
         Assert.Equal((1, 3), (e.Atk, e.Hp));
     }
@@ -148,14 +149,61 @@ public partial class CardScenarioTests
         Assert.Equal(3 + 1 - 2, g.StartTurn());
     }
 
-    // 金庫番: プレイした時、このターンのマナ +2（手番の側が受け取る）
+    // 金庫番（4コスト 1/6）: そのターンのプレイヤーの残りのマナ1につき +1/+0。プレイ時のマナ +2 はない
     [Fact, Covers(155)]
-    public void Treasurer_GainsManaThisTurn()
+    public void Treasurer_AtkFollowsRemainingMana()
     {
-        var g = NewGame();
-        PlaceUnit(g, 0, Get(155), Row.Front, 0);
-        Assert.Equal(2, g.TakeManaGain(0));
+        var g = NewGame(4);
+        StackDeck(g, 0, 5);
+        Assert.Equal((4, 1, 6), (Get(155).Cost, Get(155).Atk, Get(155).Hp));
+        var t = PlaceUnit(g, 0, Get(155), Row.Front, 0);
+        Assert.Equal(0, g.TakeManaGain(0)); // プレイ時のマナ +2 はない
         Assert.Equal(0, g.NextTurnMana[0]);
+        Assert.Equal(0, g.ActiveMana);
+        Assert.Equal(1, t.Atk); // ターン外は残りのマナ0
+
+        int mana = g.StartTurn(); // ターン5：基本3 + 場のユニット1
+        Assert.Equal(4, mana);
+        Assert.Equal(4, g.ActiveMana);
+        Assert.Equal(5, t.Atk); // 1 + 残り4
+
+        // コスト2のユニットを出すと、残りが2になる
+        var c = Hold(g, 0, V(2, 1, 2));
+        g.Play(0, c, Target.Slot(Row.Front, 1));
+        Assert.Equal(2, g.ActiveMana);
+        Assert.Equal(3, t.Atk);
+
+        // 金貨袋（0コスト、このターンのマナ +3）で残りが 2+3 になる
+        var pouch = Hold(g, 0, Get(148));
+        g.Play(0, pouch, Target.None);
+        Assert.Equal(5, g.ActiveMana);
+        Assert.Equal(6, t.Atk);
+
+        // ターン終了で0に戻る
+        g.EndTurn(0);
+        Assert.Equal(0, g.ActiveMana);
+        Assert.Equal(1, t.Atk);
+    }
+
+    // 金庫番: 相手のターンでは、相手の残りのマナを数える
+    [Fact, Covers(155)]
+    public void Treasurer_CountsOpponentsRemainingManaOnTheirTurn()
+    {
+        var g = NewGame(5);
+        StackDeck(g, 1, 5);
+        var t = PlaceUnit(g, 0, Get(155), Row.Front, 0);
+        Put(g, 1, Row.Front, 0, V(1, 1, 2));
+        int mana = g.StartTurn(); // ターン6はプレイヤー1：基本3 + 場のユニット2
+        Assert.Equal(1, g.CurrentPlayer);
+        Assert.Equal(5, mana);
+        Assert.Equal(5, g.ActiveMana);
+        Assert.Equal(6, t.Atk); // 1 + 相手の残り5
+        var c = Hold(g, 1, V(3, 1, 3));
+        g.Play(1, c, Target.Slot(Row.Front, 1));
+        Assert.Equal(2, g.ActiveMana);
+        Assert.Equal(3, t.Atk);
+        g.EndTurn(1);
+        Assert.Equal(1, t.Atk);
     }
 
     // 闇市: 自分のターン開始時、自分に1ダメージ、1枚多く引き、マナ +1
@@ -204,19 +252,23 @@ public partial class CardScenarioTests
     // 貧民街：ライフの条件と、自分へのダメージ
     // ====================================================================
 
-    // 汚染水: 相手のユニットを -2/-0（永続。攻撃力は0で止まる）。1枚引く
+    // 汚染水（1コスト）: 相手のユニット1体を -3/-0（永続。攻撃力は0で止まる）。衰弱もドローもない
     [Fact, Covers(161)]
     public void TaintedWater_Weakens()
     {
         var g = NewGame();
         StackDeck(g, 0, 3);
-        var e = Put(g, 1, Row.Front, 0, V(3, 3, 5));
+        var e = Put(g, 1, Row.Front, 0, V(4, 5, 5));
         var f = Put(g, 1, Row.Front, 1, V(3, 1, 5));
         Cast(g, 0, 161, Target.Slot(Row.Front, 0));
         Cast(g, 0, 161, Target.Slot(Row.Front, 1));
-        Assert.Equal((1, 5, 5), (e.Atk, e.Hp, e.MaxHp));
+        Assert.Equal((2, 5, 5), (e.Atk, e.Hp, e.MaxHp));
         Assert.Equal((0, 5), (f.Atk, f.Hp));
-        Assert.Equal(2, g.Hand[0].Count);
+        Assert.Empty(g.Hand[0]); // 引かない
+        Assert.Equal(3, g.Deck[0].Count);
+        Assert.False(e.Has(Keyword.Plague)); // 【衰弱】は与えない
+        g.EndTurn(0);
+        Assert.Equal(2, e.Atk); // 永続
     }
 
     // 一揆: ライフで負けていれば、その差のダメージ（相手を自分と同じライフにする）

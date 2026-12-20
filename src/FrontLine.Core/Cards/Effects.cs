@@ -417,13 +417,12 @@ public sealed class DamageAllByOwnAtk : SpellEffect
     }
 }
 
-/// <summary>対象が相手の設置なら墓地に置く。自分のユニットなら +A/+H（場にある限り）。焼き討ち</summary>
-public sealed class BurnInstallationOrGrow(int atk, int hp) : SpellEffect
+/// <summary>相手の設置があれば墓地に置き、なければ相手に N ダメージ（自分の設置は数えない）。焼き討ち</summary>
+public sealed class BurnInstallationOrFace(int damage) : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
     {
-        if (t.Kind == TargetKind.Spell) g.RemoveInstallation(1 - p);
-        else if (g.At(p, t.Row, t.Col) is { } u) g.GrowUnit(u, atk, hp);
+        if (!g.RemoveInstallation(1 - p)) g.DamageEnemyFace(p, damage);
         g.Refresh();
     }
 }
@@ -448,23 +447,24 @@ public sealed class DiscardRandom(int count) : SpellEffect
     }
 }
 
-/// <summary>自分のユニットすべてに【装甲:N】を与える（場にある限り。【禁呪】には効かない）。籠城</summary>
-public sealed class GrantArmorAllOwn(int amount) : SpellEffect
+/// <summary>自分のユニットすべてに【再生:N】を与える（場にある限り。【禁呪】には効かない）。籠城</summary>
+public sealed class GrantRegenAllOwn(int amount) : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
     {
         foreach (var (_, u) in g.UnitsOf(p).ToList())
-            if (!u.Has(Keyword.Untargetable)) g.GrantArmor(u, amount);
+            if (!u.Has(Keyword.Untargetable)) g.GrantRegen(u, amount);
     }
 }
 
-/// <summary>対象の自分のユニットを +A/+H（期限なし）。補強</summary>
-public sealed class GrowOwnTarget(int atk, int hp) : SpellEffect
+/// <summary>対象の自分のユニットに【装甲:A】と【再生:R】を与える（場にある限り）。補強</summary>
+public sealed class GrantArmorRegenTarget(int armor, int regen) : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
     {
-        if (g.At(p, t.Row, t.Col) is { } u) g.GrowUnit(u, atk, hp);
-        g.Refresh();
+        if (g.At(p, t.Row, t.Col) is not { } u) return;
+        g.GrantArmor(u, armor);
+        g.GrantRegen(u, regen);
     }
 }
 
@@ -621,15 +621,6 @@ public sealed class Factory(Card token) : Installation
     public override void OnOwnerTurnEnd(Game g, int owner) => g.Summon(owner, Row.Front, 0, Token);
 
     public override double AiValue(Game g, int owner) => g.At(owner, Row.Front, 0) is null ? 3.0 : 2.0;
-}
-
-/// <summary>対象の相手のユニットにキーワード能力を与える（場にある限り）。汚染水の【衰弱】</summary>
-public sealed class GrantKeywordEnemyTarget(Keyword keyword) : SpellEffect
-{
-    public override void Resolve(Game g, int p, Target t)
-    {
-        if (g.At(1 - p, t.Row, t.Col) is { } u) g.GrantKeyword(u, keyword);
-    }
 }
 
 /// <summary>対象の自分のユニットに【成長:N】を与える。森の祝福</summary>

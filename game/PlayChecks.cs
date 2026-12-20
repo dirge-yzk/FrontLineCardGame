@@ -155,7 +155,7 @@ public partial class Main
                 Check(first.Position.X>260&&last.End.X<1100&&Mathf.IsEqualApprox(first.Position.X+last.End.X,1440),"centered spells");
                 if(count>1)Check(first.End.X<SpellRect(Human,1,count).Position.X,"separate spells");
             }
-            g.Put(1,Row.Front,0,new Unit(byNo[2].E,4,1,0));
+            g.Put(1,Row.Front,0,new Unit(byNo[24].E,4,1,0)); // 英雄 2/4（針鼠は【装甲:1】で雷撃が足りない）
             Refresh();
             BeginDrag(0);
             Release(Slot(0,1).GetCenter());

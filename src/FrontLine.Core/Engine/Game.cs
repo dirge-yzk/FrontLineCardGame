@@ -35,6 +35,11 @@ public sealed class Game
     public readonly int[] NextTurnMana = new int[2];
     /// <summary>このターンに増えたマナ（金貨袋）。手番の側（AI・GameSession）が TakeManaGain で受け取って使えるマナに足す</summary>
     public readonly int[] ManaGain = new int[2];
+    /// <summary>
+    /// 手番のプレイヤーの残りのマナ（金庫番）。StartTurn で決め、Play で使った分を引き、GainMana で足す。ターン終了時に0にする。
+    /// 使えるマナそのものは手番の側（AI・GameSession）が持つ。これは盤面の効果が読むための写し
+    /// </summary>
+    public int ActiveMana;
     /// <summary>設置の上の印の数（大聖堂の祈り・宝の地図の宝）。設置が場を離れると0に戻る</summary>
     public readonly int[] Marks = new int[2];
     public readonly List<Card>[] Deck;
@@ -104,6 +109,7 @@ public sealed class Game
         Array.Copy(src.Fatigue, Fatigue, 2);
         Array.Copy(src.NextTurnMana, NextTurnMana, 2);
         Array.Copy(src.ManaGain, ManaGain, 2);
+        ActiveMana = src.ActiveMana;
         Array.Copy(src.Marks, Marks, 2);
         _lastUnitId = src._lastUnitId;
         Deck = [new List<Card>(src.Deck[0]), new List<Card>(src.Deck[1])];
@@ -337,7 +343,19 @@ public sealed class Game
     }
 
     /// <summary>このターンのマナを増やす（金貨袋）</summary>
-    public void GainMana(int p, int amount) => ManaGain[p] += amount;
+    public void GainMana(int p, int amount)
+    {
+        ManaGain[p] += amount;
+        ActiveMana += amount;
+        RefreshIfManaWatched();
+    }
+
+    /// <summary>残りのマナを読むユニット（金庫番）がいれば、常在効果を計算し直す</summary>
+    private void RefreshIfManaWatched()
+    {
+        foreach (var (_, u) in AllUnits())
+            if (u.Card._abilities.Any(a => a is Cards.Abilities.VaultKeeper)) { Refresh(); EmitStats(); return; }
+    }
 
     /// <summary>このターンに増えたマナを受け取る（手番の側が、使えるマナに足す）</summary>
     public int TakeManaGain(int p)
@@ -389,11 +407,6 @@ public sealed class Game
                 break;
             case TargetRule.OwnUnit:
                 AddUnitSlots(res, p);
-                break;
-            case TargetRule.EnemyInstallationOrOwnUnit:
-                AddUnitSlots(res, p);
-                for (int i = 0; i < Spells.Count; i++)
-                    if (Spells[i].Owner == q && Spells[i].Card.Spell!.Persistent) res.Add(Target.Spell(i));
                 break;
             case TargetRule.EnemyKeywordUnit:
                 for (int r = 0; r < 2; r++)
@@ -449,8 +462,10 @@ public sealed class Game
     /// <summary>カードをプレイする（コストの支払いは呼ぶ側。AI がマナを数える）</summary>
     public void Play(int p, Card card, Target target)
     {
+        ActiveMana -= CostOf(p, card);
         if (card.IsSpell) Cast(p, card, target);
         else Place(p, card, target);
+        RefreshIfManaWatched(); // 使ったマナの分（スペルの効果が Refresh しないこともある）
     }
 
     /// <summary>ユニットをプレイする</summary>
@@ -477,7 +492,12 @@ public sealed class Game
     {
         if (!Hand[p].Remove(card)) throw new InvalidOperationException($"{card} が手札にない");
         Events?.Add(new CardPlayed(p, card, target));
-        if (card.Spell!.Persistent) RemoveInstallation(p); // 設置は1人1枚：古いものは墓地へ（建て替え）
+        if (card.Spell!.Persistent)
+        {
+            // 設置は場に1枚だけ：自分のも相手のも墓地へ（上書き）
+            RemoveInstallation(p);
+            RemoveInstallation(1 - p);
+        }
         Spells.Add(new SpellOnField(p, Turn, card));
         Stats.Spells++;
         for (int r = 0; r < 2; r++)
@@ -655,6 +675,7 @@ public sealed class Game
         u.GrantedKeywords = Keyword.None;
         u.GrantedGrowth = 0;
         u.GrantedArmor = 0;
+        u.GrantedRegen = 0;
         u.HpCombat = false;
         u.Frozen = 0;
         if (atk0 != 0 || hp0 != 0) Events?.Add(new UnitGrew(u.Id, -atk0, -hp0));
@@ -717,7 +738,14 @@ public sealed class Game
         Events?.Add(new UnitStatusAdded(u.Id, "Growth"));
     }
 
-    /// <summary>【装甲:N】を与える（場にある限り続く）。籠城</summary>
+    /// <summary>【再生:N】を与える（場にある限り続く）。籠城・補強</summary>
+    public void GrantRegen(Unit u, int n)
+    {
+        u.GrantedRegen += n;
+        Events?.Add(new UnitStatusAdded(u.Id, "Regen"));
+    }
+
+    /// <summary>【装甲:N】を与える（場にある限り続く）。補強</summary>
     public void GrantArmor(Unit u, int n)
     {
         u.GrantedArmor += n;
@@ -1024,6 +1052,11 @@ public sealed class Game
         for (int i = 0; i < draws; i++)
             DrawCard(p);
         _turnStartDraw = false;
+        if (!IsOver)
+        {
+            ActiveMana = mana;
+            if (mana > 0) Refresh(); // 残りのマナで決まる常在効果（金庫番）
+        }
         EmitStats();
         return IsOver ? -1 : mana;
     }
@@ -1069,6 +1102,7 @@ public sealed class Game
     {
         // 攻撃時+N：この戦闘の間だけ
         List<(Unit, int)>? boosted = null;
+        List<Unit>? guarded = null;
         for (int r = 0; r < 2; r++)
             for (int c = _minCol; c <= _maxCol; c++)
                 if (At(p, (Row)r, c) is { } u && u.Card.BattleAtkBonus != 0)
@@ -1079,10 +1113,18 @@ public sealed class Game
         // 相手ターン+N：相手の戦闘の間だけ
         for (int r = 0; r < 2; r++)
             for (int c = _minCol; c <= _maxCol; c++)
-                if (At(1 - p, (Row)r, c) is { } u && u.Card.DefendAtkBonus != 0)
+                if (At(1 - p, (Row)r, c) is { } u)
                 {
-                    u.Bonus += u.Card.DefendAtkBonus;
-                    (boosted ??= new()).Add((u, u.Card.DefendAtkBonus));
+                    if (u.Card.DefendAtkBonus != 0)
+                    {
+                        u.Bonus += u.Card.DefendAtkBonus;
+                        (boosted ??= new()).Add((u, u.Card.DefendAtkBonus));
+                    }
+                    if (u.Card.DefendKeywords != Keyword.None) // 相手の戦闘の間だけのキーワード能力（前哨の【先制攻撃】）
+                    {
+                        u.BattleKeywords = u.Card.DefendKeywords;
+                        (guarded ??= new()).Add(u);
+                    }
                 }
         Events?.Add(new BattleStarted(p));
         EmitStats(); // 攻撃時+N の分
@@ -1096,6 +1138,9 @@ public sealed class Game
             if (boosted is not null)
                 foreach (var (u, n) in boosted)
                     u.Bonus -= n;
+            if (guarded is not null)
+                foreach (var u in guarded)
+                    u.BattleKeywords = Keyword.None;
         }
         Events?.Add(new BattleEnded(p));
         EmitStats();
@@ -1439,6 +1484,7 @@ public sealed class Game
     /// <summary>ターン終了時の処理（ターン終了時の効果 → 前進 → スペルと一時的な効果の期限切れ）</summary>
     public void EndTurn(int p)
     {
+        ActiveMana = 0; // 残りのマナはターンの終わりで消える（相手のターンは、その StartTurn で決まる）
         for (int z = 0; z < 4; z++)
             for (int c = _minCol; c <= _maxCol; c++)
                 if (_zones[z][c + _offset] is { } u)
@@ -1446,6 +1492,8 @@ public sealed class Game
                     var pos = new Pos(z / 2, (Row)(z % 2), c);
                     foreach (var ab in u.Card._abilities)
                         ab.OnTurnEnd(this, u, pos, p);
+                    // スペルで得た【再生:X】：各ターン終了時（両者のターン）
+                    if (u.GrantedRegen > 0 && At(pos) == u) Heal(u, u.GrantedRegen);
                     // 【成長:X】：自分のターン終了時（手番の側のユニットだけ）
                     if (pos.Player == p && u.Growth != 0 && At(pos) == u) ApplyGrowth(u, u.Growth);
                 }

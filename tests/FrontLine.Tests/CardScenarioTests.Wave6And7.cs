@@ -19,7 +19,7 @@ public partial class CardScenarioTests
     }
 
     // ====================================================================
-    // 小悪魔・先遣隊
+    // 小悪魔・前哨
     // ====================================================================
 
     // 小悪魔: 正面の相手の前衛と後衛を入れ替える
@@ -80,31 +80,12 @@ public partial class CardScenarioTests
         Assert.Same(otherRear, g.At(1, Row.Rear, 1));
     }
 
-    // 先遣隊: 正面が空いた前衛に出したら1枚引く（正面が空いていれば、相手の後衛がいても引く）
+    // 前哨（2/3）: プレイしても引かない（正面が空いていても、相手の前衛がいても）
     [Fact, Covers(27)]
-    public void Scout_DrawsWhenFrontIsOpen()
+    public void Outpost_DoesNotDrawOnPlay()
     {
         var g = NewGame();
         StackDeck(g, 0, 5);
-        Put(g, 1, Row.Front, 1, V(1, 1, 2));
-        PlaceUnit(g, 0, Get(27), Row.Front, 0);
-        Assert.Equal(4, g.Deck[0].Count);
-        Assert.Single(g.Hand[0]);
-
-        g = NewGame();
-        StackDeck(g, 0, 5);
-        Put(g, 1, Row.Rear, 0, V(1, 1, 2)); // 正面の相手の後衛は関係ない
-        PlaceUnit(g, 0, Get(27), Row.Front, 0);
-        Assert.Equal(4, g.Deck[0].Count);
-    }
-
-    // 前哨: 正面に相手の前衛がいれば引かない／後衛に出しても、正面（同じ列の相手の前衛）が空いていれば引く
-    [Fact, Covers(27)]
-    public void Scout_NoDrawWhenFacingEnemy_DrawsFromRear()
-    {
-        var g = NewGame();
-        StackDeck(g, 0, 5);
-        Put(g, 1, Row.Front, 0, V(1, 1, 2));
         PlaceUnit(g, 0, Get(27), Row.Front, 0);
         Assert.Equal(5, g.Deck[0].Count);
         Assert.Empty(g.Hand[0]);
@@ -113,7 +94,37 @@ public partial class CardScenarioTests
         StackDeck(g, 0, 5);
         Put(g, 1, Row.Front, 1, V(1, 1, 2));
         PlaceUnit(g, 0, Get(27), Row.Rear, 0);
-        Assert.Equal(4, g.Deck[0].Count);
+        Assert.Equal(5, g.Deck[0].Count);
+        Assert.Empty(g.Hand[0]);
+    }
+
+    // 前哨: 相手の戦闘では【先制攻撃】を持つ。攻撃してきた耐久2のユニットを先に倒し、反撃を受けない。戦闘のあとは持たない
+    [Fact, Covers(27)]
+    public void Outpost_FirstStrikeOnOpponentsBattle()
+    {
+        var g = NewGame(6);
+        var o = Put(g, 0, Row.Front, 0, Get(27)); // 2/3
+        Assert.Equal((2, 3), (o.Atk, o.Hp));
+        Assert.False(o.Has(Keyword.FirstStrike));
+        Put(g, 1, Row.Front, 0, V(3, 2, 2), played: 1);
+        g.Battle(1);
+        Assert.Null(g.At(1, Row.Front, 0)); // 先制の 2 で倒れる
+        Assert.Equal(3, o.Hp); // 反撃の 2 を受けない
+        Assert.False(o.Has(Keyword.FirstStrike)); // 戦闘のあとは外れる
+        Assert.Equal(Keyword.None, o.BattleKeywords);
+    }
+
+    // 前哨: 自分の戦闘では【先制攻撃】を持たない。同時に殴り合う
+    [Fact, Covers(27)]
+    public void Outpost_NoFirstStrikeOnOwnBattle()
+    {
+        var g = NewGame();
+        var o = Put(g, 0, Row.Front, 0, Get(27));
+        Put(g, 1, Row.Front, 0, V(3, 2, 2));
+        g.Battle(0);
+        Assert.Null(g.At(1, Row.Front, 0)); // 2 を受けて倒れる
+        Assert.Equal(1, o.Hp); // 3-2。先に倒せないので、反撃を受ける
+        Assert.Equal(Keyword.None, o.BattleKeywords);
     }
 
     // ====================================================================
@@ -652,19 +663,23 @@ public partial class CardScenarioTests
         Assert.Contains(normal.Card, g.Grave[1]);
     }
 
-    // 呪禁巨像: 籠城の【装甲】も得ない（受けるダメージはそのまま）
+    // 呪禁巨像: 籠城の【再生】も得ない（ダメージは癒えない）。補強の対象にもならない
     [Fact, Covers(52)]
-    public void Untargetable_NotAffectedByShieldReduction()
+    public void Untargetable_NotGivenRegenBySiege()
     {
         var g = NewGame();
         StackDeck(g, 0, 5);
         var colossus = Put(g, 0, Row.Front, 3, Get(52));
         var normal = Put(g, 0, Row.Front, 4, V(1, 1, 9));
+        Assert.DoesNotContain(Target.Slot(Row.Front, 3), g.Targets(0, Get(133)));
         Cast(g, 0, 147, Target.None);
         g.Hurt(colossus, 3);
         g.Hurt(normal, 3);
         Assert.Equal(5, colossus.Hp); // 軽減されない
-        Assert.Equal(7, normal.Hp); // 3-1=2
+        Assert.Equal(6, normal.Hp); // 軽減されない
+        g.EndTurn(0);
+        Assert.Equal(5, colossus.Hp); // 癒えない
+        Assert.Equal(7, normal.Hp); // 【再生:1】で +1
     }
 
     // ====================================================================

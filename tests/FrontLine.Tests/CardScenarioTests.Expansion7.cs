@@ -217,7 +217,7 @@ public partial class CardScenarioTests
         Assert.Equal(1, s.Growth);
     }
 
-    // 吸血蛭：自分のターン終了時、正面のユニットを -1/-1 し、+1/+1
+    // 吸血蛭（1/2。【衰弱】なし）：自分のターン終了時、正面のユニットを -1/-2 し、自分は +1/+2
     [Fact, Covers(213)]
     public void Leech_DrainsFacing()
     {
@@ -225,10 +225,11 @@ public partial class CardScenarioTests
         var u = Put(g, 0, Row.Front, 0, Get(213)); // 1/2
         var e = Put(g, 1, Row.Front, 0, V(3, 3, 3));
         g.EndTurn(0);
-        Assert.Equal((2, 3), (u.Atk, u.Hp));
-        Assert.Equal((2, 2), (e.Atk, e.Hp));
+        Assert.False(u.Has(Keyword.Plague));
+        Assert.Equal((2, 4, 4), (u.Atk, u.Hp, u.MaxHp));
+        Assert.Equal((2, 1), (e.Atk, e.Hp));
         g.EndTurn(1); // 相手のターン終了時には働かない
-        Assert.Equal((2, 2), (e.Atk, e.Hp));
+        Assert.Equal((2, 1), (e.Atk, e.Hp));
     }
 
     // 森の狩人：【射撃】【衰弱】

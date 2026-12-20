@@ -233,42 +233,77 @@ public partial class CardScenarioTests
     // 海賊
     // ====================================================================
 
-    // 焼き討ち: 相手の設置を墓地へ。または自分のユニットを +2/+0（場にある限り）。どちらでも1枚引く
+    // 焼き討ち: 対象なし。相手の設置があれば墓地に置き、なければ相手に2ダメージ。どちらでも1枚引く（自分の設置は数えない）
     [Fact, Covers(113)]
-    public void Burn_DestroysInstallationOrGrows()
+    public void Burn_DestroysInstallationOrDamagesFace()
     {
         var g = NewGame();
         StackDeck(g, 0, 3);
         g.Spells.Add(new SpellOnField(1, 4, Get(101)));
-        var u = Put(g, 0, Row.Front, 0, V(2, 2, 3));
-        var targets = g.Targets(0, Get(113));
-        Assert.Contains(Target.Spell(0), targets);
-        Assert.Contains(Target.Slot(Row.Front, 0), targets);
-        Cast(g, 0, 113, Target.Spell(0));
+        Assert.Equal([Target.None], g.Targets(0, Get(113)));
+        Cast(g, 0, 113, Target.None);
         Assert.Null(g.InstallationOf(1));
+        Assert.Contains(Get(101), g.Grave[1]);
+        Assert.Equal(20, g.Life[1]); // 設置があったので、ダメージは与えない
         Assert.Single(g.Hand[0]);
 
-        Cast(g, 0, 113, Target.Slot(Row.Front, 0));
-        Assert.Equal(4, u.Atk);
-        Assert.Equal(3, u.Hp);
-        g.EndTurn(0);
-        g.Turn = 6;
-        g.EndTurn(1);
-        Assert.Equal(4, u.Atk); // 場にある限り続く
-        Assert.Equal(3, u.Hp);
+        // 相手の設置がなければ、相手に2ダメージ
+        Cast(g, 0, 113, Target.None);
+        Assert.Equal(18, g.Life[1]);
+        Assert.Equal(2, g.Hand[0].Count);
+
+        // 自分の設置は数えない：相手に2ダメージで、自分の設置は残る
+        g = NewGame();
+        StackDeck(g, 0, 3);
+        g.Spells.Add(new SpellOnField(0, 4, Get(101)));
+        Cast(g, 0, 113, Target.None);
+        Assert.Equal(18, g.Life[1]);
+        Assert.NotNull(g.InstallationOf(0));
+        Assert.Single(g.Hand[0]);
     }
 
-    // 銛投げ: 【先制攻撃】を持たない射撃。前衛同士の戦闘と同時に撃つ
+    // 銛投げ: 【射撃】【貫通】で【先制攻撃】を持たない。前衛同士の戦闘と同時に撃つ
     [Fact, Covers(115)]
     public void Harpooner_FiresWithFrontCombat()
     {
         var g = NewGame();
-        Put(g, 0, Row.Rear, 0, Get(115));
+        var h = Get(115);
+        Assert.True(h.Has(Keyword.Shooter) && h.Has(Keyword.Trample) && !h.Has(Keyword.FirstStrike));
+        Put(g, 0, Row.Rear, 0, h);
         Put(g, 0, Row.Front, 0, V(1, 1, 3));
         Put(g, 1, Row.Front, 0, V(3, 3, 3));
         g.Battle(0);
         Assert.Null(g.At(1, Row.Front, 0));
         Assert.Null(g.At(0, Row.Front, 0));
+    }
+
+    // 銛投げ: 後衛から撃って、倒して余ったダメージが同じ列の後衛、さらに余れば本体へ抜ける（貫通射撃）
+    [Fact, Covers(115)]
+    public void Harpooner_ShotPiercesThroughRearToFace()
+    {
+        // 2/3 の射撃：前衛(耐久1)に2 → 余り1が後衛(耐久3)へ。本体には届かない
+        var g = NewGame();
+        Put(g, 0, Row.Rear, 0, Get(115));
+        Put(g, 1, Row.Front, 0, V(3, 0, 1));
+        var rear = Put(g, 1, Row.Rear, 0, V(3, 0, 3));
+        g.Battle(0);
+        Assert.Null(g.At(1, Row.Front, 0));
+        Assert.Equal(2, rear.Hp); // 3-1
+        Assert.Equal(20, g.Life[1]);
+
+        // 前衛がいない列：後衛(耐久1)に2 → 余り1が本体へ
+        g = NewGame();
+        Put(g, 0, Row.Rear, 0, Get(115));
+        Put(g, 1, Row.Rear, 0, V(3, 0, 1));
+        g.Battle(0);
+        Assert.Null(g.At(1, Row.Rear, 0));
+        Assert.Equal(19, g.Life[1]);
+
+        // 前衛も後衛もいない列：2ダメージがそのまま本体へ
+        g = NewGame();
+        Put(g, 0, Row.Rear, 0, Get(115));
+        g.Battle(0);
+        Assert.Equal(18, g.Life[1]);
     }
 
     // 夜襲者: 前衛にプレイした時、相手の設置を墓地へ。なければ正面に2ダメージ
@@ -348,5 +383,37 @@ public partial class CardScenarioTests
         g.Battle(1);
         Assert.Equal(20, g.Life[0]); // 隣の列の2体は本体を攻撃できない
         Assert.Equal(7, k.Hp);        // 正面とは戦う
+    }
+
+    // 設置は場に1枚だけ：設置を出すと、自分のも相手のも、場にある設置は墓地へ（上書き）
+    [Fact, Covers(112), Covers(101)]
+    public void Installation_OnlyOneOnField_PlayingOneReplacesBoth()
+    {
+        // 相手の設置（修道院）が墓地へ。自分の鬨の声が場に残る
+        var g = NewGame();
+        g.Spells.Add(new SpellOnField(1, 4, Get(101)));
+        Cast(g, 0, 112, Target.None);
+        Assert.Null(g.InstallationOf(1));
+        Assert.Contains(Get(101), g.Grave[1]);
+        Assert.NotNull(g.InstallationOf(0));
+        Assert.Single(g.Spells);
+
+        // 自分の設置も墓地へ（建て替え）
+        g = NewGame();
+        g.Spells.Add(new SpellOnField(0, 4, Get(101)));
+        Cast(g, 0, 112, Target.None);
+        Assert.Contains(Get(101), g.Grave[0]);
+        Assert.Same(Get(112), g.InstallationOf(0)!.Value.Card);
+        Assert.Single(g.Spells);
+
+        // 自分と相手の両方があっても、1枚だけが残る（出したもの）
+        g = NewGame();
+        g.Spells.Add(new SpellOnField(0, 4, Get(101)));
+        g.Spells.Add(new SpellOnField(1, 4, Get(112)));
+        Cast(g, 1, 112, Target.None);
+        Assert.Null(g.InstallationOf(0));
+        Assert.Same(Get(112), Assert.Single(g.Spells).Card);
+        Assert.Equal(1, Assert.Single(g.Spells).Owner);
+        Assert.Contains(Get(101), g.Grave[0]);
     }
 }

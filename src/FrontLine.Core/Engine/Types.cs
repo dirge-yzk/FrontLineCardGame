@@ -89,6 +89,10 @@ public sealed class Unit
     public int GrantedArmor;
     /// <summary>【装甲:X】の合計（カードと、スペルで得たもの）</summary>
     public int Armor => Card.Armor + GrantedArmor;
+    /// <summary>スペルで得た【再生:X】（籠城・補強）。各ターン終了時（両者のターン）にダメージを X 取り除く。場にある限り続く</summary>
+    public int GrantedRegen;
+    /// <summary>相手の戦闘の間だけ持つキーワード能力（前哨。Game.Battle が付けて外す）</summary>
+    public Keyword BattleKeywords;
     /// <summary>【成長:X】の合計（カードと、スペルで得たもの）</summary>
     public int Growth => Card.Growth + GrantedGrowth;
     /// <summary>攻撃力が、攻撃力と耐久力のうち高い方になる（盾撃）。場にある限り続く</summary>
@@ -100,7 +104,7 @@ public sealed class Unit
     /// <summary>攻撃できない状態の数（霊薬の凍結。期限は Game の buff 一覧が管理）</summary>
     public int Frozen;
     /// <summary>キーワード能力を持つか（カードの能力と、一時的に得たもの）</summary>
-    public bool Has(Keyword k) => Card.Has(k) || ((TempKeywords | GrantedKeywords | AuraKeywords) & k) != 0;
+    public bool Has(Keyword k) => Card.Has(k) || ((TempKeywords | GrantedKeywords | AuraKeywords | BattleKeywords) & k) != 0;
     /// <summary>常在効果で得ているキーワード能力（聖歌隊・甲板長・贖罪者。Game が常在効果の計算のたびに決め直す）</summary>
     public Keyword AuraKeywords;
     internal Keyword NextAuraKeywords;
@@ -147,7 +151,7 @@ public sealed class Unit
     public void AddAuraHold() => NextAuraHeld = true;
 
     internal Unit CopyForClone()
-        => new(Card, Hp, Owner, Played) { Id = Id, Bonus = Bonus, Grow = Grow, AuraAtk = AuraAtk, AuraHp = AuraHp, TempKeywords = TempKeywords, GrantedKeywords = GrantedKeywords, GrantedGrowth = GrantedGrowth, GrantedArmor = GrantedArmor, HpCombat = HpCombat, AuraKeywords = AuraKeywords, AuraHeld = AuraHeld, NoFaceTurn = NoFaceTurn, Frozen = Frozen, FrontLost = FrontLost };
+        => new(Card, Hp, Owner, Played) { Id = Id, Bonus = Bonus, Grow = Grow, AuraAtk = AuraAtk, AuraHp = AuraHp, TempKeywords = TempKeywords, GrantedKeywords = GrantedKeywords, GrantedGrowth = GrantedGrowth, GrantedArmor = GrantedArmor, GrantedRegen = GrantedRegen, HpCombat = HpCombat, AuraKeywords = AuraKeywords, AuraHeld = AuraHeld, NoFaceTurn = NoFaceTurn, Frozen = Frozen, FrontLost = FrontLost };
 
     public override string ToString() => $"{Card.Name}({Atk}/{Hp})";
 }

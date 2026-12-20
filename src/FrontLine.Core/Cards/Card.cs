@@ -84,6 +84,8 @@ public sealed class Card
     public int BattleAtkBonus { get; }
     /// <summary>相手の戦闘の間だけの攻撃の増加（能力の合計）</summary>
     public int DefendAtkBonus { get; }
+    /// <summary>相手の戦闘の間だけ持つキーワード能力（前哨）</summary>
+    public Keyword DefendKeywords { get; }
 
     internal Card(string name, int cost, int atk, int hp, CardKind kind, Keyword keywords,
                   Ability[] abilities, SpellDef? spell, string text)
@@ -114,6 +116,7 @@ public sealed class Card
         FrontCombatDamageBonus = abilities.Sum(a => a.FrontCombatDamageBonus);
         BattleAtkBonus = abilities.Sum(a => a.BattleAtkBonus);
         DefendAtkBonus = abilities.Sum(a => a.DefendAtkBonus);
+        DefendKeywords = abilities.Aggregate(Keyword.None, (k, a) => k | a.DefendKeywords);
         DiscardOnPlay = abilities.OfType<Abilities.DiscardOnPlay>().Sum(a => a.Count);
         Armor = abilities.Sum(a => a.Armor);
         Growth = abilities.Sum(a => a.Growth);
@@ -204,8 +207,6 @@ public enum TargetRule
     EnemyUnitOrFace,
     /// <summary>場にある、このカードと名前の違うスペル1枚（自分のでも相手のでも）。複製</summary>
     SpellOnField,
-    /// <summary>相手の設置1枚か、自分のユニット1体。焼き討ち</summary>
-    EnemyInstallationOrOwnUnit,
     /// <summary>同じ列の後衛が空いている、相手の前衛1体。突風</summary>
     EnemyFrontWithEmptyRear,
 }

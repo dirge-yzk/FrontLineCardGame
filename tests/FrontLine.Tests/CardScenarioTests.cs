@@ -85,7 +85,6 @@ public partial class CardScenarioTests
         Assert.Contains(card, g.Grave[0]);
     }
 
-    // 巨人殺し: 正面の相手の前衛の元の攻撃力が4以上なら +3/+0
     // 方陣: 後衛にいても上がる。隣の列の後衛も数える（同じ列は数えない）
     [Fact, Covers(23)]
     public void Phalanx_CountsRearAndWorksFromRear()
@@ -99,42 +98,61 @@ public partial class CardScenarioTests
         Assert.Equal(7, m.Hp);
     }
 
-    // 巨人殺し: 正面の前衛の今の攻撃力を見る（修正で4以上になれば上がり、4未満に下がれば上がらない）
+    // 英雄: 正面の前衛の今の攻撃力が、自分の攻撃力（+3 を除く）以上の間だけ +3/+0。比べる値は、自分の強化（永続）も含む
     [Fact, Covers(24)]
-    public void GiantSlayer_UsesCurrentAtk()
+    public void Hero_UsesCurrentAtkOfFront()
     {
         var g = NewGame();
-        var k = Put(g, 0, Row.Front, 0, Get(24));
-        var e = Put(g, 1, Row.Front, 0, V(3, 3, 6));
-        Assert.Equal(2, k.Atk);
-        e.Grow += 1; // 4/6 になる
+        var k = Put(g, 0, Row.Front, 0, Get(24)); // 2/4
+        var e = Put(g, 1, Row.Front, 0, V(3, 1, 6));
+        Assert.Equal(2, k.Atk); // 1 < 2
+        e.Grow += 1; // 2/7 になる
         g.Refresh();
-        Assert.Equal(5, k.Atk);
+        Assert.Equal(5, k.Atk); // 2 >= 2 で +3
 
         g = NewGame();
         k = Put(g, 0, Row.Front, 0, Get(24));
         e = Put(g, 1, Row.Front, 0, V(4, 4, 4));
         Assert.Equal(5, k.Atk);
-        e.Grow -= 1; // 3/4 になる
+        e.Grow -= 3; // 1/1 になる
         g.Refresh();
         Assert.Equal(2, k.Atk);
+
+        // 自分が 3/5 に育てば、比べる値も 3 になる（+3 は数えない）
+        g = NewGame();
+        k = Put(g, 0, Row.Front, 0, Get(24));
+        e = Put(g, 1, Row.Front, 0, V(3, 2, 6));
+        Assert.Equal(5, k.Atk);
+        g.GrowUnit(k, 1);
+        g.Refresh();
+        Assert.Equal(3, k.Atk); // 2 < 3 なので +3 は外れる
+        g.GrowUnit(e, 1);
+        g.Refresh();
+        Assert.Equal(6, k.Atk); // 3 >= 3 で +3
     }
 
+    // 英雄: 正面の攻撃力がちょうど自分の攻撃力（2）なら +3、1なら +0。Refresh を何度呼んでも付いたり外れたりしない
     [Fact, Covers(24)]
-    public void GiantSlayer_BonusAgainstBigFront()
+    public void Hero_PlusThreeWhenFrontAtLeastOwnAtk_StableAcrossRefresh()
     {
         var g = NewGame();
         var k = Put(g, 0, Row.Front, 0, Get(24));
-        Put(g, 1, Row.Front, 0, V(4, 4, 4));
+        Put(g, 1, Row.Front, 0, V(2, 2, 2));
+        Assert.Equal(5, k.Atk);
+        g.Refresh();
+        g.Refresh();
         Assert.Equal(5, k.Atk);
 
         g = NewGame();
         k = Put(g, 0, Row.Front, 0, Get(24));
-        Put(g, 1, Row.Front, 0, V(3, 3, 6));
+        Put(g, 1, Row.Front, 0, V(1, 1, 2));
+        Assert.Equal(2, k.Atk);
+        g.Refresh();
+        g.Refresh();
         Assert.Equal(2, k.Atk);
     }
 
-    // 英雄: 後衛にいても、同じ列の相手の前衛の攻撃力が4以上なら +3/+0
+    // 英雄: 後衛にいても、同じ列の相手の前衛の攻撃力が2以上なら +3/+0
     [Fact, Covers(24)]
     public void Hero_WorksFromRear()
     {
@@ -144,12 +162,13 @@ public partial class CardScenarioTests
         Assert.Equal(5, k.Atk);
     }
 
-    // 不滅の卵: 破壊されたら、その場所に 3/3 の怪物トークンを出す
+    // 錬成卵（1/3）: 破壊されたら、その場所に 3/3 の錬成体を出す
     [Fact, Covers(25)]
     public void Egg_LeavesBeastToken()
     {
         var g = NewGame(6);
         var egg = Get(25);
+        Assert.Equal((1, 3), (egg.Atk, egg.Hp));
         Put(g, 0, Row.Front, 0, egg);
         var attacker = Put(g, 1, Row.Front, 0, V(3, 3, 4), played: 1);
         g.Battle(1);
@@ -158,7 +177,7 @@ public partial class CardScenarioTests
         Assert.Same(CardPool.EggBeast, b!.Card);
         Assert.Equal(3, b.Atk);
         Assert.Equal(3, b.Hp);
-        Assert.Equal(4, attacker.Hp); // 攻撃力0なので反撃はない
+        Assert.Equal(3, attacker.Hp); // 4 - 反撃の1
         Assert.Contains(egg, g.Grave[0]);
     }
 
@@ -460,39 +479,44 @@ public partial class CardScenarioTests
         Assert.Equal(20 - 0 - 1, g.Life[0]); // 3-3=0 と 4-3=1
     }
 
-    // 籠城の【装甲:1】: 自分のユニットが受けるダメージを1回ごとに1減らす（スペル・効果のダメージも戦闘のダメージも。相手のユニットには働かない）
-    [Fact, Covers(147)]
-    public void SiegeArmor_ReducesUnitDamage()
+    // 補強の【装甲:2】: 対象のユニットが受けるダメージを1回ごとに2減らす（スペル・効果のダメージも）。ほかの自分のユニットと相手のユニットには働かない
+    [Fact, Covers(133)]
+    public void ReinforceArmor_ReducesUnitDamage()
     {
         var g = NewGame();
         StackDeck(g, 0, 10);
         var mine = Put(g, 0, Row.Front, 0, V(1, 1, 9));
+        var other = Put(g, 0, Row.Front, 1, V(1, 1, 9)); // 対象にしていない自分のユニット
         var theirs = Put(g, 1, Row.Front, 0, V(1, 1, 9));
-        Cast(g, 0, 147, Target.None);
+        Cast(g, 0, 133, Target.Slot(Row.Front, 0));
+        Assert.Equal((2, 0, 0), (mine.Armor, other.Armor, theirs.Armor));
         g.Hurt(mine, 3);
+        g.Hurt(other, 3);
         g.Hurt(theirs, 3);
-        Assert.Equal(7, mine.Hp); // 3-1=2
+        Assert.Equal(8, mine.Hp); // 3-2=1
+        Assert.Equal(6, other.Hp);
         Assert.Equal(6, theirs.Hp);
-        g.Hurt(mine, 1);
-        Assert.Equal(7, mine.Hp); // 0 未満にはならない
+        g.Hurt(mine, 2);
+        Assert.Equal(8, mine.Hp); // 2-2=0。0 未満にはならない
 
-        // 乱射（スペルのダメージ）でも1減る
+        // スペルのダメージ（全体に3）でも2減る
         CastCard(g, 1, AreaThree, Target.None);
-        Assert.Equal(5, mine.Hp); // 3-1=2
+        Assert.Equal(7, mine.Hp); // 3-2=1
+        Assert.Equal(3, other.Hp);
         Assert.Equal(3, theirs.Hp);
     }
 
-    // 籠城の【装甲:1】: 戦闘で受けるダメージも、攻撃してくるユニットごとに1減る。反撃のダメージは減らない（相手のユニットだから）
-    [Fact, Covers(147)]
-    public void SiegeArmor_ReducesUnitCombatDamage()
+    // 補強の【装甲:2】: 戦闘で受けるダメージも、攻撃してくるユニットごとに2減る。反撃のダメージは減らない（相手のユニットだから）
+    [Fact, Covers(133)]
+    public void ReinforceArmor_ReducesUnitCombatDamage()
     {
         var g = NewGame(6);
         StackDeck(g, 0, 10);
         var mine = Put(g, 0, Row.Front, 0, V(1, 2, 9));
         var attacker = Put(g, 1, Row.Front, 0, V(3, 3, 9));
-        Cast(g, 0, 147, Target.None);
+        Cast(g, 0, 133, Target.Slot(Row.Front, 0));
         g.Battle(1);
-        Assert.Equal(7, mine.Hp); // 3-1=2
+        Assert.Equal(8, mine.Hp); // 3-2=1
         Assert.Equal(7, attacker.Hp); // 反撃の 2 は減らない
     }
 
@@ -757,7 +781,7 @@ public partial class CardScenarioTests
         Assert.False(g.IsDraw);
     }
 
-    // 軍医: 自分のターン終了時に、同じ列の他の自分のユニットのダメージを2取り除く（最大耐久まで）
+    // 軍医: 同じ列の他の自分のユニットは【再生:2】（各ターン終了時＝両者のターンに、ダメージを2取り除く。最大耐久まで）
     [Fact, Covers(20)]
     public void Medic_HealsFrontInSameColumnAtOwnTurnEnd()
     {
@@ -767,13 +791,11 @@ public partial class CardScenarioTests
         var other = Put(g, 0, Row.Front, 1, V(3, 3, 4));
         f.Hp = 1;
         other.Hp = 1;
-        g.EndTurn(1); // 相手のターン終了では癒さない
-        Assert.Equal(1, f.Hp);
-        g.EndTurn(0);
+        g.EndTurn(1); // 相手のターン終了でも癒す
         Assert.Equal(3, f.Hp);
         Assert.Equal(1, other.Hp); // ほかの列は癒さない
         g.EndTurn(0);
-        Assert.Equal(4, f.Hp); // 最大耐久を超えない
+        Assert.Equal(4, f.Hp); // 3+2 でも最大耐久を超えない
     }
 
     // 軍医: 前衛にいても、同じ列の後衛を癒す
@@ -1066,9 +1088,9 @@ public partial class CardScenarioTests
         var weak = Put(g, 0, Row.Rear, 0, Card.Unit("射撃1（試験用）", 2, 1, 9, Keyword.Shooter));
         Put(g, 0, Row.Front, 0, V(4, 4, 9));
         Put(g, 1, Row.Front, 0, Get(16)); // 毒蛇 2/1
-        CastCard(g, 1, Get(147), Target.None); // 相手の籠城：毒蛇に【装甲:1】
+        Cast(g, 1, 133, Target.Slot(Row.Front, 0)); // 相手の補強：毒蛇に【装甲:2】
         g.Battle(0);
-        Assert.Null(g.At(1, Row.Front, 0)); // 前衛の 4-1=3 で倒れる。射撃は 1-1=0
+        Assert.Null(g.At(1, Row.Front, 0)); // 前衛の 4-2=2 で倒れる。射撃は 1-2<0 で 0
         Assert.Null(g.At(0, Row.Front, 0)); // 前衛は道連れ
         Assert.Same(weak, g.At(0, Row.Rear, 0)); // 0ダメージの射撃は道連れにならない
     }

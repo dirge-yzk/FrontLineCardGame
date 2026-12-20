@@ -111,12 +111,16 @@ public sealed class Ram(int amount) : Ability
     }
 }
 
-/// <summary>正面（同じ列の相手の前衛）の攻撃力が threshold 以上の間、攻撃 +N。英雄</summary>
-public sealed class GiantSlayer(int threshold, int amount) : Ability
+/// <summary>
+/// 正面（同じ列の相手の前衛）の攻撃力が、このユニットの攻撃力以上の間、攻撃 +N。英雄。
+/// 比べる自分の攻撃力は、この能力の +N を除いた値（カード・永続の修正・期限つきの強化。常在効果は数えない）。+N を数えると、付いたり外れたりを繰り返すため
+/// </summary>
+public sealed class GiantSlayer(int amount) : Ability
 {
     public override void Continuous(Game g, Unit self, Pos pos)
     {
-        if (g.At(1 - pos.Player, Row.Front, pos.Col) is { } e && e.Atk >= threshold) // 後衛にいても、同じ列の相手の前衛を見る
+        int mine = Math.Max(0, self.Card.Atk + self.Grow + self.Bonus);
+        if (g.At(1 - pos.Player, Row.Front, pos.Col) is { } e && e.Atk >= mine) // 後衛にいても、同じ列の相手の前衛を見る
             self.AddAura(amount);
     }
 }
@@ -188,13 +192,12 @@ public sealed class ManaWell(int mana, int delay = 1) : Ability
 
 // ---------------- ターン終了と前進 ----------------
 
-/// <summary>後衛にいる間、自分のターン終了時に、同じ列の自分の前衛のダメージを N 取り除く。軍医</summary>
+/// <summary>同じ列の他の自分のユニットは【再生:N】を持つ（各ターン終了時、両者のターンで、ダメージを N 取り除く）。軍医</summary>
 public sealed class Medic(int amount) : Ability
 {
     public override void OnTurnEnd(Game g, Unit self, Pos pos, int active)
     {
-        if (pos.Player != active) return;
-        // 同じ列の、もう一方の段にいる自分のユニット（どこにいても効く）
+        // 同じ列の、もう一方の段にいる自分のユニット（軍医はどちらの段にいても効く。軍医自身は含まない）
         var other = pos.Row == Row.Front ? Row.Rear : Row.Front;
         if (g.At(pos.Player, other, pos.Col) is { } f && f.Hp < f.MaxHp)
             g.Heal(f, amount);
@@ -687,10 +690,19 @@ public sealed class FacingWeakenOnPlay(int atk, int hp) : Ability
     }
 }
 
-/// <summary>プレイした時、このターンのマナを N 増やす。金庫番</summary>
-public sealed class GainManaOnPlay(int amount) : Ability
+/// <summary>そのターンのプレイヤー（自分か相手）の残りのマナ1につき +1/+0（Game.ActiveMana。自分のターン終了時に0になる）。金庫番</summary>
+public sealed class VaultKeeper : Ability
 {
-    public override void OnPlay(Game g, Unit self, Pos pos) => g.GainMana(pos.Player, amount);
+    public override void Continuous(Game g, Unit self, Pos pos)
+    {
+        if (g.ActiveMana > 0) self.AddAura(g.ActiveMana);
+    }
+}
+
+/// <summary>相手の戦闘の間だけ、キーワード能力を持つ（処理は Game.Battle）。前哨の【先制攻撃】</summary>
+public sealed class DefendKeyword(Keyword keyword) : Ability
+{
+    public override Keyword DefendKeywords => keyword;
 }
 
 // ---------------- 第六弾「道化と狂気」 ----------------
@@ -910,14 +922,14 @@ public sealed class FlankTokensOnDeath(Card token) : Ability
     public override double AiValue(Game g, Unit self, Pos pos) => 1.5;
 }
 
-/// <summary>自分のターン終了時、正面（同じ列の相手の前衛）にユニットがいれば、それを -N/-N し、自分を +N/+N する。吸血蛭</summary>
-public sealed class Leech(int amount) : Ability
+/// <summary>自分のターン終了時、正面（同じ列の相手の前衛）にユニットがいれば、それを -A/-H し、自分を +A/+H する。吸血蛭</summary>
+public sealed class Leech(int atk, int hp) : Ability
 {
     public override void OnTurnEnd(Game g, Unit self, Pos pos, int active)
     {
         if (active != pos.Player || g.At(1 - pos.Player, Row.Front, pos.Col) is not { } e) return;
-        g.Weaken(e, amount, amount);
-        g.GrowUnit(self, amount);
+        g.Weaken(e, atk, hp);
+        g.GrowUnit(self, atk, hp);
     }
 
     public override double AiValue(Game g, Unit self, Pos pos)

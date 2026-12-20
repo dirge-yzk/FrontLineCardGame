@@ -273,7 +273,7 @@ public partial class CardScenarioTests
         Assert.Equal(17, g.Life[1]);
     }
 
-    // 頂点捕食者: ユニットとは相手の耐久力で戦う。本体にはふつうの攻撃力
+    // 頂点捕食者（6コスト・【先制攻撃】）: ユニットとは相手の耐久力で戦う。本体にはふつうの攻撃力
     [Fact, Covers(188)]
     public void Predator_MatchesHp()
     {
@@ -282,14 +282,14 @@ public partial class CardScenarioTests
         Put(g, 1, Row.Front, 0, V(5, 1, 9));
         g.Battle(0);
         Assert.Null(g.At(1, Row.Front, 0));
-        Assert.Equal(4, u.Hp); // 3/5 が反撃 1 を受ける
+        Assert.Equal(5, u.Hp); // 【先制攻撃】で耐久9分の攻撃力で先に倒すので、反撃は受けない
 
         g = NewGame();
         Put(g, 0, Row.Front, 0, Get(188));
         g.Battle(0);
         Assert.Equal(17, g.Life[1]);
 
-        // 反撃も相手の耐久力
+        // 反撃も相手の耐久力（【先制攻撃】なので、攻撃してきた相手を先に倒す）
         g = NewGame();
         var a = Put(g, 0, Row.Front, 0, V(5, 2, 7));
         Put(g, 1, Row.Front, 0, Get(188));
