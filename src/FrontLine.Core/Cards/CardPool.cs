@@ -151,11 +151,10 @@ public static class CardPool
     ]);
     private static IReadOnlyList<Card>? _ex1;
 
-    /// <summary>すべてのカード（EX1弾もゲームに入れたので <see cref="All"/> と同じ）。--sets で絞るときと、No で探すときに使う</summary>
-    public static IReadOnlyList<Card> Everything => _everything ??= [.. All, .. Expansion7];
-    private static IReadOnlyList<Card>? _everything;
+    /// <summary>すべてのカード（第七弾もゲームに入れたので <see cref="All"/> と同じ）。--sets で絞るときと、No で探すときに使う</summary>
+    public static IReadOnlyList<Card> Everything => All;
 
-    // ---------------- 第七弾（docs/expansion-07.md。候補16枚。All とゲームには入れない。--sets=7 で測る） ----------------
+    // ---------------- 第七弾（docs/expansion-07.md。16枚） ----------------
 
     public static readonly Card Part = Token(220, "部品", 2, 2, None, "【装甲:1】", new ArmorAbility(1)).InSet(7);
     public static readonly Card Spiral = Token(221, "螺旋", 3, 3, Trample, "【貫通】").InSet(7);
@@ -297,6 +296,7 @@ public static class CardPool
         .. Expansion5,
         .. Expansion6,
         .. ExpansionEx1,
+        .. Expansion7,
     ];
 
     /// <summary>

@@ -103,6 +103,8 @@ public partial class Main
             ChangeSet(-1);
             Check(cardSets[setIndex]==FrontLine.Core.Cards.CardPool.ExSet1&&cards.Count(InPack)==2&&PackLabel(cardSets[setIndex])=="EX1","EX1 in deck editor");
             ChangeSet(-1);
+            Check(cardSets[setIndex]==7&&cards.Count(InPack)==VisibleCards,"seventh set in deck editor");
+            ChangeSet(-1);
             Check(cardSets[setIndex]==6&&cards.Count(InPack)==VisibleCards,"sixth set in deck editor");
             ChangeSet(-1);
             Check(cardSets[setIndex]==5&&cards.Count(InPack)==VisibleCards,"fifth set in deck editor");
@@ -115,7 +117,7 @@ public partial class Main
             Check(picks[herder]==previous+1,"add fourth set card");
             Adjust(herder,-1);
             Check(picks.GetValueOrDefault(herder)==previous,"remove fourth set card");
-            ChangeSet(4);
+            ChangeSet(5);
             Check(setIndex==0,"wrap to all sets");
             Check(cards.All(c=>c.No!=111),"seraph cannot be drafted");
             int[] Contents(int p)=>session!.Game.Deck[p].Concat(session.Game.Hand[p]).Select(c=>c.No).Order().ToArray();
