@@ -32,7 +32,7 @@ public static class CardPool
     private static IReadOnlyList<Card>? _tokens;
 
     /// <summary>セットの名前（<see cref="Card.Set"/>）</summary>
-    public static string SetName(int set) => set switch { 1 => "栄光と暗黒", 2 => "陰謀と錬金", 3 => "信仰と略奪", 4 => "遊牧と城塞", 5 => "繁栄と没落", 6 => "道化と狂気", ExSet1 => "EX1", 7 => "自然と機械", _ => $"セット{set}" };
+    public static string SetName(int set) => set switch { 1 => "栄光と暗黒", 2 => "陰謀と錬金", 3 => "信仰と略奪", 4 => "遊牧と城塞", 5 => "繁栄と没落", 6 => "道化と狂気", 7 => "自然と機械", _ => $"セット{set}" };
 
     // ---------------- 第三弾「信仰と略奪」（docs/expansion-03.md） ----------------
 
@@ -81,7 +81,7 @@ public static class CardPool
         Unit(135, "櫓", 3, 1, 2, Shooter, "【射撃】同じ列の自分のユニットを+0/+2する。", new ColumnAura(0, 2, sameCol: true, adjCols: false)),
         Unit(136, "矢狭間", 4, 2, 4, Shooter, "【射撃】同じ列に他の自分のユニットがいる間、+2/+0する。", new WhileColumnShared(2)),
         Unit(137, "射楼", 1, 0, 4, "同じ列の他の自分のユニットは【射撃】と【先制攻撃】を持つ。", new GrantToColumn(Shooter | FirstStrike)),
-        SpellCard(147, "籠城", 2, TargetRule.None, "自分のユニットすべてに【装甲:2】を与える。カードを1枚引く。", new GrantArmorAllOwn(2), new Draw(1)),
+        SpellCard(147, "籠城", 2, TargetRule.None, "自分のユニットすべてに【装甲:1】を与える。カードを1枚引く。", new GrantArmorAllOwn(1), new Draw(1)),
         SpellCard(138, "盾撃", 1, TargetRule.None, "プレイ時、自分のユニットすべての攻撃力を、攻撃力と耐久力のうち高い方にする。カードを1枚引く。", new GrantHpCombat(), new Draw(1)),
         Unit(139, "大弩", 5, 2, 6, Shooter | Trample, "【射撃】【貫通】"),
         Unit(141, "城主", 6, 4, 6, "自分のユニットすべては【再生:2】を持つ。", new RegenAll(2)),
@@ -96,7 +96,7 @@ public static class CardPool
         // 商会
         SpellCard(148, "金貨袋", 0, TargetRule.None, "このターンのマナを+3する。", new GainManaThisTurn(3)),
         Unit(152, "剣客", 2, 4, 4, "【維持コスト:2】", new Upkeep(2)),
-        SpellCard(153, "大市場", 2, TargetRule.None, "【設置】自分のコスト6以上のユニットのコストを-2する。", new Market(6, 2)),
+        SpellCard(196, "事前準備", 3, TargetRule.None, "デッキに0コスト 4/5【先制攻撃】の用心棒を3枚加える。カードを1枚引く。", new ShuffleIntoDeck(Bodyguard, 3), new Draw(1)),
         Unit(155, "金庫番", 3, 1, 6, "プレイ時、このターンのマナを+2する。", new GainManaOnPlay(2)),
         Unit(156, "民兵", 3, 5, 5, "次の自分のターン開始時のマナを-2する。", new NextTurnManaOnPlay(-2)),
         Unit(158, "大商人", 5, 3, 5, "プレイ時、手札が5枚になるまでカードを引く。", new DrawUpToOnPlay(5)),
@@ -126,7 +126,7 @@ public static class CardPool
         Unit(175, "玉乗り", 2, 2, 4, "攻撃後、中央から遠い方の隣の列へ移る。", new MoveOutwardAfterAttack()),
         Unit(176, "綱渡り", 2, 2, 3, "中央から1列離れるごとに、+1/+0する。", new AtkPerColumnDistance(int.MaxValue)),
         Unit(177, "妖刀", 2, 7, 3, "攻撃後、正面が空いていれば、そこへ移り、相手のユニットになる。", new DefectAfterAttack()),
-        Unit(179, "人間大砲", 5, 1, 1, Retreat, "【撤退】前進時、相手に5ダメージを与える。", new CannonOnAdvance(5)),
+        Unit(179, "人間大砲", 7, 1, 1, Retreat, "【撤退】前進時、相手に5ダメージを与える。", new CannonOnAdvance(5)),
         Unit(180, "軽業師", 2, 3, 3, "正面の相手の前衛を飛び越え、同じ列の相手の後衛を攻撃する。後衛がいなければ、相手を攻撃する。", new Vault()),
         Unit(181, "復活の棺", 3, 5, 5, "【再生:5】自分の戦場で破壊時、相手の同じ列の空いている場所に出て、相手のユニットになる。", new Regen(5), new DefectOnDeath()),
         SpellCard(182, "写し鏡", 3, TargetRule.EnemyFrontFacingEmpty, "対象の相手の前衛と同じ攻撃力と耐久力の鏡像を、その正面に出す。", new MirrorFacing()),
@@ -139,16 +139,6 @@ public static class CardPool
         Unit(189, "落とし子", 6, 0, 1, Plague, "【衰弱】プレイ時、攻撃力と耐久力を、戦場で最も高い値にする。", new CopyHighestStats()),
         Unit(192, "眠れる神", 27, 12, 10, Trample, "【貫通】ターン数1につき、コストを-1する。すべてのユニットを-2/-0する。", new CheaperPerTurn(27), new WeakenAll(2)),
     ]);
-
-    // ---------------- EX1弾（docs/expansion-ex1.md。4枚。ゲームに入れた） ----------------
-
-    public const int ExSet1 = 101;
-
-    public static IReadOnlyList<Card> ExpansionEx1 => _ex1 ??= InSet(ExSet1,
-    [
-        SpellCard(196, "事前準備", 3, TargetRule.None, "デッキに0コスト 4/5【先制攻撃】の用心棒を3枚加える。カードを1枚引く。", new ShuffleIntoDeck(Bodyguard, 3), new Draw(1)),
-    ]);
-    private static IReadOnlyList<Card>? _ex1;
 
     /// <summary>すべてのカード（第七弾もゲームに入れたので <see cref="All"/> と同じ）。--sets で絞るときと、No で探すときに使う</summary>
     public static IReadOnlyList<Card> Everything => All;
@@ -186,9 +176,9 @@ public static class CardPool
     public static IReadOnlyList<Card> Expansion2 { get; } = InSet(2,
     [
         // 錬金術（スペル）
-        SpellCard(78, "大爆発", 3, TargetRule.EnemyUnitOrFace, "対象の相手のユニット1体か相手に3ダメージを与える。自分の戦場の他のスペル1枚につき、さらに3ダメージを与える。", new FacePerOwnSpell(3, 3)),
+        SpellCard(78, "大爆発", 4, TargetRule.EnemyUnitOrFace, "対象の相手のユニット1体か相手に3ダメージを与える。自分の戦場の他のスペル1枚につき、さらに3ダメージを与える。", new FacePerOwnSpell(3, 3)),
         SpellCard(79, "火だるま", 0, TargetRule.OwnUnit, "対象の自分のユニット1体を破壊し、その耐久力と同じダメージを相手に与える。", new Immolate()),
-        SpellCard(80, "腐食液", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体に1ダメージを与える。自分の戦場に他のスペルがあるなら、代わりに破壊する。", new DamageOrDestroyIfOwnSpell(1)),
+        SpellCard(80, "腐食液", 2, TargetRule.EnemyUnit, "対象の相手のユニット1体に3ダメージを与える。自分の戦場に他のスペルがあるなら、代わりに破壊する。", new DamageOrDestroyIfOwnSpell(3)),
         SpellCard(82, "霊薬", 2, TargetRule.EnemyUnitOrNone, "対象の相手のユニット1体は攻撃できない。自分のライフを2回復する。カードを1枚引く。", new FreezeTarget(), new HealOwnFace(2), new Draw(1)),
         SpellCard(84, "吸魂", 3, TargetRule.EnemyUnit, "対象の相手のユニット1体に3ダメージを与える。自分のライフを2回復する。", new DamageTarget(3), new HealOwnFace(2)),
         // 陰謀
@@ -196,7 +186,7 @@ public static class CardPool
         Unit(87, "奸臣", 2, 1, 4, Charge, "【速攻】自分の他のユニットが破壊されるたび、+1/+1する。", new Schemer(1)),
         Unit(88, "死士", 3, 3, 1, "破壊時、同じ列の相手の前衛に5ダメージを与える。", new DeathBlow(5)),
         Unit(89, "落武者", 6, 4, 5, Retreat, "【撤退】"),
-        Unit(90, "暗殺者", 4, 3, 3, Poison | FirstStrike, "【道連れ】【先制攻撃】"),
+        Unit(90, "暗殺者", 5, 3, 4, Poison | FirstStrike, "【道連れ】【先制攻撃】"),
         Unit(92, "黒幕", 5, 3, 6, "自分の他のユニットが破壊されるたび、相手に2ダメージを与える。", new Mastermind(2)),
         Unit(93, "簒奪者", 5, 4, 6, "同じ列の他の自分のユニットが破壊されるたび、+1/+2する。", new Usurp(1, 2)),
         Unit(94, "大悪魔", 7, 5, 8, Charge, "【速攻】プレイ時、他の自分のユニットすべてを破壊し、破壊した1体につき、+2/+1する。", new Tyrant(2, 1)),
@@ -245,7 +235,7 @@ public static class CardPool
         Unit(29, "切り込み隊長", 3, 3, 3, "隣の列の自分の前衛を+1/+0する。", new Captain(1)),
         Unit(30, "再生体", 3, 3, 4, "【再生:1】", new Regen(1)),
         // 4コスト
-        Unit(32, "騎兵", 4, 3, 3, Charge, "【速攻】自分の戦闘フェイズの間、+1/+0する。", new Assault(1)),
+        Unit(32, "騎兵", 4, 2, 3, Charge, "【速攻】自分の戦闘フェイズの間、+1/+0する。", new Assault(1)),
         Unit(33, "喰札鬼", 4, 5, 5, Trample, "【貫通】プレイ時、他の手札からランダムに2枚捨て、捨てた1枚につき、+1/+1する。", new RandomDiscardGrow(2, 1, 1)),
         Unit(34, "散棘蜥", 4, 2, 3, "プレイ時、同じ列と隣の列の相手の前衛すべてに2ダメージを与える。", new Javelin(2, withSameCol: true)),
         Unit(35, "鎧喰い", 4, 3, 3, "前衛にプレイ時、正面のユニットに3ダメージを与える。", new FacingDamageOnPlay(3)),
@@ -254,7 +244,7 @@ public static class CardPool
         // 5コスト
         Unit(38, "脱皮獣", 5, 4, 5, "破壊時、同じ場所に1/1の抜け殻を出す。", new LeaveToken(Husk)),
         Unit(39, "弓兵", 5, 3, 4, Shooter, "【射撃】後衛にいる間、【先制攻撃】を持つ。", new KeywordInRear(FirstStrike)),
-        Unit(40, "孤狼", 5, 2, 5, Flank, "【側面攻撃】隣の列に自分の前衛がいない間、+2/+0する。", new LoneWolf(2)),
+        Unit(40, "孤狼", 5, 2, 4, Flank, "【側面攻撃】隣の列に自分の前衛がいない間、+2/+0する。", new LoneWolf(2)),
         Unit(41, "破城槌", 5, 2, 7, "前衛にいて、正面にユニットがいる間、+3/+0する。", new Ram(3)),
         Unit(42, "狂戦士", 5, 4, 5, "受けているダメージ1につき、+1/+0する。", new Berserk()),
         Unit(43, "指揮官", 5, 3, 5, "後衛にいる間、同じ列の自分の前衛を+3/+0する。", new Commander(3)),
@@ -276,7 +266,7 @@ public static class CardPool
         // スペル
         SpellCard(58, "火花", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体に1ダメージを与える。それがキーワード能力（【能力なし】を除く）を持つなら、さらに2ダメージを与える。カードを1枚引く。", new DamageTargetKeywordBonus(1, 2), new Draw(1)),
         SpellCard(59, "雷撃", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体に4ダメージを与える。", new DamageTarget(4)),
-        SpellCard(61, "鼓舞", 2, TargetRule.OwnUnit, "対象の自分のユニット1体を+2/+0し、【成長:1】を与える。カードを1枚引く。", new BuffTarget(2), new GrantGrowthTarget(1), new Draw(1)),
+        SpellCard(61, "鼓舞", 1, TargetRule.OwnUnit, "対象の自分のユニット1体を+3/+0する。", new BuffTarget(3)),
         SpellCard(62, "結界", 1, TargetRule.None, "自分が受けるダメージを3軽減する。戦場を離れた時、カードを1枚引く。", new ShieldWhileOnField(3), new DrawOnLeave(1)),
         Unit(63, "魔力の泉", 3, 0, 4, "自分のターン開始時、破壊され、このターンのマナを+5する。", new ManaWell(5)),
         SpellCard(64, "火炎壺", 2, TargetRule.EnemyUnit, "対象の相手のユニット1体と相手に、2ダメージずつ与える。", new DamageTarget(2), new DamageEnemyFace(2)),
@@ -294,7 +284,6 @@ public static class CardPool
         .. Expansion4,
         .. Expansion5,
         .. Expansion6,
-        .. ExpansionEx1,
         .. Expansion7,
     ];
 
@@ -313,7 +302,7 @@ public static class CardPool
     /// 欠番（削除したカードの No）。カードを消したら、その No をここに足す。同じ No を新しいカードに使うと、
     /// 古いデッキのファイルや測定結果が別のカードを指してしまうので、使い回しを禁止する（BuildIndex が弾く）
     /// </summary>
-    public static IReadOnlyList<int> RetiredNos { get; } = [1, 11, 13, 31, 57, 60, 65, 67, 76, 81, 83, 85, 91, 96, 98, 99, 103, 114, 120, 122, 123, 127, 128, 131, 132, 134, 140, 144, 149, 150, 151, 154, 157, 162, 163, 164, 171, 178, 185, 190, 191, 193, 195, 197]; // 1 剣士・11 灰熊（第一弾を70種にするため削除）、57 供犠、60 奇襲、65 特訓（第9弾で削除）。76 手下・81 凍結瓶（霊薬に統合）・96 招集・98 鷹匠・99 大盾兵（第二弾の調整で削除）。13 壁傀儡・31 略奪者・67 乱射・83 膏薬・85 複製（第二弾のテストプレイ前に削除）。103 巡礼・114 甲板長（第三弾の1回目の測定の後に削除）。91 毒狩人（弾を16枚にするため削除）。120 物見・127 野営地・128 族長・131 石工・132 跳ね橋・140 砲塔・144 石塁（第四弾の候補。1回目の測定の後に削除）。122 遠征・123 荷下ろし・134 石垣（第四弾の候補。2回目の測定の後に削除）。162 飢饉（第五弾の候補。1回目の測定の後に削除）。154 商取引（第五弾の候補。2回目の測定の後に削除）。149 質入れ・150 手付金・151 行商人・157 問屋・163 浮浪者・164 掏摸・171 顔役（第五弾を16枚に絞るため削除）。190 時空の神・191 深海の王（第六弾の候補。1回目の測定の後に削除）。178 生き人形・185 時間からの影・193 時空装置（第六弾を16枚に絞るため削除）。195 調和・197 魂の花（EX1弾。ゲームに入れた後の測定で削除）
+    public static IReadOnlyList<int> RetiredNos { get; } = [1, 11, 13, 31, 57, 60, 65, 67, 76, 81, 83, 85, 91, 96, 98, 99, 103, 114, 120, 122, 123, 127, 128, 131, 132, 134, 140, 144, 149, 150, 151, 154, 157, 162, 163, 164, 171, 178, 185, 190, 191, 193, 195, 197, 153, 198, 202, 205, 206, 214, 215]; // 1 剣士・11 灰熊（第一弾を70種にするため削除）、57 供犠、60 奇襲、65 特訓（第9弾で削除）。76 手下・81 凍結瓶（霊薬に統合）・96 招集・98 鷹匠・99 大盾兵（第二弾の調整で削除）。13 壁傀儡・31 略奪者・67 乱射・83 膏薬・85 複製（第二弾のテストプレイ前に削除）。103 巡礼・114 甲板長（第三弾の1回目の測定の後に削除）。91 毒狩人（弾を16枚にするため削除）。120 物見・127 野営地・128 族長・131 石工・132 跳ね橋・140 砲塔・144 石塁（第四弾の候補。1回目の測定の後に削除）。122 遠征・123 荷下ろし・134 石垣（第四弾の候補。2回目の測定の後に削除）。162 飢饉（第五弾の候補。1回目の測定の後に削除）。154 商取引（第五弾の候補。2回目の測定の後に削除）。149 質入れ・150 手付金・151 行商人・157 問屋・163 浮浪者・164 掏摸・171 顔役（第五弾を16枚に絞るため削除）。190 時空の神・191 深海の王（第六弾の候補。1回目の測定の後に削除）。178 生き人形・185 時間からの影・193 時空装置（第六弾を16枚に絞るため削除）。195 調和・197 魂の花（EX1弾。ゲームに入れた後の測定で削除）。198 仮面舞踏会・153 大市場（1〜6弾の要調整の直しで削除。EX1弾はなくなり、事前準備は第五弾の大市場の枠に移った）。202 狡猾な罠・205 自律機・206 放熱機械・214 森へ還す・215 蝗害（第七弾の調整で削除）
 
     private static readonly Dictionary<int, Card> _byNo = BuildIndex();
 

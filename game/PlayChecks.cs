@@ -117,7 +117,7 @@ public partial class Main
             Check(picks[herder]==previous+1,"add fourth set card");
             Adjust(herder,-1);
             Check(picks.GetValueOrDefault(herder)==previous,"remove fourth set card");
-            ChangeSet(5);
+            ChangeSet(4);
             Check(setIndex==0,"wrap to all sets");
             Check(cards.All(c=>c.No!=111),"seraph cannot be drafted");
             int[] Contents(int p)=>session!.Game.Deck[p].Concat(session.Game.Hand[p]).Select(c=>c.No).Order().ToArray();

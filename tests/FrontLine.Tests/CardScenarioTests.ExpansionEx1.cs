@@ -6,7 +6,7 @@ using static FrontLine.Tests.TestKit;
 namespace FrontLine.Tests;
 
 /// <summary>
-/// EX1弾（事前準備）のカードの効果の試験。盤面の約束は CardScenarioTests と同じ
+/// 事前準備（もと EX1弾。いまは第五弾の大市場の枠）の効果の試験。盤面の約束は CardScenarioTests と同じ
 /// （Turn=5 はプレイヤー0の手番）。
 /// </summary>
 public partial class CardScenarioTests
@@ -62,13 +62,13 @@ public partial class CardScenarioTests
         Assert.DoesNotContain(prep, h.Hand[0]);
     }
 
-    // EX1弾を入れたデッキ同士で、AI同士と人の窓口（GameSession）の両方で、例外なく決着まで進む
+    // 事前準備を入れたデッキ同士で、AI同士と人の窓口（GameSession）の両方で、例外なく決着まで進む
     [Fact]
     public void ExpansionEx1_RandomGamesFinish()
     {
         static List<Card> Deck(Rng rng)
         {
-            var d = CardPool.ExpansionEx1.SelectMany(c => new[] { c, c }).ToList();
+            var d = new List<Card> { Get(196), Get(196) };
             while (d.Count < 25)
             {
                 var c = CardPool.All[rng.Next(CardPool.All.Count)];

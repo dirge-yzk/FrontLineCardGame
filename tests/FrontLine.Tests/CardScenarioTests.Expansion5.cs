@@ -185,19 +185,6 @@ public partial class CardScenarioTests
     // コスト軽減：大市場
     // ====================================================================
 
-    // 「コスト6以上」はカードのコストで判定。自分のユニットだけ。スペルは下がらない
-    [Fact, Covers(153)]
-    public void Market_DiscountsBigUnits()
-    {
-        var g = NewGame();
-        Cast(g, 0, 153, Target.None); // 大市場：6以上 -2
-        Assert.NotNull(g.InstallationOf(0));
-        Assert.Equal(5, g.CostOf(0, Get(172))); // 黒死 7
-        Assert.Equal(7, g.CostOf(1, Get(172))); // 相手には効かない
-        Assert.Equal(5, g.CostOf(0, Get(158))); // 大商人 5 は対象外
-        Assert.Equal(0, g.CostOf(0, Get(148))); // スペルは下がらない
-    }
-
     // ====================================================================
     // 引く
     // ====================================================================

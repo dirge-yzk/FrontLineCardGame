@@ -460,7 +460,7 @@ public partial class CardScenarioTests
         Assert.Equal(20 - 0 - 1, g.Life[0]); // 3-3=0 と 4-3=1
     }
 
-    // 籠城の【装甲:2】: 自分のユニットが受けるダメージを1回ごとに2減らす（スペル・効果のダメージも戦闘のダメージも。相手のユニットには働かない）
+    // 籠城の【装甲:1】: 自分のユニットが受けるダメージを1回ごとに1減らす（スペル・効果のダメージも戦闘のダメージも。相手のユニットには働かない）
     [Fact, Covers(147)]
     public void SiegeArmor_ReducesUnitDamage()
     {
@@ -471,18 +471,18 @@ public partial class CardScenarioTests
         Cast(g, 0, 147, Target.None);
         g.Hurt(mine, 3);
         g.Hurt(theirs, 3);
-        Assert.Equal(8, mine.Hp); // 3-2=1
+        Assert.Equal(7, mine.Hp); // 3-1=2
         Assert.Equal(6, theirs.Hp);
         g.Hurt(mine, 1);
-        Assert.Equal(8, mine.Hp); // 0 未満にはならない
+        Assert.Equal(7, mine.Hp); // 0 未満にはならない
 
-        // 乱射（スペルのダメージ）でも2減る
+        // 乱射（スペルのダメージ）でも1減る
         CastCard(g, 1, AreaThree, Target.None);
-        Assert.Equal(7, mine.Hp); // 3-2=1
+        Assert.Equal(5, mine.Hp); // 3-1=2
         Assert.Equal(3, theirs.Hp);
     }
 
-    // 籠城の【装甲:2】: 戦闘で受けるダメージも、攻撃してくるユニットごとに2減る。反撃のダメージは減らない（相手のユニットだから）
+    // 籠城の【装甲:1】: 戦闘で受けるダメージも、攻撃してくるユニットごとに1減る。反撃のダメージは減らない（相手のユニットだから）
     [Fact, Covers(147)]
     public void SiegeArmor_ReducesUnitCombatDamage()
     {
@@ -492,7 +492,7 @@ public partial class CardScenarioTests
         var attacker = Put(g, 1, Row.Front, 0, V(3, 3, 9));
         Cast(g, 0, 147, Target.None);
         g.Battle(1);
-        Assert.Equal(8, mine.Hp); // 3-2=1
+        Assert.Equal(7, mine.Hp); // 3-1=2
         Assert.Equal(7, attacker.Hp); // 反撃の 2 は減らない
     }
 
@@ -580,7 +580,7 @@ public partial class CardScenarioTests
         var g = NewGame();
         Put(g, 0, Row.Front, 0, Get(32), played: g.Turn);
         g.Battle(0);
-        Assert.Equal(16, g.Life[1]); // 3 + 自分の戦闘フェイズの +1
+        Assert.Equal(17, g.Life[1]); // 2 + 自分の戦闘フェイズの +1
 
         g = NewGame();
         Put(g, 0, Row.Front, 0, V(3, 3, 4), played: g.Turn);
@@ -596,7 +596,7 @@ public partial class CardScenarioTests
         var u = Put(g, 0, Row.Front, 0, Get(32), played: g.Turn);
         var e = Put(g, 1, Row.Front, 0, V(2, 2, 5));
         g.Battle(0);
-        Assert.Equal(1, e.Hp); // 3 + 1 = 4 ダメージ
+        Assert.Equal(2, e.Hp); // 2 + 1 = 3 ダメージ
         Assert.Equal(1, u.Hp);
         Assert.Equal(20, g.Life[1]);
     }
@@ -1066,9 +1066,9 @@ public partial class CardScenarioTests
         var weak = Put(g, 0, Row.Rear, 0, Card.Unit("射撃1（試験用）", 2, 1, 9, Keyword.Shooter));
         Put(g, 0, Row.Front, 0, V(4, 4, 9));
         Put(g, 1, Row.Front, 0, Get(16)); // 毒蛇 2/1
-        CastCard(g, 1, Get(147), Target.None); // 相手の籠城：毒蛇に【装甲:2】
+        CastCard(g, 1, Get(147), Target.None); // 相手の籠城：毒蛇に【装甲:1】
         g.Battle(0);
-        Assert.Null(g.At(1, Row.Front, 0)); // 前衛の 4-2=2 で倒れる。射撃は 1-2=0
+        Assert.Null(g.At(1, Row.Front, 0)); // 前衛の 4-1=3 で倒れる。射撃は 1-1=0
         Assert.Null(g.At(0, Row.Front, 0)); // 前衛は道連れ
         Assert.Same(weak, g.At(0, Row.Rear, 0)); // 0ダメージの射撃は道連れにならない
     }
@@ -1200,18 +1200,18 @@ public partial class CardScenarioTests
         Assert.Null(g.At(1, Row.Rear, 1));
     }
 
-    // 鼓舞: 自分のユニット1体を +2/+0（場にある限り）し、【成長:1】を与える。カードを1枚引く
+    // 鼓舞: 自分のユニット1体を +3/+0（場にある限り）
     [Fact, Covers(61)]
-    public void Inspire_PlusTwoAndGrowth()
+    public void Inspire_PlusThree()
     {
         var g = NewGame();
         StackDeck(g, 0, 5);
         var u = Put(g, 0, Row.Front, 0, V(1, 1, 2));
         Cast(g, 0, 61, Target.Slot(Row.Front, 0));
-        Assert.Equal((3, 2, 1), (u.Atk, u.Hp, u.Growth));
-        Assert.Single(g.Hand[0]);
+        Assert.Equal((4, 2, 0), (u.Atk, u.Hp, u.Growth));
+        Assert.Empty(g.Hand[0]);
         g.EndTurn(0);
-        Assert.Equal((4, 3), (u.Atk, u.Hp)); // 自分のターン終了時に【成長】で +1/+1
+        Assert.Equal((4, 2), (u.Atk, u.Hp)); // 自分のターン終了では残る
         g.Turn = 6;
         g.EndTurn(1);
         Assert.Equal(4, u.Atk); // 切れない
@@ -1230,7 +1230,7 @@ public partial class CardScenarioTests
         g.Turn = 6;
         var e = Put(g, 1, Row.Front, 0, V(2, 1, 5));
         g.Battle(1);
-        Assert.Equal(1, e.Hp); // 反撃は 1+2+1（成長）=4
+        Assert.Equal(1, e.Hp); // 反撃は 1+3=4
     }
 
     // 業火: すべてのユニットに3ダメージ（自分のも）

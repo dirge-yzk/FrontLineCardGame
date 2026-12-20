@@ -487,16 +487,6 @@ public sealed class GainManaThisTurn(int amount) : SpellEffect
     public override void Resolve(Game g, int p, Target t) => g.GainMana(p, amount);
 }
 
-/// <summary>【設置】自分のコスト min 以上のユニットのコストを N 減らす。大市場</summary>
-public sealed class Market(int minCost, int amount) : Installation, ICostDiscount
-{
-    public int Discount(Card unit) => unit.Cost >= minCost ? amount : 0;
-
-    // 手札で軽減を受けるユニット1枚につき少し（出したターンの分は、AI の続けて出す読みで見る）
-    public override double AiValue(Game g, int owner)
-        => 0.5 * g.Hand[owner].Count(c => c.Kind == CardKind.Unit && c.Cost >= minCost);
-}
-
 /// <summary>対象の相手のユニットを -A/-H（永続。攻撃力は0で止まる）。汚染水</summary>
 public sealed class WeakenTarget(int atk, int hp) : SpellEffect
 {

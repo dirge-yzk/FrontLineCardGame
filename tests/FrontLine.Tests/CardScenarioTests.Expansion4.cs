@@ -210,7 +210,7 @@ public partial class CardScenarioTests
         Assert.Single(g.Hand[0]);
     }
 
-    // 籠城: 自分のユニットすべてに【装甲:2】（場にある限り。【禁呪】は除く）、1枚引く
+    // 籠城: 自分のユニットすべてに【装甲:1】（場にある限り。【禁呪】は除く）、1枚引く
     [Fact, Covers(147)]
     public void Siege_GrantsArmorToAllOwnAndDraws()
     {
@@ -221,15 +221,15 @@ public partial class CardScenarioTests
         var paladin = Put(g, 0, Row.Front, 2, Get(110)); // 聖騎士 4/4【禁呪】
         var e = Put(g, 1, Row.Front, 0, V(3, 3, 3));
         Cast(g, 0, 147, Target.None);
-        Assert.Equal((2, 2, 0, 0), (a.Armor, b.Armor, paladin.Armor, e.Armor));
+        Assert.Equal((1, 1, 0, 0), (a.Armor, b.Armor, paladin.Armor, e.Armor));
         Assert.Equal((3, 3), (a.Atk, a.Hp));
         Assert.Single(g.Hand[0]);
         g.Hurt(a, 3);
         g.Hurt(paladin, 3);
-        Assert.Equal((2, 1), (a.Hp, paladin.Hp)); // 3-2=1。【禁呪】は軽減されない
+        Assert.Equal((1, 1), (a.Hp, paladin.Hp)); // 3-1=2。【禁呪】は軽減されない
         g.Turn = 6;
         g.EndTurn(1);
-        Assert.Equal(2, g.Clone().At(0, Row.Rear, 1)!.Armor); // 切れない。AI の読みの複製にも残る
+        Assert.Equal(1, g.Clone().At(0, Row.Rear, 1)!.Armor); // 切れない。AI の読みの複製にも残る
     }
 
     // AI：籠城で得た【装甲】を盤面の評価に数える
@@ -241,7 +241,7 @@ public partial class CardScenarioTests
         var a = Put(g, 0, Row.Front, 0, V(3, 3, 3));
         double before = FrontLine.Core.Ai.SearchAi.UnitValue(g, new Pos(0, Row.Front, 0), a);
         Cast(g, 0, 147, Target.None);
-        Assert.True(FrontLine.Core.Ai.SearchAi.UnitValue(g, new Pos(0, Row.Front, 0), a) > before + 2);
+        Assert.True(FrontLine.Core.Ai.SearchAi.UnitValue(g, new Pos(0, Row.Front, 0), a) > before + 1);
     }
 
     // 櫓（同じ列 +0/+2）・射楼（同じ列に【射撃】【先制攻撃】）

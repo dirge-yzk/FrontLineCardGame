@@ -664,7 +664,7 @@ public partial class CardScenarioTests
         g.Hurt(colossus, 3);
         g.Hurt(normal, 3);
         Assert.Equal(5, colossus.Hp); // 軽減されない
-        Assert.Equal(8, normal.Hp); // 3-2=1
+        Assert.Equal(7, normal.Hp); // 3-1=2
     }
 
     // ====================================================================
