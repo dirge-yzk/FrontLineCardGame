@@ -115,7 +115,9 @@ public class SessionTests
         int games = 0, events = 0;
         var played = new HashSet<Card>();
         var kinds = new HashSet<Type>();
-        for (int seed = 1; seed <= 150; seed++)
+        // 150試合。重いカード（眠れる神・殲滅竜）は出るまで進まないことがあるので、全カードが出るまで続ける（600試合まで）
+        bool AllPlayed() => CardPool.All.All(played.Contains);
+        for (int seed = 1; seed <= 150 || (seed <= 600 && !AllPlayed()); seed++)
         {
             var s = NewSession(seed, human: seed % 2);
             var sh = new Shadow(s.Game);
@@ -156,17 +158,15 @@ public class SessionTests
             Assert.IsType<GameOver>(s.AllEvents[^1]);
             games++;
         }
-        Assert.Equal(150, games);
+        Assert.True(games >= 150);
         Assert.True(events > 10000, $"イベント {events}");
         // 網羅：プールの全カードがプレイされ、全種類のイベントが出た
-        // 眠れる神（22コスト。ターン数だけ安くなる）と殲滅竜（10コスト）は、150試合では出せるところまで進まないことがあるので除く（常在効果・ダメージのイベントは他のカードで出る）
-        var notPlayed = CardPool.All.Where(c => !played.Contains(c) && c.No != 192 && c.No != 56).Select(c => c.Name).ToList();
+        var notPlayed = CardPool.All.Where(c => !played.Contains(c)).Select(c => c.Name).ToList();
         Assert.True(notPlayed.Count == 0, "プレイされなかったカード: " + string.Join(", ", notPlayed));
         var allKinds = typeof(GameEvent).Assembly.GetTypes().Where(t => t.IsSubclassOf(typeof(GameEvent)) && !t.IsAbstract);
         // 山札切れ（DeckedOutEvent）は、ランダムな試合ではその前に決着することが多いので、Events_PoisonFatigueHealGrowAura で確かめる
-        // 次のターンのマナ（NextTurnManaAdded）は、今のカードプールにこれを起こすカードがない（魔力の泉はユニットになった）
         // 山札の枚数の変化（DeckChanged）も、今のカードプールにこれを起こすカードがない（事前準備は欠番にした）
-        var missing = allKinds.Where(t => !kinds.Contains(t) && t != typeof(DeckedOutEvent) && t != typeof(NextTurnManaAdded) && t != typeof(DeckChanged) && t != typeof(CardCopied)).Select(t => t.Name).ToList();
+        var missing = allKinds.Where(t => !kinds.Contains(t) && t != typeof(DeckedOutEvent) && t != typeof(DeckChanged)).Select(t => t.Name).ToList();
         Assert.True(missing.Count == 0, "出なかったイベント: " + string.Join(", ", missing));
     }
 

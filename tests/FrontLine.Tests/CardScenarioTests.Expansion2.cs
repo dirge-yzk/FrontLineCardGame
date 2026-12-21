@@ -312,7 +312,7 @@ public partial class CardScenarioTests
         Put(g, 0, Row.Front, 0, V(1, 1, 2));
         Put(g, 0, Row.Rear, 1, V(6, 5, 9));
         var t = PlaceUnit(g, 0, Get(94), Row.Front, 2);
-        Assert.Equal(1, g.UnitsOf(0).Count());
+        Assert.Single(g.UnitsOf(0));
         Assert.Equal((9, 10), (t.Atk, t.Hp));
         g.Battle(0);
         Assert.Equal(20 - 9, g.Life[1]); // 速攻で出したターンに本体へ
