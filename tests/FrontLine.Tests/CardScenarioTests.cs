@@ -218,15 +218,41 @@ public partial class CardScenarioTests
         Assert.Equal(2, w.Atk);
     }
 
-    // 破城槌: 前衛にいて、正面に相手の前衛がいる間 +3/+0
+    // 破城槌: プレイ時、相手の設置を破壊する。破壊しなかった場合【貫通】を得る
     [Fact, Covers(41)]
-    public void Ram_BonusWhenFacingEnemyFront()
+    public void Ram_BreaksInstallationOrGainsTrample()
     {
         var g = NewGame();
-        var r = Put(g, 0, Row.Front, 0, Get(41));
+        Cast(g, 1, 112, Target.None); // 相手の設置
+        Assert.NotNull(g.InstallationOf(1));
+        var r = PlaceUnit(g, 0, Get(41), Row.Front, 0);
+        Assert.Null(g.InstallationOf(1));
+        Assert.Contains(Get(112), g.Grave[1]);
+        Assert.False(r.Has(Keyword.Trample)); // 破壊したので貫通は得ない
+
+        g = NewGame();
+        Cast(g, 0, 101, Target.None); // 自分の設置は壊さない
+        r = PlaceUnit(g, 0, Get(41), Row.Front, 0);
+        Assert.NotNull(g.InstallationOf(0));
+        Assert.True(r.Has(Keyword.Trample)); // 相手の設置がないので貫通を得る
+        Assert.Equal((2, 5), (r.Atk, r.Hp));
+    }
+
+    // 破城槌: 前進時 +3/+0（正面の相手がいるかどうかは関係ない）。前衛で出した時は +3/+0 されない
+    [Fact, Covers(41)]
+    public void Ram_AdvanceGrowsPlusThreeAttack()
+    {
+        var g = NewGame();
+        var r = Put(g, 0, Row.Rear, 0, Get(41));
         Assert.Equal(2, r.Atk);
+        g.EndTurn(0);
+        Assert.Same(r, g.At(0, Row.Front, 0));
+        Assert.Equal((5, 5), (r.Atk, r.Hp));
+
+        g = NewGame();
+        r = Put(g, 0, Row.Front, 0, Get(41));
         Put(g, 1, Row.Front, 0, V(1, 1, 2));
-        Assert.Equal(5, r.Atk);
+        Assert.Equal(2, r.Atk); // 正面に相手がいても増えない
     }
 
     // 狂戦士: 受けているダメージ1につき +1/+0
@@ -1226,22 +1252,22 @@ public partial class CardScenarioTests
         Assert.Null(g.At(1, Row.Rear, 1));
     }
 
-    // 鼓舞: 自分のユニット1体を +3/+0（場にある限り）
+    // 鼓舞: 自分のユニット1体を +2/+0 し、カードを1枚引く（場にある限り）
     [Fact, Covers(61)]
-    public void Inspire_PlusThree()
+    public void Inspire_PlusTwoAndDraw()
     {
         var g = NewGame();
         StackDeck(g, 0, 5);
         var u = Put(g, 0, Row.Front, 0, V(1, 1, 2));
         Cast(g, 0, 61, Target.Slot(Row.Front, 0));
-        Assert.Equal((4, 2, 0), (u.Atk, u.Hp, u.Growth));
-        Assert.Empty(g.Hand[0]);
+        Assert.Equal((3, 2, 0), (u.Atk, u.Hp, u.Growth));
+        Assert.Single(g.Hand[0]); // 1枚引く
         g.EndTurn(0);
-        Assert.Equal((4, 2), (u.Atk, u.Hp)); // 自分のターン終了では残る
+        Assert.Equal((3, 2), (u.Atk, u.Hp)); // 自分のターン終了では残る
         g.Turn = 6;
         g.EndTurn(1);
-        Assert.Equal(4, u.Atk); // 切れない
-        Assert.Equal(4, g.Clone().At(0, Row.Front, 0)!.Atk);
+        Assert.Equal(3, u.Atk); // 切れない
+        Assert.Equal(3, g.Clone().At(0, Row.Front, 0)!.Atk);
     }
 
     // 鼓舞: 相手のターンの戦闘でも、反撃の攻撃力が上がっている
@@ -1256,7 +1282,7 @@ public partial class CardScenarioTests
         g.Turn = 6;
         var e = Put(g, 1, Row.Front, 0, V(2, 1, 5));
         g.Battle(1);
-        Assert.Equal(1, e.Hp); // 反撃は 1+3=4
+        Assert.Equal(2, e.Hp); // 反撃は 1+2=3
     }
 
     // 業火: すべてのユニットに3ダメージ（自分のも）

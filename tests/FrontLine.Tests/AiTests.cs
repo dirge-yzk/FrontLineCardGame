@@ -13,7 +13,7 @@ public class AiTests
 {
     private static readonly AiWeights LethalOn = AiWeights.Default with { Lethal = true };
 
-    // 案1：鼓舞2枚なら勝てる（3+3+3=9 ≥ 8）のに、1枚ずつの選び方では 2コスト 5/5 を出してしまう。読みがあれば鼓舞を2枚出して勝つ
+    // 案1：鼓舞2枚なら勝てる（3+2+2=7 ≥ 7）のに、1枚ずつの選び方では 2コスト 5/5 を出してしまう。読みがあれば鼓舞を2枚出して勝つ
     [Fact]
     public void Lethal_FindsTwoCardWin()
     {
@@ -21,7 +21,7 @@ public class AiTests
         {
             var g = NewGame();
             StackDeck(g, 0, 5);
-            g.Life[1] = 8;
+            g.Life[1] = 7;
             Put(g, 0, Row.Front, 0, Card.Vanilla(3, 3, 3));
             Hold(g, 0, Get(61));
             Hold(g, 0, Get(61));

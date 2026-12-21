@@ -234,6 +234,21 @@ public sealed class Reinforce(int amount) : Ability
     }
 }
 
+/// <summary>前進時、+N/+0 する。破城槌</summary>
+public sealed class ChargeOnAdvance(int atk) : Ability
+{
+    public override void OnAdvance(Game g, Unit self) => g.GrowUnit(self, atk, 0);
+}
+
+/// <summary>プレイ時、相手の設置を破壊する。破壊しなかった場合、【貫通】を得る。破城槌</summary>
+public sealed class BreachOnPlay : Ability
+{
+    public override void OnPlay(Game g, Unit self, Pos pos)
+    {
+        if (!g.RemoveInstallation(1 - pos.Player)) g.GrantKeyword(self, Keyword.Trample);
+    }
+}
+
 // ---------------- 戦闘と破壊 ----------------
 
 /// <summary>戦闘で相手のユニットを破壊するたび、ずっと +N/+N（自分も倒れたら育たない）。処刑人</summary>

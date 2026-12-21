@@ -304,13 +304,27 @@ public sealed class Game
     /// <summary>p がユニットを置ける場所（列ごとに 前衛 → 後衛）</summary>
     public List<Target> LegalSlots(int p)
     {
+        int q = 1 - p;
         var res = new List<Target>();
         foreach (int c in LegalCols())
         {
             if (At(p, Row.Front, c) is null) res.Add(Target.Slot(Row.Front, c));
-            if (At(p, Row.Rear, c) is null) res.Add(Target.Slot(Row.Rear, c));
+            if (At(p, Row.Rear, c) is null && RearAllowed(p, c)) res.Add(Target.Slot(Row.Rear, c));
         }
-        return res;
+        // 【挑発】相手の前衛に挑発がいれば、その正面の前衛（空いているもの）にしか出せない
+        var taunt = res.Where(s => s.Row == Row.Front && At(q, Row.Front, s.Col) is { } t && t.Has(Keyword.Taunt)).ToList();
+        return taunt.Count > 0 ? taunt : res;
+    }
+
+    /// <summary>後衛に出せる列か：相手のユニットがいる列か、自分のユニットの隣（左右の列か、自分の前衛の真後ろ）。2026-12-21</summary>
+    bool RearAllowed(int p, int c)
+    {
+        int q = 1 - p;
+        if (At(q, Row.Front, c) is not null || At(q, Row.Rear, c) is not null) return true;
+        if (At(p, Row.Front, c) is not null) return true;
+        foreach (int n in new[] { c - 1, c + 1 })
+            if (At(p, Row.Front, n) is not null || At(p, Row.Rear, n) is not null) return true;
+        return false;
     }
 
     // ====================================================================
@@ -384,6 +398,8 @@ public sealed class Game
     /// <summary>コスト以外の条件でプレイできるか</summary>
     public bool CanPlay(int p, Card card)
     {
+        foreach (var s in Spells) // 焦土が場にある間は、誰もカードをプレイできない
+            if (s.Card.Spell!._effects.Any(e => e is Cards.Effects.NoPlayWhileOnField)) return false;
         foreach (var ab in card._abilities)
             if (!ab.CanPlay(this, p)) return false;
         return true;

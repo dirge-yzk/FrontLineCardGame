@@ -173,6 +173,19 @@ public sealed class StealFront : SpellEffect
 }
 
 /// <summary>場にある間（相手のターン終了時まで）、自分の本体が受けるダメージを1回ごとに N 減らす。守りの結界</summary>
+/// <summary>場にある間（相手のターン終了まで）、誰もカードをプレイできない。焦土</summary>
+public sealed class NoPlayWhileOnField : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t) { }
+}
+
+/// <summary>トークンを手札に加える。緊急招集（コスト0の用心棒）</summary>
+public sealed class GiveTokenToHand(Card token) : SpellEffect
+{
+    public Card Token => token;
+    public override void Resolve(Game g, int p, Target t) => g.GiveCard(p, token);
+}
+
 public sealed class ShieldWhileOnField(int amount) : SpellEffect
 {
     public int Amount { get; } = amount;

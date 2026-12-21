@@ -304,7 +304,7 @@ public partial class CardScenarioTests
         Assert.Equal(5, u.Atk);
     }
 
-    // 大悪魔: プレイした時、他の自分のユニットすべてを破壊し、その数だけ +2/+1。【速攻】
+    // 大悪魔: プレイした時、他の自分のユニットすべてを破壊し、その数だけ +2/+1。【速攻】【挑発】
     [Fact, Covers(94)]
     public void Tyrant_DestroysAlliesAndGrows()
     {
@@ -348,18 +348,26 @@ public partial class CardScenarioTests
         Assert.Equal(2, u.Atk);
     }
 
-    // 緊急招集: 自分の空いている前衛に 4/5【先制攻撃】の用心棒。前衛だけが候補
+    // 緊急招集: 対象なし。コスト0の 4/5【先制攻撃】の用心棒を手札に加える。0コストで出せる
     [Fact, Covers(97)]
-    public void Hire_SummonsBodyguard()
+    public void Hire_GivesBodyguardToHand()
     {
         var g = NewGame();
-        Assert.All(g.Targets(0, Get(97)), t => Assert.Equal(Row.Front, t.Row));
-        Cast(g, 0, 97, Target.Slot(Row.Front, 0));
+        Assert.Equal(6, Get(97).Cost);
+        Assert.Equal([Target.None], g.Targets(0, Get(97)));
+        Cast(g, 0, 97, Target.None);
+        Assert.Empty(g.UnitsOf(0)); // 盤面には出ない
+        var card = Assert.Single(g.Hand[0]);
+        Assert.Equal(CardPool.Bodyguard, card);
+        Assert.Equal(0, g.CostOf(0, card));
+        g.ActiveMana = 0;
+        g.Play(0, card, Target.Slot(Row.Front, 0));
         var b = g.At(0, Row.Front, 0)!;
         Assert.Equal(CardPool.Bodyguard, b.Card);
         Assert.Equal((4, 5), (b.Atk, b.Hp));
         Assert.Equal(g.Turn, b.Played);
         Assert.True(b.Has(Keyword.FirstStrike));
+        Assert.Empty(g.Hand[0]);
     }
 
     // ====================================================================

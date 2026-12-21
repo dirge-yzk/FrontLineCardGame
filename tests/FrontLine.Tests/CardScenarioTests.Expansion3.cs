@@ -27,7 +27,7 @@ public partial class CardScenarioTests
         var g = NewGame();
         StackDeck(g, 0, 5);
         Cast(g, 0, 101, Target.None);
-        Assert.Equal(3, Get(101).Cost);
+        Assert.Equal(4, Get(101).Cost);
         g.Life[0] = 15;
         Hold(g, 0, V(1, 1, 1));
         g.EndTurn(0);

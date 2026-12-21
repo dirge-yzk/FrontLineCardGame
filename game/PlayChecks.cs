@@ -136,7 +136,7 @@ public partial class Main
             deckSelect.Select(0);
             var g=Setup(2,59,61,62);
             BeginDrag(0);
-            Check(drops.Count==2,"opening target count");
+            Check(drops.Count==1,"opening target count"); // 空の盤面では列0の前衛だけ（後衛の制限 2026-12-21）
             Release(new(10,10));
             Check(g.Hand[0].Count==4&&session!.Mana==6,"invalid drop");
             BeginDrag(0);
@@ -145,7 +145,8 @@ public partial class Main
             BeginDrag(1);
             Check(drops.Count==1,"buff target");
             Release(Slot(0,1).GetCenter());
-            Check(g.Spells.Count==1,"buff");
+            Check(g.Spells.Count==1&&g.Hand[0].Count==3,"buff");
+            g.Hand[0].RemoveAt(2); // 鼓舞で引いた1枚を除く（この後の手札の枚数の確認を変えないため）
             LayoutBoard();
             foreach(int count in new[]{1,3,10,30}){
                 var first=SpellRect(Human,0,count);

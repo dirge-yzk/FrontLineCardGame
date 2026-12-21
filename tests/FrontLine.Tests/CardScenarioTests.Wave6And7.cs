@@ -80,7 +80,7 @@ public partial class CardScenarioTests
         Assert.Same(otherRear, g.At(1, Row.Rear, 1));
     }
 
-    // 前哨（2/3）: プレイしても引かない（正面が空いていても、相手の前衛がいても）
+    // 前哨（2/4）: プレイしても引かない（正面が空いていても、相手の前衛がいても）
     [Fact, Covers(27)]
     public void Outpost_DoesNotDrawOnPlay()
     {
@@ -98,33 +98,20 @@ public partial class CardScenarioTests
         Assert.Empty(g.Hand[0]);
     }
 
-    // 前哨: 相手の戦闘では【先制攻撃】を持つ。攻撃してきた耐久2のユニットを先に倒し、反撃を受けない。戦闘のあとは持たない
+    // 前哨（2/4【挑発】）: 前の効果（相手のターンの【先制攻撃】）はなくなった。前衛にいる間、相手はその正面にしか出せない
     [Fact, Covers(27)]
-    public void Outpost_FirstStrikeOnOpponentsBattle()
+    public void Outpost_TauntOnlyNoFirstStrike()
     {
         var g = NewGame(6);
-        var o = Put(g, 0, Row.Front, 0, Get(27)); // 2/4
+        var o = Put(g, 0, Row.Front, 0, Get(27));
         Assert.Equal((2, 4), (o.Atk, o.Hp));
-        Assert.False(o.Has(Keyword.FirstStrike));
+        Assert.True(o.Has(Keyword.Taunt));
+        Put(g, 0, Row.Front, 1, V(1, 1, 5));
+        Assert.Equal([Target.Slot(Row.Front, 0)], g.LegalSlots(1)); // 挑発の正面の前衛だけ
         Put(g, 1, Row.Front, 0, V(3, 2, 2), played: 1);
         g.Battle(1);
-        Assert.Null(g.At(1, Row.Front, 0)); // 先制の 2 で倒れる
-        Assert.Equal(4, o.Hp); // 反撃の 2 を受けない
-        Assert.False(o.Has(Keyword.FirstStrike)); // 戦闘のあとは外れる
-        Assert.Equal(Keyword.None, o.BattleKeywords);
-    }
-
-    // 前哨: 自分の戦闘では【先制攻撃】を持たない。同時に殴り合う
-    [Fact, Covers(27)]
-    public void Outpost_NoFirstStrikeOnOwnBattle()
-    {
-        var g = NewGame();
-        var o = Put(g, 0, Row.Front, 0, Get(27));
-        Put(g, 1, Row.Front, 0, V(3, 2, 2));
-        g.Battle(0);
-        Assert.Null(g.At(1, Row.Front, 0)); // 2 を受けて倒れる
-        Assert.Equal(2, o.Hp); // 4-2。先に倒せないので、反撃を受ける
-        Assert.Equal(Keyword.None, o.BattleKeywords);
+        Assert.Null(g.At(1, Row.Front, 0)); // 同時に殴り合って倒れる
+        Assert.Equal(2, o.Hp); // 先制攻撃がないので反撃の 2 を受ける
     }
 
     // ====================================================================
@@ -809,12 +796,12 @@ public partial class CardScenarioTests
     {
         var g = NewGame();
         var a = Get(72);
-        Assert.Equal(6, g.CostOf(0, a));
+        Assert.Equal(8, g.CostOf(0, a));
         Put(g, 0, Row.Front, 0, V(6, 6, 6));
         Put(g, 1, Row.Rear, 1, V(3, 3, 3));
         Put(g, 1, Row.Front, 2, V(2, 2, 2));
-        Assert.Equal(3, g.CostOf(0, a)); // 6 - 3
-        Assert.Equal(3, g.CostOf(1, a));
+        Assert.Equal(5, g.CostOf(0, a)); // 8 - 3
+        Assert.Equal(5, g.CostOf(1, a));
 
         g = NewGame();
         for (int c = 0; c < 6; c++)
