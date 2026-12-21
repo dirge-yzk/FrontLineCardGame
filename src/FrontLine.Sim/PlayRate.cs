@@ -21,6 +21,8 @@ internal static class PlayRate
         var rows = new (bool InDeck, bool Played, int Turn, bool Won, bool Draw)[games * 2];
         // ユニットの行方：[前衛に出た, 後衛に出た, 相手のターンに倒された（前衛に出たもの）, 同（後衛）, 自分のターンに消えた, 試合の終わりまで残った]
         var fate = new long[6];
+        // 効果で手札に加わったカード（大聖堂の熾天使・緊急招集の用心棒など）の行方：[加わった, プレイした, マナチャージした, 手札に残った]
+        var given = new Dictionary<string, long[]>();
         Parallel.For(0, games, i =>
         {
             var rng = Rng.FromSeeds(seed, i);
@@ -54,6 +56,22 @@ internal static class PlayRate
                 local[5] += mine.Count;
                 lock (fate) for (int k = 0; k < 6; k++) fate[k] += local[k];
             }
+            var pending = new Dictionary<(int, Card), int>();
+            var gl = new Dictionary<string, long[]>();
+            long[] Row4(Card c) => gl.TryGetValue(c.Name, out var r) ? r : gl[c.Name] = new long[4];
+            foreach (var e in g.Events)
+            {
+                if (e is CardCopied cc) { pending[(cc.Player, cc.Card)] = pending.GetValueOrDefault((cc.Player, cc.Card)) + 1; Row4(cc.Card)[0]++; }
+                else if (e is CardPlayed cp2 && pending.GetValueOrDefault((cp2.Player, cp2.Card)) > 0) { pending[(cp2.Player, cp2.Card)]--; Row4(cp2.Card)[1]++; }
+                else if (e is ManaCharged mc && pending.GetValueOrDefault((mc.Player, mc.Card)) > 0) { pending[(mc.Player, mc.Card)]--; Row4(mc.Card)[2]++; }
+            }
+            foreach (var ((_, c), n) in pending) Row4(c)[3] += n;
+            lock (given)
+                foreach (var (name, r) in gl)
+                {
+                    var t = given.TryGetValue(name, out var x) ? x : given[name] = new long[4];
+                    for (int k = 0; k < 4; k++) t[k] += r[k];
+                }
             for (int p = 0; p < 2; p++)
             {
                 bool inDeck = (p == 0 ? a : b).ContainsKey(card);
@@ -75,6 +93,8 @@ internal static class PlayRate
             Console.WriteLine($"    相手のターンに倒された {(double)(fate[2] + fate[3]) / all:P1}（前衛に出たうち {(fate[0] > 0 ? (double)fate[2] / fate[0] : 0):P1}、後衛に出たうち {(fate[1] > 0 ? (double)fate[3] / fate[1] : 0):P1}）");
             Console.WriteLine($"    自分のターンに消えた（魔力の泉なら割れた） {(double)fate[4] / all:P1}、試合の終わりまで残った {(double)fate[5] / all:P1}");
         }
+        foreach (var (name, r) in given.Where(x => x.Value[0] >= 20).OrderByDescending(x => x.Value[0]))
+            Console.WriteLine($"- 手札に加わった {name} {r[0]} 枚：プレイ {(double)r[1] / r[0]:P1}、マナチャージ {(double)r[2] / r[0]:P1}、手札に残った {(double)r[3] / r[0]:P1}");
         Console.WriteLine("- プレイしたターン（全体のターン数）ごとの勝率:");
         foreach (var grp in played.GroupBy(r => Math.Min(r.Turn / 5 * 5, 40)).OrderBy(x => x.Key))
             Console.WriteLine($"    ターン {grp.Key}〜{(grp.Key == 40 ? "" : grp.Key + 4)}: {grp.Count()} 回、勝率 {grp.Average(r => r.Won ? 1.0 : 0):P1}");

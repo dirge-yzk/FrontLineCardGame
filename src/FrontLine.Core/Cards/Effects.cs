@@ -184,6 +184,10 @@ public sealed class GiveTokenToHand(Card token) : SpellEffect
 {
     public Card Token => token;
     public override void Resolve(Game g, int p, Target t) => g.GiveCard(p, token);
+
+    /// <summary>今の評価は手札の枚数しか見ないので、手札に加えるだけでは差し引き0で使われない（プレイ率 0.3%）。
+    /// 次のターンに出す体の値（攻撃1.0・耐久0.6）の半分を足す（用心棒 4/5 で 3.5）</summary>
+    public override double AiValue(Game g, int p, Target t) => 0.5 * (token.Atk + 0.6 * token.Hp);
 }
 
 public sealed class ShieldWhileOnField(int amount) : SpellEffect

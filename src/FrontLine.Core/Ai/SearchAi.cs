@@ -225,7 +225,7 @@ public sealed class SearchAi : IPlayerAi
         foreach (var c in g.Hand[p])
         {
             if (!skipped && ReferenceEquals(c, play)) { skipped = true; continue; }
-            int d = Math.Abs(c.Cost - expect);
+            int d = c.Cost == 0 && !c.IsSpell ? -1 : Math.Abs(c.Cost - expect); // 0コストのユニット（熾天使・用心棒）はただで出せるので、最後まで残す
             if (best is null || d > bd || (d == bd && c.Cost > best.Cost)) { best = c; bd = d; }
         }
         return best;
