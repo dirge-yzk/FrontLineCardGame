@@ -61,6 +61,7 @@ if (args.FirstOrDefault(x => x.StartsWith("--ai=")) is { } aiArg)
 
 return args.Length == 0 ? Usage() : args[0] switch
 {
+    "balance" => Balance.Run(args[1..]),
     "card-value" => CardValue.Run(args[1..]),
     "card-lens" => CardLens.Run(args[1..]),
     "deck-search" => DeckSearch.Run(args[1..]),
@@ -82,6 +83,9 @@ static int Usage()
     Console.WriteLine("""
         使い方: dotnet run -c Release --project src/FrontLine.Sim -- <コマンド> [引数]
 
+          balance [出力.md] [試合数=200000] [前回.json]
+              カードの強さの測定を1回で済ませる（約5分）：card-value を2回 → 判定 → テキストと評価の表 → 前回との比べ → AI が使っていないカード。
+              出力を省くと、一番新しい results/balance-* の card_lens_N.md の続きの番号に書く
           card-value [試合数=40000] [種=1] [出力=results/card_value.json]
               ランダムなデッキ同士の試合から、カード1枚あたりの価値を回帰で推定する
           card-lens <種1.json> <種2.json> [出力.md]
@@ -98,6 +102,8 @@ static int Usage()
               速さを測る（読みのあるAI同士、ランダムなデッキ）
           ai-duel <案,案…|all> [組の数=10000] [種=1]
               AI の改善案を今の AI と対戦させる（席とデッキを入れ替えた2試合で1組）。案は AiDuel.cs の Variants
+          fingerprint [試合数=2000] [種=1]
+              ゲームの動きの指紋。リファクタリングの前と後で同じ値なら、動きは変わっていない
           play-rate <No> [試合数=100000] [種=1]
               そのカードをプレイした側・しなかった側の勝率と、プレイしたターン（重いカードが手札で腐っていないか）
           pass-rate <試合数> <デッキ1> <デッキ2> …

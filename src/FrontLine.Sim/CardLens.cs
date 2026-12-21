@@ -13,41 +13,66 @@ namespace FrontLine.Sim;
 /// </summary>
 internal static class CardLens
 {
-    public static int Run(string[] args)
+    public const string TooStrong = "強すぎ", TooWeak = "弱すぎ", Borderline = "境目";
+
+    /// <summary>1枚の判定。Value は2回の平均、DiffA・DiffB はそれぞれの種の「価値 − 目標」</summary>
+    public readonly record struct Row(Card Card, double Value, double Ci, double Target, double DiffA, double DiffB)
     {
-        var (va, ca) = Load(args[0]);
-        var (vb, cb) = Load(args[1]);
+        public double Diff => Value - Target;
+        public string Flag => DiffA > 2 && DiffB > 2 ? TooStrong : DiffA < -2 && DiffB < -2 ? TooWeak : Math.Abs(Diff) > 1.5 ? Borderline : "";
+    }
+
+    /// <summary>判定の表。Rows は通常ユニット以外（差の大きい順）、Vanillas は通常ユニット（価値の高い順）</summary>
+    public sealed record Table(List<Row> Rows, List<Row> Vanillas, SortedDictionary<int, double> Targets);
+
+    /// <summary>種の違う2回分の価値と幅（No → 値）から、目標と判定を出す</summary>
+    public static Table Judge(Dictionary<int, double> va, Dictionary<int, double> ca, Dictionary<int, double> vb, Dictionary<int, double> cb)
+    {
         var cards = va.Keys.Where(vb.ContainsKey).Select(n => CardPool.TryGet(n, out var c) ? c : null).OfType<Card>().Where(c => CardPool.InPlay.Contains(c)).ToList();
         double Val(Card c) => (va[c.No] + vb[c.No]) / 2;
-        double Ci(Card c) => Math.Sqrt(ca[c.No] * ca[c.No] + cb[c.No] * cb[c.No]) / 2;
 
         var best = cards.Where(c => c.IsVanilla).GroupBy(c => c.Cost).ToDictionary(g => g.Key, g => g.Max(Val));
         double hi = best.Where(kv => kv.Key is >= 4 and <= 7).Max(kv => kv.Value);
         double Target(int cost) => cost <= 2 ? 0 : cost >= 8 ? hi : best.TryGetValue(cost, out var v) ? v : hi;
 
+        var rows = cards.Select(c => new Row(c, Val(c), Math.Sqrt(ca[c.No] * ca[c.No] + cb[c.No] * cb[c.No]) / 2,
+            Target(c.Cost), va[c.No] - Target(c.Cost), vb[c.No] - Target(c.Cost))).ToList();
+        return new Table(
+            rows.Where(r => !r.Card.IsVanilla).OrderByDescending(r => r.Diff).ToList(),
+            rows.Where(r => r.Card.IsVanilla).OrderByDescending(r => r.Value).ToList(),
+            new(cards.Select(c => c.Cost).Distinct().ToDictionary(c => c, Target)));
+    }
+
+    /// <summary>全カードの表（markdown）</summary>
+    public static string Render(Table t)
+    {
         var sb = new StringBuilder();
-        sb.AppendLine("目標: " + string.Join(", ", cards.Select(c => c.Cost).Distinct().Order().Select(c => $"{c}={S(Target(c))}")));
-        sb.AppendLine("通常ユニット: " + string.Join(", ", cards.Where(c => c.IsVanilla).OrderByDescending(Val).Select(c => $"{c.Name} {S(Val(c))}")));
+        sb.AppendLine("目標: " + string.Join(", ", t.Targets.Select(kv => $"{kv.Key}={S(kv.Value)}")));
+        sb.AppendLine("通常ユニット: " + string.Join(", ", t.Vanillas.Select(r => $"{r.Card.Name} {S(r.Value)}")));
         sb.AppendLine();
         sb.AppendLine("| カード | コスト | 価値 | ±(2回平均) | 目標 | 差 | 種1の差 | 種2の差 | 判定 |");
         sb.AppendLine("|---|---|---|---|---|---|---|---|---|");
-        foreach (var c in cards.Where(c => !c.IsVanilla).OrderByDescending(c => Val(c) - Target(c.Cost)))
-        {
-            double t = Target(c.Cost), d = Val(c) - t, da = va[c.No] - t, db = vb[c.No] - t;
-            string flag = da > 2 && db > 2 ? "**強すぎ**" : da < -2 && db < -2 ? "**弱すぎ**" : Math.Abs(d) > 1.5 ? "境目" : "";
-            sb.AppendLine($"| {c.Name} | {c.Cost} | {S(Val(c))} | {Ci(c):0.0} | {S(t)} | {S(d)} | {S(da)} | {S(db)} | {flag} |");
-        }
+        foreach (var r in t.Rows)
+            sb.AppendLine($"| {r.Card.Name} | {r.Card.Cost} | {S(r.Value)} | {r.Ci:0.0} | {S(r.Target)} | {S(r.Diff)} | {S(r.DiffA)} | {S(r.DiffB)} | {(r.Flag is TooStrong or TooWeak ? $"**{r.Flag}**" : r.Flag)} |");
+        return sb.ToString();
+    }
+
+    public static int Run(string[] args)
+    {
+        var (va, ca) = Load(args[0]);
+        var (vb, cb) = Load(args[1]);
+        var text = Render(Judge(va, ca, vb, cb));
         if (args.Length > 2)
         {
-            File.WriteAllText(args[2], sb.ToString());
+            File.WriteAllText(args[2], text);
             Console.WriteLine($"{args[2]} に書き出した");
         }
-        else Console.Write(sb);
+        else Console.Write(text);
         return 0;
     }
 
     /// <summary>符号つき小数1桁（-0.0 は +0.0 にする）</summary>
-    private static string S(double x)
+    public static string S(double x)
     {
         double r = Math.Round(x, 1);
         return (r == 0 ? 0 : r).ToString("+0.0;-0.0");

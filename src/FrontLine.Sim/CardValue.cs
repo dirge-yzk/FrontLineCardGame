@@ -20,11 +20,41 @@ internal static class CardValue
     /// <summary>基準のカード（山猫 3コスト 3/4）</summary>
     public static Card Base => CardPool.Get(3);
 
+    /// <summary>1枚の価値と、95%の幅</summary>
+    public readonly record struct Row(Card Card, double Value, double Ci);
+
+    /// <summary>1回分の測定の結果。Rows は価値の高い順（基準のカードは 0 の位置に入る）</summary>
+    public sealed record Result(int Games, int Decided, double FirstWinRate, double StallRate, double Seconds,
+        double FirstEffect, double SizeEffect, double SizeCi, List<Row> Rows);
+
     public static int Run(string[] args)
     {
         int games = args.Length > 0 ? int.Parse(args[0]) : 40000;
         long seed = args.Length > 1 ? long.Parse(args[1]) : 1;
         string outPath = args.Length > 2 ? args[2] : "results/card_value.json";
+        var r = Fit(games, seed);
+        PrintSummary(r);
+        Console.WriteLine();
+        Console.WriteLine($"## カードの価値（25枚のデッキで「{Base.Name}」1枚をそのカードに替えたときの勝率の変化。± は95%の幅）");
+        Console.WriteLine("| 順位 | カード | 価値 | ± |");
+        Console.WriteLine("|---|---|---|---|");
+        for (int i = 0; i < r.Rows.Count; i++)
+            Console.WriteLine($"| {i + 1} | {r.Rows[i].Card.Name} | {r.Rows[i].Value:+0.0;-0.0;0.0} | {r.Rows[i].Ci:F1} |");
+        WriteJson(r, outPath);
+        Console.WriteLine($"\n{outPath} に書き出した");
+        return 0;
+    }
+
+    public static void PrintSummary(Result r)
+    {
+        Console.WriteLine($"試合数 {r.Games}（決着 {r.Decided}）、先手の勝率 {r.FirstWinRate:P1}、膠着（誰もユニットを出さなかった試合）{r.StallRate:P1}、{r.Seconds:F0}秒（{r.Games / r.Seconds:F0}試合/秒）");
+        Console.WriteLine($"先手の効果: 勝率にして {r.FirstEffect:+0.0;-0.0} ポイント");
+        Console.WriteLine($"デッキ枚数の効果: 10枚多いと {r.SizeEffect:+0.0;-0.0} ポイント（±{r.SizeCi:F1}）");
+    }
+
+    /// <summary>ランダムなデッキ同士で games 試合を回し、カードの価値を推定する</summary>
+    public static Result Fit(int games, long seed)
+    {
         var sw = Stopwatch.StartNew();
 
         var rows = new (Deck A, Deck B, int? Winner, int Placed)[games];
@@ -53,34 +83,28 @@ internal static class CardValue
         var (coef, se) = Logistic.Fit(X, y);
         int k = cards.Count;
 
-        Console.WriteLine($"試合数 {games}（決着 {y.Count}）、先手の勝率 {y.Average():P1}、膠着（誰もユニットを出さなかった試合）{(double)stalls / games:P1}、{secs:F0}秒（{games / secs:F0}試合/秒）");
-        Console.WriteLine($"先手の効果: 勝率にして {100 * (Sigmoid(coef[k]) - 0.5):+0.0;-0.0} ポイント");
-        Console.WriteLine($"デッキ枚数の効果: 10枚多いと {100 * coef[k + 1] / 4:+0.0;-0.0} ポイント（±{100 * 2 * se[k + 1] / 4:F1}）");
-        Console.WriteLine();
-        Console.WriteLine($"## カードの価値（25枚のデッキで「{Base.Name}」1枚をそのカードに替えたときの勝率の変化。± は95%の幅）");
-        Console.WriteLine("| 順位 | カード | 価値 | ± |");
-        Console.WriteLine("|---|---|---|---|");
-        var vals = cards.Select((c, i) => (Card: c, V: 100 * coef[i] / 4, Ci: 100 * 2 * se[i] / 4)).OrderByDescending(v => v.V).ToList();
-        int at = vals.FindIndex(v => v.V < 0);
-        vals.Insert(at < 0 ? vals.Count : at, (Base, 0.0, 0.0));
-        for (int i = 0; i < vals.Count; i++)
-            Console.WriteLine($"| {i + 1} | {vals[i].Card.Name} | {vals[i].V:+0.0;-0.0;0.0} | {vals[i].Ci:F1} |");
+        var vals = cards.Select((c, i) => new Row(c, 100 * coef[i] / 4, 100 * 2 * se[i] / 4)).OrderByDescending(v => v.Value).ToList();
+        int at = vals.FindIndex(v => v.Value < 0);
+        vals.Insert(at < 0 ? vals.Count : at, new Row(Base, 0, 0));
+        return new Result(games, y.Count, y.Average(), (double)stalls / games, secs,
+            100 * (Sigmoid(coef[k]) - 0.5), 100 * coef[k + 1] / 4, 100 * 2 * se[k + 1] / 4, vals);
+    }
 
+    private static void WriteJson(Result r, string outPath)
+    {
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outPath))!);
         var json = new
         {
             @base = Measure.Key(Base),
-            games,
-            value = vals.ToDictionary(v => Measure.Key(v.Card), v => Math.Round(v.V, 3)),
-            ci95 = vals.ToDictionary(v => Measure.Key(v.Card), v => Math.Round(v.Ci, 3)),
+            games = r.Games,
+            value = r.Rows.ToDictionary(v => Measure.Key(v.Card), v => Math.Round(v.Value, 3)),
+            ci95 = r.Rows.ToDictionary(v => Measure.Key(v.Card), v => Math.Round(v.Ci, 3)),
         };
         File.WriteAllText(outPath, JsonSerializer.Serialize(json, new JsonSerializerOptions
         {
             WriteIndented = true,
             Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         }));
-        Console.WriteLine($"\n{outPath} に書き出した");
-        return 0;
     }
 
     private static double Sigmoid(double x) => 1 / (1 + Math.Exp(-x));
