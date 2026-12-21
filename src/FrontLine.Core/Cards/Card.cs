@@ -77,16 +77,14 @@ public sealed class Card
     public bool MatchesHp { get; }
     /// <summary>破壊をターン終了時まで待つ（<see cref="Ability.DefersDeath"/>）</summary>
     public bool DefersDeath { get; }
-    /// <summary>出したターンには【射撃】で撃たない（魔術師）</summary>
-    public bool HoldsFireOnPlayTurn { get; }
+    /// <summary>残りのマナで決まる常在効果を持つ（<see cref="Ability.WatchesMana"/>）</summary>
+    internal readonly bool WatchesMana;
     /// <summary>場にいる間、すべての前衛が受ける戦闘ダメージの増加（能力の合計）</summary>
     public int FrontCombatDamageBonus { get; }
     /// <summary>自分の戦闘の間だけの攻撃の増加（能力の合計）</summary>
     public int BattleAtkBonus { get; }
     /// <summary>相手の戦闘の間だけの攻撃の増加（能力の合計）</summary>
     public int DefendAtkBonus { get; }
-    /// <summary>相手の戦闘の間だけ持つキーワード能力（前哨）</summary>
-    public Keyword DefendKeywords { get; }
 
     internal Card(string name, int cost, int atk, int hp, CardKind kind, Keyword keywords,
                   Ability[] abilities, SpellDef? spell, string text)
@@ -113,11 +111,10 @@ public sealed class Card
         Vaults = abilities.Any(a => a.Vaults);
         MatchesHp = abilities.Any(a => a.MatchesHp);
         DefersDeath = abilities.Any(a => a.DefersDeath);
-        HoldsFireOnPlayTurn = abilities.Any(a => a.HoldsFireOnPlayTurn);
+        WatchesMana = abilities.Any(a => a.WatchesMana);
         FrontCombatDamageBonus = abilities.Sum(a => a.FrontCombatDamageBonus);
         BattleAtkBonus = abilities.Sum(a => a.BattleAtkBonus);
         DefendAtkBonus = abilities.Sum(a => a.DefendAtkBonus);
-        DefendKeywords = abilities.Aggregate(Keyword.None, (k, a) => k | a.DefendKeywords);
         DiscardOnPlay = abilities.OfType<Abilities.DiscardOnPlay>().Sum(a => a.Count);
         Armor = abilities.Sum(a => a.Armor);
         Growth = abilities.Sum(a => a.Growth);
@@ -164,11 +161,10 @@ public sealed class Card
     public static Card SpellCard(string name, int cost, TargetRule target, string text, params SpellEffect[] effects)
         => new(name, cost, 0, 0, CardKind.Spell, Keyword.None, [], new SpellDef(target, effects), text);
 
-    /// <summary>コストが変わるスペル。costRule はコストとプレイの条件のフック（<see cref="Ability.CostDelta"/>・<see cref="Ability.CanPlay"/>）だけが使われる</summary>
+    /// <summary>コストが変わるスペル。costRule はコストのフック（<see cref="Ability.CostDelta"/>）だけが使われる</summary>
     public static Card SpellCard(string name, int cost, TargetRule target, string text, Ability costRule, params SpellEffect[] effects)
         => new(name, cost, 0, 0, CardKind.Spell, Keyword.None, [costRule], new SpellDef(target, effects), text);
 
-    /// <summary>プールに入っていない通常ユニット（測定の対戦相手用など）</summary>
     /// <summary>プールにない、効果のない通常ユニット（試験の相手役など。No は 0、名前は「通常3 3/4」の形）</summary>
     public static Card Vanilla(int cost, int atk, int hp) => Unit($"通常{cost} {atk}/{hp}", cost, atk, hp);
 
@@ -202,8 +198,6 @@ public enum TargetRule
     EnemyKeywordUnit,
     /// <summary>相手のユニット1体（前衛・後衛）。いなければ対象なしで使える（霊薬の凍結）</summary>
     EnemyUnitOrNone,
-    /// <summary>自分の空いている前衛1か所（トークンを出すスペル）。空きがなければ対象なしで使える（何も出ない）</summary>
-    OwnEmptyFront,
     /// <summary>相手のユニット1体か、相手プレイヤー（Target.None）。大爆発</summary>
     EnemyUnitOrFace,
     /// <summary>場にある、このカードと名前の違うスペル1枚（自分のでも相手のでも）。複製</summary>
@@ -221,6 +215,8 @@ public sealed class SpellDef
     public int Shield { get; }
     /// <summary>場を離れた時に、持ち主が引く枚数（守りの結界）</summary>
     public int DrawOnLeave { get; }
+    /// <summary>場にある間、誰もカードをプレイできない（焦土）</summary>
+    public bool BlocksPlay { get; }
     /// <summary>【設置】相手のターン終了時に消えず、場を離れるまで残る。1人1枚（新しく出すと古いものは墓地へ）</summary>
     public bool Persistent { get; }
     /// <summary>設置の効果（設置でなければ null）</summary>
@@ -232,6 +228,7 @@ public sealed class SpellDef
         _effects = effects;
         Shield = effects.OfType<Effects.ShieldWhileOnField>().Sum(e => e.Amount);
         DrawOnLeave = effects.OfType<Effects.DrawOnLeave>().Sum(e => e.Count);
+        BlocksPlay = effects.OfType<Effects.NoPlayWhileOnField>().Any();
         Installation = effects.OfType<Effects.Installation>().FirstOrDefault();
         Persistent = Installation is not null;
     }

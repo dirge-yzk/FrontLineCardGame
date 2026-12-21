@@ -1,0 +1,349 @@
+using FrontLine.Core.Cards;
+
+namespace FrontLine.Core.Engine;
+
+// カードの効果から使う処理：引く・捨てる・ダメージ・回復・修正・設置・破壊
+public sealed partial class Game
+{
+    /// <summary>1枚引く。山札が0枚なら山札切れで負け（ターン開始時でも、効果で引く時でも）</summary>
+    public void DrawCard(int p)
+    {
+        if (Deck[p].Count > 0)
+        {
+            var c = Pop(Deck[p]);
+            Hand[p].Add(c);
+            Events?.Add(new CardDrawn(p, c));
+            return;
+        }
+        if (DeckedOut[p]) return;
+        DeckedOut[p] = true;
+        Events?.Add(new DeckedOutEvent(p));
+    }
+
+    /// <summary>マナチャージができるか（1ターンに1回、手札があれば）</summary>
+    public bool CanCharge(int p) => !Charged[p] && Hand[p].Count > 0;
+
+    /// <summary>マナチャージ：手札のカードを1枚墓地へ送り、このターンのマナを+1する（1ターンに1回。捨てる効果とは別で、捨てた時の効果は起きない）</summary>
+    public void Charge(int p, Card card)
+    {
+        if (!CanCharge(p) || !Hand[p].Remove(card)) throw new InvalidOperationException("マナチャージできない");
+        Charged[p] = true;
+        Grave[p].Add(card);
+        Stats.Charges[p]++;
+        Events?.Add(new ManaCharged(p, card));
+        GainMana(p, 1);
+    }
+
+    private static Card Pop(List<Card> list)
+    {
+        var c = list[^1];
+        list.RemoveAt(list.Count - 1);
+        return c;
+    }
+
+    public void Discard(int p, Card card)
+    {
+        Hand[p].Remove(card);
+        Grave[p].Add(card);
+        Events?.Add(new CardDiscarded(p, card));
+    }
+
+    /// <summary>捨てるカードを選ぶ（簡易）：次のターンのマナの見込みから一番遠いコストのカード。同じなら重いほう、それも同じなら手札の先のほう</summary>
+    public Card ChooseDiscard(int p)
+    {
+        if (PendingDiscards is { Count: > 0 } q && Hand[p].Contains(q.Peek())) return q.Dequeue();
+        int expect = Rules.BaseMana + UnitCount() + 1;
+        Card? best = null;
+        int bd = 0, bc = 0;
+        foreach (var c in Hand[p])
+        {
+            int d = Math.Abs(c.Cost - expect);
+            if (best is null || d > bd || (d == bd && c.Cost > bc))
+            {
+                best = c;
+                bd = d;
+                bc = c.Cost;
+            }
+        }
+        return best ?? throw new InvalidOperationException("捨てる手札がない");
+    }
+
+    /// <summary>pl の本体が受ける1回分のダメージ（守りの結界で減る）</summary>
+    public int FaceDamage(int pl, int amount)
+    {
+        if (amount <= 0) return 0;
+        int shield = 0;
+        foreach (var s in Spells)
+            if (s.Owner == pl) shield += s.Card.Spell!.Shield;
+        return Math.Max(0, amount - shield);
+    }
+
+    /// <summary>attacker が相手の本体にダメージを与える（スペルや破壊された時の効果など。戦闘のダメージはまとめて与える）</summary>
+    public void DamageEnemyFace(int attacker, int amount)
+    {
+        int q = 1 - attacker;
+        int d = FaceDamage(q, amount);
+        HurtFace(q, d);
+        Stats.FaceDamage[attacker] += d;
+    }
+
+    /// <summary>pl の本体のライフを d 減らす（守りの結界は計算ずみの値）。本体のダメージに反応する能力（共生獣）を起こす</summary>
+    public void HurtFace(int pl, int d, int? sourceId = null) => HurtFace(pl, d, sourceId, log: true);
+
+    private void HurtFace(int pl, int d, int? sourceId, bool log)
+    {
+        if (d <= 0) return;
+        Life[pl] -= d;
+        if (log) Events?.Add(new FaceDamaged(pl, d, sourceId, _group, Life[pl]));
+        bool any = false;
+        for (int r = 0; r < 2; r++)
+            for (int c = _minCol; c <= _maxCol; c++)
+                if (At(pl, (Row)r, c) is { Card.HasOwnerFaceDamaged: true } u)
+                {
+                    foreach (var ab in u.Card._abilities)
+                        ab.OnOwnerFaceDamaged(this, u, d);
+                    any = true;
+                }
+        if (any) Refresh();
+    }
+
+    /// <summary>ユニットにダメージを与え、耐久が0以下なら破壊する。破壊したら true</summary>
+    public bool DamageUnit(Pos pos, int amount)
+    {
+        var u = At(pos) ?? throw new InvalidOperationException($"{pos} にユニットがいない");
+        Hurt(u, amount);
+        if (u.Hp > 0 || u.Card.DefersDeath) return false;
+        Kill(pos);
+        return true;
+    }
+
+    /// <summary>ユニットに戦闘以外のダメージを与える（破壊は呼び出し元の片付けで）。耐久を減らす処理はすべてここか戦闘を通す（イベントの記録のため）</summary>
+    public void Hurt(Unit u, int amount, Unit? source = null)
+    {
+        amount = Math.Max(0, amount - u.Armor);
+        u.Hp -= amount;
+        Events?.Add(new UnitDamaged(u.Id, amount, source?.Id, _group, u.Hp));
+    }
+
+    /// <summary>ダメージを N 取り除く（最大の耐久まで）</summary>
+    public void Heal(Unit u, int amount)
+    {
+        int h = Math.Min(u.MaxHp, u.Hp + amount) - u.Hp;
+        if (h <= 0) return;
+        u.Hp += h;
+        Events?.Add(new UnitHealed(u.Id, h, u.Hp));
+    }
+
+    /// <summary>ずっと続く +N/+N</summary>
+    public void GrowUnit(Unit u, int amount)
+    {
+        u.Grow += amount;
+        u.Hp += amount;
+        Events?.Add(new UnitGrew(u.Id, amount, amount));
+    }
+
+    /// <summary>ずっと +atk/+hp（攻撃と耐久で違う量。大悪魔）</summary>
+    public void GrowUnit(Unit u, int atk, int hp)
+    {
+        u.Grow += hp;
+        u.Bonus += atk - hp;
+        u.Hp += hp;
+        Events?.Add(new UnitGrew(u.Id, atk, hp));
+    }
+
+    /// <summary>両プレイヤーのライフを入れ替える（ダメージでも回復でもない。魂の天秤）</summary>
+    public void SwapLife()
+    {
+        int a = Life[0], b = Life[1];
+        if (a == b) return;
+        (Life[0], Life[1]) = (b, a);
+        int lo = a < b ? 0 : 1, hi = 1 - lo, d = Math.Abs(a - b);
+        Events?.Add(new FaceHealed(lo, d, Life[lo]));
+        Events?.Add(new FaceDamaged(hi, d, null, _group, Life[hi]));
+    }
+
+    /// <summary>ユニットのダメージを取り除き、スペルや能力で付いた修正（攻撃・耐久・キーワード・盾撃・凍結）をすべてなくす。常在効果は残る。時間の逆行</summary>
+    public void ResetUnit(Unit u)
+    {
+        for (int i = _buffs.Count - 1; i >= 0; i--)
+            if (_buffs[i].Unit == u) _buffs.RemoveAt(i);
+        int atk0 = u.Bonus + u.Grow, hp0 = u.Grow;
+        u.Bonus = 0;
+        u.Grow = 0;
+        u.Hp -= hp0; // 永続の +N/+N を外す（UnitGrew の分。このあとの回復で最大まで戻す）
+        u.GrantedKeywords = Keyword.None;
+        u.GrantedGrowth = 0;
+        u.GrantedArmor = 0;
+        u.GrantedRegen = 0;
+        u.HpCombat = false;
+        u.Frozen = 0;
+        if (atk0 != 0 || hp0 != 0) Events?.Add(new UnitGrew(u.Id, -atk0, -hp0));
+        int heal = u.MaxHp - u.Hp;
+        u.Hp = u.MaxHp;
+        if (heal != 0) Events?.Add(new UnitHealed(u.Id, heal, u.Hp));
+    }
+
+    /// <summary>次の自分のターン開始時のマナ +N（魔力の泉）</summary>
+    public void AddNextTurnMana(int p, int amount)
+    {
+        NextTurnMana[p] += amount;
+        Events?.Add(new NextTurnManaAdded(p, amount, NextTurnMana[p]));
+    }
+
+    /// <summary>pl の本体のライフを N 回復する（上限なし。初期ライフを超えてもよい）。実際に増えた分を返す</summary>
+    public int HealFace(int pl, int amount)
+    {
+        int h = amount;
+        if (h <= 0) return 0;
+        Life[pl] += h;
+        Events?.Add(new FaceHealed(pl, h, Life[pl]));
+        return h;
+    }
+
+    /// <summary>p の場にある、自分のスペルの数（使っている途中のスペル自身も含む）</summary>
+    public int OwnSpellsOnField(int p)
+    {
+        int n = 0;
+        foreach (var s in Spells)
+            if (s.Owner == p) n++;
+        return n;
+    }
+
+    /// <summary>トークンを出す。出したターン扱い。置けない場所なら何もしない</summary>
+    public void Summon(int p, Row row, int col, Card token)
+    {
+        if (At(p, row, col) is not null || !IsLegalCol(col)) return;
+        Put(p, row, col, new Unit(token, token.Hp, p, Turn));
+    }
+
+    /// <summary>+N/+N する（N が負なら -N/-N。攻撃力は0で止まる）。【成長】・妖精女王</summary>
+    public void ApplyGrowth(Unit u, int n)
+    {
+        if (n > 0) GrowUnit(u, n);
+        else if (n < 0) Weaken(u, -n, -n);
+    }
+
+    /// <summary>【成長:N】を与える（場にある限り続く）。森の祝福</summary>
+    public void GrantGrowth(Unit u, int n)
+    {
+        u.GrantedGrowth += n;
+        Events?.Add(new UnitStatusAdded(u.Id, "Growth"));
+    }
+
+    /// <summary>【再生:N】を与える（場にある限り続く）。籠城・補強</summary>
+    public void GrantRegen(Unit u, int n)
+    {
+        u.GrantedRegen += n;
+        Events?.Add(new UnitStatusAdded(u.Id, "Regen"));
+    }
+
+    /// <summary>【装甲:N】を与える（場にある限り続く）。補強</summary>
+    public void GrantArmor(Unit u, int n)
+    {
+        u.GrantedArmor += n;
+        Events?.Add(new UnitStatusAdded(u.Id, "Armor"));
+    }
+
+    /// <summary>キーワード能力を与える（場にある限り続く）。毒塗り</summary>
+    public void GrantKeyword(Unit u, Keyword kw)
+    {
+        u.GrantedKeywords |= kw;
+        Events?.Add(new UnitStatusAdded(u.Id, kw.ToString()));
+    }
+
+    /// <summary>攻撃できなくする（相手のターン終了時まで。射撃と先制攻撃も。反撃と撃ち返しはする）。霊薬の凍結</summary>
+    public void Freeze(Unit u)
+    {
+        u.Frozen++;
+        _buffs.Add(new Buff(u, 0, Turn, Freeze: true));
+        Events?.Add(new UnitStatusAdded(u.Id, "Frozen"));
+    }
+
+    /// <summary>攻撃力・耐久が前に出した値から変わったユニットの今の値を記録する（各操作の終わり）</summary>
+    private void EmitStats()
+    {
+        if (Events is not { } ev) return;
+        for (int z = 0; z < 4; z++)
+            for (int c = _minCol; c <= _maxCol; c++)
+                if (_zones[z][c + _offset] is { } u)
+                {
+                    int a = u.Atk, h = u.Hp, m = u.MaxHp;
+                    if (a == u.LoggedAtk && h == u.LoggedHp && m == u.LoggedMaxHp) continue;
+                    (u.LoggedAtk, u.LoggedHp, u.LoggedMaxHp) = (a, h, m);
+                    ev.Add(new UnitStats(u.Id, a, h, m));
+                }
+    }
+
+    /// <summary>最後に破壊されたユニットの場所（破壊された時に反応する能力が見る。簒奪者）</summary>
+    public Pos LastKilledPos { get; private set; }
+
+    /// <summary>p の場にある設置（なければ null）</summary>
+    public SpellOnField? InstallationOf(int p)
+    {
+        foreach (var s in Spells)
+            if (s.Owner == p && s.Card.Spell!.Persistent) return s;
+        return null;
+    }
+
+    /// <summary>p の設置を墓地に置く（建て替え・焼き討ち・夜襲者・大聖堂の完成）。印もなくなる。なければ何もしない</summary>
+    public bool RemoveInstallation(int p)
+    {
+        for (int i = 0; i < Spells.Count; i++)
+        {
+            var s = Spells[i];
+            if (s.Owner != p || !s.Card.Spell!.Persistent) continue;
+            Spells.RemoveAt(i);
+            Grave[p].Add(s.Card);
+            Marks[p] = 0;
+            Events?.Add(new SpellLeft(p, s.Card));
+            Refresh(); // 設置の常在効果（鬨の声）が外れる
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>カードを手札に加える（大聖堂の熾天使・緊急招集の用心棒）</summary>
+    public void GiveCard(int p, Card card)
+    {
+        Hand[p].Add(card);
+        Events?.Add(new CardCopied(p, card));
+    }
+
+    /// <summary>ユニットを破壊する。墓地（撤退なら持ち主の手札、トークンは消える）へ送り、破壊された時の効果を起こす</summary>
+    public Unit Kill(Pos pos)
+    {
+        var u = Take(pos.Player, pos.Row, pos.Col);
+        LastKilledPos = pos;
+        // トークンは戦場を離れたら消滅する（【撤退】を持っていても手札に戻らない）
+        bool toHand = u.Has(Keyword.Retreat) && !u.Card.IsToken;
+        Events?.Add(new UnitDestroyed(u.Id, pos, toHand));
+        for (int i = _buffs.Count - 1; i >= 0; i--)
+            if (_buffs[i].Unit == u) _buffs.RemoveAt(i);
+        if (toHand)
+            Hand[u.Owner].Add(u.Card);
+        else if (!u.Card.IsToken)
+            Grave[u.Owner].Add(u.Card);
+        // 相手のターンに前衛が破壊されたら、同じ列の後衛に印を付ける（簒奪者）
+        if (pos.Row == Row.Front && CurrentPlayer != pos.Player && At(pos.Player, Row.Rear, pos.Col) is { } behind)
+            behind.FrontLost = true;
+        foreach (var ab in u.Card._abilities)
+            ab.OnDeath(this, u, pos);
+        // 同じ側の他のユニットが破壊された時（奸臣・黒幕）。破壊待ち（耐久0以下）のユニットは反応しない
+        for (int r = 0; r < 2; r++)
+            for (int c = _minCol; c <= _maxCol; c++)
+                if (At(pos.Player, (Row)r, c) is { Card.HasAllyDeath: true, Hp: > 0, Doomed: false } a)
+                    foreach (var ab in a.Card._abilities)
+                        ab.OnAllyDeath(this, a, new Pos(pos.Player, (Row)r, c), u);
+        // 自分の設置（大聖堂の祈り）
+        if (InstallationOf(pos.Player) is { } inst)
+            inst.Card.Spell!.Installation!.OnAllyDeath(this, pos.Player, u);
+        return u;
+    }
+
+    /// <summary>一時的な攻撃の増加（相手のターン終了時まで）</summary>
+    public void AddBuff(Unit u, int atk)
+    {
+        u.Bonus += atk;
+        _buffs.Add(new Buff(u, atk, Turn));
+    }
+}

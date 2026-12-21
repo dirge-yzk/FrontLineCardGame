@@ -1,0 +1,3 @@
+# 改行はリポジトリも作業ツリーも LF にそろえる（コミットのたびに出る改行の警告をなくす）。Windows のバッチだけ CRLF
+* text=auto eol=lf
+*.cmd text eol=crlf

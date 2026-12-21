@@ -14,9 +14,6 @@ public abstract class Ability
     /// <summary>コストの増減（終焉の竜など）。p はプレイする人</summary>
     public virtual int CostDelta(Game g, int p) => 0;
 
-    /// <summary>コスト以外にプレイできる条件（今は使っているカードがない。プレイできない状態は作らない方針）</summary>
-    public virtual bool CanPlay(Game g, int p) => true;
-
     /// <summary>手札から場に出す直前（このカードは手札から除いた後）。喰札鬼の「手札を捨てる」</summary>
     public virtual void BeforePlay(Game g, int p) { }
 
@@ -36,13 +33,14 @@ public abstract class Ability
     internal bool Overrides(string method)
         => GetType().GetMethod(method)!.DeclaringType != typeof(Ability);
 
+    /// <summary>手番のプレイヤーの残りのマナ（<see cref="Game.ActiveMana"/>）で決まる常在効果を持つか。持つユニットがいる間は、マナが変わるたびに計算し直す。金庫番</summary>
+    public virtual bool WatchesMana => false;
+
     /// <summary>自分の戦闘の間だけの攻撃の増加（攻撃時+N）</summary>
     public virtual int BattleAtkBonus => 0;
 
     /// <summary>相手の戦闘の間だけの攻撃の増加（相手ターン+N）</summary>
     public virtual int DefendAtkBonus => 0;
-    /// <summary>相手の戦闘の間だけ持つキーワード能力（前哨）</summary>
-    public virtual Keyword DefendKeywords => Keyword.None;
 
     /// <summary>このユニットの側のプレイヤーがスペルを使った時（効果の解決より前）</summary>
     public virtual void OnControllerCastSpell(Game g, Unit self) { }
@@ -113,19 +111,12 @@ public abstract class Ability
     /// <summary>耐久が0以下になってもすぐには破壊されず、ターン終了時にまだ0以下なら破壊される（共生獣）</summary>
     public virtual bool DefersDeath => false;
 
-    /// <summary>出したターンには【射撃】で撃たない。魔術師</summary>
-    public virtual bool HoldsFireOnPlayTurn => false;
-
     // ---------- AI ----------
 
     /// <summary>読みのあるAIが盤面を評価するときの、体（攻撃・耐久）以外の価値</summary>
     public virtual double AiValue(Game g, Unit self, Pos pos) => 0;
 }
 
-/// <summary>
-/// スペルの効果1つ分。スペルは効果を並べた順に解決する（例: 2ダメージ → 1枚引く）。
-/// 対象は <see cref="SpellDef.Target"/> で選んだもの（対象なしのスペルでは <see cref="Target.None"/>）
-/// </summary>
 /// <summary>場にある限り、持ち主の手札のユニットのコストを下げる（大市場）。判定はカードに書かれたコスト</summary>
 public interface ICostDiscount
 {
@@ -138,10 +129,15 @@ public interface ITargetFilter
     bool Allows(Unit u);
 }
 
+/// <summary>
+/// スペルの効果1つ分。スペルは効果を並べた順に解決する（例: 2ダメージ → 1枚引く）。
+/// 対象は <see cref="SpellDef.Target"/> で選んだもの（対象なしのスペルでは <see cref="Target.None"/>）
+/// </summary>
 public abstract class SpellEffect
 {
     public abstract void Resolve(Game g, int p, Target target);
 
-    /// <summary>読みのあるAIが、この効果を使う手に足す価値（盤面の評価に出ない分。複製の「手札の質」）。使う前の盤面で呼ばれる</summary>
+    /// <summary>読みのあるAIが、この効果を使う手に足す価値。使う前の盤面で呼ばれる。
+    /// AI の評価は、手札を枚数でしか見ず、2ターン先より後のことも見ない。そこにしか得が出ない効果は、ここで値を足さないと AI がほとんど使わず、測定の値も低く出る（緊急招集）</summary>
     public virtual double AiValue(Game g, int p, Target target) => 0;
 }

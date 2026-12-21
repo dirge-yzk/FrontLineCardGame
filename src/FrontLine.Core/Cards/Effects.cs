@@ -15,19 +15,6 @@ public sealed class Draw(int count) : SpellEffect
     }
 }
 
-/// <summary>対象のユニットに N ダメージ</summary>
-/// <summary>対象の相手のユニットに N ダメージ。キーワード能力を持つなら、さらに extra ダメージ（合わせて1回のダメージ）。火花</summary>
-public sealed class DamageTargetKeywordBonus(int damage, int extra) : SpellEffect
-{
-    public override void Resolve(Game g, int p, Target t)
-    {
-        var pos = new Pos(1 - p, t.Row, t.Col);
-        int d = damage + (g.At(pos) is { } u && u.Card.HasKeywordAbility ? extra : 0);
-        g.DamageUnit(pos, d);
-        g.Refresh();
-    }
-}
-
 public sealed class DamageTarget(int damage) : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
@@ -98,43 +85,6 @@ public sealed class DestroyTarget : SpellEffect
     }
 }
 
-/// <summary>対象の自分のユニットを破壊する。生贄</summary>
-public sealed class SacrificeTarget : SpellEffect
-{
-    public override void Resolve(Game g, int p, Target t)
-    {
-        g.Kill(new Pos(p, t.Row, t.Col));
-        g.Refresh();
-    }
-}
-
-/// <summary>対象の自分のユニットを破壊する。その後、その正面のユニットに、その攻撃力（破壊する直前の、修正を含めた値）と同じダメージ。
-/// その後、同じ枚数を引く。後衛のユニットには正面がないので、ダメージはなく引くだけ。生贄</summary>
-public sealed class SacrificeForPower : SpellEffect
-{
-    public override void Resolve(Game g, int p, Target t)
-    {
-        var pos = new Pos(p, t.Row, t.Col);
-        int atk = g.At(pos)!.Atk;
-        g.Kill(pos);
-        g.Refresh();
-        var facing = new Pos(1 - p, Row.Front, t.Col);
-        if (t.Row == Row.Front && atk > 0 && g.At(facing) is not null)
-        {
-            g.DamageUnit(facing, atk);
-            g.Refresh();
-        }
-        for (int i = 0; i < atk; i++)
-            g.DrawCard(p);
-    }
-}
-
-/// <summary>次の自分のターン開始時のマナ +N。魔力の泉</summary>
-public sealed class GainNextTurnMana(int amount) : SpellEffect
-{
-    public override void Resolve(Game g, int p, Target t) => g.AddNextTurnMana(p, amount);
-}
-
 /// <summary>このスペルが場を離れた時（相手のターン終了時）、持ち主がカードを N 枚引く。解決のときは何もしない。守りの結界</summary>
 public sealed class DrawOnLeave(int count) : SpellEffect
 {
@@ -147,16 +97,6 @@ public sealed class BuffTarget(int atk) : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
         => g.GrowUnit(g.At(p, t.Row, t.Col)!, atk, 0);
-}
-
-/// <summary>対象の自分のユニットを、ずっと +N/+N。鍛錬</summary>
-public sealed class GrowTarget(int amount) : SpellEffect
-{
-    public override void Resolve(Game g, int p, Target t)
-    {
-        var u = g.At(p, t.Row, t.Col)!;
-        g.GrowUnit(u, amount);
-    }
 }
 
 /// <summary>対象の列の相手の前衛を奪い、自分の同じ列の前衛に置く（出したターン扱い）。魅了</summary>
@@ -172,7 +112,6 @@ public sealed class StealFront : SpellEffect
     }
 }
 
-/// <summary>場にある間（相手のターン終了時まで）、自分の本体が受けるダメージを1回ごとに N 減らす。守りの結界</summary>
 /// <summary>場にある間（相手のターン終了まで）、誰もカードをプレイできない。焦土</summary>
 public sealed class NoPlayWhileOnField : SpellEffect
 {
@@ -190,21 +129,11 @@ public sealed class GiveTokenToHand(Card token) : SpellEffect
     public override double AiValue(Game g, int p, Target t) => 0.5 * (token.Atk + 0.6 * token.Hp);
 }
 
+/// <summary>【鉄壁:N】場にある間（相手のターン終了時まで）、自分の本体が受けるダメージを1回ごとに N 減らす。結界</summary>
 public sealed class ShieldWhileOnField(int amount) : SpellEffect
 {
     public int Amount { get; } = amount;
     public override void Resolve(Game g, int p, Target t) { }
-}
-
-/// <summary>自分のユニット1体をずっと +N/+N。それの元のコストが maxCost 以下なら、カードを1枚引く。特訓</summary>
-public sealed class DrillTarget(int amount, int maxCost) : SpellEffect
-{
-    public override void Resolve(Game g, int p, Target t)
-    {
-        var u = g.At(p, t.Row, t.Col)!;
-        g.GrowUnit(u, amount);
-        if (u.Card.Cost <= maxCost) g.DrawCard(p);
-    }
 }
 
 /// <summary>すべてのユニットを同時に破壊する（破壊された時に出るトークンは残る）。天変地異</summary>
@@ -231,16 +160,6 @@ public sealed class FacePerOwnSpell(int damage, int per) : SpellEffect
         int n = damage + per * (g.OwnSpellsOnField(p) - 1);
         if (t.Kind == TargetKind.Slot) { g.DamageUnit(new Pos(1 - p, t.Row, t.Col), n); g.Refresh(); } // 相手のユニット
         else g.DamageEnemyFace(p, n);
-    }
-}
-
-/// <summary>対象の相手のユニットに N ダメージ。自分の場に他のスペルが1枚以上あるなら、代わりに boosted ダメージ。腐食液</summary>
-public sealed class DamageIfOwnSpell(int damage, int boosted) : SpellEffect
-{
-    public override void Resolve(Game g, int p, Target t)
-    {
-        g.DamageUnit(new Pos(1 - p, t.Row, t.Col), g.OwnSpellsOnField(p) > 1 ? boosted : damage);
-        g.Refresh();
     }
 }
 
@@ -284,41 +203,6 @@ public sealed class HealOwnFace(int amount) : SpellEffect
     public override void Resolve(Game g, int p, Target t) => g.HealFace(p, amount);
 }
 
-/// <summary>対象の自分のユニットのダメージをすべて取り除く。旧 膏薬（今は使っていない）</summary>
-public sealed class HealTargetFully : SpellEffect
-{
-    public override void Resolve(Game g, int p, Target t)
-    {
-        var u = g.At(p, t.Row, t.Col)!;
-        g.Heal(u, u.MaxHp);
-    }
-}
-
-/// <summary>対象の相手のユニットに N ダメージ。実際に減らした耐久（0未満にはしない）と同じだけ、自分のライフを回復する。吸魂</summary>
-public sealed class Drain(int damage) : SpellEffect
-{
-    public override void Resolve(Game g, int p, Target t)
-    {
-        var pos = new Pos(1 - p, t.Row, t.Col);
-        var u = g.At(pos)!;
-        int before = Math.Max(0, u.Hp);
-        g.Hurt(u, damage);
-        int dealt = before - Math.Max(0, u.Hp);
-        g.Refresh();
-        g.HealFace(p, dealt);
-    }
-}
-
-/// <summary>対象の場のスペルと同じカードを1枚、手札に加える。複製</summary>
-public sealed class CopySpell : SpellEffect
-{
-    public override void Resolve(Game g, int p, Target t) => g.CopyToHand(p, g.Spells[t.Col].Card);
-
-    /// <summary>今の評価は手札の枚数しか見ないので、複製は差し引き0で使われない。コピーするカードのコストで少しだけ価値を足す</summary>
-    public override double AiValue(Game g, int p, Target t)
-        => t.Kind == TargetKind.Spell && t.Col < g.Spells.Count ? 0.25 * g.Spells[t.Col].Card.Cost : 0;
-}
-
 /// <summary>対象の自分のユニットを +atk/+0 し、キーワード能力を与える（場にある限り）。毒塗り</summary>
 public sealed class CoatTarget(int atk, Keyword keyword) : SpellEffect
 {
@@ -327,19 +211,6 @@ public sealed class CoatTarget(int atk, Keyword keyword) : SpellEffect
         var u = g.At(p, t.Row, t.Col)!;
         if (atk != 0) g.GrowUnit(u, atk, 0);
         g.GrantKeyword(u, keyword);
-    }
-}
-
-/// <summary>対象の自分の空いている前衛にトークンを出す（対象なしなら何もしない）。緊急招集</summary>
-public sealed class SummonToken(Card token) : SpellEffect
-{
-    public Card Token => token;
-
-    public override void Resolve(Game g, int p, Target t)
-    {
-        if (t.Kind != TargetKind.Slot) return;
-        g.Summon(p, t.Row, t.Col, token);
-        g.Refresh();
     }
 }
 
@@ -571,17 +442,6 @@ public sealed class RewindAll : SpellEffect
 }
 
 // ---------------- EX1弾（docs/expansion-ex1.md。候補。数値はユーザーの案のまま） ----------------
-
-/// <summary>デッキのランダムな位置に、トークンを N 枚加える。事前準備</summary>
-public sealed class ShuffleIntoDeck(Card card, int count) : SpellEffect
-{
-    public override void Resolve(Game g, int p, Target t)
-    {
-        for (int i = 0; i < count; i++)
-            g.Deck[p].Insert(g.Rng.Next(g.Deck[p].Count + 1), card);
-        g.Events?.Add(new DeckChanged(p, g.Deck[p].Count));
-    }
-}
 
 // ---------------- 第七弾（docs/expansion-07.md。候補） ----------------
 

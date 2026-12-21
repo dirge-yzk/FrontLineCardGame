@@ -7,15 +7,6 @@ namespace FrontLine.Core.Cards.Abilities;
 
 // ---------------- プレイ ----------------
 
-/// <summary>プレイした時、カードを N 枚引く（ドロー兵）</summary>
-public sealed class DrawOnPlay(int count) : Ability
-{
-    public override void OnPlay(Game g, Unit self, Pos pos)
-    {
-        for (int i = 0; i < count; i++) g.DrawCard(pos.Player);
-    }
-}
-
 /// <summary>プレイするとき、他の手札を count 枚捨てる（足りなければある分だけ。手札が他になくてもプレイできる）。喰札鬼</summary>
 /// <summary>プレイした時、他の手札からランダムに N 枚捨て、捨てた1枚につきずっと +A/+H。喰札鬼</summary>
 public sealed class RandomDiscardGrow(int count, int atk, int hp) : Ability
@@ -97,16 +88,6 @@ public sealed class LoneWolf(int amount) : Ability
     public override void Continuous(Game g, Unit self, Pos pos)
     {
         if (g.Neighbors(pos.Col).All(c => g.At(pos.Player, Row.Front, c) is null))
-            self.AddAura(amount);
-    }
-}
-
-/// <summary>前衛にいて正面に相手の前衛がいる間、攻撃 +N。破城槌</summary>
-public sealed class Ram(int amount) : Ability
-{
-    public override void Continuous(Game g, Unit self, Pos pos)
-    {
-        if (pos.Row == Row.Front && g.At(1 - pos.Player, Row.Front, pos.Col) is not null)
             self.AddAura(amount);
     }
 }
@@ -288,16 +269,6 @@ public sealed class DeathFace(int damage) : Ability
 
 // ---------------- 第6弾 ----------------
 
-/// <summary>正面が空いている前衛に出した時、カードを N 枚引く。先遣隊</summary>
-public sealed class ScoutDraw(int count) : Ability
-{
-    public override void OnPlay(Game g, Unit self, Pos pos)
-    {
-        if (g.At(1 - pos.Player, Row.Front, pos.Col) is not null) return; // 後衛にプレイしても、同じ列の相手の前衛を見る
-        for (int i = 0; i < count; i++) g.DrawCard(pos.Player);
-    }
-}
-
 /// <summary>プレイした時、同じ列の相手の前衛と後衛を入れ替える（片方だけなら、もう一方の場所へ動かす）。小悪魔</summary>
 public sealed class Breach : Ability
 {
@@ -308,15 +279,6 @@ public sealed class Breach : Ability
         var b = g.At(q, Row.Rear, c) is null ? null : g.Take(q, Row.Rear, c);
         if (b is not null) g.Put(q, Row.Front, c, b);
         if (f is not null) g.Put(q, Row.Rear, c, f);
-    }
-}
-
-/// <summary>戦闘で相手の本体にダメージを与えるたび、カードを N 枚引く。旧 略奪者（今は使っていない）</summary>
-public sealed class Plunder(int count) : Ability
-{
-    public override void OnCombatFaceDamage(Game g, Unit self, int controller)
-    {
-        for (int i = 0; i < count; i++) g.DrawCard(controller);
     }
 }
 
@@ -389,18 +351,6 @@ public sealed class Quake(int damage) : Ability
     }
 }
 
-/// <summary>相手のユニット1体につきコスト -1。終焉の竜</summary>
-public sealed class DiscountPerEnemyUnit : Ability
-{
-    public override int CostDelta(Game g, int p) => -g.CountUnits(1 - p);
-}
-
-/// <summary>自分のユニット1体につきコスト -1。英雄王</summary>
-public sealed class DiscountPerOwnUnit : Ability
-{
-    public override int CostDelta(Game g, int p) => -g.CountUnits(p);
-}
-
 /// <summary>戦場のユニット（両者）1体につきコスト -1。天変地異（スペル）</summary>
 public sealed class DiscountPerAnyUnit(int per = 1) : Ability
 {
@@ -429,24 +379,6 @@ public sealed class RallyAll(int amount) : Ability
 }
 
 // ---------------- 第二弾「陰謀と錬金」 ----------------
-
-/// <summary>後衛にいる間、自分の戦闘フェイズの初めに、相手の本体に N ダメージ（戦闘の本体へのダメージと一緒に与える）。鷹匠</summary>
-public sealed class Falconer(int damage) : Ability
-{
-    public override void OnOwnBattleStart(Game g, Unit self, Pos pos)
-    {
-        if (pos.Row == Row.Rear) g.QueueBattleFaceDamage(self, damage);
-    }
-}
-
-/// <summary>前衛にいる間、同じ列の自分の後衛を +0/+N。大盾兵</summary>
-public sealed class Bulwark(int hp) : Ability
-{
-    public override void Continuous(Game g, Unit self, Pos pos)
-    {
-        if (pos.Row == Row.Front) g.At(pos.Player, Row.Rear, pos.Col)?.AddAura(0, hp);
-    }
-}
 
 /// <summary>前進しない。魔術師</summary>
 public sealed class Arcanist : Ability
@@ -709,16 +641,11 @@ public sealed class FacingWeakenOnPlay(int atk, int hp) : Ability
 /// <summary>そのターンのプレイヤー（自分か相手）の残りのマナ1につき +1/+0（Game.ActiveMana。自分のターン終了時に0になる）。金庫番</summary>
 public sealed class VaultKeeper : Ability
 {
+    public override bool WatchesMana => true;
     public override void Continuous(Game g, Unit self, Pos pos)
     {
         if (g.ActiveMana > 0) self.AddAura(g.ActiveMana);
     }
-}
-
-/// <summary>相手の戦闘の間だけ、キーワード能力を持つ（処理は Game.Battle）。前哨の【先制攻撃】</summary>
-public sealed class DefendKeyword(Keyword keyword) : Ability
-{
-    public override Keyword DefendKeywords => keyword;
 }
 
 // ---------------- 第六弾「道化と狂気」 ----------------
