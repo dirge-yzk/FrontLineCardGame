@@ -796,12 +796,12 @@ public partial class CardScenarioTests
     {
         var g = NewGame();
         var a = Get(72);
-        Assert.Equal(8, g.CostOf(0, a));
+        Assert.Equal(7, g.CostOf(0, a));
         Put(g, 0, Row.Front, 0, V(6, 6, 6));
         Put(g, 1, Row.Rear, 1, V(3, 3, 3));
         Put(g, 1, Row.Front, 2, V(2, 2, 2));
-        Assert.Equal(5, g.CostOf(0, a)); // 8 - 3
-        Assert.Equal(5, g.CostOf(1, a));
+        Assert.Equal(4, g.CostOf(0, a)); // 7 - 3
+        Assert.Equal(4, g.CostOf(1, a));
 
         g = NewGame();
         for (int c = 0; c < 6; c++)

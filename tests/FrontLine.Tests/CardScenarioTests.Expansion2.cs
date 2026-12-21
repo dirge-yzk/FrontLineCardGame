@@ -353,7 +353,7 @@ public partial class CardScenarioTests
     public void Hire_GivesBodyguardToHand()
     {
         var g = NewGame();
-        Assert.Equal(6, Get(97).Cost);
+        Assert.Equal(5, Get(97).Cost);
         Assert.Equal([Target.None], g.Targets(0, Get(97)));
         Cast(g, 0, 97, Target.None);
         Assert.Empty(g.UnitsOf(0)); // 盤面には出ない

@@ -125,7 +125,7 @@ public static class CardPool
         Unit(175, "玉乗り", 2, 2, 4, "攻撃後、中央から遠い方の隣の列へ移る。", new MoveOutwardAfterAttack()),
         Unit(176, "綱渡り", 2, 2, 3, "中央から1列離れるごとに、+1/+0する。", new AtkPerColumnDistance(int.MaxValue)),
         Unit(177, "妖刀", 2, 5, 3, "攻撃後、正面が空いていれば、そこへ移り、相手のユニットになる。", new DefectAfterAttack()),
-        Unit(179, "人間大砲", 7, 1, 1, Retreat, "【撤退】前進時、相手に5ダメージを与える。", new CannonOnAdvance(5)),
+        Unit(179, "人間大砲", 6, 1, 1, Retreat, "【撤退】前進時、相手に5ダメージを与える。", new CannonOnAdvance(5)),
         Unit(180, "軽業師", 2, 3, 3, "正面の相手の前衛を飛び越え、同じ列の相手の後衛を攻撃する。後衛がいなければ、相手を攻撃する。", new Vault()),
         Unit(181, "復活の棺", 3, 5, 5, "【再生:5】自分の戦場で破壊時、相手の同じ列の空いている場所に出て、相手のユニットになる。", new Regen(5), new DefectOnDeath()),
         SpellCard(182, "写し鏡", 3, TargetRule.EnemyFrontFacingEmpty, "対象の相手の前衛と同じ攻撃力と耐久力の鏡像を、その正面に出す。", new MirrorFacing()),
@@ -190,7 +190,7 @@ public static class CardPool
         Unit(93, "簒奪者", 5, 4, 6, "同じ列の他の自分のユニットが破壊されるたび、+1/+2する。", new Usurp(1, 2)),
         Unit(94, "大悪魔", 7, 5, 8, Charge | Taunt, "【速攻】【挑発】プレイ時、他の自分のユニットすべてを破壊し、破壊した1体につき、+2/+1する。", new Tyrant(2, 1)),
         SpellCard(95, "毒塗り", 1, TargetRule.OwnUnit, "対象の自分のユニット1体に【道連れ】を与える。", new CoatTarget(0, Poison)),
-        SpellCard(97, "緊急招集", 6, TargetRule.None, "コスト0の4/5【先制攻撃】の用心棒を、手札に加える。", new GiveTokenToHand(Bodyguard)),
+        SpellCard(97, "緊急招集", 5, TargetRule.None, "コスト0の4/5【先制攻撃】の用心棒を、手札に加える。", new GiveTokenToHand(Bodyguard)),
         // テーマなし
         Unit(100, "魔術師", 6, 5, 5, Shooter, "【射撃】前進しない。", new Arcanist()),
     ]);
@@ -274,7 +274,7 @@ public static class CardPool
         SpellCard(69, "自刃", 4, TargetRule.EnemyUnit, "対象の相手のユニット1体に、その攻撃力と同じダメージを与える。", new DamageTargetByItsAtk()),
         SpellCard(70, "抹消", 6, TargetRule.EnemyUnit, "対象の相手のユニット1体を破壊する。", new DestroyTarget()),
         SpellCard(71, "離反工作", 7, TargetRule.EnemyFrontFacingEmpty, "正面が空いている対象の相手の前衛1体を奪い、その正面に出す。そのターンは相手を攻撃できない。", new StealFront()),
-        SpellCard(72, "焦土", 8, TargetRule.None, "戦場のユニット1体につき、コストを-1する。すべてのユニットを破壊する。相手のターン終了まで、誰もカードをプレイできない。", new DiscountPerAnyUnit(), new DestroyAllUnits(), new NoPlayWhileOnField()),
+        SpellCard(72, "焦土", 7, TargetRule.None, "戦場のユニット1体につき、コストを-1する。すべてのユニットを破壊する。相手のターン終了まで、誰もカードをプレイできない。", new DiscountPerAnyUnit(), new DestroyAllUnits(), new NoPlayWhileOnField()),
 
         // ---- 候補（測定用。決めたら消す。No 901〜）：今はなし ----
 
