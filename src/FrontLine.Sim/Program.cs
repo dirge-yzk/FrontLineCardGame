@@ -73,6 +73,7 @@ return args.Length == 0 ? Usage() : args[0] switch
     "cards" => Cards(),
     "play-rate" => PlayRate.Run(args[1..]),
     "ai-duel" => AiDuel.Run(args[1..]),
+    "fingerprint" => Fingerprint.Run(args[1..]),
     _ => Usage(),
 };
 
