@@ -185,22 +185,22 @@ public partial class CardScenarioTests
         _ = spy;
     }
 
-    // 物々交換: 手札からランダムに2枚捨て（足りなければある分だけ）、その後4枚引く
+    // 物々交換: 手札からランダムに2枚捨て（足りなければある分だけ）、その後3枚引く
     [Fact, Covers(142)]
-    public void Barter_DiscardsTwoThenDrawsFour()
+    public void Barter_DiscardsTwoThenDrawsThree()
     {
         var g = NewGame();
         StackDeck(g, 0, 5);
         var a = Hold(g, 0, V(2, 2, 2));
         Cast(g, 0, 142, Target.None);
-        Assert.Equal(4, g.Hand[0].Count);
+        Assert.Equal(3, g.Hand[0].Count);
         Assert.Contains(a, g.Grave[0]);
 
         g = NewGame();
         StackDeck(g, 0, 5);
         for (int i = 0; i < 3; i++) Hold(g, 0, V(2, 2, 2));
         Cast(g, 0, 142, Target.None);
-        Assert.Equal(5, g.Hand[0].Count);
+        Assert.Equal(4, g.Hand[0].Count);
         Assert.Equal(2, g.Grave[0].Count(c => c.IsVanilla));
     }
 

@@ -273,12 +273,13 @@ public partial class CardScenarioTests
         Assert.Equal(16, g.Life[1]); // 2体 × 2
     }
 
-    // 焦土は同時の破壊：黒幕も一緒に破壊されるので反応しない
+    // 焦土（4ダメージ）は左の列の前衛から順に倒す：黒幕が先に倒れれば、その後に倒れる味方には反応しない
     [Fact, Covers(92)]
     public void Mastermind_DoesNotReactToSimultaneousDestruction()
     {
         var g = NewGame();
-        Put(g, 0, Row.Rear, 0, Get(92));
+        var m = Put(g, 0, Row.Front, 0, Get(92)); // 耐久6。焦土の4ダメージでは耐えるので、前もって傷を負わせて、先に倒れる値にする
+        g.Hurt(m, 2);
         Put(g, 0, Row.Front, 1, V(1, 1, 2));
         Put(g, 0, Row.Front, 2, V(1, 1, 2));
         Cast(g, 1, 72, Target.None);
@@ -321,7 +322,7 @@ public partial class CardScenarioTests
         Assert.Equal((5, 8), (t.Atk, t.Hp));
     }
 
-    // 毒塗り: 相手のターン終了時まで【道連れ】。1枚引く。AI の読みの複製にも残る
+    // 毒塗り: 対象の自分のユニットに【道連れ】を与える（ドローはない）。AI の読みの複製にも残る
     [Fact, Covers(95)]
     public void PoisonCoat_GrantsPoison()
     {
@@ -331,13 +332,12 @@ public partial class CardScenarioTests
         Put(g, 1, Row.Front, 0, V(6, 6, 9));
         Cast(g, 0, 95, Target.Slot(Row.Front, 0));
         Assert.Equal(2, u.Atk);
-        Assert.Single(g.Hand[0]); // 1枚引く
+        Assert.Empty(g.Hand[0]); // 引かない
         Assert.True(g.Clone().At(0, Row.Front, 0)!.Has(Keyword.Poison));
         g.Battle(0);
         Assert.Null(g.At(1, Row.Front, 0)); // 道連れ
 
         g = NewGame();
-        StackDeck(g, 0, 1);
         u = Put(g, 0, Row.Front, 0, V(2, 2, 3));
         Cast(g, 0, 95, Target.Slot(Row.Front, 0));
         g.EndTurn(0);
@@ -390,7 +390,7 @@ public partial class CardScenarioTests
         Assert.All(CardPool.Expansion3, c => Assert.Equal(3, c.Set));
         Assert.Equal(16, CardPool.Expansion4.Count);
         Assert.All(CardPool.Expansion4, c => Assert.Equal(4, c.Set));
-        Assert.Equal(16, CardPool.Expansion5.Count);
+        Assert.Equal(15, CardPool.Expansion5.Count); // 事前準備（196）を欠番にしたので、第五弾は15枚（枠は空き）
         Assert.All(CardPool.Expansion5, c => Assert.Equal(5, c.Set));
         Assert.All(CardPool.Expansion5, c => Assert.Contains(c, CardPool.All));
         Assert.Contains(CardPool.Hound, CardPool.Tokens);

@@ -42,7 +42,7 @@ public static class CardPool
     public static IReadOnlyList<Card> Expansion3 { get; } = InSet(3,
     [
         // 宗教
-        SpellCard(101, "修道院", 2, TargetRule.None, "【設置】自分のターン終了時、手札が4枚以下なら、カードを1枚引く。", new Monastery(4)),
+        SpellCard(101, "修道院", 2, TargetRule.None, "【設置】自分のターン終了時、手札が3枚以下なら、カードを1枚引く。", new Monastery(3)),
         SpellCard(102, "大聖堂", 3, TargetRule.None, "【設置】自分のユニットが破壊されるたび、祈りを1つ置く。祈りが3つになった時、手札に0コスト 4/8【禁呪】【二段攻撃】の熾天使を加え、墓地に置かれる。", new Cathedral(3, Archangel)),
         SpellCard(104, "昇天", 3, TargetRule.EnemyUnit, "対象の相手のユニット1体を破壊する。相手は、その攻撃力と同じだけライフを回復する。", new DestroyTargetOwnerHeals()),
         SpellCard(105, "黙示録", 6, TargetRule.None, "すべてのユニットを+1/+0し、それぞれに自身の攻撃力と同じダメージを与える。", new DamageAllByOwnAtk()),
@@ -72,7 +72,7 @@ public static class CardPool
         Unit(121, "牧童", 2, 1, 1, "プレイ時、両隣の列の空いている前衛に、1/1【先制攻撃】の猟犬を1体ずつ出す。", new FlankTokensOnPlay(Hound)),
         Unit(124, "馬賊", 3, 3, 2, Flank, "【側面攻撃】"),
         Unit(125, "弓騎兵", 4, 3, 2, Shooter | Flank, "【射撃】【側面攻撃】"),
-        Unit(126, "狼乗り", 5, 3, 3, Flank | Retreat, "【側面攻撃】【撤退】"),
+        Unit(126, "狼乗り", 5, 3, 2, Flank | Retreat, "【側面攻撃】【撤退】"),
         Unit(129, "隼", 5, 3, 3, Flank | FirstStrike, "【側面攻撃】【先制攻撃】"),
         Unit(130, "大汗", 7, 5, 6, Flank | Trample, "【側面攻撃】【貫通】"),
         SpellCard(145, "放牧", 5, TargetRule.EnemyUnit, "対象の相手のユニット1体を、0/1の羊にする。", new TransformTarget(Sheep)),
@@ -86,7 +86,7 @@ public static class CardPool
         Unit(139, "大弩", 5, 2, 6, Shooter | Trample, "【射撃】【貫通】"),
         Unit(141, "城主", 6, 4, 6, "自分のユニットすべては【再生:2】を持つ。", new RegenAll(2)),
         // テーマなし
-        SpellCard(142, "物々交換", 1, TargetRule.None, "手札からランダムに2枚捨て、カードを4枚引く。", new DiscardRandom(2), new Draw(4)),
+        SpellCard(142, "物々交換", 1, TargetRule.None, "手札からランダムに2枚捨て、カードを3枚引く。", new DiscardRandom(2), new Draw(3)),
     ]);
 
     // ---------------- 第五弾「繁栄と没落」（もとの仮の名前は商会・貧民街）（docs/expansion-05.md。16枚。results/expansion5 の10回目の測定で確定） ----------------
@@ -96,10 +96,9 @@ public static class CardPool
         // 商会
         SpellCard(148, "金貨袋", 0, TargetRule.None, "このターンのマナを+3する。", new GainManaThisTurn(3)),
         Unit(152, "剣客", 2, 4, 4, "【維持コスト:2】", new Upkeep(2)),
-        SpellCard(196, "事前準備", 3, TargetRule.None, "デッキに0コスト 4/5【先制攻撃】の用心棒を3枚加える。カードを1枚引く。", new ShuffleIntoDeck(Bodyguard, 3), new Draw(1)),
         Unit(155, "金庫番", 4, 1, 6, "そのターンのプレイヤーの残りのマナ1につき、+1/+0する。", new VaultKeeper()),
         Unit(156, "民兵", 3, 5, 5, "次の自分のターン開始時のマナを-2する。", new NextTurnManaOnPlay(-2)),
-        Unit(158, "大商人", 5, 3, 5, "プレイ時、手札が5枚になるまでカードを引く。", new DrawUpToOnPlay(5)),
+        Unit(158, "大商人", 7, 3, 5, "プレイ時、手札が4枚になるまでカードを引く。", new DrawUpToOnPlay(4)),
         Unit(159, "傭兵団", 5, 7, 7, "【維持コスト:3】", new Upkeep(3)),
         // 貧民街
         Unit(160, "溝鼠", 1, 2, 3, Plague, "【衰弱】"),
@@ -133,11 +132,11 @@ public static class CardPool
         SpellCard(183, "魂の天秤", 6, TargetRule.None, "自分と相手のライフを入れ替える。", new SwapLife()),
         // 深淵
         SpellCard(184, "時間の逆行", 1, TargetRule.None, "すべてのユニットの修正とダメージをなくす。カードを1枚引く。", new RewindAll(), new Draw(1)),
-        Unit(186, "時の番人", 3, 2, 3, "ターン数が5以上、10以上、15以上、20以上、25以上なら、それぞれ+1/+1する。", new GrowWithTurns(5, 10, 15, 20, 25)),
+        Unit(186, "時の番人", 4, 2, 3, "ターン数が5以上、10以上、15以上、20以上、25以上なら、それぞれ+1/+1する。", new GrowWithTurns(5, 10, 15, 20, 25)),
         Unit(187, "虚空", 4, 4, 4, "すべてのユニットは【貫通】を持つ。", new AllTrample()),
         Unit(188, "頂点捕食者", 5, 3, 5, "ユニットと戦う時、その耐久力と同じ攻撃力で戦う。", new MatchHp()),
         Unit(189, "落とし子", 6, 0, 1, Plague, "【衰弱】プレイ時、攻撃力と耐久力を、戦場で最も高い値にする。", new CopyHighestStats()),
-        Unit(192, "眠れる神", 27, 12, 10, Trample, "【貫通】ターン数1につき、コストを-1する。すべてのユニットを-2/-0する。", new CheaperPerTurn(27), new WeakenAll(2)),
+        Unit(192, "眠れる神", 24, 12, 10, Trample, "【貫通】ターン数1につき、コストを-1する。すべてのユニットを-2/-0する。", new CheaperPerTurn(24), new WeakenAll(2)),
     ]);
 
     /// <summary>すべてのカード（第七弾もゲームに入れたので <see cref="All"/> と同じ）。--sets で絞るときと、No で探すときに使う</summary>
@@ -190,7 +189,7 @@ public static class CardPool
         Unit(92, "黒幕", 5, 3, 6, "自分の他のユニットが破壊されるたび、相手に2ダメージを与える。", new Mastermind(2)),
         Unit(93, "簒奪者", 5, 4, 6, "同じ列の他の自分のユニットが破壊されるたび、+1/+2する。", new Usurp(1, 2)),
         Unit(94, "大悪魔", 7, 5, 8, Charge, "【速攻】プレイ時、他の自分のユニットすべてを破壊し、破壊した1体につき、+2/+1する。", new Tyrant(2, 1)),
-        SpellCard(95, "毒塗り", 1, TargetRule.OwnUnit, "対象の自分のユニット1体に【道連れ】を与える。カードを1枚引く。", new CoatTarget(0, Poison), new Draw(1)),
+        SpellCard(95, "毒塗り", 1, TargetRule.OwnUnit, "対象の自分のユニット1体に【道連れ】を与える。", new CoatTarget(0, Poison)),
         SpellCard(97, "緊急招集", 5, TargetRule.OwnEmptyFront, "自分の空いている前衛1か所に、4/5【先制攻撃】の用心棒を出す。", new SummonToken(Bodyguard)),
         // テーマなし
         Unit(100, "魔術師", 6, 5, 5, Shooter, "【射撃】前進しない。", new Arcanist()),
@@ -264,18 +263,18 @@ public static class CardPool
         Unit(56, "殲滅竜", 10, 10, 10, "プレイ時、相手と相手のユニットすべてに5ダメージを与える。", new ScorchEnemies(5, withFace: true)),
 
         // スペル
-        SpellCard(58, "火花", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体に1ダメージを与える。それがキーワード能力（【能力なし】を除く）を持つなら、さらに2ダメージを与える。カードを1枚引く。", new DamageTargetKeywordBonus(1, 2), new Draw(1)),
+        SpellCard(58, "火花", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体に1ダメージを与える。カードを1枚引く。", new DamageTarget(1), new Draw(1)),
         SpellCard(59, "雷撃", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体に4ダメージを与える。", new DamageTarget(4)),
         SpellCard(61, "鼓舞", 1, TargetRule.OwnUnit, "対象の自分のユニット1体を+3/+0する。", new BuffTarget(3)),
         SpellCard(62, "結界", 1, TargetRule.None, "自分が受けるダメージを3軽減する。戦場を離れた時、カードを1枚引く。", new ShieldWhileOnField(3), new DrawOnLeave(1)),
-        Unit(63, "魔力の泉", 3, 0, 4, "自分のターン開始時、破壊され、このターンのマナを+5する。", new ManaWell(5)),
+        Unit(63, "魔力の泉", 3, 0, 5, "自分のターン開始時、破壊され、このターンのマナを+5する。", new ManaWell(5)),
         SpellCard(64, "火炎壺", 2, TargetRule.EnemyUnit, "対象の相手のユニット1体と相手に、2ダメージずつ与える。", new DamageTarget(2), new DamageEnemyFace(2)),
         SpellCard(66, "掃射", 4, TargetRule.None, "相手のユニットすべてに3ダメージを与える。", new DamageEnemyUnits(3)),
         SpellCard(68, "占術", 3, TargetRule.None, "カードを3枚引く。", new Draw(3)),
         SpellCard(69, "自刃", 4, TargetRule.EnemyUnit, "対象の相手のユニット1体に、その攻撃力と同じダメージを与える。", new DamageTargetByItsAtk()),
         SpellCard(70, "抹消", 6, TargetRule.EnemyUnit, "対象の相手のユニット1体を破壊する。", new DestroyTarget()),
         SpellCard(71, "離反工作", 7, TargetRule.EnemyFrontFacingEmpty, "正面が空いている対象の相手の前衛1体を奪い、その正面に出す。そのターンは相手を攻撃できない。", new StealFront()),
-        SpellCard(72, "焦土", 8, TargetRule.None, "戦場のユニット1体につき、コストを-1する。すべてのユニットを破壊する。", new DiscountPerAnyUnit(), new DestroyAllUnits()),
+        SpellCard(72, "焦土", 8, TargetRule.None, "戦場のユニット1体につき、コストを-2する。すべてのユニットに4ダメージを与える。", new DiscountPerAnyUnit(2), new DamageAllUnits(4)),
 
         // ---- 候補（測定用。決めたら消す。No 901〜）：今はなし ----
 
@@ -302,7 +301,7 @@ public static class CardPool
     /// 欠番（削除したカードの No）。カードを消したら、その No をここに足す。同じ No を新しいカードに使うと、
     /// 古いデッキのファイルや測定結果が別のカードを指してしまうので、使い回しを禁止する（BuildIndex が弾く）
     /// </summary>
-    public static IReadOnlyList<int> RetiredNos { get; } = [1, 11, 13, 31, 57, 60, 65, 67, 76, 81, 83, 85, 91, 96, 98, 99, 103, 114, 120, 122, 123, 127, 128, 131, 132, 134, 140, 144, 149, 150, 151, 154, 157, 162, 163, 164, 171, 178, 185, 190, 191, 193, 195, 197, 153, 198, 202, 205, 206, 214, 215]; // 1 剣士・11 灰熊（第一弾を70種にするため削除）、57 供犠、60 奇襲、65 特訓（第9弾で削除）。76 手下・81 凍結瓶（霊薬に統合）・96 招集・98 鷹匠・99 大盾兵（第二弾の調整で削除）。13 壁傀儡・31 略奪者・67 乱射・83 膏薬・85 複製（第二弾のテストプレイ前に削除）。103 巡礼・114 甲板長（第三弾の1回目の測定の後に削除）。91 毒狩人（弾を16枚にするため削除）。120 物見・127 野営地・128 族長・131 石工・132 跳ね橋・140 砲塔・144 石塁（第四弾の候補。1回目の測定の後に削除）。122 遠征・123 荷下ろし・134 石垣（第四弾の候補。2回目の測定の後に削除）。162 飢饉（第五弾の候補。1回目の測定の後に削除）。154 商取引（第五弾の候補。2回目の測定の後に削除）。149 質入れ・150 手付金・151 行商人・157 問屋・163 浮浪者・164 掏摸・171 顔役（第五弾を16枚に絞るため削除）。190 時空の神・191 深海の王（第六弾の候補。1回目の測定の後に削除）。178 生き人形・185 時間からの影・193 時空装置（第六弾を16枚に絞るため削除）。195 調和・197 魂の花（EX1弾。ゲームに入れた後の測定で削除）。198 仮面舞踏会・153 大市場（1〜6弾の要調整の直しで削除。EX1弾はなくなり、事前準備は第五弾の大市場の枠に移った）。202 狡猾な罠・205 自律機・206 放熱機械・214 森へ還す・215 蝗害（第七弾の調整で削除）
+    public static IReadOnlyList<int> RetiredNos { get; } = [1, 11, 13, 31, 57, 60, 65, 67, 76, 81, 83, 85, 91, 96, 98, 99, 103, 114, 120, 122, 123, 127, 128, 131, 132, 134, 140, 144, 149, 150, 151, 154, 157, 162, 163, 164, 171, 178, 185, 190, 191, 193, 195, 197, 153, 198, 202, 205, 206, 214, 215, 196]; // 1 剣士・11 灰熊（第一弾を70種にするため削除）、57 供犠、60 奇襲、65 特訓（第9弾で削除）。76 手下・81 凍結瓶（霊薬に統合）・96 招集・98 鷹匠・99 大盾兵（第二弾の調整で削除）。13 壁傀儡・31 略奪者・67 乱射・83 膏薬・85 複製（第二弾のテストプレイ前に削除）。103 巡礼・114 甲板長（第三弾の1回目の測定の後に削除）。91 毒狩人（弾を16枚にするため削除）。120 物見・127 野営地・128 族長・131 石工・132 跳ね橋・140 砲塔・144 石塁（第四弾の候補。1回目の測定の後に削除）。122 遠征・123 荷下ろし・134 石垣（第四弾の候補。2回目の測定の後に削除）。162 飢饉（第五弾の候補。1回目の測定の後に削除）。154 商取引（第五弾の候補。2回目の測定の後に削除）。149 質入れ・150 手付金・151 行商人・157 問屋・163 浮浪者・164 掏摸・171 顔役（第五弾を16枚に絞るため削除）。190 時空の神・191 深海の王（第六弾の候補。1回目の測定の後に削除）。178 生き人形・185 時間からの影・193 時空装置（第六弾を16枚に絞るため削除）。195 調和・197 魂の花（EX1弾。ゲームに入れた後の測定で削除）。198 仮面舞踏会・153 大市場（1〜6弾の要調整の直しで削除。EX1弾はなくなり、事前準備は第五弾の大市場の枠に移った）。202 狡猾な罠・205 自律機・206 放熱機械・214 森へ還す・215 蝗害（第七弾の調整で削除）。196 事前準備（2026-12-21、ルール変更の後の12回目の測定で削除。第五弾の枠は空き）
 
     private static readonly Dictionary<int, Card> _byNo = BuildIndex();
 

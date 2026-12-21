@@ -237,7 +237,7 @@ public partial class CardScenarioTests
     // 引く
     // ====================================================================
 
-    // 大商人: プレイした時、手札が5枚になるまで引く
+    // 大商人: プレイした時、手札が4枚になるまで引く
     [Fact, Covers(158)]
     public void GrandMerchant_DrawsUpToFour()
     {
@@ -245,7 +245,7 @@ public partial class CardScenarioTests
         StackDeck(g, 0, 8);
         Hold(g, 0, V(1, 1, 1));
         PlaceUnit(g, 0, Get(158), Row.Front, 0);
-        Assert.Equal(5, g.Hand[0].Count);
+        Assert.Equal(4, g.Hand[0].Count);
     }
 
     // ====================================================================

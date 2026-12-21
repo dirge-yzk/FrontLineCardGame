@@ -159,13 +159,14 @@ public class SessionTests
         Assert.Equal(150, games);
         Assert.True(events > 10000, $"イベント {events}");
         // 網羅：プールの全カードがプレイされ、全種類のイベントが出た
-        // 眠れる神（30コスト。ターン数だけ安くなる）は、150試合では出せるところまで進まないことがあるので除く（常在効果のイベントは他のカードで出る）
+        // 眠れる神（24コスト。ターン数だけ安くなる）は、150試合では出せるところまで進まないことがあるので除く（常在効果のイベントは他のカードで出る）
         var notPlayed = CardPool.All.Where(c => !played.Contains(c) && c.No != 192).Select(c => c.Name).ToList();
         Assert.True(notPlayed.Count == 0, "プレイされなかったカード: " + string.Join(", ", notPlayed));
         var allKinds = typeof(GameEvent).Assembly.GetTypes().Where(t => t.IsSubclassOf(typeof(GameEvent)) && !t.IsAbstract);
         // 山札切れ（DeckedOutEvent）は、ランダムな試合ではその前に決着することが多いので、Events_PoisonFatigueHealGrowAura で確かめる
         // 次のターンのマナ（NextTurnManaAdded）は、今のカードプールにこれを起こすカードがない（魔力の泉はユニットになった）
-        var missing = allKinds.Where(t => !kinds.Contains(t) && t != typeof(DeckedOutEvent) && t != typeof(NextTurnManaAdded) && t != typeof(CardCopied)).Select(t => t.Name).ToList();
+        // 山札の枚数の変化（DeckChanged）も、今のカードプールにこれを起こすカードがない（事前準備は欠番にした）
+        var missing = allKinds.Where(t => !kinds.Contains(t) && t != typeof(DeckedOutEvent) && t != typeof(NextTurnManaAdded) && t != typeof(DeckChanged) && t != typeof(CardCopied)).Select(t => t.Name).ToList();
         Assert.True(missing.Count == 0, "出なかったイベント: " + string.Join(", ", missing));
     }
 

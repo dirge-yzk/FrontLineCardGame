@@ -108,7 +108,7 @@ public partial class Main
             ChangeSet(-1);
             Check(cardSets[setIndex]==6&&cards.Count(InPack)==VisibleCards,"sixth set in deck editor");
             ChangeSet(-1);
-            Check(cardSets[setIndex]==5&&cards.Count(InPack)==VisibleCards,"fifth set in deck editor");
+            Check(cardSets[setIndex]==5&&cards.Count(InPack)==VisibleCards-1,"fifth set in deck editor"); // 事前準備を削除して15枚
             ChangeSet(-1);
             Check(cardSets[setIndex]==4&&cards.Count(InPack)==VisibleCards,"fourth set in deck editor");
             Check(252+VisibleCards*CardRowHeight<=880,"16 cards fit");

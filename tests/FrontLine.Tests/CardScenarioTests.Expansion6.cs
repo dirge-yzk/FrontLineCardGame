@@ -179,9 +179,9 @@ public partial class CardScenarioTests
         Assert.Equal(5, c.Hp);
     }
 
-    // 火花: 【維持コスト:X】【再生:X】もキーワード能力として数え、【能力なし】は数えない
+    // 火花: キーワード能力（【維持コスト:X】【再生:X】を含む）の有無にかかわらず、ダメージは1のまま
     [Fact, Covers(58)]
-    public void Spark_CountsTextKeywordsButNotNoAbility()
+    public void Spark_DamageIsOneRegardlessOfKeywords()
     {
         foreach (int no in new[] { 152, 30, 181 })
         {
@@ -189,13 +189,12 @@ public partial class CardScenarioTests
             var e = Put(g, 1, Row.Front, 0, Get(no));
             int hp = e.Hp;
             Cast(g, 0, 58, Target.Slot(Row.Front, 0));
-            Assert.Equal(hp - 3, e.Hp);
+            Assert.Equal(hp - 1, e.Hp);
         }
         var g2 = NewGame();
         var v = Put(g2, 1, Row.Front, 0, V(3, 3, 5));
         Cast(g2, 0, 58, Target.Slot(Row.Front, 0));
         Assert.Equal(4, v.Hp);
-        Assert.False(V(3, 3, 5).HasKeywordAbility);
     }
 
     // 写し鏡: 対象の相手の前衛と同じ攻撃力と耐久力（残り）の鏡像を正面に出す
@@ -310,13 +309,13 @@ public partial class CardScenarioTests
         Assert.True(u.Has(Keyword.Plague));
     }
 
-    // 眠れる神（27コスト）: コストがターン数だけ少ない（最低1）。他のユニットすべて -2/-0。【貫通】
+    // 眠れる神（24コスト）: コストがターン数だけ少ない（最低1）。他のユニットすべて -2/-0。【貫通】
     [Fact, Covers(192)]
     public void SleepingGod_CheaperAndWeakensOthers()
     {
         var g = NewGame(7);
-        Assert.Equal(20, g.CostOf(0, Get(192))); // 27 - ターン7
-        g.Turn = 27;
+        Assert.Equal(17, g.CostOf(0, Get(192))); // 24 - ターン7
+        g.Turn = 24;
         Assert.Equal(1, g.CostOf(0, Get(192)));
         g = NewGame();
         var a = Put(g, 0, Row.Front, 1, V(3, 3, 3));

@@ -386,9 +386,9 @@ public sealed class DiscountPerOwnUnit : Ability
 }
 
 /// <summary>戦場のユニット（両者）1体につきコスト -1。天変地異（スペル）</summary>
-public sealed class DiscountPerAnyUnit : Ability
+public sealed class DiscountPerAnyUnit(int per = 1) : Ability
 {
-    public override int CostDelta(Game g, int p) => -g.UnitCount();
+    public override int CostDelta(Game g, int p) => -per * g.UnitCount();
 }
 
 /// <summary>プレイした時、相手のユニットすべてに N ダメージ。withFace なら相手プレイヤーにも N ダメージ。殲滅竜</summary>

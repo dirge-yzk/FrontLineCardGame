@@ -1190,22 +1190,22 @@ public partial class CardScenarioTests
         Assert.Single(g.Hand[0]);
     }
 
-    // 火花: 対象がキーワード能力を持つなら、さらに2ダメージ（合わせて3）。持たなければ1のまま
+    // 火花: キーワード能力を持つ対象にも1ダメージだけ。倒れたら、その後の1枚も引く
     [Fact, Covers(58)]
-    public void Spark_ExtraDamageToKeywordUnit()
+    public void Spark_OneDamageEvenToKeywordUnit()
     {
         var g = NewGame();
         StackDeck(g, 0, 5);
         var kw = Put(g, 1, Row.Front, 0, Get(51)); // 【貫通】の巨人 7/8
         var plain = Put(g, 1, Row.Front, 1, V(3, 3, 6));
         Cast(g, 0, 58, Target.Slot(Row.Front, 0));
-        Assert.Equal(5, kw.Hp); // 8 - 3
+        Assert.Equal(7, kw.Hp); // 8 - 1
         Cast(g, 0, 58, Target.Slot(Row.Front, 1));
         Assert.Equal(5, plain.Hp); // 6 - 1
         Assert.Equal(2, g.Hand[0].Count);
 
         // 倒れたら、その後の1枚も引く
-        Put(g, 1, Row.Rear, 0, Get(16)); // 【道連れ】の毒蛇 2/3
+        Put(g, 1, Row.Rear, 0, V(1, 1, 1));
         Cast(g, 0, 58, Target.Slot(Row.Rear, 0));
         Assert.Null(g.At(1, Row.Rear, 0));
         Assert.Equal(3, g.Hand[0].Count);

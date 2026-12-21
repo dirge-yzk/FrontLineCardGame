@@ -797,7 +797,7 @@ public partial class CardScenarioTests
     // 天変地異
     // ====================================================================
 
-    // 天変地異: 戦場のユニット（両者）1体につきコスト-1。0未満にならない
+    // 焦土: 戦場のユニット（両者）1体につきコスト-2。0未満にならない
     [Fact, Covers(72)]
     public void Annihilate_CostDropsPerAnyUnit()
     {
@@ -807,8 +807,8 @@ public partial class CardScenarioTests
         Put(g, 0, Row.Front, 0, V(6, 6, 6));
         Put(g, 1, Row.Rear, 1, V(3, 3, 3));
         Put(g, 1, Row.Front, 2, V(2, 2, 2));
-        Assert.Equal(5, g.CostOf(0, a));
-        Assert.Equal(5, g.CostOf(1, a));
+        Assert.Equal(2, g.CostOf(0, a)); // 8 - 2×3
+        Assert.Equal(2, g.CostOf(1, a));
 
         g = NewGame();
         for (int c = 0; c < 6; c++)
@@ -819,17 +819,20 @@ public partial class CardScenarioTests
         Assert.Equal(0, g.CostOf(0, a));
     }
 
-    // 天変地異: すべてのユニットを破壊する。不滅の卵の怪物・脱皮獣の抜け殻は残る。墓地へ行くカードは墓地へ、撤退は手札へ
+    // 焦土: すべてのユニットに4ダメージ。耐えたユニットと、倒れて残した錬成体・抜け殻は残る。墓地へ行くカードは墓地へ、撤退は手札へ
     [Fact, Covers(72)]
-    public void Annihilate_DestroysAllExceptTokensLeftByDeath()
+    public void Annihilate_DamagesAllAndLeavesSurvivorsAndTokens()
     {
         var g = NewGame();
-        var big = V(6, 6, 6);
+        var big = V(6, 4, 4);
         var small = V(3, 3, 3);
+        var sturdy = V(2, 6, 6);
         var egg = Get(25);
         var retreat = Get(14);
         Put(g, 0, Row.Front, 0, big);
-        Put(g, 0, Row.Front, 4, Get(38));
+        var molt = Put(g, 0, Row.Front, 4, Get(38));
+        g.Hurt(molt, 1); // 4/5 は4ダメージに耐えるので、前もって傷を負わせる
+        var sturdyUnit = Put(g, 0, Row.Front, 5, sturdy);
         Put(g, 1, Row.Rear, 1, small);
         Put(g, 1, Row.Front, 2, egg);
         Put(g, 1, Row.Rear, 3, retreat);
@@ -841,7 +844,8 @@ public partial class CardScenarioTests
         Assert.Same(CardPool.EggBeast, g.At(1, Row.Front, 2)!.Card);
         Assert.Equal(3, g.At(1, Row.Front, 2)!.Atk);
         Assert.Same(CardPool.Husk, g.At(0, Row.Front, 4)!.Card);
-        Assert.Equal(2, g.CountUnits(0) + g.CountUnits(1)); // 残るのはトークン2体だけ
+        Assert.Equal(2, sturdyUnit.Hp); // 6 - 4。耐えて残る
+        Assert.Equal(3, g.CountUnits(0) + g.CountUnits(1)); // 残るのは耐えた1体とトークン2体だけ
         Assert.Contains(big, g.Grave[0]);
         Assert.Contains(small, g.Grave[1]);
         Assert.Contains(egg, g.Grave[1]);
