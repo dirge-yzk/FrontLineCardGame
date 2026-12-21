@@ -13,16 +13,21 @@
 | `src/FrontLine.Core/` | ルールエンジン、カード、AI（C#、net8.0）。Godot に依存しないので、Godot の .NET 版からそのまま参照できる |
 | `src/FrontLine.Sim/` | 測定ツール（カードの価値、強いデッキ・マナカーブの探索、対戦） |
 | `tests/FrontLine.Tests/` | 試験（カードごとの効果、エンジン全体の性質） |
-| `results/` | 測定結果（`card_value.json` は deck-search と curve-search が使う） |
+| `tools/` | まとめて行う台本（確認の `check.cmd`、測定の `balance.cmd`） |
+| `game/` | Godot の画面（起動と確認の仕方は `game/README.md`） |
+| `results/` | 測定結果（`balance-日付/card_lens_N.md` が N 回目のカードの測定。`card_value.json` は deck-search と curve-search が使う） |
 
 ## 使い方
 
 .NET SDK 10 が要る。コマンドはリポジトリの一番上で実行する。
 
 ```bash
-dotnet test                                                     # 試験
+tools\check.cmd            # コミットの前の確認：試験、画面のビルド、画面の自動確認（core を付けると試験だけ）
+tools\balance.cmd          # カードの強さの測定（約5分）。results/balance-*/card_lens_N.md に続きの番号で書く
+
+dotnet test tests/FrontLine.Tests                               # 試験
 dotnet run -c Release --project src/FrontLine.Sim               # コマンドの一覧
-dotnet run -c Release --project src/FrontLine.Sim -- card-value 40000
+dotnet run -c Release --project src/FrontLine.Sim -- card-value 40000   # balance の中で使う、カードの価値の推定だけ
 dotnet run -c Release --project src/FrontLine.Sim -- card-lens 種1.json 種2.json   # 価値 − 目標で、強すぎ・弱すぎを判定する
 dotnet run -c Release --project src/FrontLine.Sim -- play-rate 56   # そのカードをプレイした側・しなかった側の勝率と、ユニットの行方
 dotnet run -c Release --project src/FrontLine.Sim -- ai-duel all   # AI の改善案（AiDuel.cs）を今の AI と対戦させる
@@ -30,11 +35,13 @@ dotnet run -c Release --project src/FrontLine.Sim -- deck-search 150 3
 dotnet run -c Release --project src/FrontLine.Sim -- curve-search 120
 dotnet run -c Release --project src/FrontLine.Sim -- meta 24 150     # 強いデッキを探して、環境を分析する（約40分）
 dotnet run -c Release --project src/FrontLine.Sim -- match デッキA.txt デッキB.txt 2000
-dotnet run -c Release --project src/FrontLine.Sim -- bench
+dotnet run -c Release --project src/FrontLine.Sim -- bench        # 速さ
+dotnet run -c Release --project src/FrontLine.Sim -- fingerprint 6000   # 動きの指紋。整理の前と後で同じなら、動きは変わっていない
 dotnet run -c Release --project src/FrontLine.Sim -- cards     # 今のカードの一覧
 ```
 
 - 速さの目安（16スレッド）：読みのあるAI同士で約2000〜3000試合/秒（第7弾までのプール）。card-value の20万試合は約1分半
+- `balance` の報告には、カードのテキスト・差（価値 − 目標）・判定・プレイ率が並ぶ。前回と比べて、直したカードと大きく動いたカードも出る。プレイ率がとても低いカードは、AI が使えていないだけで、値がカードの強さを表していないことがある
 - 同じ乱数の種なら、スレッド数によらず同じ結果になる（試合ごとに種から乱数を作る）
 - カードの識別子は No（`CardPool.cs` の各行の最初の引数、`cards` で一覧が出る）。名前はいつ変えてもよく、削除したカードの No は欠番にする（`CardPool.RetiredNos` に足す。使い回すと、カードの一覧を作る時点で例外になり、試験が失敗する）
 - デッキのファイルは、1行に「枚数 No 名前」（`#` から後ろはコメント）。名前は人が読むためのもので、読み込みでは No だけを見る。測定結果の json のキーも「No 名前」
@@ -49,15 +56,17 @@ dotnet run -c Release --project src/FrontLine.Sim -- cards     # 今のカード
 
 カードの定義は `src/FrontLine.Core/Cards/CardPool.cs` に1行ずつ並んでいる。
 
-1. `CardPool.All` に1行足す。No は今までで一番大きい No の次にする。今ある能力（`Abilities.cs`）とスペルの効果（`Effects.cs`）を組み合わせて書く
+1. `CardPool.cs` の一覧に1行足す。No は今までで一番大きい No の次にする。今ある能力（`Abilities.cs`）とスペルの効果（`Effects.cs`）を組み合わせて書く
 2. 新しい効果が要るときだけ、`Abilities.cs` に能力を、`Effects.cs` にスペルの効果を1クラス足す
    - 能力は、ゲームの決まった時点で呼ばれるフック（プレイした時、破壊された時、常在効果、ターン終了時など）のうち、必要なものだけを上書きする。フックの一覧は `Ability.cs`
-   - 戦闘そのものにかかわる能力（射撃・先制攻撃・貫通・速攻・直接攻撃・道連れ・撤退）は `Keyword` で表す
+   - 戦闘そのものにかかわる能力（射撃・先制攻撃・貫通・速攻・道連れ・撤退など）は `Keyword` で表す
+   - 新しいキーワードは、`Card.cs` の `Keyword` と `KeywordHelp.cs`（説明欄の文）に足す
+   - AI は手札を枚数でしか見ず、2ターン先より後を読まない。そこにしか得が出ないスペルは、`SpellEffect.AiValue` で価値を足す（足さないと、AI がほとんど使わず、測定の値も低く出る）
    - ユニットの耐久を変えるときは、`Unit.Hp` を直接書き換えず、`Game.Hurt`（ダメージ）・`Game.Heal`（回復）・`Game.GrowUnit`（ずっと +N/+N）を使う。UI 向けのイベントの記録がここを通るため
-3. 効果つきのカードには、`tests/FrontLine.Tests/CardScenarioTests.cs` に試験を足す。試験のないカードがあると、網羅チェックの試験が失敗する
-4. `dotnet test` を通し、`card-value` で強さを測る
+3. 効果つきのカードには、`tests/FrontLine.Tests/CardScenarioTests.*.cs` に試験を足す。試験のないカードがあると、網羅チェックの試験が失敗する。テキストの【】と定義の食い違いは `CardPoolTests.cs` が見つける
+4. `tools\check.cmd` を通し、`tools\balance.cmd` で強さを測る
 
-同時に起きることの処理順（同時に倒れたユニットの順番など）は、`Game.cs` の先頭のコメントにまとめてある。
+同時に起きることの処理順（同時に倒れたユニットの順番など）は、`Game.cs` の先頭のコメントにまとめてある。`Game` の処理は `Engine/Game.*.cs` に分かれている：Board（盤面と置ける場所）、Play（コスト・対象・プレイ）、Effects（効果から使う処理）、Auras（常在効果と片付け）、Turn（ターンの進行）、Battle（戦闘）。
 
 ## UI から使う（Godot）
 
