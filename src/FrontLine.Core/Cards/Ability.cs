@@ -55,6 +55,8 @@ public abstract class Ability
 
     /// <summary>割れた時に足すマナ。魔力の泉</summary>
     public virtual int BurstMana => 0;
+    /// <summary>割れた時に引く枚数（ターン開始時のドローに足す）。魔力の泉</summary>
+    public virtual int BurstDraw => 0;
 
     /// <summary>ターン開始時に引く枚数の増減（このユニットの側のプレイヤーのターンだけ呼ばれる）。補給兵</summary>
     public virtual int TurnStartDraw(Game g, Unit self) => 0;

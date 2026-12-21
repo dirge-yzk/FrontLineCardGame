@@ -382,15 +382,15 @@ public partial class CardScenarioTests
         Assert.Contains(big, g.Grave[1]);
     }
 
-    // 叡智
+    // 占術: カードを2枚引く
     [Fact, Covers(68)]
-    public void DrawThree()
+    public void Divination_DrawsTwo()
     {
         var g = NewGame();
         StackDeck(g, 0, 10);
         Cast(g, 0, 68, Target.None);
-        Assert.Equal(3, g.Hand[0].Count);
-        Assert.Equal(7, g.Deck[0].Count);
+        Assert.Equal(2, g.Hand[0].Count);
+        Assert.Equal(8, g.Deck[0].Count);
     }
 
     // 火矢の雨: 相手のユニットすべてに3ダメージ（前衛・後衛とも）
@@ -407,14 +407,14 @@ public partial class CardScenarioTests
         Assert.Equal(2, own.Hp); // 自分のユニットには当たらない
     }
 
-    // 守りの結界: 自分が受けるダメージが1回ごとに3減る。使ったときには引かない
+    // 守りの結界: 自分が受けるダメージが1回ごとに2減る。使ったときには引かない
     [Fact, Covers(62)]
     public void Shield_ReducesFaceDamage()
     {
         var g = NewGame();
         StackDeck(g, 1, 10);
         Cast(g, 1, 62, Target.None);
-        Assert.Equal(2, g.FaceDamage(1, 5));
+        Assert.Equal(3, g.FaceDamage(1, 5));
         Assert.Equal(0, g.FaceDamage(1, 2)); // 0 未満にはならない
         Assert.Equal(5, g.FaceDamage(0, 5)); // 相手には働かない
         Assert.Empty(g.Hand[1]);
@@ -458,7 +458,7 @@ public partial class CardScenarioTests
         StackDeck(g, 0, 10);
         Cast(g, 0, 62, Target.None);
         g.EndTurn(0);
-        Assert.Equal(2, g.FaceDamage(0, 5));
+        Assert.Equal(3, g.FaceDamage(0, 5));
         g.Turn = 6;
         g.EndTurn(1);
         Assert.Equal(5, g.FaceDamage(0, 5));
@@ -475,7 +475,7 @@ public partial class CardScenarioTests
         Put(g, 1, Row.Front, 0, V(3, 3, 3));
         Put(g, 1, Row.Front, 1, V(4, 4, 4));
         g.Battle(1);
-        Assert.Equal(20 - 0 - 1, g.Life[0]); // 3-3=0 と 4-3=1
+        Assert.Equal(20 - 1 - 2, g.Life[0]); // 3-2=1 と 4-2=2
     }
 
     // 補強の【装甲:1】: 対象のユニットが受けるダメージを1回ごとに1減らす（スペル・効果のダメージも）。ほかの自分のユニットと相手のユニットには働かない
@@ -590,15 +590,15 @@ public partial class CardScenarioTests
         var g = NewGame();
         Put(g, 0, Row.Front, 0, Get(15), played: g.Turn);
         g.Battle(0);
-        Assert.Equal(17, g.Life[1]);
+        Assert.Equal(18, g.Life[1]); // 2/2
 
         g = NewGame();
         var u = Put(g, 0, Row.Front, 0, Get(15), played: g.Turn);
         var blocker = Put(g, 1, Row.Front, 0, V(1, 1, 9));
         g.Battle(0);
         Assert.Equal(20, g.Life[1]);
-        Assert.Equal(6, blocker.Hp);
-        Assert.Equal(2, u.Hp);
+        Assert.Equal(7, blocker.Hp); // 9-2
+        Assert.Equal(1, u.Hp); // 2-1
     }
 
     // 速攻: 出したターンでも本体を攻撃できる（通常のユニットは出したターンは本体を攻撃できない）

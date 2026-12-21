@@ -350,15 +350,17 @@ public abstract class Installation : SpellEffect
     public virtual int TurnStartDraw => 0;
 }
 
-/// <summary>自分のターン終了時、手札が N 枚以下ならカードを1枚引く。修道院</summary>
-public sealed class Monastery(int maxHand) : Installation
+/// <summary>自分のターン終了時、手札が N 枚以下ならカードを1枚引き、ライフを heal 回復する。修道院</summary>
+public sealed class Monastery(int maxHand, int heal = 0) : Installation
 {
     public override void OnOwnerTurnEnd(Game g, int owner)
     {
-        if (g.Hand[owner].Count <= maxHand) g.DrawCard(owner);
+        if (g.Hand[owner].Count > maxHand) return;
+        g.DrawCard(owner);
+        if (heal > 0) g.HealFace(owner, heal);
     }
 
-    public override double AiValue(Game g, int owner) => 3.0; // この先の数ターンで引く分（手札1枚は 1.2）
+    public override double AiValue(Game g, int owner) => 3.0 + heal; // この先の数ターンで引く分（手札1枚は 1.2）と回復の分
 }
 
 /// <summary>自分のユニットが破壊されるたび祈りを1つ。N 個になったら、手札にカードを加えて、この設置を墓地に置く。大聖堂</summary>

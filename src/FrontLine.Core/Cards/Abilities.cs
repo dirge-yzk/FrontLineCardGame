@@ -182,12 +182,13 @@ public sealed class Supply(int mana, int draw = 0) : Ability
     public override double AiValue(Game g, Unit self, Pos pos) => mana + draw * Ai.SearchAi.CardValue;
 }
 
-/// <summary>持ち主のターン開始時に破壊され、そのターンのマナを +N する。delay 回目の自分のターンの開始時に割れる（1 なら次の自分のターン）。魔力の泉</summary>
-public sealed class ManaWell(int mana, int delay = 1) : Ability
+/// <summary>持ち主のターン開始時に破壊され、そのターンのマナを +N し、draw 枚引く。delay 回目の自分のターンの開始時に割れる（1 なら次の自分のターン）。魔力の泉</summary>
+public sealed class ManaWell(int mana, int draw = 0, int delay = 1) : Ability
 {
     public override bool DiesAtTurnStart(Game g, Unit self) => g.Turn - self.Played >= 2 * delay;
     public override int BurstMana => mana;
-    public override double AiValue(Game g, Unit self, Pos pos) => mana;
+    public override int BurstDraw => draw;
+    public override double AiValue(Game g, Unit self, Pos pos) => mana + draw * Ai.SearchAi.CardValue;
 }
 
 // ---------------- ターン終了と前進 ----------------

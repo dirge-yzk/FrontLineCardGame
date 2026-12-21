@@ -90,7 +90,7 @@ public partial class CardScenarioTests
         Assert.Null(g.At(0, Row.Front, 0));
         Assert.Same(u, g.At(1, Row.Front, 0));
         Assert.Equal(0, u.Owner);
-        Assert.Equal(2, u.Hp); // 4-2
+        Assert.Equal(1, u.Hp); // 3-2
 
         // 倒しきれなければ移らない
         g = NewGame();
@@ -103,7 +103,7 @@ public partial class CardScenarioTests
         g = NewGame();
         u = Put(g, 0, Row.Front, 0, Get(177));
         g.Battle(0); // 正面は空いているので本体を攻撃し、相手の前衛へ移る
-        Assert.Equal(14, g.Life[1]);
+        Assert.Equal(15, g.Life[1]); // 20-5
         Assert.Same(u, g.At(1, Row.Front, 0));
         g.DamageUnit(new Pos(1, Row.Front, 0), 4);
         Assert.Contains(Get(177), g.Grave[0]);
@@ -309,13 +309,13 @@ public partial class CardScenarioTests
         Assert.True(u.Has(Keyword.Plague));
     }
 
-    // 眠れる神（24コスト）: コストがターン数だけ少ない（最低1）。他のユニットすべて -2/-0。【貫通】
+    // 眠れる神（22コスト）: コストがターン数だけ少ない（最低1）。他のユニットすべて -2/-0。【貫通】
     [Fact, Covers(192)]
     public void SleepingGod_CheaperAndWeakensOthers()
     {
         var g = NewGame(7);
-        Assert.Equal(17, g.CostOf(0, Get(192))); // 24 - ターン7
-        g.Turn = 24;
+        Assert.Equal(15, g.CostOf(0, Get(192))); // 22 - ターン7
+        g.Turn = 22;
         Assert.Equal(1, g.CostOf(0, Get(192)));
         g = NewGame();
         var a = Put(g, 0, Row.Front, 1, V(3, 3, 3));

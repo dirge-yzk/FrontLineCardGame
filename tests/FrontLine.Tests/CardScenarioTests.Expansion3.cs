@@ -20,23 +20,34 @@ public partial class CardScenarioTests
     // 設置
     // ====================================================================
 
-    // 修道院: 設置は相手のターン終了時にも消えない。自分のターン終了時、手札が5枚以下なら1枚引く
+    // 修道院: 設置は相手のターン終了時にも消えない。自分のターン終了時、手札が3枚以下なら、カードを1枚引き、ライフを1回復する
     [Fact, Covers(101)]
-    public void Monastery_StaysAndDrawsWhenHandIsSmall()
+    public void Monastery_StaysAndDrawsAndHealsWhenHandIsSmall()
     {
         var g = NewGame();
         StackDeck(g, 0, 5);
         Cast(g, 0, 101, Target.None);
+        Assert.Equal(3, Get(101).Cost);
+        g.Life[0] = 15;
         Hold(g, 0, V(1, 1, 1));
         g.EndTurn(0);
         Assert.Equal(2, g.Hand[0].Count); // 1枚 → 引いて2枚
+        Assert.Equal(16, g.Life[0]); // 1回復
         g.Turn = 6;
         g.EndTurn(1);
         Assert.NotNull(g.InstallationOf(0)); // 相手のターン終了時にも残る
-        for (int i = 0; i < 4; i++) Hold(g, 0, V(1, 1, 1));
+        Assert.Equal(16, g.Life[0]); // 相手のターン終了では働かない
+        Hold(g, 0, V(1, 1, 1));
         g.Turn = 7;
         g.EndTurn(0);
-        Assert.Equal(6, g.Hand[0].Count); // 6枚なので引かない
+        Assert.Equal(4, g.Hand[0].Count); // 3枚 → 引いて4枚（3枚以下は引く）
+        Assert.Equal(17, g.Life[0]);
+        g.Turn = 8;
+        g.EndTurn(1);
+        g.Turn = 9;
+        g.EndTurn(0);
+        Assert.Equal(4, g.Hand[0].Count); // 4枚なので引かない
+        Assert.Equal(17, g.Life[0]); // 回復もしない
     }
 
     // 設置は1人1枚：新しく出すと、古いものは墓地へ（建て替え）。場のスペルとしてマナにも数える

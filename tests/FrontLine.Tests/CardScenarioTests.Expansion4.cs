@@ -279,7 +279,7 @@ public partial class CardScenarioTests
         Assert.Equal(2 * 0.8, FrontLine.Core.Ai.SearchAi.UnitValue(g, pos, a) - afterReinforce, 6);
     }
 
-    // 櫓（同じ列 +0/+2）・射楼（【装甲:1】。同じ列の他の自分のユニットに【射撃】を与える。【先制攻撃】は与えない）
+    // 櫓（同じ列 +0/+2）・射楼（1/5、【装甲:1】。同じ列の他の自分のユニットに【射撃】を与える。【先制攻撃】は与えない）
     [Fact, Covers(135), Covers(137)]
     public void ColumnAuras()
     {
@@ -290,8 +290,8 @@ public partial class CardScenarioTests
         Assert.Equal((5, 3, 4), (same.Hp, adj.Hp, tower.Hp));
 
         g = NewGame();
-        var lodge = Put(g, 0, Row.Front, 0, Get(137)); // 射楼 0/4：同じ列の他の自分のユニットは【射撃】を持つ
-        Assert.Equal((1, 0, 4), (Get(137).Cost, lodge.Atk, lodge.Hp));
+        var lodge = Put(g, 0, Row.Front, 0, Get(137)); // 射楼 1/5：同じ列の他の自分のユニットは【射撃】を持つ
+        Assert.Equal((1, 1, 5), (Get(137).Cost, lodge.Atk, lodge.Hp));
         Assert.Equal(1, lodge.Armor);
         same = Put(g, 0, Row.Rear, 0, V(3, 3, 3));
         adj = Put(g, 0, Row.Rear, 1, V(3, 3, 3));
@@ -299,7 +299,7 @@ public partial class CardScenarioTests
         Assert.False(lodge.Has(Keyword.Shooter)); // 射楼自身は持たない
         var e = Put(g, 1, Row.Front, 0, V(3, 0, 9));
         g.Battle(0);
-        Assert.Equal(9 - 3, e.Hp); // 射楼（0/4）は0、後衛から撃つ3
+        Assert.Equal(9 - 1 - 3, e.Hp); // 射楼（1/5）の1、後衛から撃つ3
     }
 
     // 城主：自分のユニットすべて（城主自身も）は【再生:2】を持つ。どちらのターンの終了時も働き、相手のユニットには効かない

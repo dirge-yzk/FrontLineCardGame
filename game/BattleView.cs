@@ -353,6 +353,8 @@ public partial class Main
         DrawColoredPolygon(points,Colors.White,uv,sheets[4]);
         DrawCircle(center,45,C(enemy?Red:Blue),false,2,true);
         Text(enemy?"NPC":"あなた",Box(140,y,120,25));
+        int guard=view!.Spells.Where(s=>s.Owner==p).Sum(s=>s.Card.Spell!.Shield); // 結界の【鉄壁】（受けるダメージの軽減）
+        if(guard>0)Text($"【鉄壁:{guard}】",Box(196,y,120,25),15,Gold);
         Text("♥ "+Math.Max(0,view!.Life[p]),Box(140,y+24,120,38),29,enemy?Red:Blue);
         Text($"山札 {view.DeckCount[p]}　手札 {view.HandCount[p]}",Box(140,y+63,156,25),15);
     }

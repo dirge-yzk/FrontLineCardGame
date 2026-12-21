@@ -494,7 +494,7 @@ public partial class CardScenarioTests
         Assert.Equal(2, g.Hand[1].Count);
     }
 
-    // 魔力の泉（ユニット）: 置いた次の自分のターンの開始時に、マナを数える前に割れて、そのターンのマナを +4 する。
+    // 魔力の泉（ユニット）: 置いた次の自分のターンの開始時に、マナを数える前に割れて、そのターンのマナを +4 し、カードを1枚多く引く。
     // 割れる魔力の泉自身は、マナのユニット数にも数えない。相手のターンには割れない
     [Fact, Covers(63)]
     public void ManaWell_BurstsAtNextOwnTurnStartAndAddsMana()
@@ -510,7 +510,9 @@ public partial class CardScenarioTests
         g.EndTurn(1);
 
         g.Events = new();
-        Assert.Equal(3 + 5, g.StartTurn()); // ターン7（プレイヤー0）：魔力の泉自身は数えず +5
+        int handBefore = g.Hand[0].Count;
+        Assert.Equal(3 + 4, g.StartTurn()); // ターン7（プレイヤー0）：魔力の泉自身は数えず +4
+        Assert.Equal(handBefore + 2, g.Hand[0].Count); // 通常の1枚に、割れた時の1枚が足される
         Assert.Null(g.At(0, Row.Front, 0));
         Assert.Contains(card, g.Grave[0]);
         Assert.Equal(0, g.CountUnits(0));
@@ -518,7 +520,7 @@ public partial class CardScenarioTests
         int started = g.Events.FindIndex(e => e is TurnStarted);
         int destroyed = g.Events.FindIndex(e => e is UnitDestroyed);
         Assert.True(started >= 0 && destroyed > started);
-        Assert.Equal(8, ((TurnStarted)g.Events[started]).Mana);
+        Assert.Equal(7, ((TurnStarted)g.Events[started]).Mana);
 
         g.EndTurn(0);
         g.StartTurn();
@@ -545,7 +547,7 @@ public partial class CardScenarioTests
         Assert.Equal((4, 5), (k.Atk, k.Hp));
     }
 
-    // 魔力の泉: ほかのユニットはマナに数える。2体なら +8。補給兵のマナも足される（割れる魔力の泉の分は足さない）
+    // 魔力の泉: ほかのユニットはマナに数える。2体なら +8、引くのは通常の1枚 + 2枚。補給兵のマナも足される（割れる魔力の泉の分は足さない）
     [Fact, Covers(63)]
     public void ManaWell_StacksAndOtherUnitsStillCount()
     {
@@ -558,8 +560,10 @@ public partial class CardScenarioTests
         g.EndTurn(0);
         g.StartTurn();
         g.EndTurn(1);
-        Assert.Equal(3 + 1 + 10, g.StartTurn()); // 基本 + 通常ユニット1体 + 魔力の泉2体の +10
+        int handBefore = g.Hand[0].Count;
+        Assert.Equal(3 + 1 + 8, g.StartTurn()); // 基本 + 通常ユニット1体 + 魔力の泉2体の +8
         Assert.Equal(1, g.CountUnits(0));
+        Assert.Equal(handBefore + 3, g.Hand[0].Count);
 
         // 補給兵がいれば、そのマナも足される
         g = NewGame(5);
@@ -570,7 +574,7 @@ public partial class CardScenarioTests
         g.EndTurn(0);
         g.StartTurn();
         g.EndTurn(1);
-        Assert.Equal(3 + 1 + 1 + 5, g.StartTurn());
+        Assert.Equal(3 + 1 + 1 + 4, g.StartTurn());
     }
 
     // 魔力の泉: 盤面の複製（AIの先読み）でも同じように割れる。元の盤面は変わらない
@@ -585,7 +589,9 @@ public partial class CardScenarioTests
         c.EndTurn(0);
         c.StartTurn();
         c.EndTurn(1);
-        Assert.Equal(3 + 5, c.StartTurn());
+        int handBefore = c.Hand[0].Count;
+        Assert.Equal(3 + 4, c.StartTurn());
+        Assert.Equal(handBefore + 2, c.Hand[0].Count);
         Assert.Null(c.At(0, Row.Front, 0));
         Assert.NotNull(g.At(0, Row.Front, 0)); // 元は場に残っている
         Assert.Equal(5, g.Turn);
@@ -797,18 +803,18 @@ public partial class CardScenarioTests
     // 天変地異
     // ====================================================================
 
-    // 焦土: 戦場のユニット（両者）1体につきコスト-2。0未満にならない
+    // 焦土: 戦場のユニット（両者）1体につきコスト-1。0未満にならない
     [Fact, Covers(72)]
     public void Annihilate_CostDropsPerAnyUnit()
     {
         var g = NewGame();
         var a = Get(72);
-        Assert.Equal(8, g.CostOf(0, a));
+        Assert.Equal(6, g.CostOf(0, a));
         Put(g, 0, Row.Front, 0, V(6, 6, 6));
         Put(g, 1, Row.Rear, 1, V(3, 3, 3));
         Put(g, 1, Row.Front, 2, V(2, 2, 2));
-        Assert.Equal(2, g.CostOf(0, a)); // 8 - 2×3
-        Assert.Equal(2, g.CostOf(1, a));
+        Assert.Equal(3, g.CostOf(0, a)); // 6 - 3
+        Assert.Equal(3, g.CostOf(1, a));
 
         g = NewGame();
         for (int c = 0; c < 6; c++)
@@ -819,20 +825,17 @@ public partial class CardScenarioTests
         Assert.Equal(0, g.CostOf(0, a));
     }
 
-    // 焦土: すべてのユニットに4ダメージ。耐えたユニットと、倒れて残した錬成体・抜け殻は残る。墓地へ行くカードは墓地へ、撤退は手札へ
+    // 焦土: すべてのユニットを破壊する。不滅の卵の怪物・脱皮獣の抜け殻は残る。墓地へ行くカードは墓地へ、撤退は手札へ
     [Fact, Covers(72)]
-    public void Annihilate_DamagesAllAndLeavesSurvivorsAndTokens()
+    public void Annihilate_DestroysAllExceptTokensLeftByDeath()
     {
         var g = NewGame();
-        var big = V(6, 4, 4);
+        var big = V(6, 6, 6);
         var small = V(3, 3, 3);
-        var sturdy = V(2, 6, 6);
         var egg = Get(25);
         var retreat = Get(14);
         Put(g, 0, Row.Front, 0, big);
-        var molt = Put(g, 0, Row.Front, 4, Get(38));
-        g.Hurt(molt, 1); // 4/5 は4ダメージに耐えるので、前もって傷を負わせる
-        var sturdyUnit = Put(g, 0, Row.Front, 5, sturdy);
+        Put(g, 0, Row.Front, 4, Get(38));
         Put(g, 1, Row.Rear, 1, small);
         Put(g, 1, Row.Front, 2, egg);
         Put(g, 1, Row.Rear, 3, retreat);
@@ -844,8 +847,7 @@ public partial class CardScenarioTests
         Assert.Same(CardPool.EggBeast, g.At(1, Row.Front, 2)!.Card);
         Assert.Equal(3, g.At(1, Row.Front, 2)!.Atk);
         Assert.Same(CardPool.Husk, g.At(0, Row.Front, 4)!.Card);
-        Assert.Equal(2, sturdyUnit.Hp); // 6 - 4。耐えて残る
-        Assert.Equal(3, g.CountUnits(0) + g.CountUnits(1)); // 残るのは耐えた1体とトークン2体だけ
+        Assert.Equal(2, g.CountUnits(0) + g.CountUnits(1)); // 残るのはトークン2体だけ
         Assert.Contains(big, g.Grave[0]);
         Assert.Contains(small, g.Grave[1]);
         Assert.Contains(egg, g.Grave[1]);

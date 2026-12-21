@@ -1031,7 +1031,7 @@ public sealed class Game
         int fieldMana = UnitCount() - bursting.Count + Spells.Count;
         int mana = Rules.BaseMana + fieldMana + NextTurnMana[p] + burst;
         NextTurnMana[p] = 0;
-        int draws = Rules.DrawPerTurn;
+        int draws = Rules.DrawPerTurn + bursting.Sum(x => x.Unit.Card._abilities.Sum(ab => ab.BurstDraw));
         for (int r = 0; r < 2; r++)
             for (int c = _minCol; c <= _maxCol; c++)
                 if (At(p, (Row)r, c) is { } u && !bursting.Any(x => x.Unit == u))
