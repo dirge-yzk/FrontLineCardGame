@@ -13,7 +13,7 @@ namespace FrontLine.Core.Ai;
 /// 引く効果を試すと、実際に引くカードが見えてしまう。ただし評価は手札の枚数しか見ないので、今は判断に影響しない
 /// （相手の手札を読む・次のターンを読むようにするときは、見えない情報を混ぜ直す必要がある）。
 /// </summary>
-public sealed class SearchAi : IPlayerAi
+public sealed partial class SearchAi : IPlayerAi
 {
     /// <summary>手札1枚の価値</summary>
     public const double CardValue = 1.2;
@@ -32,6 +32,7 @@ public sealed class SearchAi : IPlayerAi
 
     public void Play(Game g, int p, int mana)
     {
+        if (W.Rollouts > 0) { PlayRollout(g, p, mana); return; }
         while (!g.IsOver)
         {
             double baseScore = Evaluate(g.Clone(), p, W);
@@ -388,4 +389,12 @@ public sealed record AiWeights
     public int LethalDepth { get; init; } = 3;
     /// <summary>案2：除去スペルを出すときに引く、手札に残しておく価値（コスト1あたり。0 なら使わない）</summary>
     public double RemovalHold { get; init; }
+    /// <summary>仮想の続きを打たせる読み（SearchAi.Rollout.cs）で、1回の判断に使う試しの数。0 なら使わない</summary>
+    public int Rollouts { get; init; }
+    /// <summary>続きの読みで試す候補の数（ほかに「やめる」と、漏れたカードごとの一番よい出し方）</summary>
+    public int RolloutWidth { get; init; } = 8;
+    /// <summary>続きの読みで、この手番の後に進めるターン数（両者の合計。奇数なら相手のターンの終わりで評価する）</summary>
+    public int RolloutTurns { get; init; } = 3;
+    /// <summary>続きの読みで、盤面の評価を勝つ見込みに直すときの広さ（大きいほどなだらか）</summary>
+    public double RolloutScale { get; init; } = 10;
 }
