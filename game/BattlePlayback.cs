@@ -220,6 +220,7 @@ public partial class Main
                     var hand=v.Hand.ToList();hand.Remove(m.Card);
                     view=v with {Hand=hand};
                 }
+                view=view with {Mana=view.Mana+1};
                 banner="マナチャージ";
                 return .4;
         }

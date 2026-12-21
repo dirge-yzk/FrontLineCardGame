@@ -14,7 +14,7 @@ public static class KeywordHelp
         (Keyword.DoubleStrike, "二段攻撃", "先制攻撃ラウンドと攻撃ラウンドで攻撃する。"),
         (Keyword.Trample, "貫通", "戦闘でユニットを破壊した場合、余剰ダメージを後衛に与える。さらに余剰ダメージを相手に与える。"),
         (Keyword.Shooter, "射撃", "後衛からもユニットを攻撃できる。"),
-        (Keyword.Flank, "側面攻撃", "正面と両隣の前衛のうち、最も中央から離れたユニットを攻撃する。"),
+        (Keyword.Flank, "側面攻撃", "正面の前衛を攻撃する。いなければ、1つ中央寄りの列の前衛を攻撃する。"),
         (Keyword.Poison, "道連れ", "戦闘で破壊時、ダメージを与えたユニットを破壊する。"),
         (Keyword.Retreat, "撤退", "破壊時、手札に戻る。"),
         (Keyword.Untargetable, "禁呪", "スペルの影響を受けない。"),

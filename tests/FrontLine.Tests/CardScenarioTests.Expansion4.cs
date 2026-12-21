@@ -6,7 +6,7 @@ namespace FrontLine.Tests;
 
 /// <summary>
 /// 第四弾「遊牧と城塞」（候補23枚）のカードの効果の試験。盤面の約束は CardScenarioTests と同じ
-/// （Turn=5 はプレイヤー0の手番）。列0は最初に置いた列で、【側面攻撃】は列0から遠い相手を選ぶ。
+/// （Turn=5 はプレイヤー0の手番）。列0は最初に置いた列で、【側面攻撃】は正面がいなければ列0寄りの隣を攻撃する。
 /// </summary>
 public partial class CardScenarioTests
 {
@@ -14,30 +14,47 @@ public partial class CardScenarioTests
     // 【側面攻撃】
     // ====================================================================
 
-    // 側面攻撃: 同じ列と両隣の列の相手の前衛のうち、列0から最も遠いものを攻撃する。正面以外なら反撃を受けない
+    // 側面攻撃: 正面の前衛を攻撃する（反撃あり）。いなければ1つ中央寄り（列0側）の列の前衛を攻撃し、反撃を受けない。外側の列は攻撃しない
     [Fact, Covers(124)]
-    public void Flank_AttacksFarthestWithoutCounter()
+    public void Flank_FrontThenInnerWithoutCounter()
     {
+        // 正面がいれば正面（中央寄りの隣がいても）。反撃あり
         var g = NewGame();
         var u = Put(g, 0, Row.Front, 1, Get(124)); // 馬賊 3/2
-        var front = Put(g, 1, Row.Front, 1, V(3, 3, 5));
-        var side = Put(g, 1, Row.Front, 2, V(3, 3, 5));
-        g.Battle(0);
-        Assert.Equal(2, side.Hp);
-        Assert.Equal(5, front.Hp);
-        Assert.Equal(2, u.Hp); // 反撃なし
-        Assert.Equal(20, g.Life[1]);
-
-        // 正面だけなら正面と戦う（反撃あり）
-        g = NewGame();
-        u = Put(g, 0, Row.Front, 1, Get(124));
-        front = Put(g, 1, Row.Front, 1, V(3, 1, 5));
-        Put(g, 1, Row.Front, 0, V(3, 1, 5)); // 列0は正面より近いので選ばない
+        var front = Put(g, 1, Row.Front, 1, V(3, 1, 5));
+        var inner = Put(g, 1, Row.Front, 0, V(3, 1, 5));
         g.Battle(0);
         Assert.Equal(2, front.Hp);
+        Assert.Equal(5, inner.Hp);
         Assert.Equal(1, u.Hp);
 
-        // 列0にいて、両隣が同じ遠さ：正面を攻撃。正面が空いていれば本体
+        // 正面が空いていれば、中央寄りの隣を攻撃する。反撃なし
+        g = NewGame();
+        u = Put(g, 0, Row.Front, 1, Get(124));
+        inner = Put(g, 1, Row.Front, 0, V(3, 3, 5));
+        var outer = Put(g, 1, Row.Front, 2, V(3, 3, 5));
+        g.Battle(0);
+        Assert.Equal(2, inner.Hp);
+        Assert.Equal(5, outer.Hp);
+        Assert.Equal(2, u.Hp);
+        Assert.Equal(20, g.Life[1]);
+
+        // 負の列でも中央寄り（列0側）
+        g = NewGame();
+        Put(g, 0, Row.Front, -2, Get(124));
+        inner = Put(g, 1, Row.Front, -1, V(3, 3, 5));
+        g.Battle(0);
+        Assert.Equal(2, inner.Hp);
+
+        // 外側の隣しかいなければ、本体を攻撃する
+        g = NewGame();
+        Put(g, 0, Row.Front, 1, Get(124));
+        outer = Put(g, 1, Row.Front, 2, V(3, 3, 5));
+        g.Battle(0);
+        Assert.Equal(5, outer.Hp);
+        Assert.Equal(17, g.Life[1]);
+
+        // 列0：中央寄りの列はないので、正面が空いていれば本体
         g = NewGame();
         Put(g, 0, Row.Front, 0, Get(124));
         Put(g, 1, Row.Front, -1, V(3, 1, 5));
@@ -47,10 +64,10 @@ public partial class CardScenarioTests
 
         // 攻撃した相手が【側面攻撃】を持っていれば、反撃を受ける
         g = NewGame();
-        u = Put(g, 0, Row.Front, 1, Get(124));
-        Put(g, 1, Row.Front, 2, Get(124)); // 馬賊 3/2
+        Put(g, 0, Row.Front, 1, Get(124));
+        Put(g, 1, Row.Front, 0, Get(124)); // 馬賊 3/2
         g.Battle(0);
-        Assert.Null(g.At(1, Row.Front, 2));
+        Assert.Null(g.At(1, Row.Front, 0));
         Assert.Null(g.At(0, Row.Front, 1)); // 反撃で相打ち
     }
 
@@ -64,10 +81,10 @@ public partial class CardScenarioTests
         Assert.Equal(20, g.Life[1]); // 【速攻】はないので、出したターンは本体を攻撃しない
 
         g = NewGame();
-        Put(g, 1, Row.Front, 5, V(3, 1, 5));
+        Put(g, 1, Row.Front, 3, V(3, 1, 5));
         var w = Put(g, 0, Row.Front, 4, Get(126));
         g.Battle(0);
-        Assert.Equal(2, g.At(1, Row.Front, 5)!.Hp); // 列5は列4より遠いので、そこを攻撃
+        Assert.Equal(2, g.At(1, Row.Front, 3)!.Hp); // 正面が空いているので、中央寄りの列3を攻撃
         Assert.True(w.Has(Keyword.Retreat));
 
         g = NewGame();
@@ -95,28 +112,28 @@ public partial class CardScenarioTests
     public void GreatKhan_FlankTramplesThroughThatColumn()
     {
         var g = NewGame();
-        Put(g, 0, Row.Front, 1, Get(130)); // 5/6
-        Put(g, 1, Row.Front, 2, V(3, 1, 2));
-        Put(g, 1, Row.Rear, 2, V(3, 1, 2));
-        Put(g, 1, Row.Rear, 1, V(3, 1, 9)); // 正面の列の後衛には行かない
+        Put(g, 0, Row.Front, 2, Get(130)); // 5/6
+        Put(g, 1, Row.Front, 1, V(3, 1, 2));
+        Put(g, 1, Row.Rear, 1, V(3, 1, 2));
+        Put(g, 1, Row.Rear, 2, V(3, 1, 9)); // 正面の列の後衛には行かない
         g.Battle(0);
-        Assert.Null(g.At(1, Row.Front, 2));
-        Assert.Null(g.At(1, Row.Rear, 2));
-        Assert.Equal(9, g.At(1, Row.Rear, 1)!.Hp);
+        Assert.Null(g.At(1, Row.Front, 1));
+        Assert.Null(g.At(1, Row.Rear, 1));
+        Assert.Equal(9, g.At(1, Row.Rear, 2)!.Hp);
         Assert.Equal(19, g.Life[1]);
     }
 
-    // 騎射: 後衛から、同じ列と両隣の列の前衛のうち列0から最も遠いものを撃つ。本体は撃たない
+    // 騎射: 後衛から、正面の前衛を撃つ。いなければ中央寄りの列の前衛を撃つ（外側は撃たない）。本体は撃たない
     [Fact, Covers(125)]
-    public void MountedArcher_ShootsFarthestFront()
+    public void MountedArcher_ShootsFrontThenInner()
     {
         var g = NewGame();
         Put(g, 0, Row.Rear, 1, Get(125)); // 弓騎兵 3/2
-        var front = Put(g, 1, Row.Front, 1, V(3, 0, 9));
-        var side = Put(g, 1, Row.Front, 2, V(3, 0, 9));
+        var inner = Put(g, 1, Row.Front, 0, V(3, 0, 9));
+        var outer = Put(g, 1, Row.Front, 2, V(3, 0, 9));
         g.Battle(0);
-        Assert.Equal(6, side.Hp);
-        Assert.Equal(9, front.Hp);
+        Assert.Equal(6, inner.Hp);
+        Assert.Equal(9, outer.Hp);
 
         g = NewGame();
         Put(g, 0, Row.Rear, 1, Get(125));

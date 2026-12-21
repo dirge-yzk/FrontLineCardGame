@@ -846,23 +846,15 @@ public sealed class Game
     public static int Dmg(Unit u, Unit e) => u.Card.MatchesHp ? Math.Max(0, e.Hp) : u.Atk;
 
     /// <summary>
-    /// 【側面攻撃】で攻撃する相手の列：同じ列と両隣の列の、相手 q の前衛のうち列0から最も遠いもの。最も遠いものが2体なら正面（空いていれば null＝本体）。
-    /// 相手の前衛がいなければ null（本体）
+    /// 【側面攻撃】で攻撃する相手の列：正面（同じ列）の相手 q の前衛。いなければ、1つ中央寄り（列0に近い側）の列の前衛。
+    /// 外側の列は攻撃しない。どちらもいなければ null（本体）。列0は中央寄りの列がないので、正面だけ
     /// </summary>
     public int? FlankCol(int q, int c)
     {
-        int? best = null;
-        int bd = -1;
-        bool tie = false;
-        foreach (int k in Neighbors(c).Append(c))
-        {
-            if (At(q, Row.Front, k) is null) continue;
-            int d = Math.Abs(k);
-            if (d > bd) { bd = d; best = k; tie = false; }
-            else if (d == bd) tie = true;
-        }
-        if (tie) return At(q, Row.Front, c) is not null ? c : null;
-        return best;
+        if (At(q, Row.Front, c) is not null) return c;
+        if (c == 0) return null;
+        int inner = c - Math.Sign(c);
+        return At(q, Row.Front, inner) is not null ? inner : null;
     }
 
     /// <summary>前衛 u（列 c）が攻撃する相手と、その列と、反撃を受けるか。【側面攻撃】でなければ正面（反撃あり）</summary>
@@ -1351,7 +1343,7 @@ public sealed class Game
             {
                 if (a.Has(Keyword.Flank))
                 {
-                    // 【射撃】【側面攻撃】：同じ列と両隣の列の前衛のうち、列0から最も遠いもの（本体は撃たない）
+                    // 【射撃】【側面攻撃】：正面の前衛、いなければ1つ中央寄りの列の前衛（本体は撃たない）
                     if (FlankCol(q, c) is int k) hits.Add(new Hit(At(q, Row.Front, k)!, Dmg(a, At(q, Row.Front, k)!), a, true));
                 }
                 else if (a.Has(Keyword.Trample))
