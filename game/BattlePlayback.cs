@@ -211,9 +211,17 @@ public partial class Main
                 spells.Remove(new SpellView(s.Owner,s.Card));
                 view=v with {Spells=spells};
                 break;
-            case Fatigued:
+            case DeckedOutEvent:
                 banner="山札切れ";
                 return .5;
+            case ManaCharged m:
+                v.HandCount[m.Player]--;
+                if(m.Player==Human){
+                    var hand=v.Hand.ToList();hand.Remove(m.Card);
+                    view=v with {Hand=hand};
+                }
+                banner="マナチャージ";
+                return .4;
         }
         return 0;
     }

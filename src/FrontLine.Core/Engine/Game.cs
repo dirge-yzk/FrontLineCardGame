@@ -30,7 +30,10 @@ public sealed class Game
     public Rng Rng { get; set; }
 
     public readonly int[] Life = new int[2];
-    public readonly int[] Fatigue = new int[2];
+    /// <summary>山札切れで負けた（山札が0枚の時に引こうとした）</summary>
+    public readonly bool[] DeckedOut = new bool[2];
+    /// <summary>このターンにマナチャージをした（1ターンに1回。ターン開始時に戻す）</summary>
+    public readonly bool[] Charged = new bool[2];
     /// <summary>次の自分のターン開始時に足すマナ（魔力の泉）。そのターンの開始時に使い切る</summary>
     public readonly int[] NextTurnMana = new int[2];
     /// <summary>このターンに増えたマナ（金貨袋）。手番の側（AI・GameSession）が TakeManaGain で受け取って使えるマナに足す</summary>
@@ -106,7 +109,8 @@ public sealed class Game
         Ais = src.Ais;
         Rng = src.Rng;
         Array.Copy(src.Life, Life, 2);
-        Array.Copy(src.Fatigue, Fatigue, 2);
+        Array.Copy(src.DeckedOut, DeckedOut, 2);
+        Array.Copy(src.Charged, Charged, 2);
         Array.Copy(src.NextTurnMana, NextTurnMana, 2);
         Array.Copy(src.ManaGain, ManaGain, 2);
         ActiveMana = src.ActiveMana;
@@ -148,15 +152,17 @@ public sealed class Game
     /// <summary>AIの読み用に盤面を複製する（集計は持ち越さない。乱数とAIは共有）</summary>
     public Game Clone() => new(this);
 
-    // 勝敗はライフだけで決まる。処理（プレイ1回、戦闘、ターン終了、ターン開始の引き）は、途中でライフが0以下になっても止めずに最後まで行い、
-    // 終わったところで判定する。相手だけが0以下なら勝ち、両者とも0以下なら引き分け。
+    // 負けはライフが0以下か、山札切れ（山札が0枚の時に引こうとした）。処理（プレイ1回、戦闘、ターン終了、ターン開始の引き）は、途中で負けが決まっても止めずに最後まで行い、
+    // 終わったところで判定する。相手だけが負けなら勝ち、両者とも負けなら引き分け。
 
-    /// <summary>決着がついたか（どちらかのライフが0以下）</summary>
-    public bool IsOver => Life[0] <= 0 || Life[1] <= 0;
-    /// <summary>引き分け（両者のライフが0以下）</summary>
-    public bool IsDraw => Life[0] <= 0 && Life[1] <= 0;
+    /// <summary>p が負けの条件を満たしている（ライフが0以下か、山札切れ）</summary>
+    public bool Lost(int p) => Life[p] <= 0 || DeckedOut[p];
+    /// <summary>決着がついたか</summary>
+    public bool IsOver => Lost(0) || Lost(1);
+    /// <summary>引き分け（両者とも負けの条件を満たした）</summary>
+    public bool IsDraw => Lost(0) && Lost(1);
     /// <summary>勝者（決着がついていないとき、引き分けのときは -1）</summary>
-    public int Winner => !IsOver || IsDraw ? -1 : (Life[0] <= 0 ? 1 : 0);
+    public int Winner => !IsOver || IsDraw ? -1 : (Lost(0) ? 1 : 0);
     public int CurrentPlayer => (Turn - 1) % 2;
 
     // ====================================================================
@@ -514,7 +520,7 @@ public sealed class Game
     // 効果から使う処理
     // ====================================================================
 
-    /// <summary>1枚引く。デッキ切れなら 1,2,3… 点のダメージ</summary>
+    /// <summary>1枚引く。山札が0枚なら山札切れで負け（ターン開始時でも、効果で引く時でも）</summary>
     public void DrawCard(int p)
     {
         if (Deck[p].Count > 0)
@@ -524,15 +530,24 @@ public sealed class Game
             Events?.Add(new CardDrawn(p, c));
             return;
         }
-        Fatigue[p]++;
-        Events?.Add(new Fatigued(p, Fatigue[p]));
-        HurtFace(p, Fatigue[p]);
-        // 引けなかった時は、受けたダメージと同じだけマナを得る。ターン開始時のドローの分はそのターンのマナに（StartTurn が先に足す）、
-        // それ以外（スペルや設置で引く）は次の自分のターンのマナに足す
-        if (!_turnStartDraw) AddNextTurnMana(p, Fatigue[p]);
+        if (DeckedOut[p]) return;
+        DeckedOut[p] = true;
+        Events?.Add(new DeckedOutEvent(p));
     }
 
-    private bool _turnStartDraw;
+    /// <summary>マナチャージができるか（1ターンに1回、手札があれば）</summary>
+    public bool CanCharge(int p) => !Charged[p] && Hand[p].Count > 0;
+
+    /// <summary>マナチャージ：手札のカードを1枚墓地へ送り、このターンのマナを+1する（1ターンに1回。捨てる効果とは別で、捨てた時の効果は起きない）</summary>
+    public void Charge(int p, Card card)
+    {
+        if (!CanCharge(p) || !Hand[p].Remove(card)) throw new InvalidOperationException("マナチャージできない");
+        Charged[p] = true;
+        Grave[p].Add(card);
+        Stats.Charges[p]++;
+        Events?.Add(new ManaCharged(p, card));
+        GainMana(p, 1);
+    }
 
     private static Card Pop(List<Card> list)
     {
@@ -1010,12 +1025,13 @@ public sealed class Game
     // ターンの進行
     // ====================================================================
 
-    /// <summary>次のターンを始める（ターン数を進め、マナを計算し、引く）。マナを返す。デッキ切れのダメージで決着がついたら -1</summary>
+    /// <summary>次のターンを始める（ターン数を進め、マナを計算し、引く）。マナを返す。山札切れなどで決着がついたら -1</summary>
     public int StartTurn()
     {
         Turn++;
         int p = CurrentPlayer;
         ManaGain[0] = ManaGain[1] = 0;
+        Charged[0] = Charged[1] = false;
         Refresh(); // ターン数で決まる常在効果（時の番人）
         // 魔力の泉：このターンの開始時に割れるユニット。マナには数えず（自身の +1 もなし）、割れた時のマナを足す。破壊は TurnStarted の後
         var bursting = UnitsOf(p).Where(x => x.Unit.Card._abilities.Any(ab => ab.DiesAtTurnStart(this, x.Unit))).ToList();
@@ -1041,17 +1057,12 @@ public sealed class Game
             draws += inst.Card.Spell!.Installation!.TurnStartDraw;
         }
         mana = Math.Max(0, mana); // 維持コスト・傭兵団でも0より下がらない
-        // デッキ切れ：引けない分は、受けるダメージ（1,2,3…）と同じだけ、このターンのマナを足す
-        for (int k = 1, short_ = draws - Deck[p].Count; k <= short_; k++)
-            mana += Fatigue[p] + k;
         Events?.Add(new TurnStarted(Turn, p, mana) { FieldMana = fieldMana });
         foreach (var (pos, u) in bursting)
             if (At(pos) == u) Kill(pos);
         if (bursting.Count > 0) Refresh(); // 孤高の騎士などの「他のユニットがいない間」を割れた後の盤面で計算し直す
-        _turnStartDraw = true;
-        for (int i = 0; i < draws; i++)
+        for (int i = 0; i < draws && !DeckedOut[p]; i++)
             DrawCard(p);
-        _turnStartDraw = false;
         if (!IsOver)
         {
             ActiveMana = mana;
@@ -1183,7 +1194,6 @@ public sealed class Game
             var u = At(p, Row.Front, c);
             if (u is null) continue;
             var (e, ec, counter) = Opponent(q, c, u);
-            if (u.Has(Keyword.Direct)) continue;
             if (u.CantAttack) continue; // 霊薬の凍結・大海魔：攻撃しないので、先制攻撃のやり取りも起きない（通常の相手と同じ）
             if (u.Card.Vaults)
             {
@@ -1255,16 +1265,6 @@ public sealed class Game
                 continue;
             }
             bool canHitFace = CanHitFace(u);
-            if (u.Has(Keyword.Direct))
-            {
-                // 直接攻撃：正面のユニットをすり抜けて本体を攻撃する
-                if (canHitFace)
-                {
-                    face += HitFace(q, u, ref faceDealers);
-                    (attackers ??= new()).Add(u);
-                }
-                continue;
-            }
             if (u.Card.Vaults)
             {
                 // 軽業師：同じ列の相手の後衛を攻撃する。後衛がいなければ本体
@@ -1588,4 +1588,6 @@ public sealed class GameStats
     public int Spells;
     public int Turns;
     public readonly int[] FaceDamage = new int[2];
+    /// <summary>マナチャージの回数</summary>
+    public readonly int[] Charges = new int[2];
 }

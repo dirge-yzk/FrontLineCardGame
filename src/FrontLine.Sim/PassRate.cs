@@ -18,6 +18,8 @@ internal static class PassRate
         var wins = new double[k, k];
         var turns = new long[k, k]; var pass = new long[k, k];
         var eTurns = new long[k, k]; var ePass = new long[k, k];
+        // [i]：i のマナチャージの回数、山札切れで負けた試合数、試合のターン数の合計
+        var charges = new long[k]; var deckOuts = new long[k]; var gameTurns = new long[k];
         var pairs = new List<(int, int)>();
         for (int i = 0; i < k; i++)
             for (int j = i + 1; j < k; j++) pairs.Add((i, j));
@@ -46,14 +48,18 @@ internal static class PassRate
             double wi = w is null ? 0.5 : (w == seatI ? 1 : 0);
             lock (locks)
             {
+                charges[i] += g.Stats.Charges[seatI]; charges[j] += g.Stats.Charges[1 - seatI];
+                if (g.DeckedOut[seatI]) deckOuts[i]++;
+                if (g.DeckedOut[1 - seatI]) deckOuts[j]++;
+                gameTurns[i] += g.Turn; gameTurns[j] += g.Turn;
                 wins[i, j] += wi; wins[j, i] += 1 - wi;
                 turns[i, j] += tt[seatI]; pass[i, j] += pp[seatI]; eTurns[i, j] += et[seatI]; ePass[i, j] += ep[seatI];
                 turns[j, i] += tt[1 - seatI]; pass[j, i] += pp[1 - seatI]; eTurns[j, i] += et[1 - seatI]; ePass[j, i] += ep[1 - seatI];
             }
         });
         Console.WriteLine($"総当たり（1組 {n} 試合、先手・後手半分ずつ）");
-        Console.WriteLine("| デッキ | 枚数 | 平均コスト | 6以上 | 平均勝率 | 出さなかったターン | ターン10まで | " + string.Join(" | ", Enumerable.Range(0, k).Select(j => $"対{j + 1}")) + " |");
-        Console.WriteLine("|---|---:|---:|---:|---:|---:|---:|" + string.Concat(Enumerable.Repeat("---:|", k)));
+        Console.WriteLine("| デッキ | 枚数 | 平均コスト | 6以上 | 平均勝率 | 出さなかったターン | ターン10まで | チャージ/試合 | 山札切れの負け | 平均ターン | " + string.Join(" | ", Enumerable.Range(0, k).Select(j => $"対{j + 1}")) + " |");
+        Console.WriteLine("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|" + string.Concat(Enumerable.Repeat("---:|", k)));
         for (int i = 0; i < k; i++)
         {
             double wsum = 0; long ts = 0, ps = 0, ets = 0, eps = 0;
@@ -64,7 +70,7 @@ internal static class PassRate
             }
             var cells = Enumerable.Range(0, k).Select(j => i == j ? "—" : $"{wins[i, j] / n:P0}");
             var d = decks[i];
-            Console.WriteLine($"| {i + 1}. {Path.GetFileNameWithoutExtension(paths[i])} | {d.Size} | {d.AvgCost:F2} | {d.Where(x => x.Key.Cost >= 6).Sum(x => x.Value)} | {wsum / (k - 1):P1} | {(double)ps / ts:P1} | {(double)eps / Math.Max(1, ets):P1} | {string.Join(" | ", cells)} |");
+            Console.WriteLine($"| {i + 1}. {Path.GetFileNameWithoutExtension(paths[i])} | {d.Size} | {d.AvgCost:F2} | {d.Where(x => x.Key.Cost >= 6).Sum(x => x.Value)} | {wsum / (k - 1):P1} | {(double)ps / ts:P1} | {(double)eps / Math.Max(1, ets):P1} | {(double)charges[i] / (n * (k - 1)):F2} | {(double)deckOuts[i] / (n * (k - 1)):P1} | {(double)gameTurns[i] / (n * (k - 1)):F1} | {string.Join(" | ", cells)} |");
         }
         return 0;
     }

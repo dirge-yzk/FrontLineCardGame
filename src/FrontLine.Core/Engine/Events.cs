@@ -22,8 +22,10 @@ public sealed record DeckChanged(int Player, int Count) : GameEvent;
 /// <summary>1枚引いた（相手の画面では中身を見せないこと）</summary>
 public sealed record CardDrawn(int Player, Card Card) : GameEvent;
 
-/// <summary>デッキ切れで引けなかった。このあとに本体へのダメージ（<see cref="FaceDamaged"/>）が続く</summary>
-public sealed record Fatigued(int Player, int Damage) : GameEvent;
+/// <summary>山札が0枚の時に引こうとして、負けが決まった</summary>
+public sealed record DeckedOutEvent(int Player) : GameEvent;
+/// <summary>マナチャージ（手札を1枚墓地へ送り、このターンのマナを+1）</summary>
+public sealed record ManaCharged(int Player, Card Card) : GameEvent;
 
 /// <summary>手札を捨てた（喰札鬼）</summary>
 public sealed record CardDiscarded(int Player, Card Card) : GameEvent;

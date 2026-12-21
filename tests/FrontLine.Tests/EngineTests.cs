@@ -443,47 +443,67 @@ public class EngineTests
         Assert.Equal(1, g.Winner);
     }
 
-    /// <summary>スペルも最後まで解決する：火花で相手の爆裂茸を破壊して自分のライフが0になっても、そのあとの1枚を引く（デッキ切れのダメージも受ける）。
+    /// <summary>スペルも最後まで解決する：火花で相手の爆裂茸を破壊して自分のライフが0になっても、そのあとの1枚を引く（山札切れも起きる）。
     /// 勝つのは相手</summary>
     [Fact]
-    public void Outcome_SpellResolvesFully_FatigueAfterLethal()
+    public void Outcome_SpellResolvesFully_DeckOutAfterLethal()
     {
         var g = NewGame();
-        g.Life[0] = 2;   // 爆裂茸で 1 → デッキ切れで 1 点 → 0
+        g.Life[0] = 1;   // 爆裂茸で 1 → 0
         var kaboom = Put(g, 1, Row.Front, 0, Get(19));
         kaboom.Hp = 1;
         Cast(g, 0, 58, Target.Slot(Row.Front, 0)); // 火花：1ダメージで倒す → 爆裂茸で自分が1ダメージ。その後に1枚引く
-        Assert.Equal(1, g.Fatigue[0]);  // 倒されて決着がついても、引く処理は最後まで進み、デッキ切れになる
+        Assert.True(g.DeckedOut[0]);  // 倒されて決着がついても、引く処理は最後まで進む
         Assert.Equal(0, g.Life[0]);
         Assert.True(g.IsOver);
         Assert.Equal(1, g.Winner);
     }
 
-    /// <summary>ターン開始の引きでデッキ切れのダメージを受けてライフが0以下になったら、そこで決着（相手の勝ち）</summary>
+    /// <summary>ターン開始の引きで山札が0枚なら、そこで負け（ライフが残っていても）</summary>
     [Fact]
-    public void Outcome_FatigueAtTurnStart_Loses()
+    public void Outcome_DeckOutAtTurnStart_Loses()
     {
-        var g = NewGame(4); // 次は Turn 5 = プレイヤー0
-        g.Life[0] = 1;
+        var g = NewGame(4); // 次は Turn 5 = プレイヤー0。デッキは空
         int mana = g.StartTurn();
         Assert.Equal(-1, mana);
+        Assert.Equal(20, g.Life[0]);
+        Assert.True(g.DeckedOut[0]);
         Assert.Equal(1, g.Winner);
     }
 
-    /// <summary>デッキ切れ：受けたダメージと同じだけマナを得る。ターン開始時の引きならそのターンに、それ以外は次の自分のターンに</summary>
+    /// <summary>両者が同じ処理の中で山札切れになれば引き分け</summary>
     [Fact]
-    public void Fatigue_GivesManaEqualToDamage()
+    public void Outcome_BothDeckOut_IsDraw()
     {
-        var g = NewGame(4); // 次は Turn 5 = プレイヤー0。盤面は空、デッキも空
-        int normal = Rules.Current.BaseMana;
-        Assert.Equal(normal + 1, g.StartTurn()); // 1点受けて、マナ+1
-        Assert.Equal(19, g.Life[0]);
-        g.DrawCard(0); // ターンの途中で引けなかった（2点）
-        Assert.Equal(17, g.Life[0]);
-        Assert.Equal(2, g.NextTurnMana[0]);
-        g.Turn++;
-        Assert.Equal(normal + 2 + 3, g.StartTurn()); // 次の自分のターン：繰り越しの2 ＋ 今回の3
-        Assert.Equal(0, g.NextTurnMana[0]);
+        var g = NewGame();
+        g.DrawCard(0);
+        g.DrawCard(1);
+        Assert.True(g.IsDraw);
+        Assert.Equal(-1, g.Winner);
+    }
+
+    /// <summary>マナチャージ：手札を1枚墓地へ送り、このターンのマナを+1する。1ターンに1回で、次のターンにはまたできる</summary>
+    [Fact]
+    public void ManaCharge_OncePerTurn()
+    {
+        var g = NewGame(4);
+        g.Deck[0].AddRange([Get(58), Get(58)]);
+        g.Deck[1].Add(Get(58));
+        var spark = Get(59);
+        g.Hand[0].AddRange([spark, Get(5)]);
+        g.StartTurn();
+        Assert.True(g.CanCharge(0));
+        g.Charge(0, spark);
+        Assert.Equal(1, g.TakeManaGain(0));
+        Assert.Contains(spark, g.Grave[0]);
+        Assert.DoesNotContain(spark, g.Hand[0]);
+        Assert.False(g.CanCharge(0));
+        Assert.Throws<InvalidOperationException>(() => g.Charge(0, g.Hand[0][0]));
+        g.EndTurn(0);
+        g.StartTurn();
+        g.EndTurn(1);
+        g.StartTurn();
+        Assert.True(g.CanCharge(0));
     }
 
     /// <summary>破壊された時に出たトークンは、同じスペルのダメージを受けない（倒れる対象は先に決まっている）</summary>

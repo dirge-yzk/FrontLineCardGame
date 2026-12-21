@@ -27,6 +27,9 @@ public sealed class SearchAi : IPlayerAi
     /// <summary>勝ち切り・負け筋の読み（AiWeights.Lethal）が、貪欲な選び方と違う手を出した回数（ai-duel の確認用）</summary>
     public static long LethalPlays, DefensePlays;
 
+    /// <summary>山札が0枚の評価（次の自分のターン開始時に引けずに負ける。その前に勝つ見込みが少しあるので、決着の評価より小さくする）</summary>
+    public const double EmptyDeck = 500;
+
     public void Play(Game g, int p, int mana)
     {
         while (!g.IsOver)
@@ -41,6 +44,7 @@ public sealed class SearchAi : IPlayerAi
             }
             Card? bestCard = null;
             Target bestTarget = default;
+            Card? chargeFirst = null; // マナチャージしてから出す手なら、墓地へ送るカード
             double best = 0;
             foreach (var (card, target) in Actions(g, p, mana))
             {
@@ -71,7 +75,40 @@ public sealed class SearchAi : IPlayerAi
                     best = sc;
                     bestCard = card;
                     bestTarget = target;
+                    chargeFirst = null;
                 }
+            }
+            // マナチャージ：あと1マナで出せるカードだけ、手札を1枚墓地へ送って出す手として試す
+            if (g.CanCharge(p))
+                foreach (var (card, target) in Actions(g, p, mana + 1))
+                {
+                    if (g.CostOf(p, card) != mana + 1 || ChargePick(g, p, card) is not { } x) continue;
+                    var c = g.Clone();
+                    c.Charge(p, x);
+                    c.TakeManaGain(p);
+                    c.Play(p, card, target);
+                    double sc = Evaluate(c, p, W) + g.Rng.NextDouble() * Noise;
+                    if (card.IsSpell)
+                        foreach (var e in card.Spell!._effects)
+                            sc += e.AiValue(g, p, target);
+                    if (W.RemovalHold > 0 && IsRemoval(card)) sc -= RemovalHoldValue(g, card, W.RemovalHold);
+                    if (bestCard is null || sc > best)
+                    {
+                        best = sc;
+                        bestCard = card;
+                        bestTarget = target;
+                        chargeFirst = x;
+                    }
+                }
+            if (chargeFirst is not null && best > baseScore + W.Margin)
+            {
+                int chargedCost = g.CostOf(p, bestCard!);
+                g.Charge(p, chargeFirst);
+                mana += g.TakeManaGain(p);
+                g.Play(p, bestCard!, bestTarget);
+                mana -= chargedCost;
+                mana += g.TakeManaGain(p);
+                continue;
             }
             if (bestCard is not null && best <= baseScore + W.Margin && W.Pairs && TryPair(g, p, mana, baseScore)) continue;
             if (bestCard is null || best <= baseScore + W.Margin) return;
@@ -178,6 +215,22 @@ public sealed class SearchAi : IPlayerAi
     public static double RemovalHoldValue(Game g, Card card, double hold)
         => hold * card.Cost * Math.Clamp((DrawsAhead(g) - 2) / 6.5, 0, 1);
 
+    /// <summary>マナチャージで墓地へ送るカード（play 以外の手札から。捨てる効果と同じく、次のターンのマナの見込みから一番遠いコストのもの。同じなら重いほう）</summary>
+    public static Card? ChargePick(Game g, int p, Card play)
+    {
+        int expect = g.Rules.BaseMana + g.UnitCount() + 1;
+        Card? best = null;
+        int bd = 0;
+        bool skipped = false;
+        foreach (var c in g.Hand[p])
+        {
+            if (!skipped && ReferenceEquals(c, play)) { skipped = true; continue; }
+            int d = Math.Abs(c.Cost - expect);
+            if (best is null || d > bd || (d == bd && c.Cost > best.Cost)) { best = c; bd = d; }
+        }
+        return best;
+    }
+
     private static bool HasDiscount(Card card)
         => card.IsSpell ? card.Spell!._effects.Any(e => e is ICostDiscount) : card._abilities.Any(ab => ab is ICostDiscount);
 
@@ -239,7 +292,7 @@ public sealed class SearchAi : IPlayerAi
             v += sign * g.NextTurnMana[pl]; // 次のターンに足すマナ（魔力の泉）。補給兵のマナと同じ重み
             if (g.InstallationOf(pl) is { } inst) v += sign * inst.Card.Spell!.Installation!.AiValue(g, pl); // 設置（盤面に出ない分）
             if (g.Deck[pl].Count == 0)
-                v -= sign * (g.Fatigue[pl] + 1) * 1.0; // デッキ切れが近い
+                v -= sign * EmptyDeck; // 次のターン開始時に引けずに負ける
             v += sign * DeckTokenValue(g, pl, g.Deck[pl].Count, g.Deck[pl].Count(c => c.IsToken)); // デッキの中の用心棒（事前準備）
         }
         return v;

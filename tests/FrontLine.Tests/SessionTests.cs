@@ -51,6 +51,7 @@ public class SessionTests
                 case CardDrawn d: Deck[d.Player]--; Hand[d.Player]++; break;
                 case DeckChanged d: Deck[d.Player] = d.Count; break;
                 case CardDiscarded d: Hand[d.Player]--; break;
+                case ManaCharged d: Hand[d.Player]--; break;
                 case CardPlayed d: Hand[d.Player]--; break;
                 case UnitAppeared a:
                     Assert.False(Units.ContainsKey(a.UnitId), $"ID {a.UnitId} が2回出た");
@@ -162,9 +163,9 @@ public class SessionTests
         var notPlayed = CardPool.All.Where(c => !played.Contains(c) && c.No != 192).Select(c => c.Name).ToList();
         Assert.True(notPlayed.Count == 0, "プレイされなかったカード: " + string.Join(", ", notPlayed));
         var allKinds = typeof(GameEvent).Assembly.GetTypes().Where(t => t.IsSubclassOf(typeof(GameEvent)) && !t.IsAbstract);
-        // デッキ切れ（Fatigued）は、ランダムな試合ではその前に決着するので、Events_PoisonFatigueHealGrowAura で確かめる
+        // 山札切れ（DeckedOutEvent）は、ランダムな試合ではその前に決着することが多いので、Events_PoisonFatigueHealGrowAura で確かめる
         // 次のターンのマナ（NextTurnManaAdded）は、今のカードプールにこれを起こすカードがない（魔力の泉はユニットになった）
-        var missing = allKinds.Where(t => !kinds.Contains(t) && t != typeof(Fatigued) && t != typeof(NextTurnManaAdded) && t != typeof(CardCopied)).Select(t => t.Name).ToList();
+        var missing = allKinds.Where(t => !kinds.Contains(t) && t != typeof(DeckedOutEvent) && t != typeof(NextTurnManaAdded) && t != typeof(CardCopied)).Select(t => t.Name).ToList();
         Assert.True(missing.Count == 0, "出なかったイベント: " + string.Join(", ", missing));
     }
 
@@ -269,7 +270,7 @@ public class SessionTests
         g = NewGame();
         g.Events = new();
         g.DrawCard(0);
-        Assert.Equal([typeof(Fatigued), typeof(FaceDamaged), typeof(NextTurnManaAdded)], g.Events.Select(e => e.GetType()).ToList()); // 引けなかった分のマナは次の自分のターンに
+        Assert.Equal([typeof(DeckedOutEvent)], g.Events.Select(e => e.GetType()).ToList()); // 山札切れは負け（ダメージもマナもなし）
 
         g = NewGame();
         var slime = Put(g, 0, Row.Front, 0, Get(30));

@@ -217,7 +217,7 @@ public static class CardPool
         Unit(2, "針鼠", 2, 2, 3, None, "【装甲:1】相手の戦闘フェイズの間、+1/+0する。", new ArmorAbility(1), new Guard(1)),
         Unit(14, "斥候", 2, 2, 2, Retreat, "【撤退】"),
         // 2コスト
-        Unit(15, "刺客", 2, 2, 3, Charge | Direct, "【速攻】【直接攻撃】"),
+        Unit(15, "刺客", 2, 3, 3, Charge, "【速攻】"),
         Unit(16, "毒蛇", 2, 2, 1, Poison, "【道連れ】"),
         Unit(17, "先斬螂", 2, 3, 1, FirstStrike, "【先制攻撃】"),
         Unit(18, "突進猪", 2, 1, 3, "自分の戦闘フェイズの間、+4/+0する。", new Assault(4)),

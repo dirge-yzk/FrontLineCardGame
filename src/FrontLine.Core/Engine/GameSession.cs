@@ -157,6 +157,20 @@ public sealed class GameSession
         return PlayResult.Success;
     }
 
+    /// <summary>マナチャージができるか（人のプレイフェイズで、このターンにまだしておらず、手札がある）</summary>
+    public bool CanCharge => Phase == SessionPhase.HumanPlay && Game.CanCharge(Human);
+
+    /// <summary>マナチャージ：手札の handIndex 番目を墓地へ送り、このターンのマナを+1する（1ターンに1回）</summary>
+    public PlayResult Charge(int handIndex)
+    {
+        if (Phase != SessionPhase.HumanPlay) return PlayResult.Fail("人のプレイフェイズではない");
+        if (handIndex < 0 || handIndex >= Game.Hand[Human].Count) return PlayResult.Fail("手札の位置が正しくない");
+        if (!Game.CanCharge(Human)) return PlayResult.Fail("マナチャージは1ターンに1回");
+        Game.Charge(Human, HandCard(handIndex));
+        Mana += Game.TakeManaGain(Human);
+        return PlayResult.Success;
+    }
+
     private string? Check(int handIndex)
     {
         if (Phase != SessionPhase.HumanPlay) return "人のプレイフェイズではない";

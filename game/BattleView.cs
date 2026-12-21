@@ -8,6 +8,7 @@ using ECard = FrontLine.Core.Cards.Card;
 public partial class Main
 {
     int selected=-1;
+    bool charging; // マナチャージで墓地へ送る手札を選んでいる
     const int HandWindow=6;
     int handStart;
     bool menu;
@@ -178,7 +179,8 @@ public partial class Main
             case FaceHealed f: log.Add($"{Who(f.Player)} ライフを{f.Amount}回復（{f.Life}）");break;
             case CardCopied c: log.Add($"{Who(c.Player)}：{c.Card.Name}を手札に加えた");break;
             case DeckChanged dc: log.Add($"{Who(dc.Player)}：山札が{dc.Count}枚になった");break;
-            case Fatigued f: log.Add($"{Who(f.Player)}：山札切れ {DamageText(f.Damage)}");break;
+            case DeckedOutEvent d: log.Add($"{Who(d.Player)}：山札切れ");break;
+            case ManaCharged m: log.Add($"{Who(m.Player)}：{m.Card.Name} でマナチャージ（+1）");break;
             case GameOver g: log.Add(g.Winner<0?"引き分け":$"{Who(g.Winner)}の勝ち");break;
         }
     }
@@ -301,8 +303,22 @@ public partial class Main
     }
 
     void Cancel(){
-        selected=-1;pendingTarget=null;discards.Clear();message="";
+        selected=-1;pendingTarget=null;discards.Clear();message="";charging=false;
         drops.Clear();
+    }
+
+    // マナチャージ：ボタンで選ぶ状態にし、手札を1枚クリックすると墓地へ送ってマナ+1（1ターンに1回）
+    void ToggleCharge(){
+        if(view is null||view.IsOver||Playing||selected>=0||session?.CanCharge!=true)return;
+        charging=!charging;
+        message=charging?"墓地へ送る手札を選ぶ（マナ+1。右クリックでやめる）":"";
+    }
+
+    void ChargeCard(int i){
+        var r=session!.Charge(i);
+        charging=false;
+        message=r.Ok?"":r.Error??"";
+        Refresh(humanPlay:r.Ok);
     }
 
     void EndPlay(){
@@ -394,6 +410,7 @@ public partial class Main
         Center(Playing?"スキップ　▶▶":"戦闘フェイズへ　▶",go,20);
         if(Playing)Hit(go,SkipPlayback);
         else if(myTurn&&selected<0)Hit(go,EndPlay);
+        if(myTurn&&selected<0&&session!.CanCharge)Button(Box(1230,124,180,40),charging?"やめる":"マナチャージ +1",ToggleCharge,charging);
         Text($"第 {v.Turn} ターン",Box(1200,88,208,30),16,Ink,HorizontalAlignment.Right);
         Fill(Box(255,449,1085,2),Ink);
         DrawColoredPolygon([new(710,433),new(730,433),new(720,449)],C(Ink));
@@ -440,7 +457,7 @@ public partial class Main
             if(lifted)r.Position-=new Vector2(0,10);
             Face(c,r,i==selected?"fffac5":discards.Contains(i)?Red:Gold);
             if(i==selected&&Dragging)Fill(r,"14100e99");
-            else if(pendingTarget is null&&(!myTurn||!session!.CanPlay(i)))Fill(r,"14100e6e");
+            else if(pendingTarget is null&&!charging&&(!myTurn||!session!.CanPlay(i)))Fill(r,"14100e6e");
         }
 
         // 記録

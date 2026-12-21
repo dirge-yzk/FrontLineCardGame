@@ -17,6 +17,7 @@ public partial class Main
             session=new GameSession(g,Human);
             g.Hand[Human].AddRange(numbers.Select(n=>byNo[n].E));
             g.Hand[Npc].Add(byNo[2].E);
+            for(int p=0;p<2;p++)g.Deck[p].AddRange(Enumerable.Repeat(byNo[2].E,5)); // 効果で引く分（山札切れは負け）
             session.Advance();
             Refresh();
             return g;
@@ -203,6 +204,14 @@ public partial class Main
             Check(pendingTarget==null&&view!.Hand.Count==0&&view.Units.Single().Atk==byNo[33].Atk+2,"random discard and growth");
             _Process(10);
             Check(view!.Units.Count==1&&!Playing&&view.Turn==1,"discard complete");
+            g=Setup(2,2);
+            int manaBefore=session!.Mana;
+            ToggleCharge();
+            Check(charging,"charge mode");
+            Press(MouseButton.Left,HandRect(1).GetCenter());
+            Check(!charging&&session!.Mana==manaBefore+1&&g.Hand[0].Count==1&&g.Grave[0].Count==1&&!session.CanCharge,"mana charge once per turn");
+            ToggleCharge();
+            Check(!charging,"no second charge");
             g=Setup(33,2,2,2,2,2,2,2,2,2,2,2,14);
             var left=new Vector2(350,800);
             var right=new Vector2(1090,800);

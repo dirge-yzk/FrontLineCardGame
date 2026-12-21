@@ -13,8 +13,7 @@ public enum Keyword
     Trample = 1 << 2,
     /// <summary>速攻：出したターンでも相手の本体を攻撃できる</summary>
     Charge = 1 << 3,
-    /// <summary>直接攻撃：自分の戦闘では正面のユニットをすり抜けて本体を攻撃する</summary>
-    Direct = 1 << 4,
+    // 1 << 4 は廃止した【直接攻撃】（2026-12-21）。ほかの値は変えない
     /// <summary>道連れ：戦闘で破壊されたら、それにダメージを与えたユニットも破壊する</summary>
     Poison = 1 << 5,
     /// <summary>撤退：破壊されたら墓地ではなく持ち主の手札に戻る</summary>

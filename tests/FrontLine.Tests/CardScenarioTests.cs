@@ -436,17 +436,16 @@ public partial class CardScenarioTests
         Assert.Empty(g.Hand[1]);
     }
 
-    // 守りの結界: 場を離れた時の1枚でデッキ切れになれば、ダメージを受け、それで決着することもある
+    // 守りの結界: 場を離れた時の1枚で山札切れになれば、そこで負ける
     [Fact, Covers(62)]
-    public void Shield_DrawOnLeaveCanFatigue()
+    public void Shield_DrawOnLeaveCanDeckOut()
     {
         var g = NewGame();
         Cast(g, 0, 62, Target.None);
-        g.Life[0] = 1;
         g.Turn = 6;
         g.EndTurn(1);
-        Assert.Equal(1, g.Fatigue[0]);
-        Assert.Equal(0, g.Life[0]);
+        Assert.True(g.DeckedOut[0]);
+        Assert.Equal(20, g.Life[0]);
         Assert.True(g.IsOver);
         Assert.Equal(1, g.Winner);
     }
@@ -584,17 +583,22 @@ public partial class CardScenarioTests
         Assert.Empty(g.Hand[0]);
     }
 
-    // 速攻・直接攻撃: 出したターンでも、正面のユニットをすり抜けて本体を攻撃する。正面は反撃しない
+    // 刺客（速攻）: 出したターンでも、正面が空いていれば本体を攻撃する。正面にユニットがいれば、ふつうに戦う
     [Fact, Covers(15)]
-    public void ChargeDirect_HitsFaceThroughBlockerOnPlayTurn()
+    public void Assassin_ChargeHitsFaceOnPlayTurn()
     {
         var g = NewGame();
+        Put(g, 0, Row.Front, 0, Get(15), played: g.Turn);
+        g.Battle(0);
+        Assert.Equal(17, g.Life[1]);
+
+        g = NewGame();
         var u = Put(g, 0, Row.Front, 0, Get(15), played: g.Turn);
         var blocker = Put(g, 1, Row.Front, 0, V(1, 1, 9));
         g.Battle(0);
-        Assert.Equal(18, g.Life[1]);
-        Assert.Equal(9, blocker.Hp);
-        Assert.Equal(3, u.Hp);
+        Assert.Equal(20, g.Life[1]);
+        Assert.Equal(6, blocker.Hp);
+        Assert.Equal(2, u.Hp);
     }
 
     // 速攻: 出したターンでも本体を攻撃できる（通常のユニットは出したターンは本体を攻撃できない）

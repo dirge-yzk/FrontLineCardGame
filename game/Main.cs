@@ -129,6 +129,7 @@ public partial class Main : Control
                     int index=HoveredHandIndex();
                     if(index<0)hit.Left?.Invoke();
                     else if(pendingTarget!=null)ToggleDiscard(index);
+                    else if(charging)ChargeCard(index);
                     else BeginDrag(index);
                 }
                 else if(page==Page.Battle) Cancel();
@@ -143,7 +144,7 @@ public partial class Main : Control
         if(k.Keycode==Key.Escape&&!k.Echo){
             if(page==Page.Rulebook) CloseRules();
             else if(menu) menu=false;
-            else if(selected>=0) Cancel();
+            else if(selected>=0||charging) Cancel();
             else SetPage(Page.Home);
         }
         QueueRedraw();
