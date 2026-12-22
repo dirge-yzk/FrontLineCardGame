@@ -38,12 +38,12 @@ public sealed partial class Game
             for (int c = _minCol; c <= _maxCol; c++)
                 if (_zones[z][c + _offset] is { } u)
                 {
-                    u.NextAuraAtk = u.NextAuraHp = u.NextSelfAura = 0;
+                    u.NextAuraAtk = u.NextAuraHp = u.NextSelfAura = u.NextAuraPlusAtk = u.NextAuraPlusHp = 0;
                     u.NextAuraKeywords = Keyword.None;
                     u.NextAuraHeld = false;
                     u.NextAuraGrowth = default;
                     u.NextAuraArmor = 0;
-                    if (u.Acting.HasContinuous || u.AuraAtk != 0 || u.AuraHp != 0 || u.AuraKeywords != Keyword.None || u.AuraHeld || !u.AuraGrowth.IsZero || u.AuraArmor != 0) any = true;
+                    if (u.Acting.HasContinuous || u.AuraAtk != 0 || u.AuraHp != 0 || u.AuraPlusAtk != 0 || u.AuraPlusHp != 0 || u.AuraKeywords != Keyword.None || u.AuraHeld || !u.AuraGrowth.IsZero || u.AuraArmor != 0) any = true;
                 }
         foreach (var s in Spells)
             if (s.Card.Spell!.Installation is { HasContinuous: true }) any = true;
@@ -67,6 +67,8 @@ public sealed partial class Game
                 {
                     if (u.AuraAtk != u.NextAuraAtk || u.SelfAura != u.NextSelfAura || u.AuraKeywords != u.NextAuraKeywords || u.AuraHeld != u.NextAuraHeld) changed = true;
                     u.AuraAtk = u.NextAuraAtk;
+                    u.AuraPlusAtk = u.NextAuraPlusAtk;
+                    u.AuraPlusHp = u.NextAuraPlusHp;
                     u.SelfAura = u.NextSelfAura;
                     u.AuraKeywords = u.NextAuraKeywords;
                     u.AuraHeld = u.NextAuraHeld;

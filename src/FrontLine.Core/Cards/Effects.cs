@@ -291,7 +291,7 @@ public sealed class DamageAllByOwnAtk : SpellEffect
     public override void Resolve(Game g, int p, Target t)
     {
         foreach (var (_, u) in g.AllUnits().ToList())
-            if (!u.Has(Keyword.Untargetable)) u.Bonus += 1;
+            if (!u.Has(Keyword.Untargetable)) g.GrowUnit(u, 1, 0);
         g.Refresh();
         var hits = g.AllUnits().Where(x => !x.Unit.Has(Keyword.Untargetable)).Select(x => (x.Unit, x.Unit.Atk)).ToList();
         foreach (var (u, d) in hits)
@@ -583,7 +583,7 @@ public sealed class DamageTargetKeywordBonus(int damage, int extra) : SpellEffec
     }
 }
 
-/// <summary>対象の相手のユニットの、今付いているプラスの修正（攻撃力と耐久力を別々に、合計で見る。常在効果の分も）を、同じ大きさのマイナスにする。
+/// <summary>対象の相手のユニットの、今付いているプラスの修正（マイナスとは相殺しない。常在効果の分も）を、同じ大きさのマイナスにする。
 /// 常在効果の分も、その場で数えて永続の修正で引く。後で常在効果がなくなれば、その分さらに下がる。
 /// これで耐久力が0以下になって破壊した場合、カードを draw 枚引く。没落</summary>
 public sealed class InvertBuffs(int draw) : SpellEffect
@@ -591,8 +591,7 @@ public sealed class InvertBuffs(int draw) : SpellEffect
     public override void Resolve(Game g, int p, Target t)
     {
         var u = g.At(1 - p, t.Row, t.Col)!;
-        int atk = Math.Max(0, u.Atk - u.Card.Atk), hp = Math.Max(0, u.MaxHp - u.Card.Hp);
-        if (atk > 0 || hp > 0) g.Weaken(u, atk * 2, hp * 2);
+        g.InvertBuffs(u);
         bool destroyed = u.Hp <= 0;
         g.Refresh();
         if (destroyed)

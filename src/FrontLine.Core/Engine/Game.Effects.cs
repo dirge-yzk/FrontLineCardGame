@@ -168,18 +168,43 @@ public sealed partial class Game
     /// <summary>ずっと続く +N/+N</summary>
     public void GrowUnit(Unit u, int amount)
     {
-        u.Grow += amount;
-        u.Hp += amount;
-        Events?.Add(new UnitGrew(u.Id, amount, amount));
+        GrowUnit(u, amount, amount);
     }
 
     /// <summary>ずっと +atk/+hp（攻撃と耐久で違う量。大悪魔）</summary>
     public void GrowUnit(Unit u, int atk, int hp)
     {
+        int before = u.Atk;
         u.Grow += hp;
         u.Bonus += atk - hp;
         u.Hp += hp;
-        Events?.Add(new UnitGrew(u.Id, atk, hp));
+        u.PlusAtk += Math.Max(0, atk);
+        u.PlusHp += Math.Max(0, hp);
+        Events?.Add(new UnitGrew(u.Id, u.Atk - before, hp));
+    }
+
+    /// <summary>攻撃力・耐久力が「Xになる」（null は変えない）。元の値を決めるだけで、付いているプラスとマイナスの修正はその上に足す。受けたダメージは残る。氷牢・落とし子</summary>
+    public void SetStats(Unit u, int? atk, int? hp)
+    {
+        int before = u.Atk, d = (hp ?? u.BaseHp) - u.BaseHp;
+        u.SetAtk = atk ?? u.SetAtk;
+        u.SetHp = hp ?? u.SetHp;
+        u.Hp += d;
+        if (u.Atk != before || d != 0) Events?.Add(new UnitGrew(u.Id, u.Atk - before, d));
+    }
+
+    /// <summary>付いているプラスの修正（常在効果の分も）をすべて、同じ大きさのマイナスにする。マイナスの修正はそのまま。
+    /// 常在効果の分は、その場の大きさを永続の修正で引く（同じ分を2度は引かない）。没落</summary>
+    public void InvertBuffs(Unit u)
+    {
+        int auraAtk = u.AuraPlusAtk;
+        foreach (var ab in u.Acting._abilities) auraAtk += Math.Max(0, ab.DynamicAtk(u));
+        int newAuraAtk = Math.Max(0, auraAtk - u.InvertedAuraAtk), newAuraHp = Math.Max(0, u.AuraPlusHp - u.InvertedAuraHp);
+        int atk = u.PlusAtk + newAuraAtk, hp = u.PlusHp + newAuraHp;
+        u.PlusAtk = u.PlusHp = 0;
+        u.InvertedAuraAtk += newAuraAtk;
+        u.InvertedAuraHp += newAuraHp;
+        if (atk > 0 || hp > 0) Weaken(u, atk * 2, hp * 2);
     }
 
     /// <summary>両プレイヤーのライフを入れ替える（ダメージでも回復でもない。魂の天秤）</summary>
@@ -198,9 +223,11 @@ public sealed partial class Game
     {
         for (int i = _buffs.Count - 1; i >= 0; i--)
             if (_buffs[i].Unit == u) _buffs.RemoveAt(i);
-        int atk0 = u.Bonus + u.Grow, hp0 = u.Grow;
+        int before = u.Atk, hp0 = u.Grow + u.BaseHp - u.Card.Hp;
         u.Bonus = 0;
         u.Grow = 0;
+        u.SetAtk = u.SetHp = null;
+        u.PlusAtk = u.PlusHp = u.InvertedAuraAtk = u.InvertedAuraHp = 0;
         u.Hp -= hp0; // 永続の +N/+N を外す（UnitGrew の分。このあとの回復で最大まで戻す）
         u.GrantedKeywords = Keyword.None;
         u.GrantedGrowth = default;
@@ -209,7 +236,7 @@ public sealed partial class Game
         u.HpCombat = false;
         u.Held = 0;
         u.Frozen = false;
-        if (atk0 != 0 || hp0 != 0) Events?.Add(new UnitGrew(u.Id, -atk0, -hp0));
+        if (u.Atk != before || hp0 != 0) Events?.Add(new UnitGrew(u.Id, u.Atk - before, -hp0));
         int heal = u.MaxHp - u.Hp;
         u.Hp = u.MaxHp;
         if (heal != 0) Events?.Add(new UnitHealed(u.Id, heal, u.Hp));

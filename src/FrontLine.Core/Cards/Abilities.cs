@@ -215,12 +215,12 @@ public sealed class FrozenOnPlay : Ability
     }
 }
 
-/// <summary>自分のターン開始時、自分を凍結する。今の耐久力が limit 以下なら、代わりに攻撃力が atk になる（強化や弱体で変わっていても、ちょうど atk に合わせる）。氷牢</summary>
+/// <summary>自分のターン開始時、自分を凍結する。今の耐久力が limit 以下なら、代わりに攻撃力が atk になる（ほかの修正はその上に足す）。氷牢</summary>
 public sealed class RefreezeOrRage(int limit, int atk) : Ability
 {
     public override void OnOwnTurnStart(Game g, Unit self)
     {
-        if (self.Hp <= limit) g.GrowUnit(self, atk - self.Atk, 0);
+        if (self.Hp <= limit) g.SetStats(self, atk, null);
         else g.Freeze(self);
     }
 }
@@ -301,7 +301,7 @@ public sealed class FacingWeakened(int amount) : Ability
     // 盤面の評価はオーラを数えないので、減らした分をここで数える
     public override double AiValue(Game g, Unit self, Pos pos)
         => g.At(1 - pos.Player, Row.Front, pos.Col) is { } e
-            ? Math.Min(amount, Math.Max(0, e.Card.Atk + e.Grow + e.Bonus)) * Ai.AiWeights.Default.Atk : 0;
+            ? Math.Min(amount, Math.Max(0, e.BaseAtk + e.Grow + e.Bonus)) * Ai.AiWeights.Default.Atk : 0;
 }
 
 /// <summary>プレイした時、同じ列の後衛が空いていれば、そこにトークンを出す（後衛に出したなら、自分がいるので出ない）。弩手部隊</summary>
@@ -645,7 +645,7 @@ public sealed class ShrinkPerOwnLife : Ability
 
     // SearchAi.UnitValue はオーラの攻撃を数えない（印刷の 20 に見える）ので、縮んだ分の攻撃をここで引く
     public override double AiValue(Game g, Unit self, Pos pos)
-        => -(Math.Max(0, self.Card.Atk + self.Grow + self.Bonus) - self.Atk) * Ai.AiWeights.Default.Atk;
+        => -(Math.Max(0, self.BaseAtk + self.Grow + self.Bonus) - self.Atk) * Ai.AiWeights.Default.Atk;
 }
 
 /// <summary>プレイした時（後衛でもよい）、正面のユニットを -A/-H する（永続。攻撃力は0で止まる）。吹矢使い</summary>
@@ -678,8 +678,8 @@ public sealed class SwapAtkWithFacing : Ability
         if (g.At(1 - pos.Player, Row.Front, pos.Col) is not { } e) return;
         int a = self.Atk, b = e.Atk;
         if (a == b) return;
-        g.GrowUnit(self, b - a, 0);
-        g.GrowUnit(e, a - b, 0);
+        g.GrowUnit(self, b - self.UnclampedAtk, 0);
+        g.GrowUnit(e, a - e.UnclampedAtk, 0);
     }
 }
 
@@ -805,18 +805,19 @@ public sealed class MatchHp : Ability
     public override double AiValue(Game g, Unit self, Pos pos) => 1.5;
 }
 
-/// <summary>プレイした時、攻撃力を場で最も高い攻撃力に、耐久力を場で最も高い耐久力にする（自分のユニットも数える）。落とし子</summary>
+/// <summary>プレイした時、攻撃力を場で最も高い攻撃力に、耐久力を場で最も高い耐久力にする（自分のユニットも数える。このユニット自身は元の値で数える）。付いているほかの修正はその上に足す。落とし子</summary>
 public sealed class CopyHighestStats : Ability
 {
     public override void OnPlay(Game g, Unit self, Pos pos)
     {
-        int a = self.Atk, h = self.Hp;
+        int a = self.BaseAtk, h = self.BaseHp;
         foreach (var (_, u) in g.AllUnits())
         {
+            if (u == self) continue;
             a = Math.Max(a, u.Atk);
             h = Math.Max(h, u.Hp);
         }
-        if (a != self.Atk || h != self.Hp) g.GrowUnit(self, a - self.Atk, h - self.Hp);
+        g.SetStats(self, a, h);
     }
 }
 
@@ -840,7 +841,7 @@ public sealed class WeakenAll(int amount) : Ability
         double v = 0;
         foreach (var (p2, u) in g.AllUnits())
         {
-            int red = Math.Min(amount, Math.Max(0, u.Card.Atk + u.Grow + u.Bonus));
+            int red = Math.Min(amount, Math.Max(0, u.BaseAtk + u.Grow + u.Bonus));
             v += p2.Player == pos.Player ? -red : red;
         }
         return v * Ai.AiWeights.Default.Atk;

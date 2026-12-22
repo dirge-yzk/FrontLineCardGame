@@ -59,12 +59,9 @@ public sealed partial class Game
         return m;
     }
 
-    /// <summary>永続の -A/-H（衰弱・汚染水）。攻撃力は0で止める（それより下の分は捨てる）</summary>
+    /// <summary>永続の -A/-H（衰弱・汚染水）。攻撃力は0で止まるが、0を下回った分も残る（後のプラスの修正は、先に足したのと同じ結果になる）</summary>
     public void Weaken(Unit u, int atk, int hp)
-    {
-        int a = Math.Min(atk, u.Atk);
-        GrowUnit(u, -a, -hp);
-    }
+        => GrowUnit(u, -atk, -hp);
 
     /// <summary>p のライフが相手より少ないか（同じでは満たさない）。貧民街</summary>
     public bool Behind(int p) => Life[p] < Life[1 - p];

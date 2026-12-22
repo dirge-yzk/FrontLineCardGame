@@ -462,7 +462,7 @@ public partial class CardScenarioTests
         Assert.Equal(0, g.CountUnits(0));
     }
 
-    // 没落: プラスの修正の合計（常在効果の分も）を同じ大きさのマイナスにする。それで破壊した場合だけ1枚引く。マイナスの修正はそのまま
+    // 没落: プラスの修正（常在効果の分も）を同じ大きさのマイナスにする。それで破壊した場合だけ1枚引く。マイナスの修正はそのまま
     [Fact, Covers(242)]
     public void Downfall_InvertsBuffs()
     {
@@ -483,6 +483,67 @@ public partial class CardScenarioTests
         Cast(g, 0, 242, Target.Slot(Row.Front, 0)); // -3/-3 のユニットには何もしない
         Assert.Equal((1, 1), (big.Atk, big.Hp));
         Assert.Single(g.Hand[0]);
+    }
+
+    // 修正の処理順：(1)「Xになる」 (2)プラス (3)マイナス。付いた順によらない
+    [Fact, Covers(250), Covers(189)]
+    public void ModifierOrder_SetThenPlusThenMinus()
+    {
+        var g = NewGame();
+        StackDeck(g, 0, 9);
+        StackDeck(g, 1, 9);
+        var u = Put(g, 0, Row.Front, 0, Get(250));
+        g.GrowUnit(u, 2, 0);
+        g.Weaken(u, 3, 0);
+        g.Hurt(u, 1);
+        Assert.Equal(0, u.Atk); // 0+2-3
+        for (int i = 0; i < 2; i++)
+        {
+            g.StartTurn();
+            if (g.CurrentPlayer != 0) { g.EndTurn(1); g.StartTurn(); }
+            Assert.Equal((4, 4), (u.Atk, u.Hp)); // 5+2-3。毎ターン重ならない
+            g.EndTurn(0);
+        }
+
+        // 氷牢：攻撃力が5になっても、汚染水の -3 は残る（先に付いていても、後から付いても 5-3=2）
+        g = NewGame();
+        StackDeck(g, 0, 9);
+        StackDeck(g, 1, 9);
+        u = Put(g, 0, Row.Front, 0, Get(250));
+        g.Hurt(u, 1);
+        Cast(g, 1, 161, Target.Slot(Row.Front, 0));
+        Assert.Equal(0, u.Atk);
+        g.StartTurn();
+        if (g.CurrentPlayer != 0) { g.EndTurn(1); g.StartTurn(); }
+        Assert.Equal((2, 4), (u.Atk, u.Hp));
+
+        // 落とし子：最も高い値になってから、鬨の声の +1 を足す
+        g = NewGame();
+        Cast(g, 0, 112, Target.None);
+        Put(g, 1, Row.Front, 1, V(3, 6, 7));
+        var s = PlaceUnit(g, 0, Get(189), Row.Front, 0);
+        Assert.Equal((7, 7), (s.Atk, s.Hp));
+        // 「Xになる」はプラスの修正ではないので、没落で変わるのは鬨の声の分だけ
+        g.InvertBuffs(s);
+        Assert.Equal((5, 7), (s.Atk, s.Hp));
+        g.InvertBuffs(s); // 同じ分を2度は引かない
+        Assert.Equal((5, 7), (s.Atk, s.Hp));
+        // 複製しても同じ。時間の逆行で、「Xになる」もなくなる
+        Assert.Equal((5, 7), (g.Clone().At(0, Row.Front, 0)!.Atk, g.Clone().At(0, Row.Front, 0)!.Hp));
+        g.ResetUnit(s);
+        Assert.Equal((1, 1), (s.Atk, s.Hp)); // 0/1 に鬨の声
+    }
+
+    // 没落: プラスとマイナスは相殺しない（4/5 に +3/+3 と -1/-1 → 0/1）
+    [Fact, Covers(242)]
+    public void Downfall_DoesNotNetPlusAndMinus()
+    {
+        var g = NewGame();
+        var u = Put(g, 1, Row.Front, 0, V(4, 4, 5));
+        g.GrowUnit(u, 3);
+        g.Weaken(u, 1, 1);
+        Cast(g, 0, 242, Target.Slot(Row.Front, 0));
+        Assert.Equal((0, 1), (u.Atk, u.Hp)); // 4-3-1 / 5-3-1
     }
 
     // 没落: 将軍（+0/+2）と鬨の声（+1/+0）の分もマイナスにする

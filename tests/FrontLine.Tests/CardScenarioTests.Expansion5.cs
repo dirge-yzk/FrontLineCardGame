@@ -30,14 +30,14 @@ public partial class CardScenarioTests
         g.Battle(0);
         Assert.Equal(18, g.Life[1]);
 
-        // 攻撃力は0で止まる（その後の強化はそのまま効く）
+        // 攻撃力は0で止まるが、下回った分も残る（後から強化しても、プラス→マイナスの順に足したのと同じ：1+2-2）
         g = NewGame();
         Put(g, 0, Row.Front, 0, Get(160));
         e = Put(g, 1, Row.Front, 0, V(3, 1, 5));
         g.Battle(0);
         Assert.Equal((0, 3), (e.Atk, e.Hp));
         g.GrowUnit(e, 2, 0);
-        Assert.Equal(2, e.Atk);
+        Assert.Equal(1, e.Atk);
     }
 
     // 【衰弱】はダメージではないので、補強で得た【装甲】の軽減を受けない

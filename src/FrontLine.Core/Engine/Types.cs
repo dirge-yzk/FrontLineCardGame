@@ -73,8 +73,20 @@ public sealed class Unit
     public int Bonus;
     /// <summary>ずっと続く +N/+N（見習い魔術師、鍛錬など）</summary>
     public int Grow;
+    /// <summary>「Xになる」で決まった元の値（なければカードの値）。氷牢・落とし子。
+    /// 修正の処理順は、(1)「Xになる」 (2)プラス (3)マイナス。足し引きは順によらないので、元の値だけを分けて持ち、すべて足した後に0で止める</summary>
+    public int? SetAtk, SetHp;
+    /// <summary>修正を足す前の攻撃力・耐久力</summary>
+    public int BaseAtk => SetAtk ?? Card.Atk;
+    public int BaseHp => SetHp ?? Card.Hp;
+    /// <summary>永続のプラスの修正の合計（マイナスとは相殺しない。Bonus と Grow にはもう入っている）。没落が見る</summary>
+    internal int PlusAtk, PlusHp;
+    /// <summary>没落でもうマイナスにした、常在のプラスの分</summary>
+    internal int InvertedAuraAtk, InvertedAuraHp;
     /// <summary>常在効果による攻撃・耐久の増減（盤面が変わるたびに計算し直す）</summary>
     public int AuraAtk, AuraHp;
+    /// <summary>そのうちプラスの分だけの合計</summary>
+    internal int AuraPlusAtk, AuraPlusHp, NextAuraPlusAtk, NextAuraPlusHp;
 
     // 常在効果の計算中の作業用
     internal int NextAuraAtk, NextAuraHp;
@@ -149,29 +161,36 @@ public sealed class Unit
     internal int AtkWithoutSelfAura => AtkWith(AuraAtk - SelfAura);
     internal int SelfAura, NextSelfAura;
 
-    private int AtkWith(int aura)
+    private int AtkWith(int aura) => Math.Max(0, UnclampedAtkWith(aura));
+    /// <summary>0で止める前の攻撃力（マイナスの修正で0を下回った分も含む）</summary>
+    internal int UnclampedAtk => UnclampedAtkWith(AuraAtk);
+
+    private int UnclampedAtkWith(int aura)
     {
-        int a = Card.Atk + Bonus + aura + Grow;
+        int a = BaseAtk + Bonus + aura + Grow;
         if (Acting.HasDynamicAtk)
             foreach (var ab in Card._abilities)
                 a += ab.DynamicAtk(this);
         if (HpCombat && Hp > a) a = Hp; // 盾撃：攻撃力と耐久力のうち高い方
-        return Math.Max(0, a);
+        return a;
     }
 
-    public int MaxHp => Card.Hp + Grow + AuraHp;
+    public int MaxHp => BaseHp + Grow + AuraHp;
 
     /// <summary>常在効果から呼ぶ：このユニットの攻撃・耐久を増減する</summary>
     public void AddAura(int atk, int hp = 0)
     {
         NextAuraAtk += atk;
         NextAuraHp += hp;
+        NextAuraPlusAtk += Math.Max(0, atk);
+        NextAuraPlusHp += Math.Max(0, hp);
     }
 
     /// <summary>自分の攻撃力を見て決まる、自分への増加。<see cref="AtkWithoutSelfAura"/> から除かれる。英雄</summary>
     public void AddSelfAura(int atk)
     {
         NextAuraAtk += atk;
+        NextAuraPlusAtk += Math.Max(0, atk);
         NextSelfAura += atk;
     }
 
@@ -188,7 +207,7 @@ public sealed class Unit
     public void AddAuraHold() => NextAuraHeld = true;
 
     internal Unit CopyForClone()
-        => new(Card, Hp, Owner, Played) { Id = Id, Bonus = Bonus, Grow = Grow, AuraAtk = AuraAtk, SelfAura = SelfAura, AuraHp = AuraHp, GrantedKeywords = GrantedKeywords, GrantedGrowth = GrantedGrowth, GrantedArmor = GrantedArmor, GrantedBurn = GrantedBurn, HpCombat = HpCombat, AuraKeywords = AuraKeywords, AuraGrowth = AuraGrowth, AuraArmor = AuraArmor, AuraHeld = AuraHeld, NoFaceTurn = NoFaceTurn, Held = Held, Frozen = Frozen, FrontLost = FrontLost };
+        => new(Card, Hp, Owner, Played) { Id = Id, Bonus = Bonus, Grow = Grow, SetAtk = SetAtk, SetHp = SetHp, PlusAtk = PlusAtk, PlusHp = PlusHp, InvertedAuraAtk = InvertedAuraAtk, InvertedAuraHp = InvertedAuraHp, AuraPlusAtk = AuraPlusAtk, AuraPlusHp = AuraPlusHp, AuraAtk = AuraAtk, SelfAura = SelfAura, AuraHp = AuraHp, GrantedKeywords = GrantedKeywords, GrantedGrowth = GrantedGrowth, GrantedArmor = GrantedArmor, GrantedBurn = GrantedBurn, HpCombat = HpCombat, AuraKeywords = AuraKeywords, AuraGrowth = AuraGrowth, AuraArmor = AuraArmor, AuraHeld = AuraHeld, NoFaceTurn = NoFaceTurn, Held = Held, Frozen = Frozen, FrontLost = FrontLost };
 
     public override string ToString() => $"{Card.Name}({Atk}/{Hp})";
 }
