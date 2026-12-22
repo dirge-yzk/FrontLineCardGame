@@ -43,7 +43,7 @@ public sealed partial class Game
     /// 使えるマナそのものは手番の側（AI・GameSession）が持つ。これは盤面の効果が読むための写し
     /// </summary>
     public int ActiveMana;
-    /// <summary>設置の上のカウンターの数（大聖堂・火山流）。設置が場を離れると0に戻る</summary>
+    /// <summary>設置の上のカウンターの数（大聖堂）。設置が場を離れると0に戻る</summary>
     public readonly int[] Counters = new int[2];
     public readonly List<Card>[] Deck;
     public readonly List<Card>[] Hand;

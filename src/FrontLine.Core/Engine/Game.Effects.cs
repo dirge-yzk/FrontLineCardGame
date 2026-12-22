@@ -76,11 +76,9 @@ public sealed partial class Game
         for (int i = 0; i < n; i++)
             Grave[p].Add(Pop(Deck[p]));
         Events?.Add(new DeckChanged(p, Deck[p].Count));
-        for (int o = 0; o < 2; o++)
-            if (InstallationOf(o) is { } inst) inst.Card.Spell!.Installation!.OnBurn(this, o); // 火山流
     }
 
-    /// <summary>設置のカウンターが溜まっていれば、設置を破壊してから、その効果を起こす（大聖堂・火山流で共通）。
+    /// <summary>設置のカウンターが溜まっていれば、設置を破壊してから、その効果を起こす（大聖堂。カウンターを使う設置に共通）。
     /// 途中では起こさず、処理の区切りで1回だけ見る：カード1枚の効果をすべて解決した後、ターン開始時の破壊の後、戦闘の後、ターン終了時の処理の後</summary>
     private void ResolveCounters()
     {
@@ -322,7 +320,7 @@ public sealed partial class Game
         return null;
     }
 
-    /// <summary>p の設置を墓地に置く（建て替え・焼き討ち・夜襲者・大聖堂・火山流の完成）。カウンターもなくなる。なければ何もしない</summary>
+    /// <summary>p の設置を墓地に置く（建て替え・焼き討ち・夜襲者・大聖堂の完成）。カウンターもなくなる。なければ何もしない</summary>
     public bool RemoveInstallation(int p)
     {
         for (int i = 0; i < Spells.Count; i++)

@@ -164,29 +164,30 @@ public partial class CardScenarioTests
         Assert.False(e0.Frozen); // 相手のユニットは解ける
     }
 
-    // 炎の踊り子: 【挑発】【燃焼:6】。相手のユニットすべてに2ダメージ。燃やす前の山札が6枚以下なら、相手に5ダメージ。山札が足りなければあるだけ燃やし、負けにはならない
+    // 炎の踊り子: 【挑発】【燃焼:6】。相手のユニットすべてに2ダメージ。燃やした後の山札が6枚以下なら、相手に5ダメージ。山札が足りなければあるだけ燃やし、負けにはならない
     [Fact, Covers(231)]
     public void FlameDancer_BurnsAndHitsAllEnemies()
     {
         var g = NewGame();
-        StackDeck(g, 0, 7);
+        StackDeck(g, 0, 13);
         var ally = Put(g, 0, Row.Front, 0, V(1, 1, 9));
         var e = Put(g, 1, Row.Front, 0, V(3, 3, 9));
         var rear = Put(g, 1, Row.Rear, 1, V(3, 3, 9));
         PlayUnit(g, 0, 231, Row.Rear, 0);
-        Assert.Equal((1, 6), (g.Deck[0].Count, g.Grave[0].Count));
+        Assert.Equal((7, 6), (g.Deck[0].Count, g.Grave[0].Count));
         Assert.Equal((7, 7, 9, 20), (e.Hp, rear.Hp, ally.Hp, g.Life[1]));
         Assert.True(g.At(0, Row.Rear, 0)!.Has(Keyword.Taunt));
         PlayUnit(g, 0, 231, Row.Front, 1);
         Assert.Equal((5, 5, 15), (e.Hp, rear.Hp, g.Life[1]));
+        PlayUnit(g, 0, 231, Row.Front, 2);
         Assert.Empty(g.Deck[0]);
         Assert.False(g.IsOver);
     }
 
-    // 焔の矢: 5ダメージ、【燃焼:6】。燃やす前の山札が6枚以下なら、相手にも5ダメージ。後衛には当たらない
+    // 焔の矢: 5ダメージ、【燃焼:6】。燃やした後の山札が6枚以下なら、相手にも5ダメージ。後衛には当たらない
     [Theory, Covers(232)]
-    [InlineData(7, 20)]
-    [InlineData(6, 15)]
+    [InlineData(13, 20)]
+    [InlineData(12, 15)]
     public void FlameArrow_HitsFaceWhenDeckIsThin(int deck, int life)
     {
         var g = NewGame();
@@ -198,10 +199,10 @@ public partial class CardScenarioTests
         Assert.Equal(deck - 6, g.Deck[0].Count);
     }
 
-    // 不死鳥: 【燃焼:6】【撤退】。燃やす前の山札が6枚以下なら【速攻】を得る。手札に戻って出し直すと、また山札の枚数で決まる
+    // 不死鳥: 【燃焼:6】【撤退】。燃やした後の山札が6枚以下なら【速攻】を得る。手札に戻って出し直すと、また山札の枚数で決まる
     [Theory, Covers(236)]
-    [InlineData(7, false)]
-    [InlineData(6, true)]
+    [InlineData(13, false)]
+    [InlineData(12, true)]
     public void Phoenix_BurnsRetreatsAndChargesWhenDeckIsThin(int deck, bool charge)
     {
         var g = NewGame();
@@ -263,48 +264,27 @@ public partial class CardScenarioTests
         Assert.Equal((6, 3, 4), (plain.Hp, giant.Hp, frozen.Hp));
     }
 
-    // 火山流: 相手のプレイするカードだけが【燃焼:1】を得る。【燃焼】が起きるたび（枚数によらず1回につき1つ、どちらの側でも）カウンターを1つ置く
+    // 火山流: 相手のプレイするカードだけが【燃焼:1】を得る。得た【燃焼】はもとの【燃焼】に加わり、キーワード能力にも数える。何回燃やしても場に残る
     [Fact, Covers(241)]
-    public void Volcano_BurnsOpponentsPlaysAndCounts()
+    public void Volcano_BurnsOpponentsPlays()
     {
         var g = NewGame();
         StackDeck(g, 0, 20);
         StackDeck(g, 1, 20);
         Cast(g, 0, 241, Target.None);
         PlayUnit(g, 0, 4, Row.Front, 0); // 自分のカードは得ない
-        Assert.Equal((20, 0), (g.Deck[0].Count, g.Counters[0]));
-        PlayUnit(g, 1, 4, Row.Front, 0);
-        Assert.Equal((19, 1), (g.Deck[1].Count, g.Counters[0]));
-        Assert.True(g.At(1, Row.Front, 0)!.HasKeywordAbility); // 得た【燃焼】もキーワード能力
+        Assert.Equal(20, g.Deck[0].Count);
+        for (int c = 0; c < 12; c++) PlayUnit(g, 1, 4, Row.Front, c);
+        Assert.Equal(8, g.Deck[1].Count);
+        Assert.NotNull(g.InstallationOf(0));
+        Assert.True(g.At(1, Row.Front, 0)!.HasKeywordAbility);
         Assert.True(g.Clone().At(1, Row.Front, 0)!.HasKeywordAbility);
-        PlayUnit(g, 0, 236, Row.Front, 1); // 自分の不死鳥【燃焼:6】で1つ
-        Assert.Equal((14, 2), (g.Deck[0].Count, g.Counters[0]));
-        PlayUnit(g, 1, 236, Row.Front, 1); // 相手の不死鳥は、自分の【燃焼:6】と得た【燃焼:1】で2つ
-        Assert.Equal((12, 4), (g.Deck[1].Count, g.Counters[0]));
+        PlayUnit(g, 1, 236, Row.Rear, 0); // 不死鳥【燃焼:6】と合わせて7枚
+        Assert.Single(g.Deck[1]);
         Cast(g, 1, 101, Target.None); // 相手の設置で置き換わっても、プレイした時に得た分は燃やす
-        Assert.Equal((11, 0), (g.Deck[1].Count, g.Counters[0]));
+        Assert.Empty(g.Deck[1]);
         Assert.Null(g.InstallationOf(0));
-    }
-
-    // 火山流: カウンターが10個になったら、プレイ中のカードの効果の後に、この設置を破壊する（ユニットは残る）。山札が0枚なら【燃焼】は起きない
-    [Fact, Covers(241)]
-    public void Volcano_LeavesAtTenCounters()
-    {
-        var g = NewGame();
-        StackDeck(g, 1, 18);
-        Cast(g, 0, 241, Target.None);
-        Put(g, 0, Row.Front, 0, V(3, 3, 20));
-        for (int i = 0; i < 9; i++) Cast(g, 1, 58, Target.Slot(Row.Front, 0)); // 火花 x9（1枚引いてから、1枚燃やす）
-        Assert.Equal(9, g.Counters[0]);
-        PlayUnit(g, 1, 4, Row.Front, 0); // 山札が0枚なので増えない
-        Assert.Equal(9, g.Counters[0]);
-        StackDeck(g, 1, 3);
-        g.Events = new();
-        PlayUnit(g, 1, 4, Row.Rear, 0);
-        Assert.Null(g.InstallationOf(0));
-        Assert.Contains(Get(241), g.Grave[0]);
-        Assert.Equal(0, g.Counters[0]);
-        Assert.Equal(3, g.UnitCount());
-        Assert.Contains(new CountersChanged(0, 10), g.Events);
+        PlayUnit(g, 1, 4, Row.Rear, 1); // 火山流が離れた後は得ない
+        Assert.False(g.At(1, Row.Rear, 1)!.HasKeywordAbility);
     }
 }

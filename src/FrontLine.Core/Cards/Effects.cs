@@ -237,9 +237,7 @@ public abstract class Installation : SpellEffect
     public virtual void OnOwnerTurnEnd(Game g, int owner) { }
     /// <summary>持ち主のユニットが破壊された時（大聖堂）</summary>
     public virtual void OnAllyDeath(Game g, int owner, Unit victim) { }
-    /// <summary>【燃焼】が起きるたび（どちらのプレイヤーでも。1回につき1度。山札が0枚なら起きない）。火山流</summary>
-    public virtual void OnBurn(Game g, int owner) { }
-    /// <summary>カウンターがこの数になったら、この設置を破壊して <see cref="OnCountersFull"/> を起こす（0ならカウンターを使わない）。大聖堂・火山流</summary>
+    /// <summary>カウンターがこの数になったら、この設置を破壊して <see cref="OnCountersFull"/> を起こす（0ならカウンターを使わない）。大聖堂</summary>
     public virtual int CounterGoal => 0;
     /// <summary>カウンターが溜まり、この設置を破壊した後。いつ呼ばれるかは Game.ResolveCounters</summary>
     public virtual void OnCountersFull(Game g, int owner) { }
@@ -528,7 +526,7 @@ public sealed class GrantGrowthTarget(int amount) : SpellEffect
 
 // ---------------- 第八弾「氷と炎（仮）」 ----------------
 
-/// <summary>【燃焼:N】山札の上から N 枚を墓地に置く</summary>
+/// <summary>【燃焼:N】山札の上から N 枚を墓地に置く。ほかの効果より先に燃やすので、最初に並べる</summary>
 public sealed class BurnDeck(int count) : SpellEffect
 {
     public int Count => count;
@@ -537,7 +535,7 @@ public sealed class BurnDeck(int count) : SpellEffect
 }
 
 /// <summary>対象の相手のユニット1体に N ダメージ。自分の山札が limit 枚以下なら、相手にも N ダメージ。
-/// 山札は燃やす前の枚数で見るので、<see cref="BurnDeck"/> より前に並べる。焔の矢</summary>
+/// 山札は燃やした後の枚数で見るので、<see cref="BurnDeck"/> より後に並べる。焔の矢</summary>
 public sealed class FlameArrow(int damage, int limit) : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
@@ -564,18 +562,15 @@ public sealed class Shatter : SpellEffect
     }
 }
 
-/// <summary>【設置】相手のプレイするカードは【燃焼:burn】を得る。【燃焼】が起きるたびカウンターを1個。
-/// need 個になったら、この設置を破壊する。火山流</summary>
-public sealed class Volcano(int burn, int need) : Installation
+/// <summary>【設置】相手のプレイするカードは【燃焼:burn】を得る。火山流</summary>
+public sealed class Volcano(int burn) : Installation
 {
-    public override int CounterGoal => need;
+    private const int Expected = 10; // この先に相手がプレイする見込みの枚数
     public override int OpponentBurn => burn;
-    public override void OnBurn(Game g, int owner) => g.AddCounter(owner);
-
 
     // 相手の山札が、この先に燃やす分で足りなくなるほど高い
     public override double AiValue(Game g, int owner)
-        => 2.0 + Math.Min(6, -0.5 * Abilities.Burn.BurnLoss(g, g.Deck[1 - owner].Count, burn * Math.Max(0, need - g.Counters[owner])));
+        => 2.0 + Math.Min(6, -0.5 * Abilities.Burn.BurnLoss(g, g.Deck[1 - owner].Count, burn * Expected));
 }
 
 /// <summary>対象の相手のユニットに N ダメージ。【キーワード能力】を持つなら、さらに extra（合わせて1回）。獄炎</summary>

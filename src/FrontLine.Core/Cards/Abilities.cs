@@ -878,7 +878,7 @@ public sealed class FairyQueen(int amount) : Ability
 
 // ---------------- 第八弾「氷と炎（仮）」 ----------------
 
-/// <summary>【燃焼:N】プレイ時、山札の上から N 枚を墓地に置く。山札の枚数を見る能力は、燃やす前の枚数で見るので、これより前に並べる</summary>
+/// <summary>【燃焼:N】プレイ時、山札の上から N 枚を墓地に置く。ほかのプレイ時の効果より先に燃やす（山札の枚数を見る能力は、燃やした後の枚数で見る）ので、最初に並べる</summary>
 public sealed class Burn(int count) : Ability
 {
     public int Count => count;
@@ -898,7 +898,7 @@ public sealed class Burn(int count) : Ability
     private const double Weight = 4, Horizon = 30, Floor = 5; // 何通りか試して、燃焼のカードを入れた側の勝率が一番高かった組（2026-12-22）
 }
 
-/// <summary>プレイ時、自分の山札が limit 枚以下なら、相手に N ダメージ（燃やす前の枚数で見るので、<see cref="Burn"/> より前に並べる）。炎の踊り子</summary>
+/// <summary>プレイ時、自分の山札が limit 枚以下なら、相手に N ダメージ（燃やした後の枚数で見るので、<see cref="Burn"/> より後に並べる）。炎の踊り子</summary>
 public sealed class FaceDamageIfThinDeck(int damage, int limit) : Ability
 {
     public override void OnPlay(Game g, Unit self, Pos pos)
@@ -907,7 +907,7 @@ public sealed class FaceDamageIfThinDeck(int damage, int limit) : Ability
     }
 }
 
-/// <summary>プレイ時、自分の山札が limit 枚以下なら、キーワード能力を得る（燃やす前の枚数で見るので、<see cref="Burn"/> より前に並べる）。不死鳥</summary>
+/// <summary>プレイ時、自分の山札が limit 枚以下なら、キーワード能力を得る（燃やした後の枚数で見るので、<see cref="Burn"/> より後に並べる）。不死鳥</summary>
 public sealed class KeywordIfThinDeck(int limit, Keyword keyword) : Ability
 {
     public override void OnPlay(Game g, Unit self, Pos pos)

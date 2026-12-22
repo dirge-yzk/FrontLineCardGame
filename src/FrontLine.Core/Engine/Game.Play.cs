@@ -171,10 +171,11 @@ public sealed partial class Game
         Put(p, slot.Row, slot.Col, u);
         Stats.Placed++;
         var pos = new Pos(p, slot.Row, slot.Col);
+        if (extraBurn > 0) Burn(p, extraBurn); // 【燃焼】は、ほかのプレイ時の効果より先
         foreach (var ab in card._abilities)
             ab.OnPlay(this, u, pos);
         Refresh();
-        AfterPlay(p, extraBurn);
+        ResolveCounters();
         EmitStats();
     }
 
@@ -197,19 +198,13 @@ public sealed partial class Game
                 if (At(p, (Row)r, c) is { } u)
                     foreach (var ab in u.Acting._abilities)
                         ab.OnControllerCastSpell(this, u);
+        if (extraBurn > 0) Burn(p, extraBurn);
         foreach (var e in card.Spell!._effects)
             e.Resolve(this, p, target);
-        AfterPlay(p, extraBurn);
+        ResolveCounters();
         EmitStats();
     }
 
     /// <summary>p がプレイするカードが、相手の設置から得る【燃焼】の枚数（火山流）</summary>
     private int ExtraBurn(int p) => InstallationOf(1 - p) is { } inst ? inst.Card.Spell!.Installation!.OpponentBurn : 0;
-
-    /// <summary>カードの効果をすべて解決した後：得た【燃焼】→ カウンターが溜まった設置</summary>
-    private void AfterPlay(int p, int extraBurn)
-    {
-        if (extraBurn > 0) Burn(p, extraBurn);
-        ResolveCounters();
-    }
 }
