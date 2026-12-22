@@ -357,6 +357,31 @@ public partial class CardScenarioTests
         Assert.Equal(3, g.CountUnits(0));
     }
 
+    // 線香花火: 攻撃後、破壊される。相手のターンの反撃では破壊されず、出したターンに正面が空いていれば攻撃しないので残る。次のターンに相手を攻撃して破壊される
+    [Fact, Covers(247)]
+    public void Sparkler_DiesAfterAttacking()
+    {
+        var g = NewGame();
+        var e = Put(g, 1, Row.Front, 0, V(3, 0, 9));
+        PlayUnit(g, 0, 247, Row.Front, 0);
+        PlayUnit(g, 0, 247, Row.Front, 1);
+        g.Battle(0);
+        Assert.Equal(5, e.Hp);
+        Assert.Null(g.At(0, Row.Front, 0));
+        Assert.NotNull(g.At(0, Row.Front, 1));
+        Assert.Equal(20, g.Life[1]);
+
+        Put(g, 1, Row.Front, 1, V(1, 0, 9));
+        g.Turn = 6;
+        g.Battle(1);
+        Assert.NotNull(g.At(0, Row.Front, 1)); // 反撃しただけ
+        g.Kill(new Pos(1, Row.Front, 1));
+        g.Turn = 7;
+        g.Battle(0);
+        Assert.Equal(16, g.Life[1]);
+        Assert.Equal(0, g.CountUnits(0));
+    }
+
     // 没落: プラスの修正の合計（常在効果の分も）を同じ大きさのマイナスにし、1枚引く。マイナスの修正はそのまま
     [Fact, Covers(242)]
     public void Downfall_InvertsBuffs()

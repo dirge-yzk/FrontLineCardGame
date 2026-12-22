@@ -692,6 +692,16 @@ public sealed class AtkPerColumnDistance(int max) : Ability
     public override double AiValue(Game g, Unit self, Pos pos) => Bonus(pos) * Ai.AiWeights.Default.Atk;
 }
 
+/// <summary>攻撃した後、破壊される。攻撃しなかったターン（出したターンに正面が空いている時など）は残る。線香花火</summary>
+public sealed class DieAfterAttack : Ability
+{
+    public override void OnAfterAttack(Game g, Unit self, Pos pos)
+    {
+        g.Kill(pos);
+        g.Refresh();
+    }
+}
+
 /// <summary>攻撃した後、正面の相手の前衛が空いていれば、そこへ移り、相手のユニットになる（持ち主は変わらない）。妖刀</summary>
 public sealed class DefectAfterAttack : Ability
 {

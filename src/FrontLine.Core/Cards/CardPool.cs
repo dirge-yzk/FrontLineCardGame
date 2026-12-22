@@ -199,7 +199,7 @@ public static class CardPool
         Unit(100, "魔術師", 5, 4, 5, Shooter, "【射撃】前進しない。自分の戦場にスペルがある間、+2/+0する。", new Arcanist(), new WhileOwnSpellOnField(2)),
     ]);
 
-    // ---------------- 拡張7「氷と炎（仮）」（docs/expansion-08.md。16枚のうち仮確定の9枚と、測定中の3枚） ----------------
+    // ---------------- 拡張7「氷と炎（仮）」（docs/expansion-08.md。16枚のうち仮確定の9枚と、測定中の4枚） ----------------
     public static readonly Card FireOx = Token(246, "火牛", 3, 1, Charge, "【速攻】").InSet(8);
 
     public static IReadOnlyList<Card> Expansion8 { get; } = InSet(8,
@@ -218,6 +218,7 @@ public static class CardPool
         SpellCard(241, "火山流", 2, TargetRule.None, "【設置】相手のプレイするカードはすべて【燃焼:1】を得る。", new Volcano(1)),
         SpellCard(244, "火祭り", 3, TargetRule.None, "【燃焼:6】自分のユニットすべてを+2/+2する。", new BurnDeck(6), new GrowOwnUnits(2)),
         SpellCard(245, "火牛の計", 5, TargetRule.None, "中央とその両隣の空いている前衛に、3/1【速攻】の火牛を1体ずつ出す。", new SummonCenterThree(FireOx)),
+        Unit(247, "線香花火", 1, 4, 2, "攻撃後、破壊される。", new DieAfterAttack()),
     ]);
 
     private static IReadOnlyList<Card> InSet(int set, Card[] cards)
