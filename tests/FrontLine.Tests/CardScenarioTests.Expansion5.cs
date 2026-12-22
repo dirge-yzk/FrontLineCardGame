@@ -78,19 +78,19 @@ public partial class CardScenarioTests
         Assert.Null(g.At(0, Row.Front, 0)); // 2/2 は弱ったあとの反撃 2 で倒れる
     }
 
-    // 吹矢使い: 前衛にプレイした時、正面のユニットを -2/-2。【衰弱】
+    // 吹矢使い: 前衛にプレイした時、正面のユニットを -1/-1。【衰弱】
     [Fact, Covers(168)]
     public void Blowgunner_WeakensFacingOnPlay()
     {
         var g = NewGame();
         var e = Put(g, 1, Row.Front, 0, V(3, 3, 5));
         var u = PlaceUnit(g, 0, Get(168), Row.Front, 0);
-        Assert.Equal((1, 3, 3), (e.Atk, e.Hp, e.MaxHp));
+        Assert.Equal((2, 4, 4), (e.Atk, e.Hp, e.MaxHp));
         Assert.True(u.Has(Keyword.Plague));
         Assert.False(u.Has(Keyword.Shooter));
 
         g = NewGame();
-        e = Put(g, 1, Row.Front, 0, V(3, 3, 2));
+        e = Put(g, 1, Row.Front, 0, V(3, 3, 1));
         PlaceUnit(g, 0, Get(168), Row.Front, 0);
         Assert.Null(g.At(1, Row.Front, 0)); // 耐久が0になれば倒れる
 

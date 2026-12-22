@@ -94,11 +94,14 @@ public sealed class Unit
     public int GrantedArmor;
     /// <summary>【燃焼】を得てプレイされた（火山流）。燃やすのはプレイ時だけだが、キーワード能力として場にある限り残る</summary>
     public bool GrantedBurn;
-    /// <summary>【装甲:X】の合計（カードと、スペルで得たもの。【凍結】の間は0）</summary>
-    public int Armor => Frozen ? 0 : Card.Armor + GrantedArmor;
+    /// <summary>【装甲:X】の合計（カードと、スペルや常在効果で得たもの。【凍結】の間は0）</summary>
+    public int Armor => Frozen ? 0 : Card.Armor + GrantedArmor + AuraArmor;
     /// <summary>【成長:+A/+H】の合計（カードと、スペルや常在効果で得たもの。【凍結】の間は0）</summary>
     public Growth Growth => Frozen ? default : Card.Growth + GrantedGrowth + AuraGrowth;
-    /// <summary>常在効果で持っている【成長】（軍医・城主・妖精女王。Game が常在効果の計算のたびに決め直す）</summary>
+    /// <summary>常在効果で持っている【装甲】（城主。Game が常在効果の計算のたびに決め直す）</summary>
+    public int AuraArmor;
+    internal int NextAuraArmor;
+    /// <summary>常在効果で持っている【成長】（軍医・妖精女王。Game が常在効果の計算のたびに決め直す）</summary>
     public Growth AuraGrowth;
     internal Growth NextAuraGrowth;
     /// <summary>【キーワード能力】を持つか（カードの能力と、スペルや常在効果で得たもの、付与された【凍結】。表示用の【能力なし】は含まない）。破砕・獄炎</summary>
@@ -178,11 +181,14 @@ public sealed class Unit
     /// <summary>常在効果で【成長】を与える（ComputeAuras の中から。重なる）</summary>
     public void AddAuraGrowth(Growth n) => NextAuraGrowth += n;
 
+    /// <summary>常在効果で【装甲】を与える</summary>
+    public void AddAuraArmor(int n) => NextAuraArmor += n;
+
     /// <summary>常在効果で攻撃できなくする（ComputeAuras の中から）</summary>
     public void AddAuraHold() => NextAuraHeld = true;
 
     internal Unit CopyForClone()
-        => new(Card, Hp, Owner, Played) { Id = Id, Bonus = Bonus, Grow = Grow, AuraAtk = AuraAtk, SelfAura = SelfAura, AuraHp = AuraHp, GrantedKeywords = GrantedKeywords, GrantedGrowth = GrantedGrowth, GrantedArmor = GrantedArmor, GrantedBurn = GrantedBurn, HpCombat = HpCombat, AuraKeywords = AuraKeywords, AuraGrowth = AuraGrowth, AuraHeld = AuraHeld, NoFaceTurn = NoFaceTurn, Held = Held, Frozen = Frozen, FrontLost = FrontLost };
+        => new(Card, Hp, Owner, Played) { Id = Id, Bonus = Bonus, Grow = Grow, AuraAtk = AuraAtk, SelfAura = SelfAura, AuraHp = AuraHp, GrantedKeywords = GrantedKeywords, GrantedGrowth = GrantedGrowth, GrantedArmor = GrantedArmor, GrantedBurn = GrantedBurn, HpCombat = HpCombat, AuraKeywords = AuraKeywords, AuraGrowth = AuraGrowth, AuraArmor = AuraArmor, AuraHeld = AuraHeld, NoFaceTurn = NoFaceTurn, Held = Held, Frozen = Frozen, FrontLost = FrontLost };
 
     public override string ToString() => $"{Card.Name}({Atk}/{Hp})";
 }

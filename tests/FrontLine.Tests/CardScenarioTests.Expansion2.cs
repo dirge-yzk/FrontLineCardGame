@@ -62,23 +62,19 @@ public partial class CardScenarioTests
         Assert.Equal(16, g.Life[1]);
     }
 
-    // 腐食液: 3ダメージ。自分の場に他のスペルがあれば、代わりに破壊する
+    // 腐食液: 対象の相手のユニットを -4/-4（攻撃力は0で止まる。耐久が0になれば倒れる）、1枚引く
     [Fact, Covers(80)]
-    public void Corrosion_DestroysWithAnotherOwnSpell()
+    public void Corrosion_WeakensAndDraws()
     {
         var g = NewGame();
+        StackDeck(g, 0, 5);
         var e = Put(g, 1, Row.Front, 0, V(5, 3, 9));
+        Put(g, 1, Row.Rear, 0, V(5, 3, 4));
         Cast(g, 0, 80, Target.Slot(Row.Front, 0));
-        Assert.Equal(6, e.Hp);
-
-        g = NewGame();
-        e = Put(g, 1, Row.Front, 0, V(5, 3, 9));
-        FieldSpell(g, 1, 59); // 相手のスペルだけでは破壊にならない
-        Cast(g, 0, 80, Target.Slot(Row.Front, 0));
-        Assert.Equal(6, e.Hp);
-        FieldSpell(g, 0, 62);
-        Cast(g, 0, 80, Target.Slot(Row.Front, 0));
-        Assert.Null(g.At(1, Row.Front, 0));
+        Assert.Equal((0, 5, 5), (e.Atk, e.Hp, e.MaxHp));
+        Assert.Single(g.Hand[0]);
+        Cast(g, 0, 80, Target.Slot(Row.Rear, 0));
+        Assert.Null(g.At(1, Row.Rear, 0));
     }
 
     // 霊薬: 相手のユニットは相手のターン終了時まで攻撃しない（反撃はする）。2回復、1枚引く。後衛も対象にできる

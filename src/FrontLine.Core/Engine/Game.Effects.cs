@@ -248,7 +248,7 @@ public sealed partial class Game
         Put(p, row, col, new Unit(token, token.Hp, p, Turn));
     }
 
-    /// <summary>【成長】の分だけ、ずっと +A/+H する（負なら減る。攻撃力は0で止まる）。【成長】・妖精女王・軍医・城主</summary>
+    /// <summary>【成長】の分だけ、ずっと +A/+H する（負なら減る。攻撃力は0で止まる）。【成長】・妖精女王・軍医</summary>
     public void ApplyGrowth(Unit u, Growth n)
     {
         if (n.IsZero) return;

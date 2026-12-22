@@ -281,7 +281,7 @@ public partial class CardScenarioTests
         Assert.Equal(2 * 0.9, FrontLine.Core.Ai.SearchAi.UnitValue(g, pos, a) - afterReinforce, 6);
     }
 
-    // 櫓（同じ列 +0/+2）・射楼（1/5、【装甲:1】。同じ列の他の自分のユニットに【射撃】を与える。【先制攻撃】は与えない）
+    // 櫓（同じ列 +0/+2）・射楼（1/2【射撃】【装甲:1】。後衛から撃てる）
     [Fact, Covers(135), Covers(137)]
     public void ColumnAuras()
     {
@@ -292,34 +292,33 @@ public partial class CardScenarioTests
         Assert.Equal((5, 3, 4), (same.Hp, adj.Hp, tower.Hp));
 
         g = NewGame();
-        var lodge = Put(g, 0, Row.Front, 0, Get(137)); // 射楼 1/5：同じ列の他の自分のユニットは【射撃】を持つ
-        Assert.Equal((1, 1, 5), (Get(137).Cost, lodge.Atk, lodge.Hp));
-        Assert.Equal(1, lodge.Armor);
-        same = Put(g, 0, Row.Rear, 0, V(3, 3, 3));
-        adj = Put(g, 0, Row.Rear, 1, V(3, 3, 3));
-        Assert.Equal((true, false, false, 3), (same.Has(Keyword.Shooter), same.Has(Keyword.FirstStrike), adj.Has(Keyword.Shooter), same.Atk));
-        Assert.False(lodge.Has(Keyword.Shooter)); // 射楼自身は持たない
+        var lodge = Put(g, 0, Row.Rear, 0, Get(137)); // 射楼
+        Put(g, 0, Row.Front, 0, V(3, 3, 9));
+        Assert.Equal((1, 1, 2, 1), (Get(137).Cost, lodge.Atk, lodge.Hp, lodge.Armor));
         var e = Put(g, 1, Row.Front, 0, V(3, 0, 9));
         g.Battle(0);
-        Assert.Equal(9 - 1 - 3, e.Hp); // 射楼（1/5）の1、後衛から撃つ3
+        Assert.Equal(9 - 3 - 1, e.Hp); // 前衛の3、後衛から撃つ1
     }
 
-    // 城主：自分のユニットすべて（城主自身も）は【成長:+0/+1】を持つ。自分のターン終了時に働き、相手のユニットには効かない
+    // 城主：同じ列と隣の列（前衛・後衛）の他の自分のユニットは【装甲:1】を持つ。城主自身・離れた列・相手には効かない。もとの【装甲】に足す。いなくなれば消える
     [Fact, Covers(141)]
-    public void Lord_GivesHpGrowthToAllOwnUnits()
+    public void Lord_GivesArmorAround()
     {
         var g = NewGame();
-        var lord = Put(g, 0, Row.Front, 0, Get(141)); // 城主 4/6
-        var near = Put(g, 0, Row.Rear, 0, V(3, 3, 6));
-        var far = Put(g, 0, Row.Front, 3, V(3, 3, 6));
-        var foe = Put(g, 1, Row.Front, 1, V(3, 3, 6));
-        Assert.Equal((4, 6), (lord.Atk, lord.MaxHp));
-        g.EndTurn(1);
-        Assert.Equal((6, 6, 6, 6), (lord.Hp, near.Hp, far.Hp, foe.Hp));
-        g.EndTurn(0);
-        Assert.Equal((7, 7, 7, 6), (lord.Hp, near.Hp, far.Hp, foe.Hp));
-        Assert.Equal((4, 3), (lord.Atk, near.Atk));
-        Assert.Contains(KeywordHelp.For(Get(141)), h => h.Name == "成長");
+        var lord = Put(g, 0, Row.Front, 0, Get(141));
+        var same = Put(g, 0, Row.Rear, 0, V(3, 3, 6));
+        var near = Put(g, 0, Row.Front, 1, Get(207)); // 巡回機【装甲:2】
+        var far = Put(g, 0, Row.Front, 2, V(3, 3, 6));
+        var foe = Put(g, 1, Row.Front, 0, V(3, 3, 6));
+        Assert.Equal((0, 1, 3, 0, 0), (lord.Armor, same.Armor, near.Armor, far.Armor, foe.Armor));
+        Assert.Equal((true, false), (same.HasKeywordAbility, far.HasKeywordAbility)); // 得た【装甲】もキーワード能力に数える
+        g.Hurt(same, 3);
+        Assert.Equal(4, same.Hp);
+        Assert.Equal(1, g.Clone().At(0, Row.Rear, 0)!.Armor); // AI の読みの複製にも残る
+        g.Kill(new Pos(0, Row.Front, 0));
+        g.Refresh();
+        Assert.Equal((0, 2), (same.Armor, near.Armor));
+        Assert.Contains(KeywordHelp.For(Get(141)), h => h.Name == "装甲");
     }
 
     // 盾撃: 今いる自分のユニットの攻撃力を、攻撃力と耐久力のうち高い方にする（場にある限り。本体への攻撃・反撃も）。【禁呪】には効かない。1枚引く

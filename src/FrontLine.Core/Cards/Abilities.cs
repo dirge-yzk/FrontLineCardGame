@@ -180,12 +180,13 @@ public sealed class Medic(int amount) : Ability
         => g.At(pos.Player, pos.Row == Row.Front ? Row.Rear : Row.Front, pos.Col)?.AddAuraGrowth(new Growth(0, amount));
 }
 
-/// <summary>自分のユニットすべて（自分自身を含む）は【成長:+0/+N】を持つ。城主</summary>
-public sealed class HpGrowthAll(int amount) : Ability
+/// <summary>同じ列と隣の列（前衛・後衛）の、他の自分のユニットは【装甲:N】を持つ。城主</summary>
+public sealed class ArmorAround(int amount) : Ability
 {
     public override void Continuous(Game g, Unit self, Pos pos)
     {
-        foreach (var (_, u) in g.UnitsOf(pos.Player)) u.AddAuraGrowth(new Growth(0, amount));
+        foreach (var (at, u) in g.UnitsOf(pos.Player))
+            if (u != self && Math.Abs(at.Col - pos.Col) <= 1) u.AddAuraArmor(amount);
     }
 }
 
@@ -265,14 +266,16 @@ public sealed class Breach : Ability
     }
 }
 
-/// <summary>前衛にプレイした時、正面のユニットに N ダメージ。鎧喰らい</summary>
-public sealed class FacingDamageOnPlay(int damage) : Ability
+/// <summary>正面（同じ列の相手の前衛）のユニットを -N/-0（場にいる間）。鉄喰虫</summary>
+public sealed class FacingWeakened(int amount) : Ability
 {
-    public override void OnPlay(Game g, Unit self, Pos pos)
-    {
-        if (pos.Row == Row.Front && g.At(1 - pos.Player, Row.Front, pos.Col) is { } e)
-            g.Hurt(e, damage, self); // 倒れたら、このあとの片付けで取り除く
-    }
+    public override void Continuous(Game g, Unit self, Pos pos)
+        => g.At(1 - pos.Player, Row.Front, pos.Col)?.AddAura(-amount);
+
+    // 盤面の評価はオーラを数えないので、減らした分をここで数える
+    public override double AiValue(Game g, Unit self, Pos pos)
+        => g.At(1 - pos.Player, Row.Front, pos.Col) is { } e
+            ? Math.Min(amount, Math.Max(0, e.Card.Atk + e.Grow + e.Bonus)) * Ai.AiWeights.Default.Atk : 0;
 }
 
 /// <summary>前衛に出した時、同じ列の後衛が空いていれば、そこにトークンを出す。弩兵隊</summary>
@@ -549,7 +552,7 @@ public sealed class WhileColumnShared(int atk) : Ability
     }
 }
 
-/// <summary>同じ列（sameCol）と隣の列（adjCols）の、自分のユニット（このユニット自身も含む）を +A/+H。櫓・城主</summary>
+/// <summary>同じ列（sameCol）と隣の列（adjCols）の、自分のユニット（このユニット自身も含む）を +A/+H。櫓</summary>
 public sealed class ColumnAura(int atk, int hp, bool sameCol, bool adjCols) : Ability
 {
     public override void Continuous(Game g, Unit self, Pos pos)

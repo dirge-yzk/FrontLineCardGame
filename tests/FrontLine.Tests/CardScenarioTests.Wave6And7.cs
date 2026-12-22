@@ -119,46 +119,24 @@ public partial class CardScenarioTests
     // ====================================================================
 
     // ====================================================================
-    // 鎧喰らい
+    // 鉄喰虫
     // ====================================================================
 
-    // 鎧喰らい: 前衛にプレイした時、正面のユニットに3ダメージ（倒れれば破壊）
-    [Fact, Covers(35)]
-    public void ArmorBreak_DamagesFacingUnit()
+    // 鉄喰虫: 正面のユニットだけを -3/-0（場にいる間。後衛にいても同じ列の相手の前衛に効く）。いなくなれば戻る
+    [Theory, Covers(35)]
+    [InlineData(Row.Front)]
+    [InlineData(Row.Rear)]
+    public void IronEater_WeakensFacingWhileOnField(Row row)
     {
         var g = NewGame();
-        var e = Put(g, 1, Row.Front, 0, V(6, 3, 10));
-        PlaceUnit(g, 0, Get(35), Row.Front, 0);
-        Assert.Equal(7, e.Hp);
-
-        g = NewGame();
-        Put(g, 1, Row.Front, 0, V(2, 3, 3));
-        PlaceUnit(g, 0, Get(35), Row.Front, 0);
-        Assert.Null(g.At(1, Row.Front, 0));
-    }
-
-    // 鎧喰らい: 後衛にプレイしたら何もしない（後衛には正面がない）
-    [Fact, Covers(35)]
-    public void ArmorBreak_NothingFromRear()
-    {
-        var g = NewGame();
-        var e = Put(g, 1, Row.Front, 0, V(6, 3, 10));
-        PlaceUnit(g, 0, Get(35), Row.Rear, 0);
-        Assert.Equal(10, e.Hp);
-    }
-
-    // 鎧喰らい: 正面のユニットだけが対象（相手の後衛・隣の列・自分のユニットにはダメージがない）
-    [Fact, Covers(35)]
-    public void ArmorBreak_OnlyFacingFront()
-    {
-        var g = NewGame();
-        var rear = Put(g, 1, Row.Rear, 0, V(6, 3, 10));
-        var side = Put(g, 1, Row.Front, 1, V(6, 3, 10));
-        var mine = Put(g, 0, Row.Front, 1, V(6, 3, 10));
-        PlaceUnit(g, 0, Get(35), Row.Front, 0);
-        Assert.Equal(10, rear.Hp);
-        Assert.Equal(10, side.Hp);
-        Assert.Equal(10, mine.Hp);
+        var e = Put(g, 1, Row.Front, 0, V(6, 5, 9));
+        var rear = Put(g, 1, Row.Rear, 0, V(6, 5, 9));
+        var side = Put(g, 1, Row.Front, 1, V(6, 5, 9));
+        Put(g, 0, row, 0, Get(35));
+        Assert.Equal((2, 9, 5, 5), (e.Atk, e.Hp, rear.Atk, side.Atk));
+        g.Kill(new Pos(0, row, 0));
+        g.Refresh();
+        Assert.Equal(5, e.Atk);
     }
 
     // ====================================================================

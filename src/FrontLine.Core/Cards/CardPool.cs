@@ -80,11 +80,11 @@ public static class CardPool
         SpellCard(133, "補強", 3, TargetRule.OwnUnit, "対象の自分のユニット1体に【装甲:1】と【成長:+0/+1】を与える。カードを1枚引く。", new GrantArmorGrowthTarget(1, 1), new Draw(1)),
         Unit(135, "櫓", 3, 1, 2, Shooter, "【射撃】同じ列の自分のユニットを+0/+2する。", new ColumnAura(0, 2, sameCol: true, adjCols: false)),
         Unit(136, "矢狭間", 4, 2, 4, Shooter, "【射撃】同じ列に他の自分のユニットがいる間、+2/+0する。", new WhileColumnShared(2)),
-        Unit(137, "射楼", 1, 1, 5, None, "【装甲:1】同じ列の他の自分のユニットは【射撃】を持つ。", new ArmorAbility(1), new GrantToColumn(Shooter)),
+        Unit(137, "射楼", 1, 1, 2, Shooter, "【射撃】【装甲:1】", new ArmorAbility(1)),
         SpellCard(147, "籠城", 2, TargetRule.None, "自分のユニットすべてに【成長:+0/+2】を与える。カードを1枚引く。", new GrantHpGrowthAllOwn(2), new Draw(1)),
         SpellCard(138, "盾撃", 1, TargetRule.None, "プレイ時、自分のユニットすべての攻撃力を、攻撃力と耐久力のうち高い方にする。カードを1枚引く。", new GrantHpCombat(), new Draw(1)),
         Unit(139, "大弩", 5, 2, 6, Shooter | Trample, "【射撃】【貫通】"),
-        Unit(141, "城主", 6, 4, 6, "自分のユニットすべては【成長:+0/+1】を持つ。", new HpGrowthAll(1)),
+        Unit(141, "城主", 5, 3, 5, "同じ列と隣の列の他の自分のユニットは【装甲:1】を持つ。", new ArmorAround(1)),
         // テーマなし
         SpellCard(142, "物々交換", 2, TargetRule.None, "手札からランダムに2枚捨て、カードを3枚引く。", new DiscardRandom(2), new Draw(3)),
     ]);
@@ -106,7 +106,7 @@ public static class CardPool
         Unit(165, "瘴気使い", 3, 2, 2, Plague | FirstStrike, "【先制攻撃】【衰弱】"),
         SpellCard(166, "闇市", 2, TargetRule.None, "【設置】自分のターン開始時、自分に2ダメージを与え、カードを1枚引き、このターンのマナを+1する。", new BlackMarket(2)),
         SpellCard(167, "一揆", 3, TargetRule.None, "自分のライフが相手より少ないなら、その差と同じダメージを相手に与える。", new Uprising()),
-        Unit(168, "吹矢使い", 4, 2, 3, Plague, "【衰弱】前衛にプレイ時、正面のユニットを-2/-2する。", new FacingWeakenOnPlay(2, 2)),
+        Unit(168, "吹矢使い", 1, 1, 2, Plague, "【衰弱】前衛にプレイ時、正面のユニットを-1/-1する。", new FacingWeakenOnPlay(1, 1)),
         Unit(169, "暴徒", 6, 6, 7, Charge, "【速攻】プレイ時、自分に6ダメージを与える。", new SelfDamageOnPlay(6)),
         Unit(170, "狂人", 5, 2, 4, Plague | DoubleStrike, "【二段攻撃】【衰弱】"),
         Unit(172, "黒死", 7, 20, 20, FirstStrike | Plague, "【先制攻撃】【衰弱】自分のライフ1点につき、-1/-1する。", new ShrinkPerOwnLife()),
@@ -177,7 +177,7 @@ public static class CardPool
         // 錬金術（スペル）
         SpellCard(78, "大爆発", 4, TargetRule.EnemyUnitOrFace, "対象の相手のユニット1体か相手に3ダメージを与える。自分の戦場の他のスペル1枚につき、さらに3ダメージを与える。", new FacePerOwnSpell(3, 3)),
         SpellCard(79, "火だるま", 0, TargetRule.OwnUnit, "対象の自分のユニット1体を破壊し、その耐久力と同じダメージを相手に与える。", new Immolate()),
-        SpellCard(80, "腐食液", 2, TargetRule.EnemyUnit, "対象の相手のユニット1体に3ダメージを与える。自分の戦場に他のスペルがあるなら、代わりに破壊する。", new DamageOrDestroyIfOwnSpell(3)),
+        SpellCard(80, "腐食液", 4, TargetRule.EnemyUnit, "対象の相手のユニット1体を-4/-4する。カードを1枚引く。", new WeakenTarget(4, 4), new Draw(1)),
         SpellCard(82, "霊薬", 2, TargetRule.EnemyUnitOrNone, "対象の相手のユニット1体は攻撃できない。自分のライフを2回復する。カードを1枚引く。", new HoldTarget(), new HealOwnFace(2), new Draw(1)),
         SpellCard(84, "吸魂", 3, TargetRule.EnemyUnit, "対象の相手のユニット1体に3ダメージを与える。自分のライフを2回復する。", new DamageTarget(3), new HealOwnFace(2)),
         // 陰謀
@@ -253,7 +253,7 @@ public static class CardPool
         Unit(32, "騎兵", 4, 2, 3, Charge, "【速攻】自分の戦闘フェイズの間、+1/+0する。", new Assault(1)),
         Unit(33, "喰札鬼", 4, 5, 5, Trample, "【貫通】プレイ時、他の手札からランダムに2枚捨て、捨てた1枚につき、+1/+1する。", new RandomDiscardGrow(2, 1, 1)),
         Unit(34, "散棘蜥", 4, 2, 3, "プレイ時、同じ列と隣の列の相手の前衛すべてに2ダメージを与える。", new Javelin(2, withSameCol: true)),
-        Unit(35, "鎧喰い", 4, 3, 3, "前衛にプレイ時、正面のユニットに3ダメージを与える。", new FacingDamageOnPlay(3)),
+        Unit(35, "鉄喰虫", 5, 4, 6, "正面のユニットを-3/-0する。", new FacingWeakened(3)),
         Unit(36, "戦鬼", 4, 3, 5, "すべての前衛が受ける戦闘ダメージを+2する。", new WarBeast(2)),
         Unit(37, "騎馬兵", 4, 3, 3, FirstStrike, "【先制攻撃】前衛にいて、正面が空いている間、+3/+0する。", new Breaker(3)),
         // 5コスト

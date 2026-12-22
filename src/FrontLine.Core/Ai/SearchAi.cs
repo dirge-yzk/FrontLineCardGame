@@ -331,7 +331,7 @@ public sealed class SearchAi : IPlayerAi
         foreach (var ab in u.Card._abilities)
             v += ab.AiValue(g, u, pos);
         if (!u.Growth.IsZero) v += u.Growth.Atk * GrowthAtkValue + u.Growth.Hp * GrowthHpValue; // 【成長】：この先の数ターンで育つ分
-        if (u.GrantedArmor != 0) v += u.GrantedArmor * ArmorValue; // スペルで得た【装甲】（補強。カードの【装甲】は ArmorAbility.AiValue）
+        v += (u.GrantedArmor + u.AuraArmor) * ArmorValue; // スペルや常在効果で得た【装甲】（補強・城主。カードの【装甲】は ArmorAbility.AiValue）
         return v;
     }
 }

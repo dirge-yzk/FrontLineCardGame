@@ -155,18 +155,6 @@ public sealed class FacePerOwnSpell(int damage, int per) : SpellEffect
     }
 }
 
-/// <summary>対象の相手のユニットに N ダメージ。自分の場に他のスペルが1枚以上あるなら、代わりに破壊する。腐食液</summary>
-public sealed class DamageOrDestroyIfOwnSpell(int damage) : SpellEffect
-{
-    public override void Resolve(Game g, int p, Target t)
-    {
-        var pos = new Pos(1 - p, t.Row, t.Col);
-        if (g.OwnSpellsOnField(p) > 1) g.Kill(pos);
-        else g.DamageUnit(pos, damage);
-        g.Refresh();
-    }
-}
-
 /// <summary>対象の自分のユニットを破壊し、その耐久（破壊する直前の値）と同じダメージを相手の本体に与える。火だるま</summary>
 public sealed class Immolate : SpellEffect
 {
@@ -382,7 +370,7 @@ public sealed class GainManaThisTurn(int amount) : SpellEffect
     public override void Resolve(Game g, int p, Target t) => g.GainMana(p, amount);
 }
 
-/// <summary>対象の相手のユニットを -A/-H（永続。攻撃力は0で止まる）。汚染水</summary>
+/// <summary>対象の相手のユニットを -A/-H（永続。攻撃力は0で止まる）。汚染水・腐食液</summary>
 public sealed class WeakenTarget(int atk, int hp) : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
