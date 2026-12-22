@@ -692,7 +692,7 @@ public sealed class AtkPerColumnDistance(int max) : Ability
     public override double AiValue(Game g, Unit self, Pos pos) => Bonus(pos) * Ai.AiWeights.Default.Atk;
 }
 
-/// <summary>攻撃した後、破壊される。攻撃しなかったターン（出したターンに正面が空いている時など）は残る。線香花火</summary>
+/// <summary>攻撃した後、破壊される。攻撃しなかったターン（出したターンに正面が空いている時など）は残る。花火鼠</summary>
 public sealed class DieAfterAttack : Ability
 {
     public override void OnAfterAttack(Game g, Unit self, Pos pos)

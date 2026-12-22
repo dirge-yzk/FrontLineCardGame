@@ -359,9 +359,9 @@ public partial class CardScenarioTests
         Assert.Equal(3, g.CountUnits(0));
     }
 
-    // 線香花火: 攻撃後、破壊される。相手のターンの反撃では破壊されず、出したターンに正面が空いていれば攻撃しないので残る。次のターンに相手を攻撃して破壊される
+    // 花火鼠: 攻撃後、破壊される。相手のターンの反撃では破壊されず、出したターンに正面が空いていれば攻撃しないので残る。次のターンに相手を攻撃して破壊される
     [Fact, Covers(247)]
-    public void Sparkler_DiesAfterAttacking()
+    public void FireworkRat_DiesAfterAttacking()
     {
         var g = NewGame();
         var e = Put(g, 1, Row.Front, 0, V(3, 0, 9));
