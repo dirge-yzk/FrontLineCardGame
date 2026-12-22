@@ -365,8 +365,11 @@ public sealed class RandomAi : IPlayerAi
 public sealed record AiWeights
 {
     public static readonly AiWeights Default = new();
-    /// <summary>ゲームの対戦相手（NPC）の AI。測定用の AI に、勝ち切り・負け筋の読み（案1）を足したもの。ai-duel で今の AI に 52.5%</summary>
-    public static readonly AiWeights Npc = Default with { Lethal = true };
+    /// <summary>
+    /// ゲームの対戦相手（NPC）の AI。測定用の AI に、勝ち切り・負け筋の読み（案1）と、仮想の続きを打たせる読み（SearchAi.Rollout.cs）を足したもの。
+    /// 測定用の AI の千倍ほど計算するので、たくさんの試合を回す測定には使わない
+    /// </summary>
+    public static readonly AiWeights Npc = Default with { Lethal = true, Rollouts = 600, RolloutTurns = 5, RolloutWork = 1_000_000, RolloutParallel = true };
     /// <summary>ユニットの攻撃力1の値</summary>
     public double Atk { get; init; } = 1.0;
     /// <summary>ユニットの耐久1の値</summary>
@@ -397,4 +400,10 @@ public sealed record AiWeights
     public int RolloutTurns { get; init; } = 3;
     /// <summary>続きの読みで、盤面の評価を勝つ見込みに直すときの広さ（大きいほどなだらか）</summary>
     public double RolloutScale { get; init; } = 10;
+    /// <summary>続きの読みで、一番よい候補との差が誤差のこの倍を超えたら、その候補を試すのをやめる</summary>
+    public double RolloutCut { get; init; } = 2.5;
+    /// <summary>続きの読みで、1手番に使う計算の量の上限（考える時間の最悪を抑える。1回の判断には、残りの半分までを使う）</summary>
+    public long RolloutWork { get; init; } = long.MaxValue;
+    /// <summary>続きの読みを並列に行う（対戦の画面用。結果は並列でないときと同じ。測定では試合のほうを並列にするので使わない）</summary>
+    public bool RolloutParallel { get; init; }
 }

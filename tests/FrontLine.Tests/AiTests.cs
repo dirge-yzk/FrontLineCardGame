@@ -92,4 +92,116 @@ public class AiTests
         new SearchAi { Noise = 0 }.Play(off, 0, 6);
         Assert.Null(off.At(1, Row.Front, 0));
     }
+
+    // ---------------- 仮想の続きを打たせる読み（AiWeights.Rollouts） ----------------
+
+    private static readonly AiWeights RolloutOn = AiWeights.Default with { Lethal = true, Rollouts = 200, RolloutTurns = 5 };
+
+    private static void StackVaried(Game g, int p, params int[] nos)
+    {
+        foreach (int no in nos) g.Deck[p].Add(Get(no));
+    }
+
+    // 5マナで、5コスト 5/5 を1体より、3コスト 4/4 と 2コスト 4/4 の2体のほうがよい。1枚ずつの選び方は 5/5 を出してマナを使い切る
+    [Fact]
+    public void Rollout_PrefersTwoCheapUnitsOverOneBig()
+    {
+        Game Setup()
+        {
+            var g = NewGame();
+            StackDeck(g, 0, 8);
+            StackDeck(g, 1, 8);
+            Hold(g, 0, V(5, 5, 5));
+            Hold(g, 0, V(3, 4, 4));
+            Hold(g, 0, V(2, 4, 4));
+            return g;
+        }
+
+        var on = Setup();
+        new SearchAi { W = RolloutOn }.Play(on, 0, 5);
+        Assert.Equal(2, on.CountUnits(0));
+
+        var off = Setup();
+        new SearchAi().Play(off, 0, 5);
+        Assert.Equal(1, off.CountUnits(0)); // 今の AI は1体だけ（この盤面を選んだ理由）
+    }
+
+    /// <summary>両者に盤面と手札のある中盤の局面。相手の手札と両者の山札は hidden で変わる（枚数は同じ）</summary>
+    private static Game MidGame(bool hidden)
+    {
+        var g = NewGame(7);
+        Put(g, 0, Row.Front, 0, Get(4));
+        Put(g, 1, Row.Front, 0, Get(6));
+        Put(g, 1, Row.Front, 1, Get(16));
+        foreach (int no in new[] { 59, 61, 35, 25, 68 }) Hold(g, 0, Get(no));
+        // 自分の山札は中身が同じで並びだけ違う。相手の手札と山札は中身も違う
+        int[] mine = [3, 9, 51, 58, 70, 39, 27, 41];
+        StackVaried(g, 0, hidden ? mine.Reverse().ToArray() : mine);
+        StackVaried(g, 1, hidden ? [72, 72, 56, 54, 70, 66] : [3, 3, 4, 5, 6, 7]);
+        foreach (int no in hidden ? new[] { 72, 70, 56 } : [14, 58, 3]) Hold(g, 1, Get(no));
+        g.Refresh();
+        return g;
+    }
+
+    // 人が知り得ない情報を使わない：自分の山札の並びと、相手の手札・山札の中身だけが違う2つの局面で、同じ手を選ぶ
+    // （占術で引いた後は手札が本当に違うので、引くカードを外した手札でも、入れた手札の1枚目でも確かめる）
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Rollout_IgnoresHiddenCards(bool withDraw)
+    {
+        Game a = MidGame(false), b = MidGame(true);
+        foreach (var g in new[] { a, b })
+        {
+            if (!withDraw) g.Hand[0].RemoveAll(c => c.No is 61 or 68);
+            g.Events = new();
+        }
+        var ai = new SearchAi { W = RolloutOn };
+        ai.Play(a, 0, 6);
+        ai.Play(b, 0, 6);
+        var pa = a.Events!.OfType<CardPlayed>().Select(e => e.ToString()).ToList();
+        var pb = b.Events!.OfType<CardPlayed>().Select(e => e.ToString()).ToList();
+        Assert.NotEmpty(pa);
+        if (withDraw) Assert.Equal(pa[0], pb[0]);
+        else Assert.Equal(pa, pb);
+    }
+
+    // 見えない情報の引き直し：枚数・自分の山札の中身・相手の手札のトークン（手札に加わるところが見えている）は変わらず、元の盤面には触らない
+    [Fact]
+    public void Determinize_KeepsWhatIsPublic()
+    {
+        var g = MidGame(false);
+        Hold(g, 1, CardPool.Bodyguard);
+        string before = string.Join(",", g.Deck[0]) + "|" + string.Join(",", g.Hand[1]) + "|" + string.Join(",", g.Deck[1]);
+        var d = SearchAi.Determinize(g, 0, new Rng(3));
+        Assert.Equal(before, string.Join(",", g.Deck[0]) + "|" + string.Join(",", g.Hand[1]) + "|" + string.Join(",", g.Deck[1]));
+        Assert.Equal(g.Hand[0], d.Hand[0]);
+        Assert.Equal(g.Deck[0].OrderBy(c => c.No), d.Deck[0].OrderBy(c => c.No));
+        Assert.Equal(g.Hand[1].Count, d.Hand[1].Count);
+        Assert.Equal(g.Deck[1].Count, d.Deck[1].Count);
+        Assert.Contains(CardPool.Bodyguard, d.Hand[1]);
+    }
+
+    // 並列に読んでも、同じ手を選ぶ（画面では並列、測定では1本で動かすため）
+    [Fact]
+    public void Rollout_ParallelGivesSameMoves()
+    {
+        List<string> Moves(bool parallel)
+        {
+            var g = MidGame(false);
+            g.Events = new();
+            new SearchAi { W = RolloutOn with { RolloutParallel = parallel } }.Play(g, 0, 6);
+            return g.Events.Select(e => e.ToString()!).ToList();
+        }
+        Assert.Equal(Moves(false), Moves(true));
+    }
+
+    // 計算の量の上限：とても小さくしても止まらずに、反則のない手を選んで終わる
+    [Fact]
+    public void Rollout_WorkLimitStillPlays()
+    {
+        var g = MidGame(false);
+        new SearchAi { W = RolloutOn with { RolloutWork = 0 } }.Play(g, 0, 6);
+        Assert.True(g.CountUnits(0) + g.Spells.Count > 1); // 初めからいた1体のほかに、何か出している
+    }
 }
