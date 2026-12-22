@@ -211,7 +211,7 @@ public static class CardPool
         SpellCard(243, "薄氷", 6, TargetRule.None, "耐久力が最も高いユニットすべてを破壊し、破壊した自分のユニット1体につき、カードを1枚引く。", new DestroyHighestHpAndDraw()),
         SpellCard(248, "滑降風", 3, TargetRule.None, "後衛が空いている列の前衛すべてを、同じ列の後衛に移動させる。移動させた自分のユニット1体につき、カードを1枚引く。", new PushAllToRear(1)),
         Unit(249, "滑走嘴", 3, 3, 3, "前進時、+2/+0し、【貫通】を得る。", new GrowOnAdvance(2, 0), new KeywordOnAdvance(Trample)),
-        Unit(250, "氷牢", 4, 0, 5, Taunt, "【挑発】【凍結】自分のターン開始時、【凍結】を得る。耐久力が4以下なら、代わりに攻撃力が5になる。", new FrozenOnPlay(), new RefreezeOrRage(4, 5)),
+        Unit(250, "氷牢", 4, 0, 5, Taunt, "【挑発】【凍結】自分のターン開始時、【凍結】を得る。耐久力が4以下なら、代わりに攻撃力が8になる。", new FrozenOnPlay(), new RefreezeOrRage(4, 8)),
         // 炎
         Unit(231, "炎の踊り子", 2, 3, 3, Taunt, "【燃焼:6】【挑発】プレイ時、相手のユニットすべてに2ダメージを与える。山札が6枚以下なら、相手に4ダメージを与える。", new Burn(6), new ScorchEnemies(2), new FaceDamageIfThinDeck(4, 6)),
         SpellCard(232, "焔の矢", 3, TargetRule.EnemyUnit, "【燃焼:6】対象の相手のユニット1体に4ダメージを与える。山札が6枚以下なら、相手にも4ダメージを与える。", new BurnDeck(6), new FlameArrow(4, 6)),

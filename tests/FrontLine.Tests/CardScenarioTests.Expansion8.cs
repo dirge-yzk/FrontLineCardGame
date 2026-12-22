@@ -401,7 +401,7 @@ public partial class CardScenarioTests
         Assert.Equal((3, 3, false), (f.Atk, f.Hp, f.Has(Keyword.Trample)));
     }
 
-    // 氷牢: 出したターンは凍結。相手のターンは解けて【挑発】の壁。自分のターン開始時、耐久力が5以上ならまた凍結し、4以下なら代わりに攻撃力が5になる（重ならない）
+    // 氷牢: 出したターンは凍結。相手のターンは解けて【挑発】の壁。自分のターン開始時、耐久力が5以上ならまた凍結し、4以下なら代わりに攻撃力が8になる（重ならない）
     [Fact, Covers(250)]
     public void IcePrison_RefreezesUntilHurtThenRages()
     {
@@ -433,12 +433,12 @@ public partial class CardScenarioTests
         g.EndTurn(1);
         g.StartTurn();
         Assert.False(u.Frozen);
-        Assert.Equal((5, 4), (u.Atk, u.Hp));
+        Assert.Equal((8, 4), (u.Atk, u.Hp));
         g.EndTurn(0);
         g.StartTurn();
         g.EndTurn(1);
         g.StartTurn();
-        Assert.Equal((5, 4), (u.Atk, u.Hp));
+        Assert.Equal((8, 4), (u.Atk, u.Hp));
     }
 
     // 花火鼠: 攻撃後、破壊される。相手のターンの反撃では破壊されず、出したターンに正面が空いていれば攻撃しないので残る。次のターンに相手を攻撃して破壊される
@@ -505,11 +505,11 @@ public partial class CardScenarioTests
         {
             g.StartTurn();
             if (g.CurrentPlayer != 0) { g.EndTurn(1); g.StartTurn(); }
-            Assert.Equal((4, 4), (u.Atk, u.Hp)); // 5+2-3。毎ターン重ならない
+            Assert.Equal((7, 4), (u.Atk, u.Hp)); // 8+2-3。毎ターン重ならない
             g.EndTurn(0);
         }
 
-        // 氷牢：攻撃力が5になっても、汚染水の -3 は残る（先に付いていても、後から付いても 5-3=2）
+        // 氷牢：攻撃力が8になっても、汚染水の -3 は残る（先に付いていても、後から付いても 8-3=5）
         g = NewGame();
         StackDeck(g, 0, 9);
         StackDeck(g, 1, 9);
@@ -519,7 +519,7 @@ public partial class CardScenarioTests
         Assert.Equal(0, u.Atk);
         g.StartTurn();
         if (g.CurrentPlayer != 0) { g.EndTurn(1); g.StartTurn(); }
-        Assert.Equal((2, 4), (u.Atk, u.Hp));
+        Assert.Equal((5, 4), (u.Atk, u.Hp));
 
         // 落とし子：最も高い値になってから、鬨の声の +1 を足す
         g = NewGame();
