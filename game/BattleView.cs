@@ -46,7 +46,7 @@ public partial class Main
         var src=Box(tile%columns*size+3,tile/columns*size+3,size-6,size-6);
         DrawTextureRectRegion(sheet,rect,src,new Color(1,1,1,opacity));
     }
-    void Face(Card card,Rect2 r,string border,float scale=1)
+    void Face(Card card,Rect2 r,string border,float scale=1,int? cost=null)
     {
         Fill(new Rect2(r.Position+new Vector2(2,4),r.Size),"140b07aa");
         Art(card.Art,r);
@@ -57,7 +57,8 @@ public partial class Main
         var p=r.Position+new Vector2(10,10)*scale;
         DrawCircle(p,16*scale,C("194866"));
         DrawCircle(p,16*scale,C(Blue),false,1.5f,true);
-        Center(card.Cost.ToString(),new Rect2(p-new Vector2(16,16)*scale,new Vector2(32,32)*scale),(int)(21*scale),Ink,true);
+        int paid=cost??card.Cost;
+        Center(paid.ToString(),new Rect2(p-new Vector2(16,16)*scale,new Vector2(32,32)*scale),(int)(21*scale),paid>card.Cost?"ff9d8a":Ink,true);
         float pad=card.Spell?4:26*scale;
         var nr=strip.GrowIndividual(-pad,0,-pad,0);
         Center(card.Name,nr,(int)Math.Min(18*scale,nr.Size.X/card.Name.Length));
@@ -457,7 +458,9 @@ public partial class Main
             if(hover)inspect=c;
             bool lifted=hover||i==selected||discards.Contains(i);
             if(lifted)r.Position-=new Vector2(0,10);
-            Face(c,r,i==selected?"fffac5":discards.Contains(i)?Red:Gold);
+            // 今払うコスト（蛮族などで変わる）。再生の途中で手札がずれている間は、書かれたコスト
+            var now=session!.Game.Hand[Human];
+            Face(c,r,i==selected?"fffac5":discards.Contains(i)?Red:Gold,1,i<now.Count&&ReferenceEquals(now[i],view.Hand[i])?session.CostOf(i):null);
             if(i==selected&&Dragging)Fill(r,"14100e99");
             else if(pendingTarget is null&&!charging&&(!myTurn||!session!.CanPlay(i)))Fill(r,"14100e6e");
         }

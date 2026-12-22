@@ -33,8 +33,8 @@ public sealed record ManaCharged(int Player, Card Card) : GameEvent;
 /// <summary>手札を捨てた（喰札鬼）</summary>
 public sealed record CardDiscarded(int Player, Card Card) : GameEvent;
 
-/// <summary>手札からカードをプレイした（効果の解決より前）。ユニットならこのあとに <see cref="UnitAppeared"/> が続く</summary>
-public sealed record CardPlayed(int Player, Card Card, Target Target) : GameEvent;
+/// <summary>手札からカードをプレイした（効果の解決より前）。Cost は実際に払ったコスト。ユニットならこのあとに <see cref="UnitAppeared"/> が続く</summary>
+public sealed record CardPlayed(int Player, Card Card, Target Target, int Cost) : GameEvent;
 
 /// <summary>ユニットが場に出た（プレイ・トークン）。Hp は出た時点の耐久</summary>
 public sealed record UnitAppeared(int UnitId, Card Card, Pos Pos, int Owner, int Hp) : GameEvent;

@@ -11,6 +11,7 @@ public sealed partial class Game
         int c = card.Cost;
         foreach (var ab in card._abilities)
             c += ab.CostDelta(this, p);
+        if (card.IsSpell) c += SpellTax(1 - p);
         c = Math.Max(0, c);
         if (card.Kind == CardKind.Unit)
         {
@@ -34,6 +35,18 @@ public sealed partial class Game
                     foreach (var ab in u.Acting._abilities)
                         if (ab is ICostDiscount cd) d += cd.Discount(unit);
         return d;
+    }
+
+    /// <summary>owner の場のユニットが、相手のスペルのコストに足す値の合計（蛮族）</summary>
+    private int SpellTax(int owner)
+    {
+        int n = 0;
+        for (int r = 0; r < 2; r++)
+            for (int c = _minCol; c <= _maxCol; c++)
+                if (At(owner, (Row)r, c) is { } u)
+                    foreach (var ab in u.Acting._abilities)
+                        n += ab.EnemySpellTax;
+        return n;
     }
 
     /// <summary>このターンのマナを増やす（マナチャージ）</summary>
@@ -165,8 +178,9 @@ public sealed partial class Game
     {
         if (slot.Kind != TargetKind.Slot || At(p, slot.Row, slot.Col) is not null || !IsLegalCol(slot.Col))
             throw new InvalidOperationException($"{card} を {slot} には置けない");
+        int cost = CostOf(p, card);
         if (!Hand[p].Remove(card)) throw new InvalidOperationException($"{card} が手札にない");
-        Events?.Add(new CardPlayed(p, card, slot));
+        Events?.Add(new CardPlayed(p, card, slot, cost));
         foreach (var ab in card._abilities)
             ab.BeforePlay(this, p);
         int extraBurn = ExtraBurn();
@@ -185,8 +199,9 @@ public sealed partial class Game
     /// <summary>スペルを使う</summary>
     public void Cast(int p, Card card, Target target)
     {
+        int cost = CostOf(p, card);
         if (!Hand[p].Remove(card)) throw new InvalidOperationException($"{card} が手札にない");
-        Events?.Add(new CardPlayed(p, card, target));
+        Events?.Add(new CardPlayed(p, card, target, cost));
         int extraBurn = ExtraBurn(); // この設置の置き換えで火山流が離れても、プレイした時に得た分は燃やす
         if (card.Spell!.Persistent)
         {

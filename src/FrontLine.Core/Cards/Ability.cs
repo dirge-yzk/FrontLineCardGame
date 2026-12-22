@@ -39,6 +39,9 @@ public abstract class Ability
     /// <summary>マナチャージに使った時に増えるマナ（ふつうのカードは1）。金貨袋</summary>
     public virtual int ChargeMana => 1;
 
+    /// <summary>場にいる間、相手のスペルのコストに足す値。蛮族</summary>
+    public virtual int EnemySpellTax => 0;
+
     /// <summary>自分の戦闘の間だけの攻撃の増加（攻撃時+N）</summary>
     public virtual int BattleAtkBonus => 0;
 

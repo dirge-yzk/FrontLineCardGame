@@ -966,3 +966,9 @@ public sealed class ChargeFor(int mana) : Ability
 {
     public override int ChargeMana => mana;
 }
+
+/// <summary>場にいる間、相手のスペルのコストを +N する（重なる）。蛮族</summary>
+public sealed class EnemySpellTaxed(int n) : Ability
+{
+    public override int EnemySpellTax => n;
+}

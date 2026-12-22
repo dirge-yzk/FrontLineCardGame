@@ -219,6 +219,30 @@ public partial class CardScenarioTests
         Assert.Equal(2, g.Hand[0].Count);
     }
 
+    // 蛮族: 場にいる間、相手のスペルだけコスト +1。2体なら重なる。自分のスペルと、相手のユニットは変わらない
+    [Fact, Covers(4)]
+    public void Barbarian_RaisesEnemySpellCostWhileOnField()
+    {
+        var g = NewGame();
+        Assert.Equal(1, g.CostOf(1, Get(58)));
+        var pos = new Pos(0, Row.Rear, 0);
+        PlaceUnit(g, 0, Get(4), Row.Rear, 0);
+        Assert.Equal(2, g.CostOf(1, Get(58)));
+        Assert.Equal(1, g.CostOf(0, Get(58)));
+        Assert.Equal(3, g.CostOf(1, Get(3)));
+        Assert.Equal(3 + 1, g.CostOf(1, Get(203))); // 設置もスペル
+        PlaceUnit(g, 0, Get(4), Row.Front, 0);
+        Assert.Equal(3, g.CostOf(1, Get(58)));
+
+        // プレイした時のイベントには、払ったコストが入る
+        g.Events = new();
+        Cast(g, 1, 58, Target.Slot(Row.Front, 0));
+        Assert.Equal(3, g.Events.OfType<CardPlayed>().Single().Cost);
+
+        g.Kill(pos);
+        Assert.Equal(2, g.CostOf(1, Get(58)));
+    }
+
     // 金貨袋: プレイできない。マナチャージに使うと +2（戦場には残らず、墓地へ行く。1ターンに1回）
     [Fact, Covers(148)]
     public void GoldPouch_IsUnplayableAndChargesForTwo()

@@ -115,9 +115,7 @@ public partial class Main
                 break;
             case CardPlayed p:
                 v.HandCount[p.Player]--;
-                // Variable-cost cards are accounted for before adding the spell.
-                int cost=p.Card.No==72?Math.Max(0,p.Card.Cost-v.Units.Count):p.Card.Cost;
-                view=v with {Mana=Math.Max(0,v.Mana-cost)};
+                view=v with {Mana=Math.Max(0,v.Mana-p.Cost)};
                 if(p.Card.IsSpell)view=view with {Spells=[..v.Spells,new SpellView(p.Player,p.Card)]};
                 inspect=CardOf(p.Card);
                 banner=$"{Who(p.Player)}　{p.Card.Name}";
