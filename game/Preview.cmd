@@ -15,5 +15,5 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-if not exist ".godot\imported\cards-24.png-*.ctex" start "" /wait "%GODOT%" --headless --path . --import
+if not exist ".godot\imported\cards-26.png-*.ctex" start "" /wait "%GODOT%" --headless --path . --import
 start "" "%GODOT%" --path . %*

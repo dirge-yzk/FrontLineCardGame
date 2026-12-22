@@ -39,7 +39,7 @@ public partial class Main : Control
     readonly Font serif = new SystemFont { FontNames = ["Georgia", "Yu Mincho", "Meiryo"] };
     const string GameTitle="BattleLineDCG";
     Texture2D ground = null!, symbiote = null!;
-    readonly Texture2D[] sheets=new Texture2D[24];
+    readonly Texture2D[] sheets=new Texture2D[26];
     readonly List<(Rect2 Rect, Action Left, Action? Right)> hits = [];
     Vector2 pointer = new(-1,-1);
     static Color C(string hex) => Color.FromHtml(hex);
@@ -231,12 +231,12 @@ public partial class Main : Control
     {
         // 対戦は種を固定した新しい対戦。opening は初手、battle は2手番後、wide は8手番後（人の手番は AutoTurn で自動に進める）
         SetProcess(false);
-        foreach(var name in new[]{"top","rules","deck","drain","deck4","deck6","deck7","deck8","setup","opening","charge","battle-drain","keywords","flank","battle","spells","wide","proof","expansion2","expansion3","expansion4","expansion5","expansion6","expansion7","expansion8","revised","combat","first-strike","clash","advance","npc","hand"}){
+        foreach(var name in new[]{"top","rules","deck","drain","deck4","deck6","deck7","deck8","deck9","setup","opening","charge","battle-drain","keywords","flank","battle","spells","wide","proof","expansion2","expansion3","expansion4","expansion5","expansion6","expansion7","expansion8","expansion9","revised","combat","first-strike","clash","advance","npc","hand"}){
             proofSet=name=="revised"?0:name.StartsWith("expansion")?int.Parse(name["expansion".Length..]):1;
             SetPage(name=="top"?Page.Home:name=="rules"?Page.Rulebook:name.StartsWith("deck")||name=="drain"?Page.Deck:name=="proof"||proofSet!=1?Page.Proof:Page.Battle);
-            if(name=="deck8"){
-                ChangeSet(Array.IndexOf(cardSets,8));
-                inspect=byNo[231];pointer=new(-1,-1);
+            if(name is "deck8" or "deck9"){
+                ChangeSet(Array.IndexOf(cardSets,name=="deck9"?9:8));
+                inspect=byNo[name=="deck9"?263:231];pointer=new(-1,-1);
             }
             if(name=="deck7"){
                 ChangeSet(Array.IndexOf(cardSets,7));

@@ -114,6 +114,8 @@ public partial class Main
             Check(PackLabel(cardSets[setIndex])=="全て"&&cards.All(InPack),"all playable cards");
             ChangeSet(-1);
             Check(cardSets[setIndex]==9&&cards.Count(InPack)==VisibleCards,"ninth set in deck editor");
+            Check(cards.Where(InPack).Select(c=>c.Art).Order().SequenceEqual(Enumerable.Range(261,16)),"night and hunters art");
+            Check(byNo[259].Token&&byNo[259].Art==277&&sheets[24]!=null&&sheets[25]!=null,"bat token and night art loaded");
             Check(HelpFor(byNo[251]).Select(k=>k.Name).SequenceEqual(new[]{"先制攻撃","夜"}),"night keyword help");
             ChangeSet(-1);
             Check(cardSets[setIndex]==8&&cards.Count(InPack)==VisibleCards,"eighth set in deck editor");

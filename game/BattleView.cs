@@ -36,7 +36,7 @@ public partial class Main
 
     void Art(Card card,Rect2 rect,float opacity=1){
         int index=RevisedArt.GetValueOrDefault(card.No,card.Art);
-        if(index<1||index>260){
+        if(index<1||index>277){
             DrawRect(rect,new Color(.16f,.13f,.1f,opacity));
             Center($"No.{Math.Abs(index)}",rect,14,Gold);
             return;
@@ -61,7 +61,9 @@ public partial class Main
             <=238=>(19,4,index-223),
             <=241=>(20,2,index-239),
             <=257=>(22,4,index-242),
-            _=>(23,2,index-258)
+            <=260=>(23,2,index-258),
+            <=276=>(24,4,index-261),
+            _=>(25,1,0)
         };
         var sheet=sheets[sheetIndex];
         var size=sheet.GetWidth()/(float)columns;

@@ -24,6 +24,8 @@
 
 拡張7「灼熱と氷結」の16枚は cards-23.png（4×4）に収録。cards-24.png（2×2）は左上が火牛、右上が拡張4の没落、左下が旧カードの事前準備、右下が事前準備の別案。--preview で .tools/expansion8.png に火牛を含む一覧、.tools/deck8.png にデッキ編集画面を出力する。
 
+拡張8「闇夜と狩人」（通算第9弾）の16枚は cards-25.png（4×4）に収録。上2段が怪物、下2段が狩人。蝙蝠トークンは cards-26.png を使う。`--preview` で `.tools/expansion9.png` にトークンを含む一覧、`.tools/deck9.png` にデッキ編集画面を出力する。
+
 拡張6の16枚とトークン3種は cards-20.png（4×4）、cards-21.png、cards-22.png（各2×2）に収録。突風は cards-21 の右下、双螺旋・螺旋・森の狩人は cards-22 の左上・右上・左下を使用。--preview で .tools/expansion7.png にカード名付きの一覧を出力する。
 
 差し替えた40枚は cards-15.png、cards-16.png（各4×4）、cards-17.png、cards-18.png（各3×3）、cards-19.png（2×2）に収録。DeckView.cs の RevisedSlots が各枠のカード番号を左上から順に指定する。0 は未使用。--preview で .tools/revised.png に差し替え一覧を出力する。
