@@ -23,7 +23,7 @@ internal static class Fingerprint
         Console.WriteLine($"測定用の AI: {Of(games, seed, new SearchAi())}");
         // NPC は1試合が千倍ほど重いので、試合数を減らして取る（1手ごとに両者の仮想の続きを何通りも打つので、少ない試合でも通る処理は多い）
         int few = Math.Max(1, games / NpcShare);
-        Console.WriteLine($"NPC の AI:   {Of(few, seed, new SearchAi { W = AiWeights.Npc with { RolloutParallel = false } })}（{few} 試合）");
+        Console.WriteLine($"先読みの AI: {Of(few, seed, new SearchAi { W = AiWeights.Strong with { RolloutTurns = 3, RolloutWork = 1_000_000, RolloutParallel = false } })}（{few} 試合）");
         return 0;
     }
 

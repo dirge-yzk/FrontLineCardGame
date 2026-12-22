@@ -371,22 +371,22 @@ public sealed record AiWeights
 {
     public static readonly AiWeights Default = new();
     /// <summary>
-    /// 「標準」：人が対戦する相手（NPC）の AI。測定用の AI に、勝ち切り・負け筋の読み（案1）と、
-    /// 数ターン先までの仮想の続きを打たせる読み（SearchAi.Rollout.cs）を足したもの
+    /// 「普通」：人が対戦する相手（NPC）の AI。測定用の AI に、勝ち切り・負け筋の読み（案1）を足したもの。数ターン先までの読みは使わない。
+    /// 「強い」に 14.6%（±4.1、240試合。2026-12-23）。3ターン先まで読むと 41.2% で、「強い」との違いが分かりにくいので、読まない形にした
     /// </summary>
-    public static readonly AiWeights Npc = Default with { Lethal = true, Rollouts = 600, RolloutTurns = 3, RolloutWork = 1_000_000, RolloutParallel = true };
+    public static readonly AiWeights Npc = Default with { Lethal = true };
     /// <summary>
-    /// 「強い」：調整用の AI（対戦の相手にも選べる）。標準より先のターンまで読む。
+    /// 「強い」：普通の AI に、9ターン先までの仮想の続きを打たせる読み（SearchAi.Rollout.cs）を足したもの。調整にも使う。
     /// 測定用の AI（Default）の千倍ほど計算するので、何十万試合も回す測定（card-value など）には向かない
     /// </summary>
-    public static readonly AiWeights Strong = Npc with { RolloutTurns = 9, RolloutWork = 2_000_000 };
+    public static readonly AiWeights Strong = Npc with { Rollouts = 600, RolloutTurns = 9, RolloutWork = 2_000_000, RolloutParallel = true };
     /// <summary>
     /// 「軽い先読み」：全カードの測定を数時間で終えるための、読みを浅く・試す回数を少なくした AI（対戦相手の一覧には入れない）。
     /// 測定用の AI に 72.2%（±3.3、600試合。2026-12-22）
     /// </summary>
-    public static readonly AiWeights Light = Npc with { Rollouts = 80, RolloutTurns = 2, RolloutParallel = false };
+    public static readonly AiWeights Light = Npc with { Rollouts = 80, RolloutTurns = 2, RolloutWork = 1_000_000 };
     /// <summary>対戦相手の強さの一覧（弱い順。画面で選ぶ用。new SearchAi { W = 選んだもの.Weights } で使う）</summary>
-    public static readonly IReadOnlyList<(string Name, AiWeights Weights)> Levels = [("標準", Npc), ("強い", Strong)];
+    public static readonly IReadOnlyList<(string Name, AiWeights Weights)> Levels = [("普通", Npc), ("強い", Strong)];
     /// <summary>ユニットの攻撃力1の値</summary>
     public double Atk { get; init; } = 1.0;
     /// <summary>ユニットの耐久1の値</summary>
