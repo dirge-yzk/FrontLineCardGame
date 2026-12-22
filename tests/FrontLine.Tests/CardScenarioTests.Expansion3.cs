@@ -320,7 +320,7 @@ public partial class CardScenarioTests
         Assert.Equal(18, g.Life[1]);
     }
 
-    // 夜襲者: 前衛にプレイした時、相手の設置を墓地へ。なければ正面に2ダメージ
+    // 夜襲者: プレイした時、相手の設置を墓地へ。なければ正面に2ダメージ
     [Fact, Covers(116)]
     public void NightRaider_BurnsInstallationOrHitsFacing()
     {

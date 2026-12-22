@@ -10,7 +10,7 @@ namespace FrontLine.Tests;
 /// </summary>
 public partial class CardScenarioTests
 {
-    // 道化師: 前衛にプレイした時、正面の相手の前衛と攻撃力を入れ替える（耐久はそのまま）
+    // 道化師: プレイした時、正面の相手の前衛と攻撃力を入れ替える（耐久はそのまま）
     [Fact, Covers(173)]
     public void Clown_SwapsAtkWithFacing()
     {
