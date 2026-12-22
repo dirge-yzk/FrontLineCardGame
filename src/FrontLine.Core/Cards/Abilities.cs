@@ -278,12 +278,12 @@ public sealed class FacingWeakened(int amount) : Ability
             ? Math.Min(amount, Math.Max(0, e.Card.Atk + e.Grow + e.Bonus)) * Ai.AiWeights.Default.Atk : 0;
 }
 
-/// <summary>前衛に出した時、同じ列の後衛が空いていれば、そこにトークンを出す。弩兵隊</summary>
+/// <summary>プレイした時、同じ列の後衛が空いていれば、そこにトークンを出す（後衛に出したなら、自分がいるので出ない）。弩手部隊</summary>
 public sealed class RearToken(Card token) : Ability
 {
     public override void OnPlay(Game g, Unit self, Pos pos)
     {
-        if (pos.Row == Row.Front && g.At(pos.Player, Row.Rear, pos.Col) is null)
+        if (g.At(pos.Player, Row.Rear, pos.Col) is null)
             g.Put(pos.Player, Row.Rear, pos.Col, new Unit(token, token.Hp, pos.Player, g.Turn));
     }
 }
@@ -482,12 +482,11 @@ public sealed class WhileBehind(int atk, Keyword kw) : Ability
     }
 }
 
-/// <summary>前衛にプレイした時、相手の設置を墓地に置く。なければ正面のユニットに N ダメージ。夜襲者</summary>
+/// <summary>プレイした時（後衛でもよい）、相手の設置を墓地に置く。なければ正面のユニットに N ダメージ。夜襲者</summary>
 public sealed class RaidOnPlay(int damage) : Ability
 {
     public override void OnPlay(Game g, Unit self, Pos pos)
     {
-        if (pos.Row != Row.Front) return;
         int q = 1 - pos.Player;
         if (g.RemoveInstallation(q)) return;
         if (g.At(q, Row.Front, pos.Col) is { } e)
@@ -511,14 +510,13 @@ public sealed class Broadside(int main, int splash) : Ability
 }
 
 /// <summary>
-/// 前衛にプレイした時、正面の相手の前衛を破壊し、その今の攻撃力の分だけ +X/+0。海中の恐怖。
+/// プレイした時（後衛でもよい）、正面の相手の前衛を破壊し、その今の攻撃力の分だけ +X/+0。海中の恐怖。
 /// 正面にいなければ何もしない。【撤退】のユニットでも、破壊する前に数値を読むので奪える
 /// </summary>
 public sealed class Devour : Ability
 {
     public override void OnPlay(Game g, Unit self, Pos pos)
     {
-        if (pos.Row != Row.Front) return;
         var front = new Pos(1 - pos.Player, Row.Front, pos.Col);
         if (g.At(front) is not { } e) return;
         int atk = e.Atk;
@@ -624,12 +622,12 @@ public sealed class ShrinkPerOwnLife : Ability
         => -(Math.Max(0, self.Card.Atk + self.Grow + self.Bonus) - self.Atk) * Ai.AiWeights.Default.Atk;
 }
 
-/// <summary>前衛にプレイした時、正面のユニットを -A/-H する（永続。攻撃力は0で止まる）。吹矢使い</summary>
+/// <summary>プレイした時（後衛でもよい）、正面のユニットを -A/-H する（永続。攻撃力は0で止まる）。吹矢使い</summary>
 public sealed class FacingWeakenOnPlay(int atk, int hp) : Ability
 {
     public override void OnPlay(Game g, Unit self, Pos pos)
     {
-        if (pos.Row == Row.Front && g.At(1 - pos.Player, Row.Front, pos.Col) is { } e)
+        if (g.At(1 - pos.Player, Row.Front, pos.Col) is { } e)
             g.Weaken(e, atk, hp); // 倒れたら、このあとの片付けで取り除く
     }
 }
@@ -646,12 +644,12 @@ public sealed class VaultKeeper : Ability
 
 // ---------------- 第六弾「道化と狂気」 ----------------
 
-/// <summary>前衛にプレイした時、正面の相手の前衛と攻撃力を入れ替える（ずっと）。道化師</summary>
+/// <summary>プレイした時（後衛でもよい）、正面の相手の前衛と攻撃力を入れ替える（ずっと）。道化師</summary>
 public sealed class SwapAtkWithFacing : Ability
 {
     public override void OnPlay(Game g, Unit self, Pos pos)
     {
-        if (pos.Row != Row.Front || g.At(1 - pos.Player, Row.Front, pos.Col) is not { } e) return;
+        if (g.At(1 - pos.Player, Row.Front, pos.Col) is not { } e) return;
         int a = self.Atk, b = e.Atk;
         if (a == b) return;
         g.GrowUnit(self, b - a, 0);

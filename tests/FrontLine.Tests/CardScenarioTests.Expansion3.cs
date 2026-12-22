@@ -335,6 +335,8 @@ public partial class CardScenarioTests
         e = Put(g, 1, Row.Front, 0, V(3, 3, 4));
         PlayUnit(g, 0, 116, Row.Front, 0);
         Assert.Equal(2, e.Hp);
+        PlayUnit(g, 0, 116, Row.Rear, 0); // 後衛に出しても働く
+        Assert.Null(g.At(1, Row.Front, 0));
     }
 
     // 艦砲: 前衛・後衛どちらでも、戦闘フェイズの初めに同じ列の相手の前衛に6、その両隣の前衛と同じ列の後衛に2
@@ -360,7 +362,7 @@ public partial class CardScenarioTests
         Assert.Equal(7, rear.Hp);
     }
 
-    // 海中の恐怖: 前衛に出した時、正面を破壊して今の攻撃力を加える（耐久力は加えない。【禁呪】も呑める）。正面が空いていれば何もしない
+    // 海中の恐怖: プレイした時、正面を破壊して今の攻撃力を加える（耐久力は加えない。【禁呪】も呑める）。正面が空いていれば何もしない
     [Fact, Covers(119)]
     public void Leviathan_DevoursFrontAndTakesBaseStats()
     {
@@ -377,11 +379,11 @@ public partial class CardScenarioTests
         Assert.Equal((4, 6), (d.Atk, d.Hp));
         Assert.NotNull(g.At(1, Row.Front, 1));
 
-        g = NewGame(); // 後衛に出したら何もしない
+        g = NewGame(); // 後衛に出しても働く
         Put(g, 1, Row.Front, 0, V(3, 3, 3));
         d = PlaceUnit(g, 0, Get(119), Row.Rear, 0);
-        Assert.Equal((4, 6), (d.Atk, d.Hp));
-        Assert.NotNull(g.At(1, Row.Front, 0));
+        Assert.Equal((7, 6), (d.Atk, d.Hp));
+        Assert.Null(g.At(1, Row.Front, 0));
     }
 
     // 大海魔: 前衛にいる間、隣の列の相手の前衛は攻撃できない（正面とはふつうに戦う）

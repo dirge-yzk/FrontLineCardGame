@@ -55,10 +55,10 @@ public static class CardPool
         SpellCard(112, "鬨の声", 2, TargetRule.None, "【設置】自分の前衛すべてを+1/+0する。", new WarCry(1)),
         SpellCard(113, "焼き討ち", 2, TargetRule.None, "相手の設置があれば墓地に置き、なければ相手に2ダメージを与える。カードを1枚引く。", new BurnInstallationOrFace(2), new Draw(1)),
         Unit(115, "銛投げ", 3, 2, 3, Shooter | Trample, "【射撃】【貫通】"),
-        Unit(116, "夜襲者", 4, 3, 4, "前衛にプレイ時、相手の設置を墓地に置く。なければ、正面のユニットに2ダメージを与える。", new RaidOnPlay(2)),
+        Unit(116, "夜襲者", 4, 3, 4, "プレイ時、相手の設置を墓地に置く。なければ、正面のユニットに2ダメージを与える。", new RaidOnPlay(2)),
         Unit(117, "艦砲", 7, 3, 5, "自分の戦闘フェイズ開始時、同じ列の相手の前衛に6ダメージ、その両隣の相手の前衛と同じ列の相手の後衛に2ダメージを与える。", new Broadside(6, 2)),
         Unit(118, "大海魔", 7, 6, 9, "前衛にいる間、隣の列の相手の前衛は攻撃できない。", new Tentacles()),
-        Unit(119, "海中の恐怖", 7, 4, 6, "前衛にプレイ時、正面のユニットを破壊し、その攻撃力を自分に加える。", new Devour()),
+        Unit(119, "海中の恐怖", 7, 4, 6, "プレイ時、正面のユニットを破壊し、その攻撃力を得る。", new Devour()),
     ]);
 
     // ---------------- 第四弾「遊牧と城塞」（docs/expansion-04.md） ----------------
@@ -106,7 +106,7 @@ public static class CardPool
         Unit(165, "瘴気使い", 3, 2, 2, Plague | FirstStrike, "【先制攻撃】【衰弱】"),
         SpellCard(166, "闇市", 2, TargetRule.None, "【設置】自分のターン開始時、自分に2ダメージを与え、カードを1枚引き、このターンのマナを+1する。", new BlackMarket(2)),
         SpellCard(167, "一揆", 3, TargetRule.None, "自分のライフが相手より少ないなら、その差と同じダメージを相手に与える。", new Uprising()),
-        Unit(168, "吹矢使い", 1, 1, 2, Plague, "【衰弱】前衛にプレイ時、正面のユニットを-1/-1する。", new FacingWeakenOnPlay(1, 1)),
+        Unit(168, "吹矢使い", 1, 1, 2, Plague, "【衰弱】プレイ時、正面のユニットを-1/-1する。", new FacingWeakenOnPlay(1, 1)),
         Unit(169, "暴徒", 6, 6, 7, Charge, "【速攻】プレイ時、自分に6ダメージを与える。", new SelfDamageOnPlay(6)),
         Unit(170, "狂人", 5, 2, 4, Plague | DoubleStrike, "【二段攻撃】【衰弱】"),
         Unit(172, "黒死", 7, 20, 20, FirstStrike | Plague, "【先制攻撃】【衰弱】自分のライフ1点につき、-1/-1する。", new ShrinkPerOwnLife()),
@@ -120,7 +120,7 @@ public static class CardPool
     public static IReadOnlyList<Card> Expansion6 { get; } = InSet(6,
     [
         // 見世物・呪物
-        Unit(173, "道化師", 2, 3, 3, "前衛にプレイ時、正面のユニットと攻撃力を入れ替える。", new SwapAtkWithFacing()),
+        Unit(173, "道化師", 2, 3, 3, "プレイ時、正面のユニットと攻撃力を入れ替える。", new SwapAtkWithFacing()),
         Unit(174, "腹話術師", 2, 0, 5, "1つ中央寄りの列の同じ段にいる自分のユニットの攻撃力で戦う。", new Ventriloquist()),
         Unit(175, "玉乗り", 2, 2, 4, "攻撃後、中央から遠い方の隣の列へ移る。", new MoveOutwardAfterAttack()),
         Unit(176, "綱渡り", 2, 2, 3, "中央から1列離れるごとに、+1/+0する。", new AtkPerColumnDistance(int.MaxValue)),
@@ -265,7 +265,7 @@ public static class CardPool
         Unit(43, "指揮官", 5, 3, 5, "後衛にいる間、同じ列の自分の前衛を+3/+0する。", new Commander(3)),
         Unit(44, "処刑人", 5, 3, 6, "戦闘で相手のユニットを破壊するたび、+2/+2する。", new Executioner(2)),
         Unit(45, "死爆蟲", 5, 4, 4, Poison, "【道連れ】破壊時、すべてのユニットに2ダメージを与える。", new Calamity(2)),
-        Unit(46, "弩手部隊", 4, 2, 3, "前衛にプレイ時、同じ列の後衛が空いていれば、そこに2/2【射撃】の射手を出す。", new RearToken(ArcherToken)),
+        Unit(46, "弩手部隊", 4, 2, 3, "プレイ時、同じ列の後衛が空いていれば、そこに2/2【射撃】の射手を出す。", new RearToken(ArcherToken)),
         Unit(47, "投石機", 5, 3, 4, "後衛にいる間、自分の戦闘フェイズ開始時、同じ列と隣の列の相手の前衛すべてに2ダメージを与える。", new Mortar(2)),
         // 6コスト以上
         Unit(48, "将軍", 6, 4, 6, "自分のユニットすべてを+0/+2する。", new General(0, 2)),

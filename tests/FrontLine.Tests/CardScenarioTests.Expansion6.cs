@@ -21,6 +21,11 @@ public partial class CardScenarioTests
         Assert.Equal((3, 8), (e.Atk, e.Hp));
         // AI も入れ替えた後の攻撃で数える（永続の修正）
         Assert.Equal(8 + 3 * 0.6, FrontLine.Core.Ai.SearchAi.UnitValue(g, new Pos(0, Row.Front, 0), u), 6);
+
+        g = NewGame(); // 後衛に出しても働く
+        e = Put(g, 1, Row.Front, 0, V(5, 8, 8));
+        u = PlaceUnit(g, 0, Get(173), Row.Rear, 0);
+        Assert.Equal((8, 3), (u.Atk, e.Atk));
     }
 
     // 腹話術師: 1つ内側の同じ段の自分のユニットの攻撃力で戦う。列0では0
