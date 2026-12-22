@@ -190,25 +190,18 @@ public sealed class GrowOnAdvance(int atk, int hp) : Ability
     public override void OnAdvance(Game g, Unit self) => g.GrowUnit(self, atk, hp);
 }
 
-/// <summary>【凍結】を持って場に出る（プレイした時、自分を凍結する。自分のターン終了時に解ける）。氷牢</summary>
-public sealed class FrozenOnPlay : Ability
+/// <summary>今の耐久力が limit より大きい間、攻撃できない。limit 以下の間、+N/+0 し、キーワード能力を持つ（耐久力が戻れば、また攻撃できない）。氷牢</summary>
+public sealed class SealedUntilHurt(int limit, int atk, Keyword keyword) : Ability
 {
-    public override void OnPlay(Game g, Unit self, Pos pos)
+    public override void Continuous(Game g, Unit self, Pos pos)
     {
-        g.Freeze(self);
-        g.Refresh();
+        if (self.Hp > limit) { self.AddAuraHold(); return; }
+        self.AddAura(atk);
+        self.AddAuraKeywords(keyword);
     }
-}
 
-/// <summary>自分のターン開始時、自分を凍結する。今の耐久力が limit 以下なら、代わりに攻撃力が atk になる（ほかの修正はその上に足す）。氷牢</summary>
-public sealed class RefreezeOrRage(int limit, int atk) : Ability
-{
-    public override void OnTurnStart(Game g, Unit self, Pos pos, int active)
-    {
-        if (active != pos.Player) return;
-        if (self.Hp <= limit) g.SetStats(self, atk, null);
-        else g.Freeze(self);
-    }
+    // 盤面の評価は常在効果の攻撃を数えないので、割れている分をここで足す
+    public override double AiValue(Game g, Unit self, Pos pos) => self.Hp > limit ? 0 : atk * Ai.AiWeights.Default.Atk;
 }
 
 /// <summary>前進時、キーワード能力を得る。滑走嘴</summary>

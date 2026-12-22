@@ -59,7 +59,7 @@ public abstract class Ability
 
     // ---------- 戦闘と破壊 ----------
 
-    /// <summary>ターン開始時（両者のターンで呼ばれる。active は手番プレイヤー。手番の側のユニットが先）。マナを決めた後、カードを引く前。【凍結】の間は呼ばれない。氷牢・氷雪竜・魔力の泉</summary>
+    /// <summary>ターン開始時（両者のターンで呼ばれる。active は手番プレイヤー。手番の側のユニットが先）。マナを決めた後、カードを引く前。【凍結】の間は呼ばれない。氷雪竜・魔力の泉</summary>
     public virtual void OnTurnStart(Game g, Unit self, Pos pos, int active) { }
     /// <summary>戦闘時：前衛同士がこの戦闘で戦う時（攻撃する側も、反撃する側も）、ダメージを与え合う前に1回。enemy は戦う相手。頂点捕食者・英雄</summary>
     public virtual void OnFight(Game g, Unit self, Unit enemy) { }

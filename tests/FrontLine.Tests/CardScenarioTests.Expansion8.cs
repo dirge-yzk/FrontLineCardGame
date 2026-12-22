@@ -401,44 +401,31 @@ public partial class CardScenarioTests
         Assert.Equal((3, 3, false), (f.Atk, f.Hp, f.Has(Keyword.Trample)));
     }
 
-    // 氷牢: 出したターンは凍結。相手のターンは解けて【挑発】の壁。自分のターン開始時、耐久力が5以上ならまた凍結し、4以下なら代わりに攻撃力が8になる（重ならない）
+    // 氷牢: 耐久力が5以上の間は攻撃できない【挑発】の壁。4以下の間は +4/+0【二段攻撃】。スペルでも割れ、その場で戦える。耐久力が戻れば、また攻撃できない
     [Fact, Covers(250)]
-    public void IcePrison_RefreezesUntilHurtThenRages()
+    public void IcePrison_BreaksWhileHurt()
     {
         var g = NewGame();
-        StackDeck(g, 0, 9);
-        StackDeck(g, 1, 9);
-        var e = Put(g, 1, Row.Front, 0, V(3, 1, 9));
         PlayUnit(g, 0, 250, Row.Front, 0);
         var u = g.At(0, Row.Front, 0)!;
-        Assert.True(u.Frozen);
-        Assert.False(u.Has(Keyword.Taunt));
+        var e = Put(g, 1, Row.Front, 0, V(3, 1, 9));
+        Assert.True(u.CantAttack && u.Has(Keyword.Taunt) && !u.Has(Keyword.DoubleStrike));
         g.Battle(0);
         Assert.Equal((5, 9), (u.Hp, e.Hp));
-        g.EndTurn(0);
-        Assert.False(u.Frozen);
-        Assert.True(u.Has(Keyword.Taunt));
 
-        g.StartTurn(); // 相手のターン開始時には働かない
-        Assert.False(u.Frozen);
-        g.EndTurn(1);
-        g.StartTurn();
-        Assert.True(u.Frozen); // 無傷なので、また凍結
-        Assert.Equal(0, u.Atk);
-        g.EndTurn(0);
+        Cast(g, 0, 105, Target.None); // 黙示録：+1/+0 してから、攻撃力と同じダメージ
+        Assert.Equal((5, 4, false), (u.Atk, u.Hp, u.CantAttack)); // 0+1+4
+        Assert.Equal(7, e.Hp);
+        Assert.True(u.Has(Keyword.Taunt) && u.Has(Keyword.DoubleStrike));
+        g.Battle(0); // 1回目で 7-5、2回目で倒す（2回目は反撃の2を受ける）
+        Assert.Null(g.At(1, Row.Front, 0));
+        Assert.Equal(2, u.Hp);
 
-        g.StartTurn();
-        g.Battle(1);
-        Assert.Equal(4, u.Hp);
-        g.EndTurn(1);
-        g.StartTurn();
-        Assert.False(u.Frozen);
-        Assert.Equal((8, 4), (u.Atk, u.Hp));
-        g.EndTurn(0);
-        g.StartTurn();
-        g.EndTurn(1);
-        g.StartTurn();
-        Assert.Equal((8, 4), (u.Atk, u.Hp));
+        g.GrowUnit(u, 0, 3);
+        g.Refresh();
+        Assert.Equal((1, 5, true), (u.Atk, u.Hp, u.CantAttack));
+        Assert.False(u.Has(Keyword.DoubleStrike));
+        Assert.True(g.Clone().At(0, Row.Front, 0)!.CantAttack);
     }
 
     // 花火鼠: 攻撃後、破壊される。相手のターンの反撃では破壊されず、出したターンに正面が空いていれば攻撃しないので残る。次のターンに相手を攻撃して破壊される
@@ -490,36 +477,20 @@ public partial class CardScenarioTests
     }
 
     // 修正の処理順：(1)「Xになる」 (2)プラス (3)マイナス。付いた順によらない
-    [Fact, Covers(250), Covers(189)]
+    [Fact, Covers(188), Covers(189)]
     public void ModifierOrder_SetThenPlusThenMinus()
     {
+        // 頂点捕食者：攻撃力が相手の耐久力になっても、先に付いていた +2 と -3 は残る
         var g = NewGame();
-        StackDeck(g, 0, 9);
-        StackDeck(g, 1, 9);
-        var u = Put(g, 0, Row.Front, 0, Get(250));
+        var u = Put(g, 0, Row.Front, 0, Get(188));
         g.GrowUnit(u, 2, 0);
         g.Weaken(u, 3, 0);
-        g.Hurt(u, 1);
-        Assert.Equal(0, u.Atk); // 0+2-3
-        for (int i = 0; i < 2; i++)
-        {
-            g.StartTurn();
-            if (g.CurrentPlayer != 0) { g.EndTurn(1); g.StartTurn(); }
-            Assert.Equal((7, 4), (u.Atk, u.Hp)); // 8+2-3。毎ターン重ならない
-            g.EndTurn(0);
-        }
-
-        // 氷牢：攻撃力が8になっても、汚染水の -3 は残る（先に付いていても、後から付いても 8-3=5）
-        g = NewGame();
-        StackDeck(g, 0, 9);
-        StackDeck(g, 1, 9);
-        u = Put(g, 0, Row.Front, 0, Get(250));
-        g.Hurt(u, 1);
-        Cast(g, 1, 161, Target.Slot(Row.Front, 0));
-        Assert.Equal(0, u.Atk);
-        g.StartTurn();
-        if (g.CurrentPlayer != 0) { g.EndTurn(1); g.StartTurn(); }
-        Assert.Equal((5, 4), (u.Atk, u.Hp));
+        Put(g, 1, Row.Front, 0, V(3, 0, 20));
+        g.Battle(0);
+        Assert.Equal(19, u.Atk); // 20+2-3
+        g.Turn += 2;
+        g.Battle(0);
+        Assert.Equal(0, u.Atk); // 相手の残りは 1：1+2-3。重ならない
 
         // 落とし子：最も高い値になってから、鬨の声の +1 を足す
         g = NewGame();
