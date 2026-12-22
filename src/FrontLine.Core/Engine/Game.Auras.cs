@@ -43,7 +43,8 @@ public sealed partial class Game
                     u.NextAuraHeld = false;
                     u.NextAuraGrowth = default;
                     u.NextAuraArmor = 0;
-                    if (u.Acting.HasContinuous || u.AuraAtk != 0 || u.AuraHp != 0 || u.AuraPlusAtk != 0 || u.AuraPlusHp != 0 || u.AuraKeywords != Keyword.None || u.AuraHeld || !u.AuraGrowth.IsZero || u.AuraArmor != 0) any = true;
+                    u.NextAuraNight = false;
+                    if (u.Acting.HasContinuous || u.AuraNight || u.AuraAtk != 0 || u.AuraHp != 0 || u.AuraPlusAtk != 0 || u.AuraPlusHp != 0 || u.AuraKeywords != Keyword.None || u.AuraHeld || !u.AuraGrowth.IsZero || u.AuraArmor != 0) any = true;
                 }
         foreach (var s in Spells)
             if (s.Card.Spell!.Installation is { HasContinuous: true }) any = true;
@@ -73,6 +74,7 @@ public sealed partial class Game
                     u.AuraHeld = u.NextAuraHeld;
                     u.AuraGrowth = u.NextAuraGrowth;
                     u.AuraArmor = u.NextAuraArmor;
+                    u.AuraNight = u.NextAuraNight;
                     if (u.NextAuraHp != u.AuraHp)
                     {
                         u.Hp += u.NextAuraHp - u.AuraHp;

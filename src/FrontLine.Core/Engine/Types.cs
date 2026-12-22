@@ -106,6 +106,13 @@ public sealed class Unit
     public int GrantedArmor;
     /// <summary>【燃焼】を得てプレイされた（火山流）。燃やすのはプレイ時だけだが、キーワード能力として場にある限り残る</summary>
     public bool GrantedBurn;
+    /// <summary>破壊された場合、消滅する（聖火、祓魔師）。破壊時の効果も【撤退】も働かず、墓地にも行かない。場にある限り続く</summary>
+    public bool Vanish;
+    /// <summary>今破壊されれば消滅するか（【凍結】の間は、得た効果も働かない）</summary>
+    public bool Vanishes => Vanish && !Frozen;
+    /// <summary>常在効果で【夜(…)】を持っている（満月。Game が常在効果の計算のたびに決め直す）</summary>
+    public bool AuraNight;
+    internal bool NextAuraNight;
     /// <summary>【装甲:X】の合計（カードと、スペルや常在効果で得たもの。【凍結】の間は0）</summary>
     public int Armor => Frozen ? 0 : Card.Armor + GrantedArmor + AuraArmor;
     /// <summary>【成長:+A/+H】の合計（カードと、スペルや常在効果で得たもの。【凍結】の間は0）</summary>
@@ -117,9 +124,11 @@ public sealed class Unit
     public Growth AuraGrowth;
     internal Growth NextAuraGrowth;
     /// <summary>【キーワード能力】を持つか（カードの能力と、スペルや常在効果で得たもの、付与された【凍結】。表示用の【能力なし】は含まない）。破砕・獄炎</summary>
-    public bool HasKeywordAbility => Frozen || GrantedBurn || Card.HasKeywordAbility || (GrantedKeywords | AuraKeywords) != Keyword.None || Armor != 0 || !Growth.IsZero;
+    public bool HasKeywordAbility => Frozen || GrantedBurn || AuraNight || Card.HasKeywordAbility || (GrantedKeywords | AuraKeywords) != Keyword.None || Armor != 0 || !Growth.IsZero;
     /// <summary>このターンに受けたダメージの合計（戦闘と効果。【衰弱】はダメージではない）。ターンの終わりに0に戻る。共生獣</summary>
     public int DamagedThisTurn;
+    /// <summary>このターンに与えたダメージの合計（戦闘と効果、ユニットとプレイヤー。【衰弱】はダメージではない）。ターンの終わりに0に戻る。吸血鬼</summary>
+    public int DealtThisTurn;
     /// <summary>ターン終了時に働く【成長】：<see cref="Growth"/> に、そのときの状態で決まる分（共生獣）を足したもの</summary>
     public Growth TurnEndGrowth => Acting.HasDynamicGrowth ? Acting._abilities.Aggregate(Growth, (s, a) => s + a.DynamicGrowth(this)) : Growth;
     /// <summary>同時の破壊（焦土）で、これから破壊される印</summary>
@@ -195,11 +204,18 @@ public sealed class Unit
     /// <summary>常在効果で【装甲】を与える</summary>
     public void AddAuraArmor(int n) => NextAuraArmor += n;
 
+    /// <summary>常在効果で【夜(+A/+0)】を与える。night は今、このユニットの側の夜か（<see cref="Game.IsNight"/>）</summary>
+    public void AddAuraNight(int atk, bool night)
+    {
+        NextAuraNight = true;
+        if (night && !Frozen) AddAura(atk);
+    }
+
     /// <summary>常在効果で攻撃できなくする（ComputeAuras の中から）</summary>
     public void AddAuraHold() => NextAuraHeld = true;
 
     internal Unit CopyForClone()
-        => new(Card, Hp, Owner, Played) { Id = Id, Bonus = Bonus, Grow = Grow, SetAtk = SetAtk, SetHp = SetHp, PlusAtk = PlusAtk, PlusHp = PlusHp, InvertedAuraAtk = InvertedAuraAtk, InvertedAuraHp = InvertedAuraHp, AuraPlusAtk = AuraPlusAtk, AuraPlusHp = AuraPlusHp, AuraAtk = AuraAtk, AuraHp = AuraHp, GrantedKeywords = GrantedKeywords, GrantedGrowth = GrantedGrowth, GrantedArmor = GrantedArmor, GrantedBurn = GrantedBurn, DamagedThisTurn = DamagedThisTurn, AuraKeywords = AuraKeywords, AuraGrowth = AuraGrowth, AuraArmor = AuraArmor, AuraHeld = AuraHeld, NoFaceTurn = NoFaceTurn, Held = Held, Frozen = Frozen, FrontLost = FrontLost };
+        => new(Card, Hp, Owner, Played) { Id = Id, Bonus = Bonus, Grow = Grow, SetAtk = SetAtk, SetHp = SetHp, PlusAtk = PlusAtk, PlusHp = PlusHp, InvertedAuraAtk = InvertedAuraAtk, InvertedAuraHp = InvertedAuraHp, AuraPlusAtk = AuraPlusAtk, AuraPlusHp = AuraPlusHp, AuraAtk = AuraAtk, AuraHp = AuraHp, GrantedKeywords = GrantedKeywords, GrantedGrowth = GrantedGrowth, GrantedArmor = GrantedArmor, GrantedBurn = GrantedBurn, DamagedThisTurn = DamagedThisTurn, DealtThisTurn = DealtThisTurn, Vanish = Vanish, AuraNight = AuraNight, AuraKeywords = AuraKeywords, AuraGrowth = AuraGrowth, AuraArmor = AuraArmor, AuraHeld = AuraHeld, NoFaceTurn = NoFaceTurn, Held = Held, Frozen = Frozen, FrontLost = FrontLost };
 
     public override string ToString() => $"{Card.Name}({Atk}/{Hp})";
 }

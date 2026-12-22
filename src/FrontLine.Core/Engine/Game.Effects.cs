@@ -158,6 +158,7 @@ public sealed partial class Game
     {
         amount = Math.Max(0, amount - u.Armor);
         TakeDamage(u, amount);
+        if (source is not null) source.DealtThisTurn += amount;
         Events?.Add(new UnitDamaged(u.Id, amount, source?.Id, _group, u.Hp));
     }
 
@@ -252,6 +253,7 @@ public sealed partial class Game
         u.GrantedArmor = 0;
         u.GrantedBurn = false;
         u.Held = 0;
+        u.Vanish = false;
         u.Frozen = false;
         if (u.Atk != before || hp0 != 0) Events?.Add(new UnitGrew(u.Id, u.Atk - before, -hp0));
         int heal = u.MaxHp - u.Hp;
@@ -333,6 +335,13 @@ public sealed partial class Game
     {
         u.GrantedKeywords |= kw;
         Events?.Add(new UnitStatusAdded(u.Id, kw.ToString()));
+    }
+
+    /// <summary>「破壊された場合、消滅する」を与える（場にある限り続く）。聖火</summary>
+    public void GrantVanish(Unit u)
+    {
+        u.Vanish = true;
+        Events?.Add(new UnitStatusAdded(u.Id, "Vanish"));
     }
 
     /// <summary>攻撃できなくする（相手のターン終了時まで。両者の戦闘フェイズで）。今は使うカードがない（2026-12-23 までの霊薬）</summary>
@@ -428,12 +437,13 @@ public sealed partial class Game
             if (At(pos) == u) Kill(pos);
     }
 
-    /// <summary>ユニットを破壊する。墓地（撤退なら持ち主の手札、トークンは消える）へ送り、破壊された時の効果を起こす</summary>
+    /// <summary>ユニットを破壊する。墓地（撤退なら持ち主の手札、トークンと消滅するユニットは消える）へ送り、破壊された時の効果を起こす（消滅するなら起こさない）</summary>
     public Unit Kill(Pos pos)
     {
         var u = Remove(pos);
-        foreach (var ab in u.Acting._abilities)
-            ab.OnDeath(this, u, pos);
+        if (!u.Vanishes)
+            foreach (var ab in u.Acting._abilities)
+                ab.OnDeath(this, u, pos);
         OnAllyDeaths(u, pos);
         return u;
     }
@@ -458,8 +468,9 @@ public sealed partial class Game
             foreach (var (pos, u) in dead) OnAllyDeaths(u, pos);
             foreach (var step in DeathSteps)
                 foreach (var (pos, u) in dead)
-                    foreach (var ab in u.Acting._abilities)
-                        if (ab.DeathStep == step) ab.OnDeath(this, u, pos);
+                    if (!u.Vanishes)
+                        foreach (var ab in u.Acting._abilities)
+                            if (ab.DeathStep == step) ab.OnDeath(this, u, pos);
             ComputeAuras(); // 破壊時の回復・ダメージで変わったライフの分
         }
     }
@@ -477,18 +488,19 @@ public sealed partial class Game
         return dead;
     }
 
-    /// <summary>破壊されたユニットを戦場から取り除き、墓地（撤退なら持ち主の手札、トークンは消える）へ送る。破壊された時の効果は、まだ起こさない</summary>
+    /// <summary>破壊されたユニットを戦場から取り除き、墓地（撤退なら持ち主の手札、トークンと消滅するユニットは消える）へ送る。破壊された時の効果は、まだ起こさない</summary>
     private Unit Remove(Pos pos)
     {
         var u = Take(pos.Player, pos.Row, pos.Col);
         // トークンは戦場を離れたら消滅する（【撤退】を持っていても手札に戻らない）
-        bool toHand = u.Has(Keyword.Retreat) && !u.Card.IsToken;
+        bool gone = u.Card.IsToken || u.Vanishes;
+        bool toHand = u.Has(Keyword.Retreat) && !gone;
         Events?.Add(new UnitDestroyed(u.Id, pos, toHand));
         for (int i = _buffs.Count - 1; i >= 0; i--)
             if (_buffs[i].Unit == u) _buffs.RemoveAt(i);
         if (toHand)
             Hand[u.Owner].Add(u.Card);
-        else if (!u.Card.IsToken)
+        else if (!gone)
             Grave[u.Owner].Add(u.Card);
         // 相手のターンに前衛が破壊されたら、同じ列の後衛に印を付ける（簒奪者）
         if (pos.Row == Row.Front && CurrentPlayer != pos.Player && At(pos.Player, Row.Rear, pos.Col) is { } behind)

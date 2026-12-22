@@ -112,6 +112,15 @@ public abstract class Ability
     /// <summary>戦闘で攻撃した後（両者のターンで。戦闘のダメージをすべて与え、片付けた後。生き残っている場合だけ）。同時に起きるので、倒れたユニットは全員分が終わってから取り除く。pos は今いる場所。妖刀・花火鼠</summary>
     public virtual void OnAfterAttack(Game g, Unit self, Pos pos) { }
 
+    /// <summary>【夜】で決まる常在効果を持つか。持つユニットがいれば、戦闘フェイズの始めに常在効果を計算し直す。狼憑き</summary>
+    public virtual bool WatchesNight => false;
+
+    /// <summary>戦闘で破壊したユニットを消滅させる（相打ちでも）。祓魔師</summary>
+    public virtual bool VanishesCombatKills => false;
+
+    /// <summary>相手のターンの戦闘でも、攻撃する相手のユニットがいなければ本体を攻撃する。人狼</summary>
+    public virtual bool AttacksFaceAnyTurn => false;
+
     /// <summary>後衛から前進しない。魔術師</summary>
     public virtual bool NoAdvance => false;
 

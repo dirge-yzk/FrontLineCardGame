@@ -3,7 +3,7 @@ namespace FrontLine.Core.Cards;
 /// <summary>
 /// キーワード能力の表示用の一覧（名前と、説明欄の文）。画面の説明欄はここから引く。
 /// 文の元は docs/rules.md の「キーワード能力の説明欄（Godot）の文（2026-12-19）」。
-/// Flag が None のものは、Keyword の値を持たず、カードのテキストの【名前】や【名前:X】で見分けるもの（維持コスト・成長・能力なし）。
+/// Flag が None のものは、Keyword の値を持たず、カードのテキストの【名前】や【名前:X】で見分けるもの（維持コスト・成長・夜・能力なし）。
 /// <para>並びは、カードのテキストに書く順番と、処理する順番の決まりを兼ねる（2026-12-22）。カードの処理はテキストの上から行い、キーワード能力はテキストの頭にあるので先に処理する。
 /// プレイ時 → ターン開始時 → 出す・狙う時の制限 → 攻撃 → ダメージ → 破壊 → ターン終了時、の順。CardPoolTests が確かめる</para>
 /// </summary>
@@ -27,6 +27,7 @@ public static class KeywordHelp
         (Keyword.None, "装甲", "受けるダメージをX軽減する。"),
         (Keyword.Retreat, "撤退", "破壊時、手札に戻る。"),
         (Keyword.None, "成長", "自分のターン終了時、その値だけ攻撃力と耐久力を増減する。"),
+        (Keyword.None, "夜", "相手の戦闘フェイズ開始時から相手のターン終了時まで、()の中の効果が働く。"),
         (Keyword.None, "凍結", "戦闘で攻撃せず、戦闘ダメージも受けない。効果は無効化される。自分のターン終了時に解除される。"),
         (Keyword.None, "キーワード能力", "【】で書かれた能力（【能力なし】を除く）。付与された【凍結】も含む。"),
         (Keyword.None, "能力なし", "デッキに何枚でも入れられる。"),
@@ -34,5 +35,12 @@ public static class KeywordHelp
 
     /// <summary>カードの説明欄に出す項目（持っているキーワードと、テキストに【名前】があるもの。トークンを出すカードや、与えるカードも拾う）</summary>
     public static IEnumerable<(Keyword Flag, string Name, string Description)> For(Card c)
-        => All.Where(k => (k.Flag != Keyword.None && c.Has(k.Flag)) || c.Text.Contains($"【{k.Name}"));
+        => All.Where(k => (k.Flag != Keyword.None && c.Has(k.Flag)) || c.Text.Contains($"【{k.Name}") || InNight(c, k.Name));
+
+    /// <summary>【夜(…)】の括弧の中にあるキーワード能力（【】で囲わずに書く）</summary>
+    private static bool InNight(Card c, string name)
+    {
+        int from = c.Text.IndexOf("【夜(", StringComparison.Ordinal);
+        return from >= 0 && c.Text.IndexOf(name, from, c.Text.IndexOf('】', from) - from, StringComparison.Ordinal) is var at && at > from + 1;
+    }
 }

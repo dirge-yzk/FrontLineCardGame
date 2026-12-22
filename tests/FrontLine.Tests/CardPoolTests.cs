@@ -50,6 +50,7 @@ public class CardPoolTests
                 "装甲" => c.Armor.ToString() == n,
                 "成長" => c.HasDynamicGrowth ? n == "+0/+X" : $"{c.Growth.Atk:+0;-0;+0}/{c.Growth.Hp:+0;-0;+0}" == n,
                 "燃焼" => c.Abilities.OfType<Burn>().Sum(x => x.Count) + (c.Spell?.Effects.OfType<FrontLine.Core.Cards.Effects.BurnDeck>().Sum(x => x.Count) ?? 0) is var burn && burn.ToString() == n,
+                _ when text.StartsWith("夜(") => text == $"夜({c.Abilities.OfType<INightAbility>().SingleOrDefault()?.Inside})",
                 "維持コスト" => c.Abilities.Any(x => x is Upkeep),
                 _ => KeywordHelp.All.FirstOrDefault(k => k.Name == name).Flag is var f && f != Keyword.None && c.Has(f),
             };
@@ -65,7 +66,7 @@ public class CardPoolTests
         AssertNone(
             from c in Cards
             from Match m in Regex.Matches(c.Text, @"(【[^】]+】){2,}")
-            let names = Regex.Matches(m.Value, @"【([^】:]+)").Select(x => order.IndexOf(x.Groups[1].Value)).ToList()
+            let names = Regex.Matches(m.Value, @"【([^】:(]+)").Select(x => order.IndexOf(x.Groups[1].Value)).ToList()
             where !names.SequenceEqual(names.Order())
             select $"{c.No} {c.Name}：{m.Value}", "表の順になっていないキーワード");
     }
@@ -77,7 +78,7 @@ public class CardPoolTests
         static bool Sorted(IEnumerable<bool> isKeyword) => isKeyword.SkipWhile(x => x).All(x => !x);
         AssertNone(
             from c in Cards
-            where !Sorted(c.Abilities.Select(a => a is Burn or Upkeep || a.Armor != 0 || !a.Growth.IsZero))
+            where !Sorted(c.Abilities.Select(a => a is Burn or Upkeep or INightAbility || a.Armor != 0 || !a.Growth.IsZero))
                 || !Sorted((c.Spell?.Effects ?? []).Select(e => e is FrontLine.Core.Cards.Effects.BurnDeck))
             select $"{c.No} {c.Name}（{c.Text}）", "キーワード能力より先に処理される効果がある");
     }
@@ -89,7 +90,7 @@ public class CardPoolTests
         var known = KeywordHelp.All.Select(k => k.Name).ToHashSet();
         AssertNone(
             from c in Cards
-            from Match m in Regex.Matches(c.Text, @"【([^】:]+)(:[^】]+)?】")
+            from Match m in Regex.Matches(c.Text, @"【([^】:(]+)([:(][^】]+)?】")
             where !known.Contains(m.Groups[1].Value)
             select $"{c.No} {c.Name}：【{m.Groups[1].Value}】", "説明のないキーワード");
     }

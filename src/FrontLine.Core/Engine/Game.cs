@@ -43,6 +43,10 @@ public sealed partial class Game
     /// 使えるマナそのものは手番の側（AI・GameSession）が持つ。これは盤面の効果が読むための写し
     /// </summary>
     public int ActiveMana;
+    /// <summary>【夜】が働いている側のプレイヤー（いなければ -1）。相手の戦闘フェイズ開始時から、相手のターン終了時まで</summary>
+    public int NightFor { get; private set; } = -1;
+    /// <summary>player の側から見て、今が【夜】か</summary>
+    public bool IsNight(int player) => NightFor == player;
     /// <summary>設置の上のカウンターの数（大聖堂）。設置が場を離れると0に戻る</summary>
     public readonly int[] Counters = new int[2];
     public readonly List<Card>[] Deck;
@@ -112,6 +116,7 @@ public sealed partial class Game
         Array.Copy(src.NextTurnMana, NextTurnMana, 2);
         Array.Copy(src.ManaGain, ManaGain, 2);
         ActiveMana = src.ActiveMana;
+        NightFor = src.NightFor;
         Array.Copy(src.Counters, Counters, 2);
         _lastUnitId = src._lastUnitId;
         Deck = [new List<Card>(src.Deck[0]), new List<Card>(src.Deck[1])];

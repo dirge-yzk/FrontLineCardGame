@@ -923,3 +923,62 @@ public sealed class EnemySpellTaxed(int n) : Ability
 {
     public override int EnemySpellTax => n;
 }
+
+// ---------------- 拡張8「夜と狩人」（docs/expansion-09.md） ----------------
+
+/// <summary>【夜(…)】を持たせる能力の印。Inside はテキストの括弧の中</summary>
+public interface INightAbility
+{
+    string Inside { get; }
+}
+
+/// <summary>【夜(キーワード能力 +N/+0)】夜の間（<see cref="Game.IsNight"/>）、+N/+0 し、キーワード能力を持つ。狼憑き</summary>
+public sealed class AtNight(int atk, Keyword keyword = Keyword.None) : Ability, INightAbility
+{
+    public string Inside => string.Join(' ', KeywordHelp.All.Where(k => k.Flag != Keyword.None && keyword.HasFlag(k.Flag)).Select(k => k.Name).Concat(atk != 0 ? [$"+{atk}/+0"] : []));
+    public override bool WatchesNight => true;
+    public override void Continuous(Game g, Unit self, Pos pos)
+    {
+        if (!g.IsNight(pos.Player)) return;
+        self.AddAura(atk);
+        self.AddAuraKeywords(keyword);
+    }
+}
+
+/// <summary>【夜(破壊時、同じ場所にトークンを出す)】夜の間に破壊された時だけ。蝙蝠</summary>
+public sealed class LeaveTokenAtNight(Card token) : Ability, INightAbility
+{
+    public string Inside => $"破壊時、同じ場所に{token.Atk}/{token.Hp}の{token.Name}を出す";
+    public override DeathStep DeathStep => DeathStep.SamePlace;
+    public override void OnDeath(Game g, Unit self, Pos pos)
+    {
+        if (g.IsNight(pos.Player)) g.PutToken(pos.Player, pos.Row, pos.Col, token);
+    }
+}
+
+/// <summary>相手のターンでも、プレイヤーに攻撃できる（攻撃対象の選び方は自分のターンと同じ。攻撃する相手のユニットがいなければプレイヤー）。人狼</summary>
+public sealed class FaceAttackAnyTurn : Ability
+{
+    public override bool AttacksFaceAnyTurn => true;
+}
+
+/// <summary>【成長:+0/+X】X は、このターンにこのユニットが与えたダメージ（ユニットとプレイヤー）。吸血鬼</summary>
+public sealed class GrowthByDamageDealt : Ability
+{
+    public override Growth DynamicGrowth(Unit self) => new(0, self.DealtThisTurn);
+}
+
+/// <summary>戦闘で破壊したユニットを消滅させる（相打ちでも。破壊時の効果も【道連れ】【撤退】も働かない）。祓魔師</summary>
+public sealed class VanishCombatKills : Ability
+{
+    public override bool VanishesCombatKills => true;
+}
+
+/// <summary>戦闘で相手のユニットを破壊するたび（相手のターンでも）、カードを N 枚引く。熟練の狩人</summary>
+public sealed class DrawOnCombatKill(int count) : Ability
+{
+    public override void OnCombatKill(Game g, Unit self, Unit victim)
+    {
+        if (g.PosOf(self) is { } pos) g.DrawCards(pos.Player, count);
+    }
+}

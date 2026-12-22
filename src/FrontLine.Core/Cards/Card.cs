@@ -57,7 +57,7 @@ public sealed class Card
     public SpellDef? Spell { get; }
     /// <summary>カードテキスト（表示用。処理には使わない）</summary>
     public string Text { get; }
-    /// <summary>収録されたセット（1 = 基本1 栄光と暗黒、2 = 拡張1 陰謀と錬金、3 = 拡張2 信仰と略奪、4 = 拡張3 城塞と遊牧、5 = 拡張4 繁栄と没落、6 = 拡張5 狂気と道化、7 = 拡張6 進歩と循環、8 = 拡張7 灼熱と氷結）。<see cref="CardPool.SetName"/></summary>
+    /// <summary>収録されたセット（1 = 基本1 栄光と暗黒、2 = 拡張1 陰謀と錬金、3 = 拡張2 信仰と略奪、4 = 拡張3 城塞と遊牧、5 = 拡張4 繁栄と没落、6 = 拡張5 狂気と道化、7 = 拡張6 進歩と循環、8 = 拡張7 灼熱と氷結、9 = 拡張8 夜と狩人）。<see cref="CardPool.SetName"/></summary>
     public int Set { get; private set; } = 1;
 
     internal readonly Ability[] _abilities;
@@ -72,6 +72,8 @@ public sealed class Card
     /// <summary>後衛から前進しない（魔術師）</summary>
     public bool NoAdvance { get; }
     internal readonly bool HasAfterAttack;
+    /// <summary><see cref="Ability.WatchesNight"/> など、同じ名前の Ability の印</summary>
+    internal readonly bool WatchesNight, VanishesCombatKills, AttacksFaceAnyTurn, HasDeath;
     internal readonly bool HasTurnStart;
     /// <summary>残りのマナで決まる常在効果を持つ（<see cref="Ability.WatchesMana"/>）</summary>
     internal readonly bool WatchesMana;
@@ -105,6 +107,10 @@ public sealed class Card
         HasAfterAttack = abilities.Any(a => a.Overrides(nameof(Ability.OnAfterAttack)));
         HasTurnStart = abilities.Any(a => a.Overrides(nameof(Ability.OnTurnStart)));
         WatchesMana = abilities.Any(a => a.WatchesMana);
+        WatchesNight = abilities.Any(a => a.WatchesNight);
+        VanishesCombatKills = abilities.Any(a => a.VanishesCombatKills);
+        AttacksFaceAnyTurn = abilities.Any(a => a.AttacksFaceAnyTurn);
+        HasDeath = abilities.Any(a => a.Overrides(nameof(Ability.OnDeath)));
         BattleAtkBonus = abilities.Sum(a => a.BattleAtkBonus);
         DefendAtkBonus = abilities.Sum(a => a.DefendAtkBonus);
         DiscardOnPlay = abilities.OfType<Abilities.DiscardOnPlay>().Sum(a => a.Count);
@@ -131,7 +137,7 @@ public sealed class Card
     public const string NoAbilityText = "【能力なし】";
 
     /// <summary>キーワード能力を持つか（【】の付く能力。【成長】【維持コスト】も含み、表示用の【能力なし】は含まない）。場のユニットは <see cref="Engine.Unit.HasKeywordAbility"/></summary>
-    public bool HasKeywordAbility => Keywords != Keyword.None || _abilities.Any(a => a is FrontLine.Core.Cards.Abilities.Upkeep or FrontLine.Core.Cards.Abilities.Burn || a.Armor != 0 || !a.Growth.IsZero) || HasDynamicGrowth;
+    public bool HasKeywordAbility => Keywords != Keyword.None || _abilities.Any(a => a is FrontLine.Core.Cards.Abilities.Upkeep or FrontLine.Core.Cards.Abilities.Burn or FrontLine.Core.Cards.Abilities.INightAbility || a.Armor != 0 || !a.Growth.IsZero) || HasDynamicGrowth;
 
     public bool IsSpell => Kind == CardKind.Spell;
     public bool IsToken => Kind == CardKind.Token;

@@ -188,7 +188,7 @@ public partial class Main
                 return .6;
             case UnitStatusAdded st:
                 highlighted.Add(st.UnitId);
-                banner=st.Status switch {"Frozen"=>"凍結","Held"=>"攻撃不可","Growth"=>"成長","Armor"=>"装甲","Regen"=>"再生","Plague"=>"衰弱","Retreat"=>"撤退",_=>"道連れ"};
+                banner=st.Status switch {"Frozen"=>"凍結","Held"=>"攻撃不可","Growth"=>"成長","Armor"=>"装甲","Regen"=>"再生","Plague"=>"衰弱","Retreat"=>"撤退","Vanish"=>"消滅",_=>"道連れ"};
                 return .5;
             case UnitPoisoned p:
                 AttackArrow(p.PoisonerId,v.Units.FirstOrDefault(u=>u.Id==p.UnitId)?.Pos);

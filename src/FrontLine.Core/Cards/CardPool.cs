@@ -28,14 +28,14 @@ public static class CardPool
     public static readonly Card Bodyguard = Token(77, "用心棒", 4, 5, FirstStrike, "【先制攻撃】").InSet(2);
 
     // 拡張3のトークン（猟犬・羊）は後ろで定義するので、初めて使うときに作る
-    public static IReadOnlyList<Card> Tokens => _tokens ??= [Husk, EggBeast, ArcherToken, Bodyguard, Hound, Sheep, MirrorImage, Part, Spiral, Spiderling, FireOx];
+    public static IReadOnlyList<Card> Tokens => _tokens ??= [Husk, EggBeast, ArcherToken, Bodyguard, Hound, Sheep, MirrorImage, Part, Spiral, Spiderling, FireOx, BatToken];
     private static IReadOnlyList<Card>? _tokens;
 
-    /// <summary>セットの呼び方（1 = 基本1、2〜8 = 拡張1〜7）。内部の番号 <see cref="Card.Set"/> とは1つずれる</summary>
+    /// <summary>セットの呼び方（1 = 基本1、2〜9 = 拡張1〜8）。内部の番号 <see cref="Card.Set"/> とは1つずれる</summary>
     public static string SetCode(int set) => set == 1 ? "基本1" : $"拡張{set - 1}";
 
     /// <summary>セットの名前（<see cref="Card.Set"/>）</summary>
-    public static string SetName(int set) => set switch { 1 => "栄光と暗黒", 2 => "陰謀と錬金", 3 => "信仰と略奪", 4 => "城塞と遊牧", 5 => "繁栄と没落", 6 => "狂気と道化", 7 => "進歩と循環", 8 => "灼熱と氷結", _ => $"セット{set}" };
+    public static string SetName(int set) => set switch { 1 => "栄光と暗黒", 2 => "陰謀と錬金", 3 => "信仰と略奪", 4 => "城塞と遊牧", 5 => "繁栄と没落", 6 => "狂気と道化", 7 => "進歩と循環", 8 => "灼熱と氷結", 9 => "夜と狩人", _ => $"セット{set}" };
 
     // ---------------- 拡張2「信仰と略奪」（docs/expansion-03.md） ----------------
 
@@ -224,6 +224,23 @@ public static class CardPool
         Unit(247, "花火鼠", 1, 4, 2, "攻撃後、破壊される。", new DieAfterAttack()),
     ]);
 
+    // ---------------- 拡張8「夜と狩人」（仮の名前。docs/expansion-09.md。8枚、残り8枚は未定） ----------------
+    public static readonly Card BatToken = Token(259, "蝙蝠トークン", 1, 1).InSet(9);
+
+    public static IReadOnlyList<Card> Expansion9 { get; } = InSet(9,
+    [
+        // 怪物
+        Unit(251, "狼憑き", 2, 2, 3, "【夜(先制攻撃 +1/+0)】", new AtNight(1, FirstStrike)),
+        Unit(252, "人狼", 4, 4, 5, "相手のターンでも、プレイヤーに攻撃できる。", new FaceAttackAnyTurn()),
+        Unit(253, "吸血鬼", 4, 4, 4, "【成長:+0/+X】Xは、このターンにこのユニットが与えたダメージ。", new GrowthByDamageDealt()),
+        Unit(254, "蝙蝠", 1, 1, 1, "【夜(破壊時、同じ場所に1/1の蝙蝠トークンを出す)】", new LeaveTokenAtNight(BatToken)),
+        SpellCard(255, "満月", 1, TargetRule.None, "【設置】自分のユニットは【夜(+1/+0)】を持つ。", new FullMoon(1)),
+        // 狩人
+        Unit(256, "祓魔師", 4, 4, 4, "戦闘で破壊したユニットを消滅させる。", new VanishCombatKills()),
+        SpellCard(257, "聖火", 1, TargetRule.None, "相手のユニットすべては、破壊された場合、消滅する。カードを1枚引く。", new VanishEnemies(), new Draw(1)),
+        Unit(258, "熟練の狩人", 5, 3, 5, FirstStrike, "【先制攻撃】戦闘で相手のユニットを破壊するたび、カードを1枚引く。", new DrawOnCombatKill(1)),
+    ]);
+
     private static IReadOnlyList<Card> InSet(int set, Card[] cards)
     {
         foreach (var c in cards) c.InSet(set);
@@ -316,6 +333,7 @@ public static class CardPool
         .. Expansion6,
         .. Expansion7,
         .. Expansion8,
+        .. Expansion9,
     ];
 
     /// <summary>

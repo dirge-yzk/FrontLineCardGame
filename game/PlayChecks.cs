@@ -113,6 +113,9 @@ public partial class Main
             SetPage(Page.Deck);
             Check(PackLabel(cardSets[setIndex])=="全て"&&cards.All(InPack),"all playable cards");
             ChangeSet(-1);
+            Check(cardSets[setIndex]==9&&cards.Count(InPack)==8,"ninth set in deck editor"); // 残り8枚は未定
+            Check(HelpFor(byNo[251]).Select(k=>k.Name).SequenceEqual(new[]{"先制攻撃","夜"}),"night keyword help");
+            ChangeSet(-1);
             Check(cardSets[setIndex]==8&&cards.Count(InPack)==VisibleCards,"eighth set in deck editor");
             ChangeSet(-1);
             Check(cardSets[setIndex]==7&&cards.Count(InPack)==VisibleCards,"seventh set in deck editor");
@@ -130,7 +133,7 @@ public partial class Main
             Check(picks[herder]==previous+1,"add fourth set card");
             Adjust(herder,-1);
             Check(picks.GetValueOrDefault(herder)==previous,"remove fourth set card");
-            ChangeSet(5);
+            ChangeSet(6);
             Check(setIndex==0,"wrap to all sets");
             Check(cards.All(c=>c.No!=111),"seraph cannot be drafted");
             int[] Contents(int p)=>session!.Game.Deck[p].Concat(session.Game.Hand[p]).Select(c=>c.No).Order().ToArray();

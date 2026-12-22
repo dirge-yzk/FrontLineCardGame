@@ -3,7 +3,7 @@ using FrontLine.Core.Cards;
 namespace FrontLine.Core.Engine;
 
 // 戦闘（2026-12-23）：両者のすべてのユニットが、それぞれ自分で攻撃対象を選んで攻撃する。反撃という処理はない。
-// 先制攻撃ラウンド → 攻撃ラウンドの順で、ラウンドごとに、全員の攻撃を計算し終えてから、倒れたユニットをまとめて戦場から取り除く。相手のターンには、本体は攻撃しない
+// 先制攻撃ラウンド → 攻撃ラウンドの順で、ラウンドごとに、全員の攻撃を計算し終えてから、倒れたユニットをまとめて戦場から取り除く。相手のターンには、本体は攻撃しない（人狼を除く）
 public sealed partial class Game
 {
     /// <summary>戦闘のダメージ1つ分。Source のないもの（投石機などの効果のダメージ）は道連れ・処刑人の対象外</summary>
@@ -41,6 +41,8 @@ public sealed partial class Game
     {
         // 攻撃時+N：この戦闘の間だけ
         List<(Unit, int)>? boosted = null;
+        NightFor = 1 - p; // 相手の側の【夜】が始まる（EndTurn の終わりまで）
+        bool night = false;
         for (int r = 0; r < 2; r++)
             for (int c = _minCol; c <= _maxCol; c++)
                 if (At(p, (Row)r, c) is { } u && u.Acting.BattleAtkBonus != 0)
@@ -51,12 +53,14 @@ public sealed partial class Game
         // 相手ターン+N：相手の戦闘の間だけ
         for (int r = 0; r < 2; r++)
             for (int c = _minCol; c <= _maxCol; c++)
-                if (At(1 - p, (Row)r, c) is { } u && u.Acting.DefendAtkBonus != 0)
+                if (At(1 - p, (Row)r, c) is { } u)
                 {
+                    night |= u.AuraNight || u.Acting.WatchesNight;
+                    if (u.Acting.DefendAtkBonus == 0) continue;
                     u.Bonus += u.Acting.DefendAtkBonus;
                     (boosted ??= new()).Add((u, u.Acting.DefendAtkBonus));
                 }
-        if (boosted is not null) Refresh(); // ほかのユニットの攻撃力を見る常在効果（腹話術師）
+        if (boosted is not null || night) Refresh(); // ほかのユニットの攻撃力を見る常在効果（腹話術師）と、【夜】
         Events?.Add(new BattleStarted(p));
         EmitStats(); // 攻撃時+N の分
         try
@@ -81,7 +85,7 @@ public sealed partial class Game
         int q = 1 - p;
         var hits = _hits;
         hits.Clear();
-        List<Unit>? faceDealers = null;
+        List<(Unit Unit, int Player)>? faceDealers = null;
         List<Unit>? attackers = null; // 攻撃したユニット（攻撃した後の効果のため）
         _faceParts?.Clear();
         if (Events is not null) _faceParts ??= new();
@@ -95,9 +99,11 @@ public sealed partial class Game
             int face = Attack(p, Row.Rear);
             if (round == 1) face += StartOwnBattle(p);
             face += Attack(p, Row.Front);
-            Attack(q, Row.Rear);
-            Attack(q, Row.Front);
+            int back = Attack(q, Row.Rear) + Attack(q, Row.Front); // 相手のターンでも本体を攻撃できるユニット（人狼）の分
             HitFaceTogether(p, face);
+            HitFaceTogether(q, back);
+            _faceParts?.Clear();
+            face += back;
             if (face != 0) ComputeAuras(); // ライフで耐久力が決まるユニット（黒死）が倒れるかは、同じラウンドで減ったライフで決める
             if (hits.Count == 0 && face == 0) continue;
             ApplyHits(hits);
@@ -106,9 +112,9 @@ public sealed partial class Game
         }
         // 戦闘で本体にダメージを与えた時（旧 略奪者）。ライフが0以下になっていても、戦闘の処理として最後まで行う
         if (faceDealers is not null)
-            foreach (var u in faceDealers)
+            foreach (var (u, pl) in faceDealers)
                 foreach (var ab in u.Acting._abilities)
-                    ab.OnCombatFaceDamage(this, u, p);
+                    ab.OnCombatFaceDamage(this, u, pl);
         // 攻撃した後（妖刀・花火鼠）。生き残って、まだ場にいるものだけ
         if (attackers is not null)
             foreach (var u in attackers)
@@ -130,7 +136,7 @@ public sealed partial class Game
                     hits.Add(new Hit(e, u.Atk, u));
                     toFace += Trample(p, pl, t, u, hits);
                 }
-                else if (pl == p && CanHitFace(u)) toFace += HitFace(q, u, ref faceDealers);
+                else if (MayAttackFace(p, pl, u) && CanHitFace(u)) toFace += HitFace(1 - pl, u, ref faceDealers);
                 else continue;
                 if (!u.Has(Keyword.DoubleStrike)) u.StruckStamp = stamp;
                 if (u.Acting.HasAfterAttack && attackers?.Contains(u) != true) (attackers ??= new()).Add(u);
@@ -147,9 +153,8 @@ public sealed partial class Game
         if (Events is { } ev && _faceParts is not null)
         {
             int life = Life[q];
-            foreach (var (src, d, grp) in _faceParts)
-                ev.Add(new FaceDamaged(q, d, src.Id, grp, life -= d));
-            _faceParts.Clear();
+            foreach (var (src, target, d, grp) in _faceParts)
+                if (target == q) ev.Add(new FaceDamaged(q, d, src.Id, grp, life -= d));
         }
         HurtFace(q, face, null, log: false);
         Stats.FaceDamage[p] += face;
@@ -169,24 +174,26 @@ public sealed partial class Game
             int d = FaceDamage(1 - p, d0);
             if (d <= 0) continue;
             face += d;
-            _faceParts?.Add((src, d, _group));
+            src.DealtThisTurn += d;
+            _faceParts?.Add((src, 1 - p, d, _group));
         }
         _queuedFace.Clear();
         return face;
     }
 
     /// <summary>u が本体を攻撃する分（守りの結界で減らした後）。ダメージが入れば、本体へのダメージに反応する能力のために u を覚える</summary>
-    private int HitFace(int q, Unit u, ref List<Unit>? dealers)
+    private int HitFace(int q, Unit u, ref List<(Unit, int)>? dealers)
     {
         int d = FaceDamage(q, u.Atk);
-        if (d > 0 && u.Acting.HasCombatFaceDamage) (dealers ??= new()).Add(u);
-        if (d > 0) _faceParts?.Add((u, d, _group));
+        if (d > 0 && u.Acting.HasCombatFaceDamage) (dealers ??= new()).Add((u, 1 - q));
+        u.DealtThisTurn += d;
+        if (d > 0) _faceParts?.Add((u, q, d, _group));
         return d;
     }
 
     /// <summary>
     /// 貫通：余ったダメージを、攻撃対象の後ろへ。前衛を攻撃したなら同じ列の後衛、後衛も倒して余れば（後衛がいなければそのまま）本体へ。本体に入る分を返す。
-    /// 手番 p ではない側（pl）の攻撃は、後衛までで止まる（相手のターンには、本体は攻撃しない）
+    /// 手番 p ではない側（pl）の攻撃は、後衛までで止まる（<see cref="MayAttackFace"/>）
     /// </summary>
     private int Trample(int p, int pl, AttackTarget t, Unit u, List<Hit> hits)
     {
@@ -200,17 +207,21 @@ public sealed partial class Game
             excess -= Absorbed(u, b); // 後衛も倒せば、さらに余ったダメージを本体へ
             if (excess <= 0) return 0;
         }
-        if (pl != p) return 0;
+        if (!MayAttackFace(p, pl, u)) return 0;
         int f = FaceDamage(1 - pl, excess);
-        if (f > 0) _faceParts?.Add((u, f, _group));
+        u.DealtThisTurn += f;
+        if (f > 0) _faceParts?.Add((u, 1 - pl, f, _group));
         return f;
     }
+
+    /// <summary>手番 p の戦闘で、pl の側の u が本体を攻撃できる側か：手番の側だけ。相手のターンでも攻撃できるユニット（人狼）は除く</summary>
+    private static bool MayAttackFace(int p, int pl, Unit u) => pl == p || u.Acting.AttacksFaceAnyTurn;
 
     /// <summary>e を破壊するのに使うダメージ：耐久力と【装甲】の分（【衰弱】の攻撃は【装甲】で減らない）</summary>
     private static int Absorbed(Unit u, Unit e) => Math.Max(0, e.Hp) + (u.Has(Keyword.Plague) ? 0 : e.Armor);
 
-    // 戦闘で本体に入るダメージの内訳（イベント用）：与えたユニット、量、同時のまとまり
-    private List<(Unit, int, int)>? _faceParts;
+    // 戦闘で本体に入るダメージの内訳（イベント用）：与えたユニット、受けるプレイヤー、量、同時のまとまり
+    private List<(Unit, int, int, int)>? _faceParts;
 
     private void ApplyHits(List<Hit> hits)
     {
@@ -226,21 +237,29 @@ public sealed partial class Game
             else
             {
                 TakeDamage(h.Target, d);
+                if ((h.Source ?? h.Origin) is { } dealer) dealer.DealtThisTurn += d;
                 Events?.Add(new UnitDamaged(h.Target.Id, d, (h.Source ?? h.Origin)?.Id, _group, h.Target.Hp));
             }
             hits[i] = h with { Damage = d };
         }
-        // 道連れ：戦闘で破壊されたら、それにダメージを与えたユニットも破壊する。道連れで破壊されたユニットの【道連れ】も働くので、増えなくなるまで繰り返す
+        // 戦闘で破壊したユニットを消滅させる（祓魔師）。相打ちでも働く。消滅するユニットは破壊時の効果が働かないので、【道連れ】より先に決める
+        foreach (var h in hits)
+            if (h.Source is { Acting.VanishesCombatKills: true } && h.Damage > 0 && h.Target.Hp <= 0) h.Target.Vanish = true;
+        // 道連れ：戦闘で破壊されたら、それにダメージを与えたユニットも破壊する。道連れで破壊されたユニットの【道連れ】も働くので、増えなくなるまで繰り返す。
+        // 消滅させるユニットの【道連れ】を先に見る（同時に2体の【道連れ】で破壊される時も、並びで結果が変わらない）
         for (bool again = true; again;)
         {
             again = false;
-            foreach (var h in hits)
-                if (h.Source is not null && h.Damage > 0 && h.Target.Hp <= 0 && h.Target.Has(Keyword.Poison) && h.Source.Hp > 0)
-                {
-                    Events?.Add(new UnitPoisoned(h.Source.Id, h.Target.Id));
-                    h.Source.Hp = 0;
-                    again = true;
-                }
+            for (int v = 1; v >= 0; v--)
+                foreach (var h in hits)
+                    if (h.Source is not null && h.Damage > 0 && h.Target.Hp <= 0 && h.Target.Has(Keyword.Poison) && !h.Target.Vanishes && h.Source.Hp > 0
+                        && h.Target.Acting.VanishesCombatKills == (v == 1))
+                    {
+                        Events?.Add(new UnitPoisoned(h.Source.Id, h.Target.Id));
+                        h.Source.Hp = 0;
+                        if (v == 1) h.Source.Vanish = true;
+                        again = true;
+                    }
         }
         // 戦闘でユニットを破壊した時（処刑人など）。同じ組み合わせは1回だけ
         List<(Unit, Unit)>? done = null;

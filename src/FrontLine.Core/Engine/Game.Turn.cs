@@ -137,7 +137,7 @@ public sealed partial class Game
         }
         foreach (var (_, u) in UnitsOf(p))
             u.FrontLost = false; // 相手のターンに前衛を失った印は、次の自分のターンの終わりまで
-        foreach (var (_, u) in AllUnits()) u.DamagedThisTurn = 0;
+        foreach (var (_, u) in AllUnits()) u.DamagedThisTurn = u.DealtThisTurn = 0;
         Refresh();
 
         // 前のターン（相手のターン）に出したスペルが場を離れる。場を離れた時に引く効果（守りの結界）は、全部を片付けてから
@@ -169,7 +169,8 @@ public sealed partial class Game
             }
             else i++;
         }
-        Refresh(); // 場を離れたスペル・期限の切れた効果・引いた後の山札で計算し直す
+        NightFor = -1; // 【夜】の終わり
+        Refresh(); // 場を離れたスペル・期限の切れた効果・引いた後の山札・【夜】の終わりで計算し直す
         ResolveCounters();
         Events?.Add(new TurnEnded(p));
         EmitStats();
