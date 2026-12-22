@@ -366,15 +366,17 @@ public sealed record AiWeights
 {
     public static readonly AiWeights Default = new();
     /// <summary>
-    /// ゲームの対戦相手（NPC）の AI。測定用の AI に、勝ち切り・負け筋の読み（案1）と、仮想の続きを打たせる読み（SearchAi.Rollout.cs）を足したもの。
-    /// 測定用の AI の千倍ほど計算するので、たくさんの試合を回す測定には使わない
+    /// 「標準」：人が対戦する相手（NPC）の AI。測定用の AI に、勝ち切り・負け筋の読み（案1）と、
+    /// 数ターン先までの仮想の続きを打たせる読み（SearchAi.Rollout.cs）を足したもの
     /// </summary>
-    public static readonly AiWeights Npc = Default with { Lethal = true, Rollouts = 600, RolloutTurns = 5, RolloutWork = 1_000_000, RolloutParallel = true };
+    public static readonly AiWeights Npc = Default with { Lethal = true, Rollouts = 600, RolloutTurns = 3, RolloutWork = 1_000_000, RolloutParallel = true };
     /// <summary>
-    /// 対戦相手の強さの一覧（弱い順。画面で選ぶ用。new SearchAi { W = 選んだもの.Weights } で使う）。
-    /// 「標準」はカードの調整の測定に使っている AI そのもの、「強い」は人が対戦するための AI
+    /// 「強い」：調整用の AI（対戦の相手にも選べる）。標準より先のターンまで読む。
+    /// 測定用の AI（Default）の千倍ほど計算するので、何十万試合も回す測定（card-value など）には向かない
     /// </summary>
-    public static readonly IReadOnlyList<(string Name, AiWeights Weights)> Levels = [("標準", Default), ("強い", Npc)];
+    public static readonly AiWeights Strong = Npc with { RolloutTurns = 9, RolloutWork = 3_000_000 };
+    /// <summary>対戦相手の強さの一覧（弱い順。画面で選ぶ用。new SearchAi { W = 選んだもの.Weights } で使う）</summary>
+    public static readonly IReadOnlyList<(string Name, AiWeights Weights)> Levels = [("標準", Npc), ("強い", Strong)];
     /// <summary>ユニットの攻撃力1の値</summary>
     public double Atk { get; init; } = 1.0;
     /// <summary>ユニットの耐久1の値</summary>

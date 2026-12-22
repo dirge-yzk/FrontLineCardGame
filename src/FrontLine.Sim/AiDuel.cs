@@ -9,7 +9,7 @@ namespace FrontLine.Sim;
 /// AI の改善案を、ほかの AI（既定は測定に使っている今の AI）と対戦させる。
 /// ai-duel &lt;案,案…&gt; [組の数=10000] [種=1] [vs=相手の案] [decks=フォルダー] [threads=並列の数]
 /// 1組 = 同じデッキ2つで、席（先手・後手）とデッキを入れ替えて2試合。案の側の勝率（引き分けは半分）と、案の側の1手番の考える時間を出す。
-/// 案は Variants の名前。後ろに +項目=値 を付けると、AiWeights のその項目だけを変えて試せる（例：NPC+RolloutDepth=2）。
+/// 案は Variants の名前。後ろに +項目=値 を付けると、AiWeights のその項目だけを変えて試せる（例：標準+RolloutTurns=2）。
 /// decks= を付けると、ランダムなデッキの代わりに、フォルダーのデッキ（*.txt）から2つ選んで戦わせる。
 /// 考える時間を正しく測るときは threads=1 にする（並列だと CPU を取り合って長く出る）
 /// </summary>
@@ -18,7 +18,8 @@ internal static class AiDuel
     public static readonly Dictionary<string, AiWeights> Variants = new()
     {
         ["今のAI"] = AiWeights.Default,
-        ["NPC"] = AiWeights.Npc,
+        ["標準"] = AiWeights.Npc,
+        ["強い"] = AiWeights.Strong,
         ["耐久0.8"] = AiWeights.Default with { Hp = 0.8 },
         ["耐久0.4"] = AiWeights.Default with { Hp = 0.4 },
         ["手札0.8"] = AiWeights.Default with { Hand = 0.8 },
@@ -72,7 +73,7 @@ internal static class AiDuel
     {
         string? Option(string key) => args.FirstOrDefault(a => a.StartsWith(key + "="))?[(key.Length + 1)..];
         var pos = args.Where(a => !a.StartsWith("vs=") && !a.StartsWith("decks=") && !a.StartsWith("threads=")).ToArray();
-        var names = pos.Length > 0 && pos[0] != "all" ? pos[0].Split(',') : Variants.Keys.Where(k => k is not ("今のAI" or "NPC")).ToArray();
+        var names = pos.Length > 0 && pos[0] != "all" ? pos[0].Split(',') : Variants.Keys.Where(k => k is not ("今のAI" or "標準" or "強い")).ToArray();
         int pairs = pos.Length > 1 ? int.Parse(pos[1]) : 10000;
         long seed = pos.Length > 2 ? long.Parse(pos[2]) : 1;
         string vs = Option("vs") ?? "今のAI";
