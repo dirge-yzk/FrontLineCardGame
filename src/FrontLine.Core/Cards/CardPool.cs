@@ -236,7 +236,7 @@ public static class CardPool
         Unit(254, "蝙蝠", 1, 1, 1, "【夜(破壊時、同じ場所に1/1の蝙蝠トークンを出す)】", new LeaveTokenAtNight(BatToken)),
         SpellCard(255, "満月", 1, TargetRule.None, "【設置】自分のユニットは【夜(+1/+1)】を持つ。", new FullMoon(1)),
         Unit(262, "呪詛師", 4, 2, 4, "【夜(相手のユニットすべてを-1/-1する)】", new WeakenEnemiesAtNight(1)),
-        Unit(263, "夜の王", 7, 3, 7, "プレイ時、両隣の列の空いている前衛に、1/1の蝙蝠トークンを1体ずつ出す。ユニットが破壊されるたび、+1/+1する。", new FlankTokensOnPlay(BatToken), new GrowOnAnyDeath(1)),
+        Unit(263, "夜の王", 7, 5, 6, "プレイ時、両隣の列の空いている前衛に、1/1の蝙蝠トークンを1体ずつ出す。ユニットが破壊されるたび、+1/+1する。", new FlankTokensOnPlay(BatToken), new GrowOnAnyDeath(1)),
         Unit(264, "亡霊", 2, 2, 3, "自分のターンの間、攻撃されない。", new SafeOnOwnTurnAbility()),
         // 狩人
         Unit(256, "祓魔師", 4, 4, 4, "戦闘で破壊したユニットを消滅させる。", new VanishCombatKills()),

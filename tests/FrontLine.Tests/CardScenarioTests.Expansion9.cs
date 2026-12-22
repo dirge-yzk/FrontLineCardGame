@@ -470,15 +470,15 @@ public partial class CardScenarioTests
         var king = g.At(0, Row.Front, 0)!;
         Assert.Same(CardPool.BatToken, g.At(0, Row.Front, -1)!.Card);
         Assert.Same(taken, g.At(0, Row.Front, 1));
-        Assert.Equal((3, 7), (king.Atk, king.Hp));
+        Assert.Equal((5, 6), (king.Atk, king.Hp));
         Put(g, 1, Row.Front, 3, V(1, 1, 1));
         Cast(g, 0, 59, Target.Slot(Row.Front, 3)); // 相手のユニット
-        Assert.Equal((4, 8), (king.Atk, king.Hp));
+        Assert.Equal((6, 7), (king.Atk, king.Hp));
         g.Kill(new Pos(0, Row.Front, 1)); // 自分のユニット
-        Assert.Equal((5, 9), (king.Atk, king.Hp));
+        Assert.Equal((7, 8), (king.Atk, king.Hp));
         Freeze(g, king);
         g.Kill(new Pos(0, Row.Front, -1));
-        Assert.Equal(5, king.Atk);
+        Assert.Equal(7, king.Atk);
     }
 
     // 夜の王: 夜の蝙蝠が倒れ、出たトークンも倒れれば、2回育つ。同じラウンドに自分も倒れるなら育たない
@@ -491,7 +491,7 @@ public partial class CardScenarioTests
         Put(g, 0, Row.Front, 0, Card.Unit("二段（試験用）", 4, 3, 9, Keyword.DoubleStrike));
         g.Battle(0);
         Assert.Null(g.At(1, Row.Front, 0));
-        Assert.Equal((5, 9), (king.Atk, king.Hp));
+        Assert.Equal((7, 8), (king.Atk, king.Hp));
 
         var h = NewGame();
         Put(h, 1, Row.Front, 0, Get(263));
