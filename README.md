@@ -39,6 +39,7 @@ dotnet run -c Release --project src/FrontLine.Sim -- match デッキA.txt デッ
 dotnet run -c Release --project src/FrontLine.Sim -- bench        # 速さ
 dotnet run -c Release --project src/FrontLine.Sim -- fingerprint 6000   # 動きの指紋。整理の前と後で同じなら、動きは変わっていない
 dotnet run -c Release --project src/FrontLine.Sim -- cards     # 今のカードの一覧
+dotnet run -c Release --project src/FrontLine.Sim -- theme-check   # 手で組んだ極端なデッキ（results/theme-decks）をサンプルデッキと戦わせる（約3分）。表は results/theme-decks/README.md
 ```
 
 - 速さの目安（16スレッド）：読みのあるAI同士で約2000〜3000試合/秒（拡張6までのプール）。card-value の20万試合は約1分半
