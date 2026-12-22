@@ -65,6 +65,7 @@ if (args.FirstOrDefault(x => x.StartsWith("--ai=")) is { } aiArg)
 return args.Length == 0 ? Usage() : args[0] switch
 {
     "balance" => Balance.Run(args[1..]),
+    "theme-check" => ThemeCheck.Run(args[1..]),
     "card-value" => CardValue.Run(args[1..]),
     "card-lens" => CardLens.Run(args[1..]),
     "deck-search" => DeckSearch.Run(args[1..]),
@@ -99,6 +100,8 @@ static int Usage()
               強いマナカーブ（コストごとの枚数）を山登りで探す
           meta [山登りの数=24] [手数=150] [種=1] [価値=results/card_value.json] [出力フォルダ=results/meta]
               強いデッキをたくさん探し、測り直し・総当たり・カードの採用と抜いたときの影響をまとめる
+          theme-check [試合数=9000] [種=1] [filter=名前の一部]
+              手で組んだ極端なデッキ（results/theme-decks）を、サンプルデッキと戦わせる（約3分）。カードを直した後の定期の確認に使う
           match <デッキA> <デッキB> [試合数=2000] [種=1]
               2つのデッキを先手・後手半分ずつで戦わせる（デッキのファイルは1行に「枚数 No 名前」。名前は読まない）
           bench [試合数=2000]

@@ -29,7 +29,7 @@ public partial class CardScenarioTests
         FieldSpell(g, 0, 68);
         FieldSpell(g, 1, 59); // 相手のスペルは数えない
         Cast(g, 0, 78, Target.None);
-        Assert.Equal(20 - 5, g.Life[1]); // 3 + 他のスペル2枚
+        Assert.Equal(20 - 7, g.Life[1]); // 3 + 2×他のスペル2枚
         Assert.Equal(3, g.OwnSpellsOnField(0)); // 大爆発自身も場に残る
     }
 
@@ -43,7 +43,7 @@ public partial class CardScenarioTests
         Assert.Contains(Target.Slot(Row.Rear, 0), g.Targets(0, Get(78)));
         FieldSpell(g, 0, 62);
         Cast(g, 0, 78, Target.Slot(Row.Rear, 0));
-        Assert.Equal(9 - 4, e.Hp);
+        Assert.Equal(9 - 5, e.Hp);
         Assert.Equal(20, g.Life[1]);
     }
 
