@@ -34,6 +34,14 @@ public partial class Main
             _GuiInput(mouse);
         }
         try{
+            log.Clear();
+            const string longEntry="あなた：離反工作 でマナチャージ（+1）。続けて山札からカードを1枚引いた。";
+            AddLog(longEntry);
+            Check(log.Count>1&&string.Concat(log)==longEntry,"wrap long battle log without truncation");
+            Check(log.All(s=>LineWidth(s,LogFontSize)<=LogPanel.Size.X-2*LogPadding),"battle log width");
+            for(int i=0;i<=LogRows;i++)AddLog(i.ToString());
+            Check(log.Count==LogRows&&log[0]=="1"&&log[^1]==LogRows.ToString(),"fixed log keeps latest lines");
+            log.Clear();
             Check(EffectLines(byNo[84].Effect,16).Length>1,"吸魂 wraps in detail");
             float CheckLines(string text,int size){
                 var lines=EffectLines(text,size);
@@ -93,18 +101,22 @@ public partial class Main
             Check(matchOffsets[Human]==0&&humanPreview!=PreviewDeck(Human)&&cpuPreview==PreviewDeck(Npc),"independent reroll");
             StartMatch();
             CheckMatchDecks();
-            Check(ManaBreakdown(new TurnStarted(2,1,9){FieldMana=4},Rules.Current)=="場 4 + 3 +2","mana bonus");
             Check(byNo.Values.Where(c=>c.E.Set==3).Select(c=>c.Art).Order().SequenceEqual(Enumerable.Range(101,17)),"third set art");
             Check(byNo.Values.Where(c=>c.E.Set==4).Select(c=>c.Art).Order().SequenceEqual(Enumerable.Range(118,18)),"fourth set art");
             Check(byNo.Values.Where(c=>c.E.Set==5&&c.No is not (196 or 242)).OrderBy(c=>c.No).Select(c=>c.Art).SequenceEqual(Enumerable.Range(136,16).Where(a=>a!=138)),"fifth set art without market");
+            Check(!byNo.ContainsKey(196)&&!byNo.ContainsKey(153),"preparation and market retired");
             Check(cards.All(c=>c.No is not (143 or 146)),"fourth set tokens cannot be drafted");
             Check(byNo.Values.Count(c=>c.E.Set==6&&!c.Token)==16&&cards.All(c=>c.No!=194),"sixth set cards without mirror image");
+            Check(byNo.Values.Where(c=>c.E.Set==6).OrderBy(c=>c.No).Select(c=>c.Art).SequenceEqual(Enumerable.Range(152,17)),"sixth set art including mirror image");
+            Check(byNo.Values.Where(c=>c.E.Set==7).OrderBy(c=>c.No).Select(c=>c.Art).SequenceEqual(Enumerable.Range(223,19)),"seventh set art including three tokens");
+            Check(HelpFor(byNo[181]).Any(k=>k.Name=="成長")&&HelpFor(byNo[194]).Any(k=>k.Name=="能力なし"),"sixth set keyword help");
             SetPage(Page.Deck);
             Check(PackLabel(cardSets[setIndex])=="全て"&&cards.All(InPack),"all playable cards");
             ChangeSet(-1);
             Check(cardSets[setIndex]==8&&cards.Count(InPack)==VisibleCards,"eighth set in deck editor");
             ChangeSet(-1);
             Check(cardSets[setIndex]==7&&cards.Count(InPack)==VisibleCards,"seventh set in deck editor");
+            Check(cards.Where(InPack).All(c=>!c.Token),"seventh set tokens cannot be drafted");
             ChangeSet(-1);
             Check(cardSets[setIndex]==6&&cards.Count(InPack)==VisibleCards,"sixth set in deck editor");
             ChangeSet(-1);
@@ -134,7 +146,42 @@ public partial class Main
             Check(HelpFor(byNo[95]).Single().Name=="道連れ"&&HelpFor(byNo[97]).Single().Name=="先制攻撃","granted keywords");
             matchDecks[Human]=0;
             deckSelect.Select(0);
+            // 先制攻撃で片側が退場し、隣の列では通常攻撃で相打ちになる。
+            var clash=Setup();
+            clash.Put(Human,Row.Front,0,new Unit(byNo[110].E,4,Human,0));
+            clash.Put(Npc,Row.Front,0,new Unit(byNo[4].E,4,Npc,0));
+            clash.Put(Human,Row.Front,1,new Unit(byNo[4].E,4,Human,0));
+            clash.Put(Npc,Row.Front,1,new Unit(byNo[4].E,4,Npc,0));
+            Refresh();
+            LayoutBoard();
+            clash.Battle(Human);
+            StartPlayback();
+            NextBeat();
+            Check(PlaybackPhase=="先制攻撃ラウンド"&&view!.Units.Count==4&&arrows.Single().To==new Pos(Npc,Row.Front,0),"first strike before removal");
+            var defeated=view!.Units.Single(u=>u.Hp<=0);
+            _Process(.05);
+            Check(UnitRect(defeated).Position!=Slot(0,-1).Position,"hit shake");
+            var shaken=UnitRect(defeated);
+            Check(shaken.Size.X==shaken.Size.Y&&shaken.Encloses(CostRect(shaken,boardZoom,true).Grow(1)),"board cost inside square during hit");
+            Check(PhaseBox.Position.X>ProfileArea(Npc).End.X&&PhaseBox.End.Y<Slot(0,-2).Position.Y,"phase at top right");
+            NextBeat();
+            Check(view.Units.Count==3&&arrows.Count==0,"first strike cleanup");
+            NextBeat();
+            Check(PlaybackPhase=="通常攻撃ラウンド"&&arrows.Count==2&&damage.Count==2&&view.Units.Count(u=>u.Hp<=0)==2,"simultaneous attacks");
+            NextBeat();
+            Check(view.Units.Count==1&&arrows.Count==0,"normal attack cleanup");
+            NextBeat();
+            Check(!Playing&&view!.Units.Count==1,"battle playback complete");
+            var gust=Setup(199);
+            gust.Put(Npc,Row.Front,0,new Unit(byNo[2].E,4,1,0));
+            Refresh();
+            BeginDrag(0);
+            Check(drops.Count==1&&drops[0].Area.HasPoint(Slot(0,-1).GetCenter()),"gust targets enemy front");
+            Release(Slot(0,-1).GetCenter());
+            Check(gust.At(Npc,Row.Front,0)==null&&gust.At(Npc,Row.Rear,0)!=null,"gust pushes enemy to rear");
+            Check(arrows.Single() is {Move:true,From.Row:Row.Front,To: {Row:Row.Rear}},"push arrow");
             var g=Setup(2,59,61,62);
+            Check(HandRect(0).Encloses(CostRect(HandRect(0),1,false).Grow(1)),"hand cost inside card");
             BeginDrag(0);
             Check(drops.Count==1,"opening target count"); // 空の盤面では列0の前衛だけ（後衛の制限 2026-12-21）
             Release(new(10,10));
@@ -152,9 +199,10 @@ public partial class Main
                 var first=SpellRect(Human,0,count);
                 var last=SpellRect(Human,count-1,count);
                 var enemy=SpellRect(Npc,0,count);
-                Check(first.Position.Y>Slot(0,2).End.Y&&first.End.Y<HandRect(0).Position.Y-10,"spell row above hand");
-                Check(enemy.End.Y<Slot(0,-2).Position.Y&&enemy.Position.Y>153,"spell row below banner");
-                Check(first.Position.X>260&&last.End.X<1100&&Mathf.IsEqualApprox(first.Position.X+last.End.X,1440),"centered spells");
+                Check(first.Position.Y>Slot(0,2).End.Y&&first.End.Y<ProfileArea(Human).Position.Y,"spell row above player");
+                Check(ProfileArea(Human).End.Y<HandRect(0).Position.Y-10,"player above raised hand");
+                Check(enemy.End.Y<Slot(0,-2).Position.Y&&enemy.Position.Y-12>ProfileArea(Npc).End.Y,"spell row below NPC");
+                Check(first.Position.X>260&&last.End.X<LogPanel.Position.X&&Mathf.IsEqualApprox(first.Position.X+last.End.X,1440),"centered spells clear of log");
                 if(count>1)Check(first.End.X<SpellRect(Human,1,count).Position.X,"separate spells");
             }
             g.Put(1,Row.Front,0,new Unit(byNo[24].E,4,1,0)); // 英雄 2/4（針鼠は【装甲:1】で雷撃が足りない）
@@ -164,10 +212,10 @@ public partial class Main
             Check(g.At(1,Row.Front,0)!.Hp==4,"wrong side");
             BeginDrag(0);
             Release(Slot(0,-1).GetCenter());
-            Check(g.At(1,Row.Front,0)==null&&hitPositions.Count==1,"lethal damage location");
+            Check(g.At(1,Row.Front,0)==null&&hitPositions.Count==1&&view!.Units.All(u=>u.Owner!=Npc),"spell removes target immediately");
             Check(damageTime>0&&DamageText(damage.Values.Single())=="-4"&&DamageText(-2)=="+2","signed damage");
             _Process(2);
-            Check(damage.Count==0,"damage timeout");
+            Check(damage.Count==0&&hitPositions.Count==0,"damage timeout");
             g.Put(1,Row.Front,0,new Unit(byNo[2].E,1,1,0));
             Refresh();
             BeginDrag(0);
@@ -188,8 +236,8 @@ public partial class Main
             Check(page==Page.Battle&&Playing&&session!.Game==g,"rules resume");
             bool npc=false,battle=false,hit=false;
             for(int i=0;i<100&&Playing;i++){
-                npc|=banner.StartsWith("NPC　");
-                battle|=banner=="NPCの戦闘フェイズ";
+                npc|=PlaybackPhase=="NPCのターン"&&inspect!=null;
+                battle|=PlaybackPhase=="戦闘フェイズ"&&view!.CurrentPlayer==Npc;
                 hit|=damage.Count>0;
                 _Process(2);
             }
@@ -197,22 +245,32 @@ public partial class Main
             Setup(59);
             _Process(10);
             Check(!Playing&&view!.Turn==1,"no legal target waits");
-            EndPlay();SkipPlayback();
-            Check(!Playing&&view!.Turn==3,"skip");
+            EndPlay();
+            for(int i=0;i<100&&Playing;i++)_Process(2);
+            Check(!Playing&&view!.Turn==3,"return to player after playback");
             Setup(33,2,62);
             BeginDrag(0);
             Release(Slot(0,1).GetCenter());
             Check(pendingTarget==null&&view!.Hand.Count==0&&view.Units.Single().Atk==byNo[33].Atk+2,"random discard and growth");
             _Process(10);
             Check(view!.Units.Count==1&&!Playing&&view.Turn==1,"discard complete");
-            g=Setup(2,2);
+            g=Setup(2,219,59);
             int manaBefore=session!.Mana;
-            ToggleCharge();
-            Check(charging,"charge mode");
+            Press(MouseButton.Left,HandRect(2).GetCenter());
+            Check(CanDropMana&&drops.Count==0,"charge spell without target");
+            Release(ManaCenter+new Vector2(70,70)); // 旧矩形の内側でも外周円の外ならキャンセル
+            Check(g.Hand[0].Count==3&&g.Grave[0].Count==0,"outside mana cancels");
             Press(MouseButton.Left,HandRect(1).GetCenter());
-            Check(!charging&&session!.Mana==manaBefore+1&&g.Hand[0].Count==1&&g.Grave[0].Count==1&&!session.CanCharge,"mana charge once per turn");
-            ToggleCharge();
-            Check(!charging,"no second charge");
+            Check(CanDropMana&&drops.Count==0,"charge unaffordable card without placement highlights");
+            Press(MouseButton.Right,ManaCenter);
+            Check(!Dragging&&session.Mana==manaBefore,"cancel over mana");
+            Press(MouseButton.Left,HandRect(1).GetCenter());
+            Release(ManaCenter+new Vector2(0,ManaDropRadius-1)); // 外周円の内側、マナの輪の外
+            Check(!Dragging&&session.Mana==manaBefore+1&&g.Hand[0].Count==2&&g.Grave[0].Single().No==219&&!session.CanCharge,"charge selected card");
+            Press(MouseButton.Left,HandRect(0).GetCenter());
+            Check(!CanDropMana&&drops.Count>0,"can still play after charge");
+            Release(ManaCenter);
+            Check(session.Mana==manaBefore+1&&g.Hand[0].Count==2,"no second charge");
             g=Setup(33,2,2,2,2,2,2,2,2,2,2,2,14);
             var left=new Vector2(350,800);
             var right=new Vector2(1090,800);
@@ -246,6 +304,38 @@ public partial class Main
                     }
                 }
                 Check(view!.IsOver&&!Playing&&session!.Phase==SessionPhase.Over,$"game {seed}");
+            }
+            SetPage(Page.Deck);
+            string originalFolder=deckFolder;
+            var temp=Directory.CreateTempSubdirectory("BattleLine-decks-");
+            try{
+                deckFolder=temp.FullName;
+                NewDeck();
+                int draft=deckSelect.Selected;
+                var cat=byNo[3];
+                for(int i=0;i<30;i++)Adjust(cat,1);
+                SaveDeck(false);
+                Check(deckNotice=="保存しました"&&ReadyToPlay(draft)&&lists[draft][cat]==30,"save 30 cards");
+                Adjust(cat,1);
+                Check(picks[cat]==31&&deckNotice==""&&lists[draft][cat]==30,"draft above limit");
+                int beforeCopy=lists.Count;
+                SaveDeck(false);
+                SaveDeck(true);
+                Check(deckNotice==""&&lists.Count==beforeCopy&&lists[draft][cat]==30&&temp.GetFiles().Length==1,"reject both saves above limit");
+                Adjust(cat,-1);
+                Adjust(cat,-1);
+                SaveDeck(true);
+                int copy=deckSelect.Selected;
+                Check(copy!=draft&&deckNotice=="保存しました"&&lists[copy][cat]==29,"save as");
+                Adjust(cat,-1);
+                SaveDeck(false);
+                lists[copy].Clear();
+                lists[draft].Clear();
+                LoadDecks();
+                Check(lists[copy][cat]==28&&lists[draft][cat]==30,"restore saved decks");
+            }finally{
+                deckFolder=originalFolder;
+                temp.Delete(true);
             }
             GD.Print("Play checks passed");
             GetTree().Quit();

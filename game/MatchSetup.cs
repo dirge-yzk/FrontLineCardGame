@@ -27,9 +27,10 @@ public partial class Main
         foreach(int player in new[]{Human,Npc}){
             var selector=matchSelectors[player];
             selector.Clear();
-            selector.AddItem("ランダム");
-            for(int i=0;i<deckSelect.ItemCount;i++)selector.AddItem(deckSelect.GetItemText(i));
-            selector.Select(matchDecks[player]+1);
+            selector.AddItem("ランダム",0);
+            for(int i=0;i<deckSelect.ItemCount;i++)
+                if(!unsavedDecks.Contains(i))selector.AddItem(deckSelect.GetItemText(i),i+1);
+            selector.Select(selector.GetItemIndex(matchDecks[player]+1));
             PreparePreview(player);
         }
     }

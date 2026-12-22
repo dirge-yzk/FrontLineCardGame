@@ -10,11 +10,26 @@ public partial class Main
     readonly int[] faceLoss=new int[2];
     readonly HashSet<int> highlighted=new();
     double wait,damageTime;
+    float beatAge;
     readonly Dictionary<int,Pos> hitPositions=new();
+    // 本体ダメージが攻撃元の退場後に通知される場合も、矢印の始点だけは残す。
+    readonly Dictionary<int,Pos> attackOrigins=new();
+    readonly record struct BattleArrow(Pos From,Pos? To,int? Player=null,bool Move=false);
+    readonly HashSet<BattleArrow> arrows=new();
     bool Playing {get;set;}
+    int? battleRound;
+    string PlaybackPhase=>battleRound switch{
+        1=>"先制攻撃ラウンド",
+        2=>"通常攻撃ラウンド",
+        0=>"戦闘フェイズ",
+        _=>$"{Who(view!.CurrentPlayer)}のターン"
+    };
     string banner="";
 
     void ClearHighlights(){
+        beatAge=0;
+        hitPositions.Clear();
+        arrows.Clear();
         highlighted.Clear();
         damage.Clear();
         Array.Clear(faceLoss);
@@ -23,8 +38,9 @@ public partial class Main
 
     void ResetPlayback(){
         Playing=false;
+        battleRound=null;
         damageTime=0;
-        hitPositions.Clear();
+        attackOrigins.Clear();
         wait=0;
         eventsToShow.Clear();
         ClearHighlights();
@@ -38,15 +54,12 @@ public partial class Main
         NextBeat();
     }
 
-    void SkipPlayback(){
-        while(eventsToShow.TryDequeue(out var e))Log(e);
-        ResetPlayback();
-        inspect=null;
-        Refresh();
-    }
-
     public override void _Process(double delta){
         if(page!=Page.Battle||menu||view is null||session is null)return;
+        if(beatAge<.32f&&(damage.Count>0||faceLoss.Sum()>0)){
+            beatAge+=(float)delta;
+            QueueRedraw();
+        }
         if(Playing){
             wait-=delta;
             if(wait<=0)NextBeat();
@@ -54,7 +67,6 @@ public partial class Main
             damageTime-=delta;
             if(damageTime<=0){
                 ClearHighlights();
-                hitPositions.Clear();
                 QueueRedraw();
             }
         }
@@ -94,7 +106,9 @@ public partial class Main
             QueueRedraw();
             return;
         }
-        SkipPlayback();
+        ResetPlayback();
+        inspect=null;
+        Refresh();
     }
 
     double ApplyEvent(GameEvent e){
@@ -106,7 +120,6 @@ public partial class Main
             case TurnStarted t:
                 inspect=null;
                 view=v with {Turn=t.Turn,CurrentPlayer=t.Player,Mana=t.Mana};
-                banner=$"第 {t.Turn} ターン　{Who(t.Player)}";
                 return .65;
             case CardDrawn d:
                 v.DeckCount[d.Player]--;
@@ -118,9 +131,9 @@ public partial class Main
                 view=v with {Mana=Math.Max(0,v.Mana-p.Cost)};
                 if(p.Card.IsSpell)view=view with {Spells=[..v.Spells,new SpellView(p.Player,p.Card)]};
                 inspect=CardOf(p.Card);
-                banner=$"{Who(p.Player)}　{p.Card.Name}";
+                banner=p.Card.Name;
                 if(p.Card.IsSpell&&p.Target.Kind==TargetKind.Slot){
-                    int side=p.Card.Spell!.Target==FrontLine.Core.Cards.TargetRule.OwnUnit?p.Player:1-p.Player;
+                    int side=p.Card.Spell!.Target is FrontLine.Core.Cards.TargetRule.OwnUnit or FrontLine.Core.Cards.TargetRule.OwnEmptyFront?p.Player:1-p.Player;
                     var unit=v.Units.FirstOrDefault(u=>u.Pos==new Pos(side,p.Target.Row,p.Target.Col));
                     if(unit!=null)highlighted.Add(unit.Id);
                 }
@@ -140,24 +153,29 @@ public partial class Main
                 highlighted.Add(a.UnitId);
                 banner=$"{a.Card.Name}　配置";
                 return .55;
-            case BattleStarted b:
+            case BattleStarted:
+                foreach(var u in v.Units)attackOrigins[u.Id]=u.Pos;
                 inspect=null;
-                banner=$"{Who(b.Player)}の戦闘フェイズ";
+                battleRound=0;
                 return .85;
+            case BattleEnded:
+                battleRound=null;
+                attackOrigins.Clear();
+                break;
             case UnitStats s:
                 Change(s.UnitId,u=>u with {Atk=s.Atk,Hp=s.Hp,MaxHp=s.MaxHp});
                 break;
             case UnitDamaged d:
+                ShowHit(d);
                 Change(d.UnitId,u=>u with {Hp=d.Hp});
-                damage[d.UnitId]=damage.GetValueOrDefault(d.UnitId)+d.Amount;
-                if(d.SourceId is int source)highlighted.Add(source);
-                banner=HitLabel(d.Group);
+                if(d.Group>0)battleRound=d.Group;
+                else banner="ダメージ";
                 return .95;
             case FaceDamaged f:
                 v.Life[f.Player]=f.Life;
-                faceLoss[f.Player]+=f.Amount;
-                if(f.SourceId is int attacker)highlighted.Add(attacker);
-                banner=f.Group>0?HitLabel(f.Group):$"{Who(f.Player)}にダメージ";
+                ShowFaceHit(f);
+                if(f.Group>0)battleRound=f.Group;
+                else banner=$"{Who(f.Player)}にダメージ";
                 return .95;
             case FaceHealed f:
                 v.Life[f.Player]=f.Life;
@@ -170,14 +188,16 @@ public partial class Main
                 return .6;
             case UnitStatusAdded st:
                 highlighted.Add(st.UnitId);
-                banner=st.Status switch {"Frozen"=>"凍結","Growth"=>"成長","Armor"=>"装甲","Regen"=>"再生","Plague"=>"衰弱","Retreat"=>"撤退",_=>"道連れ"};
+                banner=st.Status switch {"Frozen"=>"凍結","Held"=>"攻撃不可","Growth"=>"成長","Armor"=>"装甲","Regen"=>"再生","Plague"=>"衰弱","Retreat"=>"撤退",_=>"道連れ"};
                 return .5;
             case UnitPoisoned p:
+                AttackArrow(p.PoisonerId,v.Units.FirstOrDefault(u=>u.Id==p.UnitId)?.Pos);
                 Change(p.UnitId,u=>u with {Hp=0});
                 highlighted.Add(p.UnitId);
                 banner="道連れ";
                 return .65;
             case UnitDestroyed d:
+                // 各ラウンドの退場はエンジンの通知に従う。耐久だけでは退場を決めない。
                 var gone=v.Units.FirstOrDefault(u=>u.Id==d.UnitId);
                 view=v with {Units=v.Units.Where(u=>u.Id!=d.UnitId).ToArray()};
                 if(d.ToHand&&gone!=null){
@@ -188,9 +208,9 @@ public partial class Main
                 return .45;
             case UnitMoved m:
                 Change(m.UnitId,u=>u with {Pos=m.To});
-                highlighted.Add(m.UnitId);
+                ShowMove(m);
                 banner=m.From.Player!=m.To.Player?"寝返り":m.To.Row==Row.Front?"前進":"移動";
-                return .5;
+                return .8;
             case UnitAuraChanged a:
                 Change(a.UnitId,u=>u with {Hp=a.Hp,MaxHp=u.MaxHp+a.HpDelta});
                 break;
@@ -208,6 +228,10 @@ public partial class Main
                 var spells=v.Spells.ToList();
                 spells.Remove(new SpellView(s.Owner,s.Card));
                 view=v with {Spells=spells};
+                if(s.Card.Spell!.Persistent)view.Counters[s.Owner]=0;
+                break;
+            case CountersChanged cc:
+                v.Counters[cc.Player]=cc.Count;
                 break;
             case DeckedOutEvent:
                 banner="山札切れ";
@@ -216,50 +240,113 @@ public partial class Main
                 v.HandCount[m.Player]--;
                 if(m.Player==Human){
                     var hand=v.Hand.ToList();hand.Remove(m.Card);
-                    view=v with {Hand=hand};
+                    v=v with {Hand=hand};
                 }
-                view=view with {Mana=view.Mana+m.Card.ChargeMana};
+                view=v with {Mana=v.Mana+m.Card.ChargeMana};
                 banner="マナチャージ";
                 return .4;
         }
         return 0;
     }
 
-    static string HitLabel(int group)=>group switch{
-        1=>"先制攻撃",2=>"攻撃",_=>"ダメージ"
-    };
+    void AttackArrow(int? source,Pos? to,int? player=null){
+        if(source is not int id||to==null&&player==null)return;
+        var unit=view!.Units.FirstOrDefault(u=>u.Id==id);
+        if(unit==null&&!attackOrigins.ContainsKey(id))return;
+        var from=unit?.Pos??attackOrigins[id];
+        if(from==to)return;
+        highlighted.Add(id);
+        arrows.Add(new(from,to,player));
+    }
 
-    // Human plays update the snapshot immediately. Keep the old slot for lethal hits.
+    void ShowHit(UnitDamaged d){
+        damage[d.UnitId]=damage.GetValueOrDefault(d.UnitId)+d.Amount;
+        AttackArrow(d.SourceId,view!.Units.FirstOrDefault(u=>u.Id==d.UnitId)?.Pos);
+    }
+
+    void ShowFaceHit(FaceDamaged f){
+        faceLoss[f.Player]+=f.Amount;
+        AttackArrow(f.SourceId,null,f.Player);
+    }
+
+    void ShowMove(UnitMoved m){
+        if(attackOrigins.ContainsKey(m.UnitId))attackOrigins[m.UnitId]=m.To;
+        highlighted.Add(m.UnitId);
+        arrows.Add(new(m.From,m.To,Move:true));
+    }
+
+    // 自分のスペルは即時に反映し、退場した場所にもダメージの数字だけを残す。
     void ShowPlayDamage(GameEvent e){
-        if(e is UnitDamaged d){
-            damage[d.UnitId]=damage.GetValueOrDefault(d.UnitId)+d.Amount;
-            var target=view!.Units.FirstOrDefault(u=>u.Id==d.UnitId);
-            if(target!=null)hitPositions[d.UnitId]=target.Pos;
-        }else if(e is FaceDamaged f)faceLoss[f.Player]+=f.Amount;
-        else return;
+        switch(e){
+            case UnitDamaged d:
+                ShowHit(d);
+                var target=view!.Units.FirstOrDefault(u=>u.Id==d.UnitId);
+                if(target!=null)hitPositions[d.UnitId]=target.Pos;
+                break;
+            case FaceDamaged f: ShowFaceHit(f);break;
+            case UnitMoved m: ShowMove(m);break;
+            default:return;
+        }
         damageTime=.95;
     }
 
     static string DamageText(int amount)=>amount<0?$"+{-amount}":$"-{amount}";
 
-    void DrawPlayback(){
-        if(Playing){
-            var strip=Box(475,89,490,50);
-            Fill(strip,"16110eee");Edge(strip,Gold);
-            Center(banner,strip,22);
+    Rect2 UnitRect(UnitView u){
+        var r=Slot(u.Pos.Col,Lane(u.Pos));
+        if(damage.GetValueOrDefault(u.Id)>0&&beatAge<.32f){
+            float phase=beatAge*85;
+            r.Position+=new Vector2(Mathf.Sin(phase)*8,Mathf.Sin(phase*1.6f)*3)
+                *(1-beatAge/.32f)*boardZoom;
         }
-        void Number(Vector2 center,int amount){
-            var r=Box(center.X-28,center.Y-17,56,34);
-            Fill(r,amount<0?"17432bef":"701d18f5");
-            Center(DamageText(amount),r,23);
+        return r;
+    }
+
+    void DrawArrow(BattleArrow arrow){
+        Vector2 At(Pos pos)=>Slot(pos.Col,Lane(pos)).GetCenter();
+        var from=At(arrow.From);
+        var to=arrow.To is Pos pos?At(pos):ProfileCenter(arrow.Player!.Value);
+        var direction=(to-from).Normalized();
+        var normal=new Vector2(-direction.Y,direction.X);
+        float scale=Math.Min(1,boardZoom/.7f);
+        // 同じ列での相互攻撃や位置交換は、往路と復路をずらす。
+        bool both=arrow.To is Pos target&&arrows.Any(a=>a.From==target&&a.To==arrow.From);
+        var offset=normal*(both?10*scale:0);
+        float inset=from.DistanceTo(to)>145*boardZoom?53:34;
+        var start=from+offset+direction*(arrow.Move&&!both?0:inset*boardZoom);
+        var tip=to+offset-direction*(arrow.Player!=null?36:inset*boardZoom);
+        var color=C(arrow.Move?"6bfff1":"ffab40");
+        var shadow=C("25140d");
+        var head=tip-direction*17*scale;
+        var wing=normal*10*scale;
+        DrawLine(start,head,shadow,10*scale,true);
+        DrawCircle(start,6*scale,shadow);
+        DrawColoredPolygon([tip+direction*4*scale,head+wing*1.45f-direction*2*scale,head-wing*1.45f-direction*2*scale],shadow);
+        DrawLine(start,head,color,5*scale,true);
+        DrawCircle(start,3.5f*scale,color);
+        DrawColoredPolygon([tip,head+wing,head-wing],color);
+    }
+
+    void DrawPlayback(){
+        void Number(Vector2 center,int amount,float scale){
+            var r=Box(center.X-28*scale,center.Y-17*scale,56*scale,34*scale);
+            Fill(r,amount<0?"17432bf5":"881f17fa");
+            Edge(r,amount<0?"88dfad":Red);
+            Center(DamageText(amount),r,Math.Max(1,(int)(23*scale)));
         }
         foreach(var u in view!.Units){
-            var r=Slot(u.Pos.Col,Lane(u.Pos));
-            if(highlighted.Contains(u.Id))Edge(r.Grow(3),Gold,3);
-            if(damage.TryGetValue(u.Id,out var amount))Number(r.GetCenter(),amount);
+            var r=UnitRect(u);
+            if(damage.GetValueOrDefault(u.Id)>0){
+                Fill(r,beatAge<.12f?"ff4d3955":"ff4d3915");
+                Edge(r.Grow(2),"ff715b",3);
+            }else if(highlighted.Contains(u.Id))Edge(r.Grow(2),Gold,3);
         }
+        foreach(var arrow in arrows)DrawArrow(arrow);
+        foreach(var u in view.Units)
+            if(damage.TryGetValue(u.Id,out var amount))
+                Number(Slot(u.Pos.Col,Lane(u.Pos)).GetCenter(),amount,Math.Min(1,boardZoom/.8f));
         foreach(var (id,pos) in hitPositions)
-            if(!view.Units.Any(u=>u.Id==id))Number(Slot(pos.Col,Lane(pos)).GetCenter(),damage[id]);
-        for(int p=0;p<2;p++)if(faceLoss[p]>0)Number(new(80,p==Human?801:157),faceLoss[p]);
+            if(!view.Units.Any(u=>u.Id==id))Number(Slot(pos.Col,Lane(pos)).GetCenter(),damage[id],Math.Min(1,boardZoom/.8f));
+        for(int p=0;p<2;p++)if(faceLoss[p]>0)Number(ProfileCenter(p),faceLoss[p],1.1f);
     }
 }

@@ -1,9 +1,21 @@
 using Godot;
+using System.Text.Json;
 using FrontLine.Core.Cards;
 using ECard = FrontLine.Core.Cards.Card;
 
 public partial class Main
 {
+    // cards-15～19 の左上から行順。0 は未使用の枠。
+    static readonly int[] RevisedSlots=[
+        0,29,80,161, 25,24,68,82, 0,0,133,152, 173,174,176,177,
+        78,88,102,27, 0,167,108,109, 168,187,41,97, 105,158,0,183,
+        0,0,141, 71,94,130, 0,0,0,
+        79,121,113, 0,0,0, 110,119,192,
+        52,156, 169,0
+    ];
+    static readonly Dictionary<int,int> RevisedArt=RevisedSlots
+        .Select((no,i)=>(no,index:169+i)).Where(x=>x.no!=0).ToDictionary(x=>x.no,x=>x.index);
+    static readonly int[] RevisedCardNos=RevisedSlots.Where(no=>no!=0).ToArray();
     /// <summary>画面で使うカード。中身はエンジンのカード（CardPool）。1枚のエンジンのカードに1つ</summary>
     sealed record Card(ECard E)
     {
@@ -17,7 +29,7 @@ public partial class Main
         public bool Vanilla=>E.IsVanilla;
         public bool Token=>E.IsToken;
         public string Name=>Key;
-        public string Title=>Vanilla?$"{Name} {Atk}/{Hp}":Name;
+        public string SearchText=>Vanilla?$"{Name} {Atk}/{Hp} {Effect}":$"{Name} {Effect}";
         public string Effect=>string.IsNullOrEmpty(Text)?"能力なし":Text;
         public string DetailEffect {
             get {
@@ -36,7 +48,7 @@ public partial class Main
         public int Art=>No switch {
             20=>78, // 軍医
             77=>81, // 用心棒
-            >=86 and <=94=>No-4, // 密使～暴君
+            >=86 and <=94=>No-4, // 密使～大悪魔
             100=>91, // 魔術師
             78=>92,79=>93,80=>94,82=>95,84=>96,
             85=>97,95=>98,97=>99,
@@ -56,8 +68,26 @@ public partial class Main
             156=>140,158=>141,159=>142,160=>143,
             161=>144,165=>145,166=>146,167=>147,
             168=>148,169=>149,170=>150,172=>151,
+            // 拡張5「狂気と道化」（cards-13）と鏡像（cards-14）
+            173=>152,174=>153,175=>154,176=>155,
+            177=>156,179=>157,180=>158,181=>159,
+            182=>160,183=>161,184=>162,186=>163,
+            187=>164,188=>165,189=>166,192=>167,
+            194=>168,
+            // 拡張6（cards-20～22）。差し替え後も一覧の順序を維持する。
+            199=>223,200=>224,201=>225,203=>226,204=>227,
+            207=>228,208=>229,209=>230,210=>231,211=>232,
+            212=>233,213=>234,216=>235,217=>236,218=>237,219=>238,
+            220=>239,221=>240,222=>241,
+            // 拡張7「灼熱と氷結」（cards-23、氷7枚と炎9枚）
+            223=>242,225=>243,230=>244,243=>245,
+            248=>246,249=>247,250=>248,231=>249,
+            232=>250,236=>251,239=>252,240=>253,
+            241=>254,244=>255,245=>256,247=>257,
+            // cards-24。火牛、没落、旧カードの事前準備
+            246=>258,242=>259,196=>260,
             _ when E.Set==1=>No,
-            _=>-No // 絵がまだない（拡張5など）。仮の枠にカード番号を出す
+            _=>-No // 未登録のカードは仮の枠にカード番号を出す
         };
     }
     Card[] cards=[];
@@ -65,7 +95,12 @@ public partial class Main
     readonly LineEdit search=new();
     readonly OptionButton deckSelect=new();
     readonly List<Dictionary<Card,int>> lists=[];
-    Dictionary<Card,int> picks=>lists[deckSelect.Selected];
+    readonly List<Dictionary<Card,int>> drafts=[];
+    readonly HashSet<int> unsavedDecks=[];
+    Dictionary<Card,int> picks=>drafts[deckSelect.Selected];
+    string deckNotice="";
+    bool deckError;
+    readonly Godot.Timer noticeTimer=new(){OneShot=true,WaitTime=2.5};
     // デッキのセットのタグ（lists と同じ並び）
     readonly List<string> deckSets=[];
     string pickSet=>deckSets[deckSelect.Selected];
@@ -80,7 +115,7 @@ public partial class Main
         offset=0;
         inspect=cards.FirstOrDefault(c=>InPack(c) && MatchesSearch(c));
     }
-    bool MatchesSearch(Card c)=>(c.Key+c.Title+c.Effect).Contains(search.Text.Trim(),StringComparison.OrdinalIgnoreCase);
+    bool MatchesSearch(Card c)=>c.SearchText.Contains(search.Text.Trim(),StringComparison.OrdinalIgnoreCase);
     void SetupDeck(){
         // Include preview artwork and generated units without changing playable decks.
         byNo=CardPool.Everything.Concat(CardPool.Tokens).Append(CardPool.Archangel)
@@ -106,8 +141,13 @@ public partial class Main
             deckSets.Add(pack<0?set:PackLabel(cardSets[pack]));
             deckSelect.AddItem(file=="sample.txt"?"サンプルデッキ":Path.GetFileNameWithoutExtension(file));
         }
+        if(!OS.GetCmdlineUserArgs().Contains("--check-play")&&!OS.GetCmdlineUserArgs().Contains("--preview"))
+            LoadDecks();
+        foreach(var deck in lists)drafts.Add(new(deck));
+        AddChild(noticeTimer);
+        noticeTimer.Timeout+=()=>{deckNotice="";QueueRedraw();};
         deckSelect.Alignment=HorizontalAlignment.Right;
-        deckSelect.ItemSelected+=_=>{rightOffset=0;QueueRedraw();};
+        deckSelect.ItemSelected+=_=>{rightOffset=0;deckNotice="";QueueRedraw();};
         search.PlaceholderText="カード名・効果を検索";
         search.ClearButtonEnabled=true;
         search.TextChanged+=_=>{ChangeSet(0);QueueRedraw();};
@@ -128,7 +168,7 @@ public partial class Main
             selector.Alignment=deckSelect.Alignment;
             Field(selector,Box(player==Human?120:770,143,550,43));
             selector.ItemSelected+=index=>{
-                matchDecks[player]=(int)index-1;
+                matchDecks[player]=selector.GetItemId((int)index)-1;
                 PreparePreview(player);
                 QueueRedraw();
             };
@@ -141,16 +181,82 @@ public partial class Main
     }
     void Adjust(Card c,int delta){
         int count=picks.GetValueOrDefault(c);
-        if(delta>0&&(picks.Values.Sum()>=30||count>=c.E.MaxCopies))return;
+        if(delta>0&&count+delta>c.E.MaxCopies)return;
+        deckNotice="";
         if(count+delta<=0)picks.Remove(c);
         else picks[c]=count+delta;
     }
-    void AddList(bool copy){
-        deckSets.Add(copy?pickSet:PackLabel(cardSets[setIndex]));
-        lists.Add(copy?new(picks):new());
-        deckSelect.AddItem("デッキ "+lists.Count);
+    string NextDeckName(){
+        int n=lists.Count+1;
+        while(Enumerable.Range(0,lists.Count).Any(i=>deckSelect.GetItemText(i)=="デッキ "+n))n++;
+        return "デッキ "+n;
+    }
+    void AddList(string name,string set,Dictionary<Card,int> deck){
+        deckSets.Add(set);
+        lists.Add(deck);
+        drafts.Add(new(deck));
+        deckSelect.AddItem(name);
         deckSelect.Select(lists.Count-1);
         rightOffset=0;
+        deckNotice="";
+    }
+    void NewDeck(){
+        AddList(NextDeckName(),PackLabel(cardSets[setIndex]),new());
+        unsavedDecks.Add(deckSelect.Selected);
+    }
+    // 同梱デッキは変更せず、同名の保存データを優先する。
+    sealed record DeckData(string Set,Dictionary<int,int> Cards);
+    string deckFolder=ProjectSettings.GlobalizePath("user://decks");
+    void LoadDecks(){
+        if(!Directory.Exists(deckFolder))return;
+        foreach(string file in Directory.GetFiles(deckFolder,"*.json").Order(StringComparer.Ordinal)){
+            try{
+                var data=JsonSerializer.Deserialize<DeckData>(File.ReadAllText(file));
+                if(data?.Cards==null||data.Set==null||data.Cards.Values.Sum(n=>(long)n)>30||
+                    data.Cards.Any(p=>!byNo.TryGetValue(p.Key,out var c)||!cards.Contains(c)||p.Value<1||p.Value>c.E.MaxCopies)){
+                    GD.PushWarning($"読み込めないデッキ: {file}");
+                    continue;
+                }
+                string name=Path.GetFileNameWithoutExtension(file);
+                int i=Enumerable.Range(0,lists.Count).FirstOrDefault(j=>deckSelect.GetItemText(j)==name,-1);
+                var deck=data.Cards.ToDictionary(p=>byNo[p.Key],p=>p.Value);
+                if(i<0){
+                    deckSelect.AddItem(name);
+                    lists.Add(deck);
+                    deckSets.Add(data.Set);
+                }else{
+                    lists[i]=deck;
+                    deckSets[i]=data.Set;
+                }
+            }catch(Exception e) when(e is IOException or UnauthorizedAccessException or JsonException){
+                GD.PushWarning(e.Message);
+            }
+        }
+    }
+    void SaveDeck(bool copy){
+        if(picks.Values.Sum()>30)return;
+        int i=deckSelect.Selected;
+        string name=copy?NextDeckName():deckSelect.GetItemText(i);
+        string path=Path.Combine(deckFolder,name+".json");
+        var data=new DeckData(pickSet,picks.ToDictionary(p=>p.Key.No,p=>p.Value));
+        try{
+            Directory.CreateDirectory(deckFolder);
+            File.WriteAllText(path+".tmp",JsonSerializer.Serialize(data));
+            File.Move(path+".tmp",path,true);
+            if(copy)AddList(name,pickSet,new(picks));
+            else{
+                lists[i]=new(picks);
+                unsavedDecks.Remove(i);
+            }
+            deckError=false;
+            deckNotice="保存しました";
+        }catch(Exception e) when(e is IOException or UnauthorizedAccessException){
+            GD.PushWarning(e.Message);
+            deckError=true;
+            deckNotice="保存できませんでした";
+        }
+        noticeTimer.Start();
+        QueueRedraw();
     }
     void Deck(){
         Fill(Box(0,0,1440,900),"211b16");
@@ -160,11 +266,19 @@ public partial class Main
         Fill(Box(0,77,1440,1),"927451");
         Button(Box(28,17,96,44),"‹　戻る",()=>SetPage(Page.Home));
         Text("デッキ作成",Box(141,0,300,78),23);
-        Button(Box(1060,17,106,44),"新規作成",()=>AddList(false));
-        Button(Box(1182,17,118,44),"別名で保存",()=>AddList(true));
-        Fill(Box(1316,17,96,44),"843929");
-        Edge(Box(1316,17,96,44),Gold);
-        Center("保存",Box(1316,17,96,44));
+        int total=picks.Values.Sum();
+        Button(Box(1060,17,106,44),"新規作成",NewDeck);
+        var copy=Box(1182,17,118,44);
+        var save=Box(1316,17,96,44);
+        if(total>30){
+            Text($"あと{total-30}枚減らすと保存できます",Box(310,0,430,78),18,Red,HorizontalAlignment.Right);
+            Edge(copy,"594832");Center("別名で保存",copy,18,"998e82");
+            Edge(save,"594832");Center("保存",save,18,"998e82");
+        }else{
+            Text(deckNotice,Box(310,0,430,78),18,deckError?Red:"92e3bd",HorizontalAlignment.Right);
+            Button(copy,"別名で保存",()=>SaveDeck(true));
+            Button(save,"保存",()=>SaveDeck(false),true);
+        }
         var available=cards.Where(InPack).ToArray();
         var rows=available.Where(MatchesSearch).ToArray();
         Text("カード一覧",Box(244,78,120,74),21);
@@ -185,7 +299,10 @@ public partial class Main
                 Hit(r,()=>Adjust(c,1),()=>Adjust(c,-1));
             }
             Center(c?.Cost.ToString()??"コスト",Box(245,y,58,h),c==null?15:19,c==null?Gold:Blue,c!=null);
-            Text(c?.Name??"名前",Box(307,y,102,h),c==null?15:17,c==null?Gold:Ink);
+            var name=c?.Name??"名前";
+            int nameSize=c==null?15:17;
+            while(nameSize>12&&LineWidth(name,nameSize)>102)nameSize--;
+            Text(name,Box(307,y,102,h),nameSize,c==null?Gold:Ink);
             Text(c?.Effect??"効果",Box(415,y,565,h),15,c==null?Gold:"e0d4c2");
             if(c==null||c.Spell) Center(c==null?"攻撃 / 耐久":"スペル",Box(986,y,95,h),15,c==null?Gold:"dac4ec");
             else{
@@ -205,10 +322,10 @@ public partial class Main
         }
         if(last>0)Fill(Box(1162,252+offset*538f/last,4,90),"967954");
         if(rows.Length==0)Center(available.Length==0?"収録カードなし":"該当なし",Box(244,270,912,50),17,Gold);
-        int total=picks.Values.Sum(), spells=picks.Where(p=>p.Key.Spell).Sum(p=>p.Value);
+        int spells=picks.Where(p=>p.Key.Spell).Sum(p=>p.Value);
         Text("デッキリスト",Box(1192,70,130,60),18);
         Text($"［{pickSet}］",Box(1192,106,236,36),14,Gold);
-        Text($"{total} / 30 枚",Box(1320,70,106,60),16,Gold,HorizontalAlignment.Right);
+        Text($"{total} / 30 枚",Box(1320,70,106,60),16,total>30?Red:Gold,HorizontalAlignment.Right);
         Center($"ユニット　{total-spells}　　スペル　{spells}",Box(1192,152,236,44),15,Gold);
         Fill(Box(1192,152,236,1),"745d42");Fill(Box(1192,196,236,1),"745d42");
         rightOffset=Math.Clamp(rightOffset,0,Math.Max(0,picks.Count-16));
@@ -218,7 +335,7 @@ public partial class Main
             if(Hot(r)){inspect=c;Fill(r,"463926");}
             Hit(r,()=>Adjust(c,1),()=>Adjust(c,-1));
             Center(c.Cost.ToString(),Box(1192,y,32,41),19,Blue,true);
-            Text(c.Title,Box(1230,y,160,41),16);
+            Text(c.Name,Box(1230,y,160,41),16);
             Center(picks[c].ToString(),Box(1390,y,36,41),19,Gold,true);
             Fill(Box(1192,y+40,236,1),"594832");y+=41;
         }
