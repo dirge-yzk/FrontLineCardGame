@@ -48,14 +48,6 @@ public abstract class Ability
     /// <summary>ターン開始時のマナの増減（このユニットの側のプレイヤーのターンだけ呼ばれる）</summary>
     public virtual int TurnStartMana(Game g, Unit self) => 0;
 
-    /// <summary>持ち主のターン開始時に割れるか（割れるユニットはマナに数えず、BurstMana を足してから破壊される）。魔力の泉</summary>
-    public virtual bool DiesAtTurnStart(Game g, Unit self) => false;
-
-    /// <summary>割れた時に足すマナ。魔力の泉</summary>
-    public virtual int BurstMana => 0;
-    /// <summary>割れた時に引く枚数（ターン開始時のドローに足す）。魔力の泉</summary>
-    public virtual int BurstDraw => 0;
-
     /// <summary>ターン開始時に引く枚数の増減（このユニットの側のプレイヤーのターンだけ呼ばれる）。補給兵</summary>
     public virtual int TurnStartDraw(Game g, Unit self) => 0;
 
@@ -65,20 +57,14 @@ public abstract class Ability
     /// <summary>後衛から前衛へ前進した時</summary>
     public virtual void OnAdvance(Game g, Unit self) { }
 
-    /// <summary>自分のターン開始時（魔力の泉などが割れた後、カードを引く前）。【凍結】の間は呼ばれない。氷牢</summary>
-    public virtual void OnOwnTurnStart(Game g, Unit self) { }
-
     // ---------- 戦闘と破壊 ----------
 
+    /// <summary>ターン開始時（両者のターンで呼ばれる。active は手番プレイヤー。手番の側のユニットが先）。マナを決めた後、カードを引く前。【凍結】の間は呼ばれない。氷牢・氷雪竜・魔力の泉</summary>
+    public virtual void OnTurnStart(Game g, Unit self, Pos pos, int active) { }
+    /// <summary>戦闘時：前衛同士がこの戦闘で戦う時（攻撃する側も、反撃する側も）、ダメージを与え合う前に1回。enemy は戦う相手。頂点捕食者・英雄</summary>
+    public virtual void OnFight(Game g, Unit self, Unit enemy) { }
     /// <summary>戦闘でユニットを破壊した時（自分が生き残っている場合だけ。相手1体につき1回）</summary>
     public virtual void OnCombatKill(Game g, Unit self, Unit victim) { }
-
-    /// <summary>このユニットの側の本体がダメージを受けた時（戦闘・スペル・デッキ切れなど。守りの結界で減らした後の値）。
-    /// このあとに常在効果の計算と、倒れたユニットの片付けが入る。共生獣</summary>
-    public virtual void OnOwnerFaceDamaged(Game g, Unit self, int damage) { }
-
-    /// <summary>プレイフェイズの終わり（戦闘フェイズに入る直前。両者のターンで呼ばれる。active は手番プレイヤー）。氷雪竜</summary>
-    public virtual void OnPlayPhaseEnd(Game g, Unit self, Pos pos, int active) { }
 
     /// <summary>自分の戦闘フェイズの初め（射撃と同じタイミング）。<see cref="Game.QueueBattleDamage"/> で、射撃と同時に与えるダメージを足せる。投石機</summary>
     public virtual void OnOwnBattleStart(Game g, Unit self, Pos pos) { }
@@ -93,9 +79,8 @@ public abstract class Ability
     /// <summary>【成長:+A/+H】自分のターン終了時、+A/+H する（負なら減る）。拡張6</summary>
     public virtual Growth Growth => default;
 
-    /// <summary>場にいる間、すべての前衛（両者）が受ける戦闘ダメージの増加。戦争の化身</summary>
-    public virtual int FrontCombatDamageBonus => 0;
-
+    /// <summary>そのときの状態で決まる【成長】。ターン終了時の【成長】に足す。共生獣</summary>
+    public virtual Growth DynamicGrowth(Unit self) => default;
     /// <summary>破壊された時（場から取り除き、墓地・手札へ送った後）。pos は破壊されたときの場所</summary>
     public virtual void OnDeath(Game g, Unit self, Pos pos) { }
 
@@ -105,17 +90,8 @@ public abstract class Ability
     /// <summary>自分の戦闘で攻撃した後（戦闘のダメージをすべて与え、片付けた後。生き残っている場合だけ）。pos は今いる場所。玉乗り・妖刀</summary>
     public virtual void OnAfterAttack(Game g, Unit self, Pos pos) { }
 
-    /// <summary>正面の相手の前衛を飛び越えて、同じ列の相手の後衛を攻撃する（後衛がいなければ本体）。軽業師</summary>
-    public virtual bool Vaults => false;
-
-    /// <summary>ユニットと戦う時、相手の耐久力と同じ攻撃力で戦う。頂点捕食者</summary>
-    public virtual bool MatchesHp => false;
-
     /// <summary>後衛から前進しない。魔術師</summary>
     public virtual bool NoAdvance => false;
-
-    /// <summary>耐久が0以下になってもすぐには破壊されず、ターン終了時にまだ0以下なら破壊される（共生獣）</summary>
-    public virtual bool DefersDeath => false;
 
     // ---------- AI ----------
 

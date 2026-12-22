@@ -61,7 +61,7 @@ public static class CardPool
         Unit(116, "夜襲者", 4, 3, 4, "プレイ時、相手の設置を墓地に置く。なければ、正面のユニットに2ダメージを与える。", new RaidOnPlay(2)),
         Unit(117, "艦砲", 7, 3, 5, "自分の戦闘フェイズ開始時、同じ列の相手の前衛に5ダメージ、その両隣の相手の前衛と同じ列の相手の後衛に2ダメージを与える。", new Broadside(5, 2)),
         Unit(118, "大海魔", 7, 6, 9, "前衛にいる間、隣の列の相手の前衛は攻撃できない。", new Tentacles()),
-        Unit(119, "海中の恐怖", 7, 4, 6, "プレイ時、正面のユニットを破壊し、その攻撃力を得る。", new Devour()),
+        Unit(119, "海中の恐怖", 7, 3, 5, "プレイ時、正面のユニットを破壊し、その攻撃力を得る。", new Devour()),
     ]);
 
     // ---------------- 拡張3「城塞と遊牧」（docs/expansion-04.md） ----------------
@@ -85,7 +85,7 @@ public static class CardPool
         Unit(136, "矢狭間", 4, 2, 4, Shooter, "【射撃】同じ列に他の自分のユニットがいる間、+2/+0する。", new WhileColumnShared(2)),
         Unit(137, "射楼", 1, 2, 2, Shooter, "【射撃】"),
         SpellCard(147, "籠城", 2, TargetRule.None, "自分のユニットすべてに【成長:+0/+2】を与える。カードを1枚引く。", new GrantHpGrowthAllOwn(2), new Draw(1)),
-        SpellCard(138, "盾撃", 1, TargetRule.None, "プレイ時、自分のユニットすべての攻撃力を、攻撃力と耐久力のうち高い方にする。カードを1枚引く。", new GrantHpCombat(), new Draw(1)),
+        SpellCard(138, "盾撃", 1, TargetRule.None, "攻撃力が耐久力より低い自分のユニットすべては、攻撃力が耐久力と同じ値になる。カードを1枚引く。", new AtkBecomesHpAllOwn(), new Draw(1)),
         Unit(139, "大弩", 5, 2, 6, Shooter | Trample, "【射撃】【貫通】"),
         Unit(141, "城主", 5, 3, 5, "同じ列と隣の列の他の自分のユニットは【装甲:1】を持つ。", new ArmorAround(1)),
         // テーマなし
@@ -108,7 +108,7 @@ public static class CardPool
         Unit(160, "溝鼠", 1, 2, 3, Plague, "【衰弱】"),
         SpellCard(161, "汚染水", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体を-3/-0する。", new WeakenTarget(3, 0)),
         Unit(165, "瘴気使い", 3, 2, 2, Plague | FirstStrike, "【先制攻撃】【衰弱】"),
-        SpellCard(166, "闇市", 2, TargetRule.None, "【設置】自分のターン開始時、自分に2ダメージを与え、カードを1枚引き、このターンのマナを+1する。", new BlackMarket(2)),
+        SpellCard(166, "闇市", 1, TargetRule.None, "【設置】自分のターン開始時、自分に2ダメージを与え、カードを1枚引き、このターンのマナを+1する。", new BlackMarket(2)),
         SpellCard(167, "一揆", 3, TargetRule.None, "自分のライフが相手より少ないなら、その差と同じダメージを相手に与える。", new Uprising()),
         Unit(168, "吹矢使い", 1, 1, 2, Plague, "【衰弱】プレイ時、正面のユニットを-1/-1する。", new FacingWeakenOnPlay(1, 1)),
         Unit(169, "暴徒", 6, 6, 7, Charge, "【速攻】プレイ時、自分に6ダメージを与える。", new SelfDamageOnPlay(6)),
@@ -130,7 +130,7 @@ public static class CardPool
         Unit(176, "綱渡り", 2, 2, 3, "中央から1列離れるごとに、+1/+0する。", new AtkPerColumnDistance(int.MaxValue)),
         Unit(177, "妖刀", 2, 5, 3, "攻撃後、正面が空いていれば、そこへ移り、相手のユニットになる。", new DefectAfterAttack()),
         Unit(179, "人間大砲", 6, 1, 1, Retreat, "【撤退】前進時、相手に4ダメージを与える。", new CannonOnAdvance(4)),
-        Unit(180, "軽業師", 2, 3, 3, "正面の相手の前衛を飛び越え、同じ列の相手の後衛を攻撃する。後衛がいなければ、相手を攻撃する。", new Vault()),
+        Unit(180, "軽業師", 2, 2, 3, "自分の戦闘フェイズ開始時、同じ列の相手の後衛に2ダメージを与える。", new StrikeRear(2)),
         Unit(181, "復活の棺", 3, 5, 5, "【成長:+0/+3】自分の戦場で破壊時、相手の同じ列の空いている場所に出て、相手のユニットになる。", new GrowthAbility(0, 3), new DefectOnDeath()),
         SpellCard(182, "写し鏡", 3, TargetRule.EnemyFrontFacingEmpty, "対象の相手の前衛と同じ攻撃力と耐久力の鏡像を、その正面に出す。", new MirrorFacing()),
         SpellCard(183, "魂の天秤", 6, TargetRule.None, "自分と相手のライフを入れ替える。", new SwapLife()),
@@ -138,7 +138,7 @@ public static class CardPool
         SpellCard(184, "時間の逆行", 1, TargetRule.None, "すべてのユニットの修正とダメージをなくす。カードを1枚引く。", new RewindAll(), new Draw(1)),
         Unit(186, "時の番人", 4, 2, 3, "ターン数が5以上、10以上、15以上、20以上、25以上なら、それぞれ+1/+1する。", new GrowWithTurns(5, 10, 15, 20, 25)),
         Unit(187, "虚空", 4, 4, 4, "すべてのユニットは【貫通】を持つ。", new AllTrample()),
-        Unit(188, "頂点捕食者", 5, 3, 5, "ユニットと戦う時、その耐久力と同じ攻撃力で戦う。", new MatchHp()),
+        Unit(188, "頂点捕食者", 5, 3, 5, "戦闘時、攻撃力が、戦う相手のユニットの耐久力と同じ値になる。", new AtkBecomesEnemyHp()),
         Unit(189, "落とし子", 6, 0, 1, Plague, "【衰弱】プレイ時、攻撃力と耐久力を、戦場で最も高い値にする。", new CopyHighestStats()),
         Unit(192, "眠れる神", 22, 12, 10, Trample, "【貫通】ターン数1につき、コストを-1する。すべてのユニットを-2/-0する。", new CheaperPerTurn(22), new WeakenAll(2)),
     ]);
@@ -207,7 +207,7 @@ public static class CardPool
         // 氷
         SpellCard(223, "雪女の息吹", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体に【凍結】を付与する。カードを1枚引く。", new FreezeTarget(), new Draw(1)),
         Unit(225, "雪女", 5, 2, 3, "プレイ時、他のユニットすべてに【凍結】を付与し、付与した1体につき、+1/+1する。", new FreezeOthersOnPlay(1)),
-        Unit(230, "氷雪竜", 7, 5, 6, Charge, "【速攻】相手のプレイフェイズ終了時、他の列の相手のユニットすべてに【凍結】を付与する。", new FreezeOtherColumns()),
+        Unit(230, "氷雪竜", 7, 5, 6, Charge, "【速攻】相手のターン開始時、他の列の相手のユニットすべてに【凍結】を付与する。", new FreezeOtherColumns()),
         SpellCard(243, "薄氷", 6, TargetRule.None, "耐久力が最も高いユニットすべてを破壊し、破壊した自分のユニット1体につき、カードを1枚引く。", new DestroyHighestHpAndDraw()),
         SpellCard(248, "滑降風", 3, TargetRule.None, "後衛が空いている列の前衛すべてを、同じ列の後衛に移動させる。移動させた自分のユニット1体につき、カードを1枚引く。", new PushAllToRear(1)),
         Unit(249, "滑走嘴", 3, 3, 3, "前進時、+2/+0し、【貫通】を得る。", new GrowOnAdvance(2, 0), new KeywordOnAdvance(Trample)),
@@ -254,7 +254,7 @@ public static class CardPool
         Unit(21, "魔喰らい", 2, 3, 3, "自分がスペルをプレイするたび、+1/+1する。", new SpellGrow(1)),
         Unit(22, "旗持ち", 2, 2, 3, "前進時、+1/+1する。", new GrowOnAdvance(1, 1)),
         Unit(23, "方陣", 2, 2, 3, "隣の列の自分のユニット1体につき、+1/+2する。", new Phalanx(1, 2)),
-        Unit(24, "英雄", 3, 3, 4, "正面のユニットの攻撃力が、このユニットの攻撃力以上の間、+2/+0する。", new GiantSlayer(2)),
+        Unit(24, "英雄", 3, 3, 4, "戦闘時、戦う相手のユニットの攻撃力が、このユニットの攻撃力以上なら、+2/+0する。", new GrowAgainstStronger(2)),
         Unit(25, "錬成卵", 2, 1, 3, "破壊時、同じ場所に3/3の錬成体を出す。", new LeaveToken(EggBeast)),
         Unit(26, "転位魔", 2, 2, 3, "プレイ時、同じ列の相手の前衛と後衛を入れ替える。片方だけなら、もう一方の場所へ動かす。", new Breach()),
         Unit(27, "前哨", 2, 2, 4, Taunt, "【挑発】"),
@@ -267,7 +267,7 @@ public static class CardPool
         Unit(33, "喰札鬼", 4, 5, 5, Trample, "【貫通】プレイ時、他の手札からランダムに2枚捨て、捨てた1枚につき、+1/+1する。", new RandomDiscardGrow(2, 1, 1)),
         Unit(34, "散棘蜥", 4, 2, 3, "プレイ時、同じ列と隣の列の相手の前衛すべてに2ダメージを与える。", new Javelin(2, withSameCol: true)),
         Unit(35, "鉄喰虫", 5, 3, 5, "正面のユニットを-2/-0する。", new FacingWeakened(2)),
-        Unit(36, "戦鬼", 4, 3, 5, "すべての前衛が受ける戦闘ダメージを+2する。", new WarBeast(2)),
+        Unit(36, "戦鬼", 4, 3, 5, "すべての前衛を+2/+0する。", new RallyFronts(2)),
         Unit(37, "騎馬兵", 4, 3, 3, FirstStrike, "【先制攻撃】前衛にいて、正面が空いている間、+3/+0する。", new Breaker(3)),
         // 5コスト
         Unit(38, "脱皮獣", 5, 4, 5, "破壊時、同じ場所に1/1の抜け殻を出す。", new LeaveToken(Husk)),
@@ -283,7 +283,7 @@ public static class CardPool
         // 6コスト以上
         Unit(48, "将軍", 6, 4, 6, "自分のユニットすべてを+0/+2する。", new General(0, 2)),
         Unit(49, "孤高の騎士", 4, 2, 3, FirstStrike, "【先制攻撃】他の自分のユニットがいない間、+2/+2する。", new Lone(2, 2)),
-        Unit(50, "共生獣", 6, 4, 6, "自分がダメージを受けるたび、同じだけダメージを取り除く。耐久力が0以下になっても、ターン終了時に1以上なら破壊されない。", new Symbiote()),
+        Unit(50, "共生獣", 6, 4, 6, "【成長:+0/+X】Xは、このターンにこのユニットが受けたダメージ。", new GrowthByDamage()),
         Unit(51, "巨人", 7, 7, 8, Trample, "【貫通】"),
         Unit(52, "呪禁巨像", 6, 4, 8, Untargetable, "【禁呪】"),
         Unit(53, "迅雷竜", 7, 5, 5, Charge | FirstStrike | Trample, "【速攻】【先制攻撃】【貫通】"),
@@ -296,7 +296,7 @@ public static class CardPool
         SpellCard(59, "雷撃", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体に4ダメージを与える。", new DamageTarget(4)),
         SpellCard(61, "鼓舞", 1, TargetRule.OwnUnit, "対象の自分のユニット1体を+2/+0する。カードを1枚引く。", new BuffTarget(2), new Draw(1)),
         SpellCard(62, "結界", 2, TargetRule.None, "自分は【鉄壁:2】を得る。戦場を離れた時、カードを1枚引く。", new ShieldWhileOnField(2), new DrawOnLeave(1)),
-        Unit(63, "魔力の泉", 3, 0, 4, "自分のターン開始時、破壊され、このターンのマナを+4し、カードを1枚引く。", new ManaWell(4, 1)),
+        Unit(63, "魔力の泉", 3, 0, 4, "自分のターン開始時、破壊され、このターンのマナを+3し、カードを1枚引く。", new Supply(3, 1), new DieAtTurnStart()),
         SpellCard(64, "火炎壺", 2, TargetRule.EnemyUnit, "対象の相手のユニット1体と相手に、2ダメージずつ与える。", new DamageTarget(2), new DamageEnemyFace(2)),
         SpellCard(66, "掃射", 4, TargetRule.None, "相手のユニットすべてに3ダメージを与える。", new DamageEnemyUnits(3)),
         SpellCard(68, "占術", 3, TargetRule.None, "カードを2枚引く。", new Draw(2)),

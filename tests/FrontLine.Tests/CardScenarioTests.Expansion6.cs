@@ -132,26 +132,22 @@ public partial class CardScenarioTests
         Assert.Equal(20, g.Life[1]);
     }
 
-    // 軽業師: 正面を飛び越えて同じ列の後衛を攻撃する（後衛からは反撃、正面からはなし）。後衛がいなければ本体
+    // 軽業師: 自分の戦闘フェイズ開始時、同じ列の相手の後衛に2ダメージ。正面とはふつうに戦う
     [Fact, Covers(180)]
-    public void Acrobat_VaultsToRear()
+    public void Acrobat_StrikesRear()
     {
-        var g = NewGame();
-        var u = Put(g, 0, Row.Front, 0, Get(180));
-        var f = Put(g, 1, Row.Front, 0, V(3, 5, 5));
-        var b = Put(g, 1, Row.Rear, 0, V(3, 1, 3));
-        g.Battle(0);
-        Assert.Null(g.At(1, Row.Rear, 0));
-        Assert.Equal(5, f.Hp);
-        Assert.Equal(2, u.Hp); // 後衛の反撃 1
-        Assert.Equal(20, g.Life[1]);
-
-        g = NewGame();
-        Put(g, 0, Row.Front, 0, Get(180));
-        Put(g, 1, Row.Front, 0, V(3, 5, 5));
-        g.Battle(0);
-        Assert.Equal(17, g.Life[1]);
-        Assert.NotNull(g.At(0, Row.Front, 0));
+        foreach (var row in new[] { Row.Front, Row.Rear })
+        {
+            var g = NewGame();
+            Put(g, 0, row, 0, Get(180));
+            var b = Put(g, 1, Row.Rear, 0, V(3, 1, 3));
+            var side = Put(g, 1, Row.Rear, 1, V(3, 1, 3));
+            var f = Put(g, 1, Row.Front, 0, V(3, 0, 5));
+            g.Battle(0);
+            Assert.Equal((1, 3), (b.Hp, side.Hp));
+            Assert.Equal(row == Row.Front ? 3 : 5, f.Hp);
+            Assert.Equal(20, g.Life[1]);
+        }
     }
 
     // 復活の棺: 持ち主の場で破壊されたら、相手の同じ列の空き（前衛、埋まっていれば後衛）に出て相手のユニットになる
@@ -277,29 +273,34 @@ public partial class CardScenarioTests
         Assert.Equal(17, g.Life[1]);
     }
 
-    // 頂点捕食者（5コスト。【先制攻撃】なし）: ユニットとは相手の耐久力で戦う。本体にはふつうの攻撃力
+    // 頂点捕食者: 戦闘時、攻撃力が、戦う相手の耐久力と同じ値になる（元の値が変わるだけで、修正はその上に足す）
     [Fact, Covers(188)]
-    public void Predator_MatchesHp()
+    public void Predator_AtkBecomesEnemyHp()
     {
         var g = NewGame();
         var u = Put(g, 0, Row.Front, 0, Get(188));
         Put(g, 1, Row.Front, 0, V(5, 1, 9));
         g.Battle(0);
         Assert.Null(g.At(1, Row.Front, 0));
-        Assert.Equal(4, u.Hp); // 耐久9分の攻撃力で倒すが、【先制攻撃】はないので、反撃の1を受ける（5-1）
+        Assert.Equal((9, 4), (u.Atk, u.Hp)); // 攻撃力は9のまま残る
+        g.Turn += 2;
+        g.Battle(0);
+        Assert.Equal(11, g.Life[1]);
 
+        // 正面にユニットがいなければ、変わらない
         g = NewGame();
         Put(g, 0, Row.Front, 0, Get(188));
         g.Battle(0);
         Assert.Equal(17, g.Life[1]);
 
-        // 反撃も相手の耐久力（同時に戦う：攻撃してきた相手を倒すが、相手の2も受ける）
+        // 相手のターンの反撃でも。修正（-3）は残るので、倒しきれない
         g = NewGame();
         var a = Put(g, 0, Row.Front, 0, V(5, 2, 7));
         var p = Put(g, 1, Row.Front, 0, Get(188));
+        g.Weaken(p, 3, 0);
         g.Battle(0);
-        Assert.Null(g.At(0, Row.Front, 0));
-        Assert.Equal(3, p.Hp); // 5-2
+        Assert.Equal((4, 3), (p.Atk, p.Hp));
+        Assert.Equal(3, a.Hp); // 7-(7-3)
     }
 
     // 落とし子: プレイした時、攻撃力・耐久力を場で最も高い値にする（自分のユニットも数える）。【衰弱】

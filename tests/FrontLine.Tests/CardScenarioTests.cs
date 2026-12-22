@@ -98,82 +98,30 @@ public partial class CardScenarioTests
         Assert.Equal(7, m.Hp);
     }
 
-    // 英雄: 正面の前衛の今の攻撃力が、自分の攻撃力（+2 を除く）以上の間だけ +2/+0。比べる値は、自分の強化（永続）も含む
+    // 英雄: 戦闘時、戦う相手の攻撃力が今の自分の攻撃力（自分の強化も数える）以上なら、ずっと +2/+0
     [Fact, Covers(24)]
-    public void Hero_UsesCurrentAtkOfFront()
+    public void Hero_GrowsWhenFightingStronger()
     {
         var g = NewGame();
         var k = Put(g, 0, Row.Front, 0, Get(24)); // 3/4
-        var e = Put(g, 1, Row.Front, 0, V(3, 2, 6));
-        Assert.Equal(3, k.Atk); // 2 < 3
-        e.Grow += 1; // 3/7 になる
-        g.Refresh();
-        Assert.Equal(5, k.Atk); // 3 >= 3 で +2
+        var e = Put(g, 1, Row.Front, 0, V(5, 3, 20));
+        k.Hp = 100;
+        Assert.Equal(3, k.Atk); // 正面にいるだけでは上がらない
+        g.Battle(0);
+        Assert.Equal((5, 15), (k.Atk, e.Hp)); // ダメージを与える前に上がる
+        g.Turn++;
+        g.Battle(1);
+        Assert.Equal((5, 10), (k.Atk, e.Hp)); // 3 < 5 なので、もう上がらない
+        g.GrowUnit(e, 2, 0);
+        g.Turn++;
+        g.Battle(1);
+        Assert.Equal((7, 3), (k.Atk, e.Hp)); // 5 >= 5。相手のターンの反撃でも上がる
 
+        // 正面が空いていれば上がらない
         g = NewGame();
         k = Put(g, 0, Row.Front, 0, Get(24));
-        e = Put(g, 1, Row.Front, 0, V(4, 4, 4));
-        Assert.Equal(5, k.Atk);
-        e.Grow -= 3; // 1/1 になる
-        g.Refresh();
-        Assert.Equal(3, k.Atk);
-
-        // 自分が 4/5 に育てば、比べる値も 4 になる（+2 は数えない）
-        g = NewGame();
-        k = Put(g, 0, Row.Front, 0, Get(24));
-        e = Put(g, 1, Row.Front, 0, V(3, 3, 6));
-        Assert.Equal(5, k.Atk);
-        g.GrowUnit(k, 1);
-        g.Refresh();
-        Assert.Equal(4, k.Atk); // 3 < 4 なので +2 は外れる
-        g.GrowUnit(e, 1);
-        g.Refresh();
-        Assert.Equal(6, k.Atk); // 4 >= 4 で +2
-    }
-
-    // 英雄: 比べる自分の攻撃力は、常在効果（切り込み隊長の +1/+0）も含む今の値
-    [Fact, Covers(24)]
-    public void Hero_CountsAurasFromOthers()
-    {
-        var g = NewGame();
-        var k = Put(g, 0, Row.Front, 0, Get(24));
-        Put(g, 1, Row.Front, 0, V(3, 3, 6));
-        Assert.Equal(5, k.Atk);
-        Put(g, 0, Row.Front, 1, Get(29)); // 切り込み隊長
-        Assert.Equal(4, k.Atk); // 3 < 4
-        g.Refresh();
-        Assert.Equal(4, k.Atk);
-    }
-
-    // 英雄: 正面の攻撃力がちょうど自分の攻撃力（3）なら +2、1なら +0。Refresh を何度呼んでも付いたり外れたりしない
-    [Fact, Covers(24)]
-    public void Hero_PlusTwoWhenFrontAtLeastOwnAtk_StableAcrossRefresh()
-    {
-        var g = NewGame();
-        var k = Put(g, 0, Row.Front, 0, Get(24));
-        Put(g, 1, Row.Front, 0, V(3, 3, 3));
-        Assert.Equal(5, k.Atk);
-        g.Refresh();
-        g.Refresh();
-        Assert.Equal(5, k.Atk);
-
-        g = NewGame();
-        k = Put(g, 0, Row.Front, 0, Get(24));
-        Put(g, 1, Row.Front, 0, V(1, 1, 2));
-        Assert.Equal(3, k.Atk);
-        g.Refresh();
-        g.Refresh();
-        Assert.Equal(3, k.Atk);
-    }
-
-    // 英雄: 後衛にいても、同じ列の相手の前衛の攻撃力が3以上なら +2/+0
-    [Fact, Covers(24)]
-    public void Hero_WorksFromRear()
-    {
-        var g = NewGame();
-        var k = Put(g, 0, Row.Rear, 0, Get(24));
-        Put(g, 1, Row.Front, 0, V(4, 4, 4));
-        Assert.Equal(5, k.Atk);
+        g.Battle(0);
+        Assert.Equal((3, 17), (k.Atk, g.Life[1]));
     }
 
     // 錬成卵（1/3）: 破壊されたら、その場所に 3/3 の錬成体を出す

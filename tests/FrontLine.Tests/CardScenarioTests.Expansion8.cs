@@ -154,9 +154,13 @@ public partial class CardScenarioTests
         g.Battle(0);
         Assert.False(ally.Frozen || e0.Frozen);
         Assert.Equal((6, 4), (e0.Hp, e1.Hp));
+        StackDeck(g, 1, 3);
         g.EndTurn(0);
-        g.Turn = 6;
+        g.StartTurn();
+        Assert.True(e0.Frozen);
+        var late = Put(g, 1, Row.Front, 2, V(1, 1, 9));
         g.Battle(1);
+        Assert.False(late.Frozen); // ターン開始時の後に出したユニットは凍らない
         Assert.True(e0.Frozen);
         Assert.False(ally.Frozen || e1.Frozen || dragon.Frozen);
         Assert.Equal((6, 6), (ally.Hp, e0.Hp)); // 列0は戦わない（減っているのは自分のターンの分）

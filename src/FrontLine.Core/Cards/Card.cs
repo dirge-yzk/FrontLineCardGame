@@ -64,25 +64,17 @@ public sealed class Card
     internal readonly bool HasDynamicAtk;
     internal readonly bool HasContinuous;
     internal readonly bool HasCombatKill;
-    internal readonly bool HasOwnerFaceDamaged;
     internal readonly bool HasOwnBattleStart;
-    internal readonly bool HasPlayPhaseEnd;
+    internal readonly bool HasFight;
+    internal readonly bool HasDynamicGrowth;
     internal readonly bool HasCombatFaceDamage;
     internal readonly bool HasAllyDeath;
     /// <summary>後衛から前進しない（魔術師）</summary>
     public bool NoAdvance { get; }
     internal readonly bool HasAfterAttack;
-    internal readonly bool HasOwnTurnStart;
-    /// <summary>正面を飛び越えて後衛を攻撃する（軽業師）</summary>
-    public bool Vaults { get; }
-    /// <summary>ユニットと戦う時、相手の耐久力と同じ攻撃力で戦う（頂点捕食者）</summary>
-    public bool MatchesHp { get; }
-    /// <summary>破壊をターン終了時まで待つ（<see cref="Ability.DefersDeath"/>）</summary>
-    public bool DefersDeath { get; }
+    internal readonly bool HasTurnStart;
     /// <summary>残りのマナで決まる常在効果を持つ（<see cref="Ability.WatchesMana"/>）</summary>
     internal readonly bool WatchesMana;
-    /// <summary>場にいる間、すべての前衛が受ける戦闘ダメージの増加（能力の合計）</summary>
-    public int FrontCombatDamageBonus { get; }
     /// <summary>自分の戦闘の間だけの攻撃の増加（能力の合計）</summary>
     public int BattleAtkBonus { get; }
     /// <summary>相手の戦闘の間だけの攻撃の増加（能力の合計）</summary>
@@ -104,19 +96,15 @@ public sealed class Card
         HasDynamicAtk = abilities.Any(a => a.Overrides(nameof(Ability.DynamicAtk)));
         HasContinuous = abilities.Any(a => a.Overrides(nameof(Ability.Continuous)));
         HasCombatKill = abilities.Any(a => a.Overrides(nameof(Ability.OnCombatKill)));
-        HasOwnerFaceDamaged = abilities.Any(a => a.Overrides(nameof(Ability.OnOwnerFaceDamaged)));
         HasOwnBattleStart = abilities.Any(a => a.Overrides(nameof(Ability.OnOwnBattleStart)));
-        HasPlayPhaseEnd = abilities.Any(a => a.Overrides(nameof(Ability.OnPlayPhaseEnd)));
+        HasFight = abilities.Any(a => a.Overrides(nameof(Ability.OnFight)));
+        HasDynamicGrowth = abilities.Any(a => a.Overrides(nameof(Ability.DynamicGrowth)));
         HasCombatFaceDamage = abilities.Any(a => a.Overrides(nameof(Ability.OnCombatFaceDamage)));
         HasAllyDeath = abilities.Any(a => a.Overrides(nameof(Ability.OnAllyDeath)));
         NoAdvance = abilities.Any(a => a.NoAdvance);
         HasAfterAttack = abilities.Any(a => a.Overrides(nameof(Ability.OnAfterAttack)));
-        HasOwnTurnStart = abilities.Any(a => a.Overrides(nameof(Ability.OnOwnTurnStart)));
-        Vaults = abilities.Any(a => a.Vaults);
-        MatchesHp = abilities.Any(a => a.MatchesHp);
-        DefersDeath = abilities.Any(a => a.DefersDeath);
+        HasTurnStart = abilities.Any(a => a.Overrides(nameof(Ability.OnTurnStart)));
         WatchesMana = abilities.Any(a => a.WatchesMana);
-        FrontCombatDamageBonus = abilities.Sum(a => a.FrontCombatDamageBonus);
         BattleAtkBonus = abilities.Sum(a => a.BattleAtkBonus);
         DefendAtkBonus = abilities.Sum(a => a.DefendAtkBonus);
         DiscardOnPlay = abilities.OfType<Abilities.DiscardOnPlay>().Sum(a => a.Count);
@@ -139,7 +127,7 @@ public sealed class Card
     public const string NoAbilityText = "【能力なし】";
 
     /// <summary>キーワード能力を持つか（【】の付く能力。【成長】【維持コスト】も含み、表示用の【能力なし】は含まない）。場のユニットは <see cref="Engine.Unit.HasKeywordAbility"/></summary>
-    public bool HasKeywordAbility => Keywords != Keyword.None || _abilities.Any(a => a is FrontLine.Core.Cards.Abilities.Upkeep or FrontLine.Core.Cards.Abilities.Burn || a.Armor != 0 || !a.Growth.IsZero);
+    public bool HasKeywordAbility => Keywords != Keyword.None || _abilities.Any(a => a is FrontLine.Core.Cards.Abilities.Upkeep or FrontLine.Core.Cards.Abilities.Burn || a.Armor != 0 || !a.Growth.IsZero) || HasDynamicGrowth;
 
     public bool IsSpell => Kind == CardKind.Spell;
     public bool IsToken => Kind == CardKind.Token;

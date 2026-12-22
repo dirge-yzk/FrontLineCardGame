@@ -245,76 +245,24 @@ public partial class CardScenarioTests
     // 戦争の化身
     // ====================================================================
 
-    // 戦争の化身: すべての前衛が受ける戦闘ダメージ +2（自分の前衛も受ける）
+    // 戦鬼: すべての前衛（両者。このユニット自身も含む）を +2/+0。後衛には効かない
     [Fact, Covers(36)]
-    public void WarBeast_AddsTwoToFrontCombatDamage()
+    public void WarOgre_RalliesAllFronts()
     {
         var g = NewGame();
-        Put(g, 0, Row.Rear, 5, Get(36));
+        var ogre = Put(g, 0, Row.Front, 1, Get(36));
         var u = Put(g, 0, Row.Front, 0, V(3, 3, 8));
-        var e = Put(g, 1, Row.Front, 0, V(3, 3, 8));
+        var e = Put(g, 1, Row.Front, 0, V(3, 0, 8));
+        var rear = Put(g, 1, Row.Rear, 0, V(3, 3, 8));
+        Assert.Equal((5, 5, 2, 3), (ogre.Atk, u.Atk, e.Atk, rear.Atk));
         g.Battle(0);
-        Assert.Equal(3, u.Hp);
-        Assert.Equal(3, e.Hp);
-    }
-
-    // 戦争の化身: 2体で +4。0ダメージには足さない
-    [Fact, Covers(36)]
-    public void WarBeast_TwoStackButZeroDamageStaysZero()
-    {
-        var g = NewGame();
-        Put(g, 0, Row.Rear, 5, Get(36));
-        Put(g, 1, Row.Rear, 6, Get(36));
-        var u = Put(g, 0, Row.Front, 0, V(3, 3, 10));
-        var e = Put(g, 1, Row.Front, 0, V(0, 0, 10));
-        g.Battle(0);
-        Assert.Equal(3, e.Hp); // 3 + 4
-        Assert.Equal(10, u.Hp); // 攻撃力0の反撃には足さない
-    }
-
-    // 戦争の化身: 射撃のダメージ（戦闘ダメージ）には足す
-    [Fact, Covers(36)]
-    public void WarBeast_AddsToShooterDamage()
-    {
-        var g = NewGame();
-        Put(g, 0, Row.Rear, 5, Get(36));
-        Put(g, 0, Row.Rear, 0, Get(39));
-        var e = Put(g, 1, Row.Front, 0, V(3, 0, 9));
-        g.Battle(0);
-        Assert.Equal(4, e.Hp); // 3 + 2
-    }
-
-    // 戦争の化身: 戦闘ではないダメージ（棘蜥蜴・投石機）には足さない
-    [Fact, Covers(36)]
-    public void WarBeast_DoesNotAddToEffectDamage()
-    {
-        var g = NewGame();
-        Put(g, 0, Row.Rear, 5, Get(36));
-        var e = Put(g, 1, Row.Front, 1, V(3, 3, 8));
-        PlaceUnit(g, 0, Get(34), Row.Rear, 0);
-        Assert.Equal(6, e.Hp);
-
-        g = NewGame();
-        Put(g, 0, Row.Rear, 5, Get(36));
-        Put(g, 0, Row.Rear, 0, Get(47));
-        e = Put(g, 1, Row.Front, 1, V(3, 3, 8));
-        g.Battle(0);
-        Assert.Equal(6, e.Hp);
-    }
-
-    // 戦争の化身: 貫通で後衛に入るダメージには足さない（前衛への分には足す）
-    [Fact, Covers(36)]
-    public void WarBeast_DoesNotAddToTrampleSpillIntoRear()
-    {
-        var g = NewGame();
-        Put(g, 0, Row.Rear, 5, Get(36));
-        var giant = Put(g, 0, Row.Front, 0, Get(51));
-        Put(g, 1, Row.Front, 0, V(2, 2, 3));
-        var rear = Put(g, 1, Row.Rear, 0, V(1, 1, 10));
-        g.Battle(0);
-        Assert.Null(g.At(1, Row.Front, 0));
-        Assert.Equal(6, rear.Hp); // 余り 7-3=4 がそのまま
-        Assert.Equal(4, giant.Hp); // 反撃 2+2=4
+        Assert.Equal((6, 3), (u.Hp, e.Hp));
+        Assert.Equal(15, g.Life[1]);
+        Put(g, 1, Row.Rear, 1, Get(36)); // 重なる
+        Assert.Equal((7, 4), (u.Atk, e.Atk));
+        g.Kill(new Pos(0, Row.Front, 1));
+        g.Refresh();
+        Assert.Equal((5, 2), (u.Atk, e.Atk));
     }
 
     // ====================================================================
@@ -369,43 +317,29 @@ public partial class CardScenarioTests
     // 共生獣
     // ====================================================================
 
-    // 共生獣: 自分の本体がダメージを受けると、同じだけ自分のダメージを取り除く。相手の本体へのダメージには反応しない
+    // 共生獣: 自分のターン終了時、そのターンに受けたダメージの分だけ +0/+X。耐久力が0以下になれば、ふつうに破壊される
     [Fact, Covers(50)]
-    public void Symbiote_HealsWhenOwnerIsDamaged()
-    {
-        var g = NewGame(6);
-        var s = Put(g, 0, Row.Front, 3, Get(50));
-        s.Hp = 3;
-        Put(g, 1, Row.Front, 0, V(3, 3, 4), played: 1);
-        g.Battle(1);
-        Assert.Equal(17, g.Life[0]);
-        Assert.Equal(6, s.Hp);
-        g.DamageEnemyFace(0, 2); // 相手（プレイヤー1）の本体へのダメージ
-        Assert.Equal(6, s.Hp);
-    }
-
-    // 共生獣: 耐久が0以下になってもすぐには破壊されない。ターン終了時に正なら生き残り、0以下なら破壊
-    [Fact, Covers(50)]
-    public void Symbiote_DeathWaitsForTurnEnd()
+    public void Symbiote_GrowsByDamageTakenThisTurn()
     {
         var g = NewGame();
-        var card = Get(50);
-        var s = Put(g, 0, Row.Front, 0, card);
-        g.DamageUnit(new Pos(0, Row.Front, 0), 8);
-        g.Refresh();
-        Assert.Same(s, g.At(0, Row.Front, 0));
-        Assert.Equal(-2, s.Hp);
-        g.HurtFace(0, 3); // 自分の本体が3受けて、3取り除く
-        Assert.Equal(1, s.Hp);
+        var s = Put(g, 0, Row.Front, 0, Get(50)); // 4/6
+        Put(g, 1, Row.Front, 0, V(3, 3, 9));
+        g.Battle(0);
+        g.Hurt(s, 1); // 効果のダメージも数える
+        Assert.Equal((2, 4), (s.Hp, g.Clone().At(0, Row.Front, 0)!.DamagedThisTurn));
         g.EndTurn(0);
-        Assert.Same(s, g.At(0, Row.Front, 0));
+        Assert.Equal((4, 6, 10), (s.Atk, s.Hp, s.MaxHp));
 
-        g = NewGame();
-        s = Put(g, 0, Row.Front, 0, card);
-        g.DamageUnit(new Pos(0, Row.Front, 0), 10);
+        g.Turn++; // 相手のターンに受けた分は数えない
+        g.Battle(1);
+        g.EndTurn(1);
+        Assert.Equal(3, s.Hp);
+        g.Turn++;
         g.EndTurn(0);
+        Assert.Equal((3, 10), (s.Hp, s.MaxHp));
+
+        g.DamageUnit(new Pos(0, Row.Front, 0), 3);
         Assert.Null(g.At(0, Row.Front, 0));
-        Assert.Contains(card, g.Grave[0]);
     }
 
     // ====================================================================
@@ -476,7 +410,7 @@ public partial class CardScenarioTests
 
         g.Events = new();
         int handBefore = g.Hand[0].Count;
-        Assert.Equal(3 + 4, g.StartTurn()); // ターン7（プレイヤー0）：魔力の泉自身は数えず +4
+        Assert.Equal(3 + 4, g.StartTurn()); // ターン7（プレイヤー0）：魔力の泉自身も数えて +1、効果で +3
         Assert.Equal(handBefore + 2, g.Hand[0].Count); // 通常の1枚に、割れた時の1枚が足される
         Assert.Null(g.At(0, Row.Front, 0));
         Assert.Contains(card, g.Grave[0]);
@@ -526,7 +460,7 @@ public partial class CardScenarioTests
         g.StartTurn();
         g.EndTurn(1);
         int handBefore = g.Hand[0].Count;
-        Assert.Equal(3 + 1 + 8, g.StartTurn()); // 基本 + 通常ユニット1体 + 魔力の泉2体の +8
+        Assert.Equal(3 + 1 + 8, g.StartTurn()); // 基本 + 通常ユニット1体 + 魔力の泉2体の (1+3)×2
         Assert.Equal(1, g.CountUnits(0));
         Assert.Equal(handBefore + 3, g.Hand[0].Count);
 

@@ -14,7 +14,7 @@ public sealed partial class Game
             ComputeAuras();
             for (int z = 0; z < 4; z++)
                 for (int c = _minCol; c <= _maxCol; c++)
-                    if (_zones[z][c + _offset] is { Hp: <= 0, Acting.DefersDeath: false })
+                    if (_zones[z][c + _offset] is { Hp: <= 0 })
                         dead.Add(new Pos(z / 2, (Row)(z % 2), c));
             if (dead.Count == 0) return;
             foreach (var pos in dead)
@@ -38,7 +38,7 @@ public sealed partial class Game
             for (int c = _minCol; c <= _maxCol; c++)
                 if (_zones[z][c + _offset] is { } u)
                 {
-                    u.NextAuraAtk = u.NextAuraHp = u.NextSelfAura = u.NextAuraPlusAtk = u.NextAuraPlusHp = 0;
+                    u.NextAuraAtk = u.NextAuraHp = u.NextAuraPlusAtk = u.NextAuraPlusHp = 0;
                     u.NextAuraKeywords = Keyword.None;
                     u.NextAuraHeld = false;
                     u.NextAuraGrowth = default;
@@ -65,11 +65,10 @@ public sealed partial class Game
             for (int c = _minCol; c <= _maxCol; c++)
                 if (_zones[z][c + _offset] is { } u)
                 {
-                    if (u.AuraAtk != u.NextAuraAtk || u.SelfAura != u.NextSelfAura || u.AuraKeywords != u.NextAuraKeywords || u.AuraHeld != u.NextAuraHeld) changed = true;
+                    if (u.AuraAtk != u.NextAuraAtk || u.AuraKeywords != u.NextAuraKeywords || u.AuraHeld != u.NextAuraHeld) changed = true;
                     u.AuraAtk = u.NextAuraAtk;
                     u.AuraPlusAtk = u.NextAuraPlusAtk;
                     u.AuraPlusHp = u.NextAuraPlusHp;
-                    u.SelfAura = u.NextSelfAura;
                     u.AuraKeywords = u.NextAuraKeywords;
                     u.AuraHeld = u.NextAuraHeld;
                     u.AuraGrowth = u.NextAuraGrowth;

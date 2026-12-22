@@ -118,8 +118,10 @@ public sealed class Unit
     internal Growth NextAuraGrowth;
     /// <summary>【キーワード能力】を持つか（カードの能力と、スペルや常在効果で得たもの、付与された【凍結】。表示用の【能力なし】は含まない）。破砕・獄炎</summary>
     public bool HasKeywordAbility => Frozen || GrantedBurn || Card.HasKeywordAbility || (GrantedKeywords | AuraKeywords) != Keyword.None || Armor != 0 || !Growth.IsZero;
-    /// <summary>攻撃力が、攻撃力と耐久力のうち高い方になる（盾撃）。場にある限り続く</summary>
-    public bool HpCombat;
+    /// <summary>このターンに受けたダメージの合計（戦闘と効果。【衰弱】はダメージではない）。ターンの終わりに0に戻る。共生獣</summary>
+    public int DamagedThisTurn;
+    /// <summary>ターン終了時に働く【成長】：<see cref="Growth"/> に、そのときの状態で決まる分（共生獣）を足したもの</summary>
+    public Growth TurnEndGrowth => Acting.HasDynamicGrowth ? Acting._abilities.Aggregate(Growth, (s, a) => s + a.DynamicGrowth(this)) : Growth;
     /// <summary>同時の破壊（焦土）で、これから破壊される印</summary>
     internal bool Doomed;
     /// <summary>後衛にいて、同じ列の自分の前衛が相手のターンに破壊された（次の自分のターンの終了時に消える）。簒奪者</summary>
@@ -157,9 +159,6 @@ public sealed class Unit
         }
     }
 
-    /// <summary>自分自身の能力が付けている常在の増加（<see cref="AddSelfAura"/>）を除いた、今の攻撃力。英雄</summary>
-    internal int AtkWithoutSelfAura => AtkWith(AuraAtk - SelfAura);
-    internal int SelfAura, NextSelfAura;
 
     private int AtkWith(int aura) => Math.Max(0, UnclampedAtkWith(aura));
     /// <summary>永続の修正までを数えた攻撃力（常在効果と DynamicAtk は数えない）。盤面の評価が使う</summary>
@@ -173,7 +172,6 @@ public sealed class Unit
         if (Acting.HasDynamicAtk)
             foreach (var ab in Card._abilities)
                 a += ab.DynamicAtk(this);
-        if (HpCombat && Hp > a) a = Hp; // 盾撃：攻撃力と耐久力のうち高い方
         return a;
     }
 
@@ -186,14 +184,6 @@ public sealed class Unit
         NextAuraHp += hp;
         NextAuraPlusAtk += Math.Max(0, atk);
         NextAuraPlusHp += Math.Max(0, hp);
-    }
-
-    /// <summary>自分の攻撃力を見て決まる、自分への増加。<see cref="AtkWithoutSelfAura"/> から除かれる。英雄</summary>
-    public void AddSelfAura(int atk)
-    {
-        NextAuraAtk += atk;
-        NextAuraPlusAtk += Math.Max(0, atk);
-        NextSelfAura += atk;
     }
 
     /// <summary>常在効果でキーワード能力を与える（ComputeAuras の中から）</summary>
@@ -209,7 +199,7 @@ public sealed class Unit
     public void AddAuraHold() => NextAuraHeld = true;
 
     internal Unit CopyForClone()
-        => new(Card, Hp, Owner, Played) { Id = Id, Bonus = Bonus, Grow = Grow, SetAtk = SetAtk, SetHp = SetHp, PlusAtk = PlusAtk, PlusHp = PlusHp, InvertedAuraAtk = InvertedAuraAtk, InvertedAuraHp = InvertedAuraHp, AuraPlusAtk = AuraPlusAtk, AuraPlusHp = AuraPlusHp, AuraAtk = AuraAtk, SelfAura = SelfAura, AuraHp = AuraHp, GrantedKeywords = GrantedKeywords, GrantedGrowth = GrantedGrowth, GrantedArmor = GrantedArmor, GrantedBurn = GrantedBurn, HpCombat = HpCombat, AuraKeywords = AuraKeywords, AuraGrowth = AuraGrowth, AuraArmor = AuraArmor, AuraHeld = AuraHeld, NoFaceTurn = NoFaceTurn, Held = Held, Frozen = Frozen, FrontLost = FrontLost };
+        => new(Card, Hp, Owner, Played) { Id = Id, Bonus = Bonus, Grow = Grow, SetAtk = SetAtk, SetHp = SetHp, PlusAtk = PlusAtk, PlusHp = PlusHp, InvertedAuraAtk = InvertedAuraAtk, InvertedAuraHp = InvertedAuraHp, AuraPlusAtk = AuraPlusAtk, AuraPlusHp = AuraPlusHp, AuraAtk = AuraAtk, AuraHp = AuraHp, GrantedKeywords = GrantedKeywords, GrantedGrowth = GrantedGrowth, GrantedArmor = GrantedArmor, GrantedBurn = GrantedBurn, DamagedThisTurn = DamagedThisTurn, AuraKeywords = AuraKeywords, AuraGrowth = AuraGrowth, AuraArmor = AuraArmor, AuraHeld = AuraHeld, NoFaceTurn = NoFaceTurn, Held = Held, Frozen = Frozen, FrontLost = FrontLost };
 
     public override string ToString() => $"{Card.Name}({Atk}/{Hp})";
 }

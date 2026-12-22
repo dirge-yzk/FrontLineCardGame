@@ -213,7 +213,7 @@ public partial class CardScenarioTests
         var g = NewGame(6);
         StackDeck(g, 0, 5);
         FieldSpell(g, 0, 166);
-        Assert.Equal(2, Get(166).Cost);
+        Assert.Equal(1, Get(166).Cost);
         Assert.Equal(3 + 1 + 1, g.StartTurn());
         Assert.Equal(18, g.Life[0]);
         Assert.Equal(2, g.Hand[0].Count);

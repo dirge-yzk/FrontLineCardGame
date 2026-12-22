@@ -321,52 +321,27 @@ public partial class CardScenarioTests
         Assert.Contains(KeywordHelp.For(Get(141)), h => h.Name == "装甲");
     }
 
-    // 盾撃: 今いる自分のユニットの攻撃力を、攻撃力と耐久力のうち高い方にする（場にある限り。本体への攻撃・反撃も）。【禁呪】には効かない。1枚引く
+    // 盾撃: 攻撃力が耐久力より低い自分のユニットの攻撃力が、耐久力と同じ値になる（使った時の1回だけ）
     [Fact, Covers(138)]
-    public void ShieldBash_AtkBecomesHigherOfAtkAndHp()
+    public void ShieldBash_AtkBecomesHp()
     {
         var g = NewGame();
         StackDeck(g, 0, 3);
-        Put(g, 0, Row.Front, 0, V(3, 1, 6));
-        var e = Put(g, 1, Row.Front, 0, V(3, 0, 9));
-        Put(g, 0, Row.Front, 1, V(3, 1, 5));
-        Put(g, 0, Row.Front, 2, Get(110)); // 聖騎士 4/4【禁呪】
-        var e2 = Put(g, 1, Row.Front, 2, V(3, 0, 9));
+        var wall = Put(g, 0, Row.Front, 0, V(3, 1, 6));
+        var big = Put(g, 0, Row.Front, 1, V(3, 5, 2));
+        var buffed = Put(g, 0, Row.Front, 2, V(3, 1, 5));
+        var paladin = Put(g, 0, Row.Front, 3, Get(110)); // 聖騎士 4/4【禁呪】
+        paladin.Hp += 3;
+        g.GrowUnit(buffed, 2, 0);
+        var stolen = new Unit(V(3, 1, 6), 6, 1, 0); // 奪ったユニットにも効く
+        g.Put(0, Row.Rear, 0, stolen);
+        var enemy = Put(g, 1, Row.Front, 0, V(3, 1, 9));
         Cast(g, 0, 138, Target.None);
         Assert.Single(g.Hand[0]);
-        Put(g, 0, Row.Front, 3, V(3, 1, 5)); // 後から出したユニットには効かない
-        Assert.Equal(6, g.At(0, Row.Front, 0)!.Atk); // 攻撃力そのものが耐久力との高い方になる
-        g.Battle(0);
-        Assert.Equal(3, e.Hp);
-        Assert.Equal(14, g.Life[1]); // 5 + 1
-        Assert.Equal(5, e2.Hp);
-
-        // 次の自分のターンにも効く（場にある限り。複製にも引き継ぐ）
-        g = g.Clone();
-        g.Turn = 7;
-        g.Battle(0);
-        Assert.Equal(0, g.At(1, Row.Front, 0)?.Hp ?? 0);
-
-        // 攻撃力のほうが高ければ、攻撃力のまま。耐久が減れば、そのときの高い方
-        g = NewGame();
-        StackDeck(g, 0, 3);
-        var big = Put(g, 0, Row.Front, 0, V(3, 5, 2));
-        var wall = Put(g, 0, Row.Front, 1, V(3, 1, 6));
-        Cast(g, 0, 138, Target.None);
-        Assert.Equal((5, 6), (big.Atk, wall.Atk));
-        g.DamageUnit(new Pos(0, Row.Front, 1), 3);
-        Assert.Equal(3, wall.Atk);
-
-        // 離反工作で奪ったユニット（持ち主は相手）にも、今いる側の盾撃が効く
-        g = NewGame();
-        StackDeck(g, 0, 3);
-        var stolen = new Unit(V(3, 1, 6), 6, 1, 0);
-        g.Put(0, Row.Front, 0, stolen);
-        g.Refresh();
-        e = Put(g, 1, Row.Front, 0, V(3, 0, 9));
-        Cast(g, 0, 138, Target.None);
-        g.Battle(0);
-        Assert.Equal(3, e.Hp);
+        Assert.Equal((6, 5, 7, 4, 6, 1), (wall.Atk, big.Atk, buffed.Atk, paladin.Atk, stolen.Atk, enemy.Atk)); // 修正はその上に足す（5+2）
+        g.DamageUnit(new Pos(0, Row.Front, 0), 3);
+        Assert.Equal(6, wall.Atk); // 後で耐久力が減っても変わらない
+        Assert.Equal(6, g.Clone().At(0, Row.Front, 0)!.Atk);
     }
 
     // 大弩: 【射撃】【貫通】。前衛 → 後衛 → 本体の順に余りを送る。空いた列なら本体まで届く

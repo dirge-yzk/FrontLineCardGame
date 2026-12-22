@@ -13,16 +13,13 @@ public sealed partial class Game
         ManaGain[0] = ManaGain[1] = 0;
         Charged[0] = Charged[1] = false;
         Refresh(); // ターン数で決まる常在効果（時の番人）
-        // 魔力の泉：このターンの開始時に割れるユニット。マナには数えず（自身の +1 もなし）、割れた時のマナを足す。破壊は TurnStarted の後
-        var bursting = UnitsOf(p).Where(x => x.Unit.Acting._abilities.Any(ab => ab.DiesAtTurnStart(this, x.Unit))).ToList();
-        int burst = bursting.Sum(x => x.Unit.Acting._abilities.Sum(ab => ab.BurstMana));
-        int fieldMana = UnitCount() - bursting.Count + Spells.Count;
-        int mana = Rules.BaseMana + fieldMana + NextTurnMana[p] + burst;
+        int fieldMana = UnitCount() + Spells.Count;
+        int mana = Rules.BaseMana + fieldMana + NextTurnMana[p];
         NextTurnMana[p] = 0;
-        int draws = Rules.DrawPerTurn + bursting.Sum(x => x.Unit.Acting._abilities.Sum(ab => ab.BurstDraw));
+        int draws = Rules.DrawPerTurn;
         for (int r = 0; r < 2; r++)
             for (int c = _minCol; c <= _maxCol; c++)
-                if (At(p, (Row)r, c) is { } u && !bursting.Any(x => x.Unit == u))
+                if (At(p, (Row)r, c) is { } u)
                     foreach (var ab in u.Acting._abilities)
                     {
                         mana += ab.TurnStartMana(this, u);
@@ -38,15 +35,8 @@ public sealed partial class Game
         }
         mana = Math.Max(0, mana); // 維持コスト・傭兵団でも0より下がらない
         Events?.Add(new TurnStarted(Turn, p, mana) { FieldMana = fieldMana });
-        foreach (var (pos, u) in bursting)
-            if (At(pos) == u) Kill(pos);
-        if (bursting.Count > 0) Refresh(); // 孤高の騎士などの「他のユニットがいない間」を割れた後の盤面で計算し直す
-        // 自分のターン開始時の効果（氷牢）
-        var starting = UnitsOf(p).Where(x => x.Unit.Acting.HasOwnTurnStart).ToList();
-        foreach (var (_, u) in starting)
-            foreach (var ab in u.Acting._abilities)
-                ab.OnOwnTurnStart(this, u);
-        if (starting.Count > 0) Refresh();
+        TurnStartEffects(p, p);
+        TurnStartEffects(p, 1 - p);
         ResolveCounters();
         for (int i = 0; i < draws && !DeckedOut[p]; i++)
             DrawCard(p);
@@ -57,6 +47,18 @@ public sealed partial class Game
         }
         EmitStats();
         return IsOver ? -1 : mana;
+    }
+
+    /// <summary>手番 active のターン開始時の効果のうち、side の側のユニットの分（<see cref="Ability.OnTurnStart"/>）。AI の先読みは、読む側の分だけを呼ぶ</summary>
+    internal void TurnStartEffects(int active, int side)
+    {
+        var units = UnitsOf(side).Where(x => x.Unit.Acting.HasTurnStart).ToList();
+        if (units.Count == 0) return;
+        foreach (var (pos, u) in units)
+            if (At(pos) == u)
+                foreach (var ab in u.Acting._abilities)
+                    ab.OnTurnStart(this, u, pos, active);
+        Refresh();
     }
 
     public void PlayTurn()
@@ -90,14 +92,11 @@ public sealed partial class Game
                 {
                     var pos = new Pos(z / 2, (Row)(z % 2), c);
                     // 【成長:+A/+H】：自分のターン終了時（手番の側のユニットだけ）。キーワード能力なので、ほかのターン終了時の効果より先
-                    if (pos.Player == p && !u.Growth.IsZero) ApplyGrowth(u, u.Growth);
+                    if (pos.Player == p && u.TurnEndGrowth is { IsZero: false } growth) ApplyGrowth(u, growth);
                     foreach (var ab in u.Acting._abilities)
                         ab.OnTurnEnd(this, u, pos, p);
                 }
         if (InstallationOf(p) is { } inst) inst.Card.Spell!.Installation!.OnOwnerTurnEnd(this, p); // 修道院
-        // 破壊をターン終了時まで待つユニット（共生獣）：ターン終了時の回復などの後で、まだ耐久が0以下なら破壊
-        foreach (var (pos, u) in AllUnits().Where(x => x.Unit.Acting.DefersDeath && x.Unit.Hp <= 0).ToList())
-            if (At(pos) == u) Kill(pos);
         // ターン終了時の効果（【成長:-1/-1】・妖精女王・吸血蛭）で耐久が0以下になったユニットは、前進の前に破壊する
         Refresh();
         // 【凍結】は、そのユニットの側のターン終了時に解ける（ターン終了時の効果の後、前進の前）
@@ -121,6 +120,7 @@ public sealed partial class Game
         }
         foreach (var (_, u) in UnitsOf(p))
             u.FrontLost = false; // 相手のターンに前衛を失った印は、次の自分のターンの終わりまで
+        foreach (var (_, u) in AllUnits()) u.DamagedThisTurn = 0;
         Refresh();
 
         // 前のターン（相手のターン）に出したスペルが場を離れる。場を離れた時に引く効果（守りの結界）は、全部を片付けてから

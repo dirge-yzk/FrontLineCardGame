@@ -217,6 +217,13 @@ public partial class CardScenarioTests
         Assert.Null(g.At(1, Row.Front, 0));
         Assert.Equal(22, g.Life[0]);
         Assert.Equal(5, inq.Hp); // 2受けて、2取り除く
+
+        // 奪われていれば、今いる側が回復する
+        g = NewGame();
+        g.Put(0, Row.Front, 0, new Unit(Get(108), 5, 1, 0));
+        Put(g, 1, Row.Front, 0, V(1, 2, 2));
+        g.Battle(0);
+        Assert.Equal((22, 20), (g.Life[0], g.Life[1]));
     }
 
     // 贖罪者: 自分のライフが相手より少ない間、+2/+0【貫通】
@@ -371,18 +378,18 @@ public partial class CardScenarioTests
         e.Hp = 1;
         var d = PlaceUnit(g, 0, Get(119), Row.Front, 0);
         Assert.Null(g.At(1, Row.Front, 0));
-        Assert.Equal((8, 6, 6), (d.Atk, d.Hp, d.MaxHp)); // 4/6 に攻撃力4
+        Assert.Equal((7, 5, 5), (d.Atk, d.Hp, d.MaxHp)); // 3/5 に攻撃力4
 
         g = NewGame();
         Put(g, 1, Row.Front, 1, V(3, 3, 3));
         d = PlaceUnit(g, 0, Get(119), Row.Front, 0);
-        Assert.Equal((4, 6), (d.Atk, d.Hp));
+        Assert.Equal((3, 5), (d.Atk, d.Hp));
         Assert.NotNull(g.At(1, Row.Front, 1));
 
         g = NewGame(); // 後衛に出しても働く
         Put(g, 1, Row.Front, 0, V(3, 3, 3));
         d = PlaceUnit(g, 0, Get(119), Row.Rear, 0);
-        Assert.Equal((7, 6), (d.Atk, d.Hp));
+        Assert.Equal((6, 5), (d.Atk, d.Hp));
         Assert.Null(g.At(1, Row.Front, 0));
     }
 

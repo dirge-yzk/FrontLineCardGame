@@ -90,16 +90,12 @@ public sealed class LoneWolf(int amount) : Ability
     }
 }
 
-/// <summary>
-/// 正面（同じ列の相手の前衛）の攻撃力が、このユニットの攻撃力以上の間、攻撃 +N。英雄。
-/// 比べる自分の攻撃力は、今の攻撃力から、この能力の +N だけを除いた値（+N を数えると、付いたり外れたりを繰り返すため）
-/// </summary>
-public sealed class GiantSlayer(int amount) : Ability
+/// <summary>戦闘時、戦う相手の攻撃力が、このユニットの今の攻撃力（自分の強化も数える）以上なら、+N/+0（ずっと）。英雄</summary>
+public sealed class GrowAgainstStronger(int amount) : Ability
 {
-    public override void Continuous(Game g, Unit self, Pos pos)
+    public override void OnFight(Game g, Unit self, Unit enemy)
     {
-        if (g.Facing(pos) is { } e && e.Atk >= self.AtkWithoutSelfAura) // 後衛にいても、同じ列の相手の前衛を見る
-            self.AddSelfAura(amount);
+        if (enemy.Atk >= self.Atk) g.GrowUnit(self, amount, 0);
     }
 }
 
@@ -160,13 +156,13 @@ public sealed class Supply(int mana, int draw = 0) : Ability
     public override double AiValue(Game g, Unit self, Pos pos) => mana + draw * Ai.SearchAi.CardValue;
 }
 
-/// <summary>持ち主のターン開始時に破壊され、そのターンのマナを +N し、draw 枚引く。delay 回目の自分のターンの開始時に割れる（1 なら次の自分のターン）。魔力の泉</summary>
-public sealed class ManaWell(int mana, int draw = 0, int delay = 1) : Ability
+/// <summary>自分のターン開始時、破壊される（マナと引く枚数は <see cref="Supply"/> で足す）。魔力の泉</summary>
+public sealed class DieAtTurnStart : Ability
 {
-    public override bool DiesAtTurnStart(Game g, Unit self) => g.Turn - self.Played >= 2 * delay;
-    public override int BurstMana => mana;
-    public override int BurstDraw => draw;
-    public override double AiValue(Game g, Unit self, Pos pos) => mana + draw * Ai.SearchAi.CardValue;
+    public override void OnTurnStart(Game g, Unit self, Pos pos, int active)
+    {
+        if (active == pos.Player) g.Kill(pos);
+    }
 }
 
 // ---------------- ターン終了と前進 ----------------
@@ -207,8 +203,9 @@ public sealed class FrozenOnPlay : Ability
 /// <summary>自分のターン開始時、自分を凍結する。今の耐久力が limit 以下なら、代わりに攻撃力が atk になる（ほかの修正はその上に足す）。氷牢</summary>
 public sealed class RefreezeOrRage(int limit, int atk) : Ability
 {
-    public override void OnOwnTurnStart(Game g, Unit self)
+    public override void OnTurnStart(Game g, Unit self, Pos pos, int active)
     {
+        if (active != pos.Player) return;
         if (self.Hp <= limit) g.SetStats(self, atk, null);
         else g.Freeze(self);
     }
@@ -314,10 +311,18 @@ public sealed class Mortar(int damage) : Ability
     }
 }
 
-/// <summary>場にいる間、すべての前衛（両者）が受ける戦闘ダメージ +N。戦争の化身</summary>
-public sealed class WarBeast(int amount) : Ability
+/// <summary>すべての前衛（両者。このユニット自身も含む）を +N/+0。戦鬼</summary>
+public sealed class RallyFronts(int amount) : Ability
 {
-    public override int FrontCombatDamageBonus => amount;
+    public override void Continuous(Game g, Unit self, Pos pos)
+    {
+        foreach (var (at, u) in g.AllUnits())
+            if (at.Row == Row.Front) u.AddAura(amount);
+    }
+
+    // 盤面の評価は常在効果を数えないので、前衛の数の差をここで数える
+    public override double AiValue(Game g, Unit self, Pos pos)
+        => amount * Ai.AiWeights.Default.Atk * g.AllUnits().Where(x => x.Pos.Row == Row.Front).Sum(x => x.Pos.Player == pos.Player ? 1 : -1);
 }
 
 /// <summary>前衛にいて、正面に相手の前衛がいない間、攻撃 +N。破陣騎士</summary>
@@ -330,12 +335,10 @@ public sealed class Breaker(int amount) : Ability
     }
 }
 
-/// <summary>自分の本体がダメージを受けるたび、同じダメージを受ける。共生獣</summary>
-public sealed class Symbiote : Ability
+/// <summary>【成長:+0/+X】X は、このターンにこのユニットが受けたダメージ。共生獣</summary>
+public sealed class GrowthByDamage : Ability
 {
-    // 自分（持ち主）がダメージを受けるたび、このユニットのダメージを同じだけ取り除く。耐久が0以下になっても、ターン終了時に正なら生き残る
-    public override void OnOwnerFaceDamaged(Game g, Unit self, int damage) => g.Heal(self, damage);
-    public override bool DefersDeath => true;
+    public override Growth DynamicGrowth(Unit self) => new(0, self.DamagedThisTurn);
 }
 
 // ---------------- 第7弾 ----------------
@@ -474,7 +477,7 @@ public sealed class HealOnCombatKill(int amount) : Ability
 {
     public override void OnCombatKill(Game g, Unit self, Unit victim)
     {
-        g.HealFace(self.Owner, amount);
+        if (g.PosOf(self) is { } pos) g.HealFace(pos.Player, amount); // 奪われていれば、今いる側
         g.Heal(self, amount);
     }
 }
@@ -727,22 +730,21 @@ public sealed class CannonOnAdvance(int damage) : Ability
 {
     public override void OnAdvance(Game g, Unit self)
     {
-        foreach (var (pos, u) in g.AllUnits())
-            if (u == self)
-            {
-                g.DamageEnemyFace(pos.Player, damage);
-                g.Refresh();
-                return;
-            }
+        if (g.PosOf(self) is not { } pos) return;
+        g.DamageEnemyFace(pos.Player, damage);
+        g.Refresh();
     }
 
     public override double AiValue(Game g, Unit self, Pos pos) => pos.Row == Row.Rear ? damage * 0.5 : 0;
 }
 
-/// <summary>正面の相手の前衛を飛び越えて、同じ列の相手の後衛を攻撃する（いなければ本体）。軽業師</summary>
-public sealed class Vault : Ability
+/// <summary>自分の戦闘フェイズ開始時（前衛・後衛どちらでも）、同じ列の相手の後衛に N ダメージ（射撃と同時）。軽業師</summary>
+public sealed class StrikeRear(int damage) : Ability
 {
-    public override bool Vaults => true;
+    public override void OnOwnBattleStart(Game g, Unit self, Pos pos)
+    {
+        if (g.At(1 - pos.Player, Row.Rear, pos.Col) is { } e) g.QueueBattleDamage(e, damage, self);
+    }
 }
 
 /// <summary>持ち主の場で破壊された時、相手の同じ列の空いているところ（前衛、埋まっていれば後衛）に出て、相手のユニットになる。復活の棺</summary>
@@ -780,10 +782,10 @@ public sealed class AllTrample : Ability
     }
 }
 
-/// <summary>ユニットと戦う時、相手の耐久力と同じ攻撃力で戦う。頂点捕食者</summary>
-public sealed class MatchHp : Ability
+/// <summary>戦闘時、攻撃力が、戦う相手の今の耐久力と同じ値になる（元の値を決めるだけで、修正はその上に足す。次に戦うまでそのまま）。頂点捕食者</summary>
+public sealed class AtkBecomesEnemyHp : Ability
 {
-    public override bool MatchesHp => true;
+    public override void OnFight(Game g, Unit self, Unit enemy) => g.SetStats(self, Math.Max(0, enemy.Hp), null);
     public override double AiValue(Game g, Unit self, Pos pos) => 1.5;
 }
 
@@ -955,10 +957,10 @@ public sealed class FreezeOthersOnPlay(int grow) : Ability
     }
 }
 
-/// <summary>相手のプレイフェイズの終わりに、他の列の相手のユニットすべてに【凍結】を付与する。氷雪竜</summary>
+/// <summary>相手のターン開始時、他の列の相手のユニットすべてに【凍結】を付与する。氷雪竜</summary>
 public sealed class FreezeOtherColumns : Ability
 {
-    public override void OnPlayPhaseEnd(Game g, Unit self, Pos pos, int active)
+    public override void OnTurnStart(Game g, Unit self, Pos pos, int active)
     {
         if (active == pos.Player) return;
         foreach (var (at, u) in g.UnitsOf(active).ToList())

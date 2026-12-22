@@ -133,7 +133,7 @@ public sealed partial class Game
         Stats.FaceDamage[attacker] += d;
     }
 
-    /// <summary>pl の本体のライフを d 減らす（守りの結界は計算ずみの値）。本体のダメージに反応する能力（共生獣）を起こす</summary>
+    /// <summary>pl の本体のライフを d 減らす（守りの結界は計算ずみの値）</summary>
     public void HurtFace(int pl, int d, int? sourceId = null) => HurtFace(pl, d, sourceId, log: true);
 
     private void HurtFace(int pl, int d, int? sourceId, bool log)
@@ -141,16 +141,6 @@ public sealed partial class Game
         if (d <= 0) return;
         Life[pl] -= d;
         if (log) Events?.Add(new FaceDamaged(pl, d, sourceId, _group, Life[pl]));
-        bool any = false;
-        for (int r = 0; r < 2; r++)
-            for (int c = _minCol; c <= _maxCol; c++)
-                if (At(pl, (Row)r, c) is { Acting.HasOwnerFaceDamaged: true } u)
-                {
-                    foreach (var ab in u.Card._abilities)
-                        ab.OnOwnerFaceDamaged(this, u, d);
-                    any = true;
-                }
-        if (any) Refresh();
     }
 
     /// <summary>ユニットにダメージを与え、耐久が0以下なら破壊する。破壊したら true</summary>
@@ -158,7 +148,7 @@ public sealed partial class Game
     {
         var u = At(pos) ?? throw new InvalidOperationException($"{pos} にユニットがいない");
         Hurt(u, amount);
-        if (u.Hp > 0 || u.Acting.DefersDeath) return false;
+        if (u.Hp > 0) return false;
         Kill(pos);
         return true;
     }
@@ -167,8 +157,15 @@ public sealed partial class Game
     public void Hurt(Unit u, int amount, Unit? source = null)
     {
         amount = Math.Max(0, amount - u.Armor);
-        u.Hp -= amount;
+        TakeDamage(u, amount);
         Events?.Add(new UnitDamaged(u.Id, amount, source?.Id, _group, u.Hp));
+    }
+
+    /// <summary>ダメージで耐久力を減らす（軽減ずみの値。戦闘も効果もここを通す）</summary>
+    private static void TakeDamage(Unit u, int amount)
+    {
+        u.Hp -= amount;
+        u.DamagedThisTurn += amount;
     }
 
     /// <summary>ユニットすべてに同時に N ダメージ（破壊は呼び出し元の片付けで）。全体ダメージはすべてここを通す</summary>
@@ -239,7 +236,7 @@ public sealed partial class Game
         Events?.Add(new FaceDamaged(hi, d, null, _group, Life[hi]));
     }
 
-    /// <summary>ユニットのダメージを取り除き、スペルや能力で付いた修正（攻撃・耐久・キーワード・盾撃・霊薬・【凍結】）をすべてなくす。常在効果は残る。時間の逆行</summary>
+    /// <summary>ユニットのダメージを取り除き、スペルや能力で付いた修正（攻撃・耐久・キーワード・「Xになる」・霊薬・【凍結】）をすべてなくす。常在効果は残る。時間の逆行</summary>
     public void ResetUnit(Unit u)
     {
         for (int i = _buffs.Count - 1; i >= 0; i--)
@@ -254,7 +251,6 @@ public sealed partial class Game
         u.GrantedGrowth = default;
         u.GrantedArmor = 0;
         u.GrantedBurn = false;
-        u.HpCombat = false;
         u.Held = 0;
         u.Frozen = false;
         if (u.Atk != before || hp0 != 0) Events?.Add(new UnitGrew(u.Id, u.Atk - before, -hp0));

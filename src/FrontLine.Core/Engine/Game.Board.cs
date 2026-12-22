@@ -113,6 +113,14 @@ public sealed partial class Game
     /// <summary>対象を選ばないスペルが効く、両者のユニットすべて（【禁呪】を除く）</summary>
     public List<(Pos Pos, Unit Unit)> AllSpellUnits() => AllUnits().Where(x => !x.Unit.Has(Cards.Keyword.Untargetable)).ToList();
 
+    /// <summary>場のユニット u の場所（場にいなければ null）</summary>
+    public Pos? PosOf(Unit u)
+    {
+        foreach (var (pos, x) in AllUnits())
+            if (x == u) return pos;
+        return null;
+    }
+
     /// <summary>正面のユニット（同じ列の相手の前衛。後衛にいても同じ）</summary>
     public Unit? Facing(Pos pos) => At(1 - pos.Player, Row.Front, pos.Col);
 

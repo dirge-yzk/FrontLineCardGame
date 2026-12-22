@@ -335,14 +335,14 @@ public sealed class GrantArmorTarget(int amount) : SpellEffect
     }
 }
 
-/// <summary>今いる自分のユニット（【禁呪】は除く）の攻撃力を、攻撃力と耐久力のうち高い方にする（場にある限り）。盾撃</summary>
-public sealed class GrantHpCombat : SpellEffect
+/// <summary>攻撃力が耐久力より低い自分のユニットすべて（【禁呪】は除く）は、攻撃力が今の耐久力と同じ値になる（使った時の1回だけ。修正はその上に足す）。盾撃</summary>
+public sealed class AtkBecomesHpAllOwn : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
     {
-        foreach (var (_, u) in g.SpellUnitsOf(p)) u.HpCombat = true;
+        foreach (var (_, u) in g.SpellUnitsOf(p))
+            if (u.Atk < u.Hp) g.SetStats(u, u.Hp, null);
     }
-    // AI の価値は、盤面の評価（SearchAi.UnitValue）が攻撃の値を耐久力で数えることで決まる
 }
 
 // ---------------- 拡張4「商会・貧民街」（docs/expansion-05.md。候補25枚、数値は測定前の案） ----------------

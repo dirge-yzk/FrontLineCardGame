@@ -259,6 +259,7 @@ public sealed class SearchAi : IPlayerAi
         g.EndTurn(p);
         if (g.IsOver) return Terminal(g, p, -1e6); // ターン終了時の決着（人間大砲の前進など）
         g.Turn++;
+        g.TurnStartEffects(q, p); // 相手のターン開始時に働く、自分の側の効果（氷雪竜）
         g.Battle(q);
         if (g.IsOver) return Terminal(g, p, -1e5 + g.Life[q]);
         g.EndTurn(q);
@@ -322,9 +323,7 @@ public sealed class SearchAi : IPlayerAi
     {
         // 攻撃は、カードの値に永続の修正を足したもの（GrowUnit(atk, hp) は攻撃の分を Grow と Bonus に分けて持つ。
         // 期限つきの強化は評価の時点で切れているので、Bonus に残るのは永続の分だけ）。オーラと DynamicAtk は数えない
-        int baseAtk = u.PermanentAtk;
-        // 盾撃を受けたユニットは、攻撃力が耐久力との高い方になるので、攻撃の値もそれで数える
-        int atk = u.HpCombat ? Math.Max(baseAtk, u.Hp) : baseAtk;
+        int atk = u.PermanentAtk;
         double v = atk * w.Atk + u.Hp * w.Hp;
         if (pos.Row == Row.Rear && u.Has(Keyword.Shooter) && g.At(pos.Player, Row.Front, pos.Col) is not null)
             v += atk * 0.5; // 守られた射撃は次も撃てる
