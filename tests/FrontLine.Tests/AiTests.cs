@@ -131,7 +131,8 @@ public class AiTests
         }
 
         var on = Setup();
-        new SearchAi { W = RolloutOn }.Play(on, 0, 5);
+        // 5ターン先まで読むと、この盤面はほぼ互角で乱数しだいになる。NPC と同じ3ターン先なら、種を変えても2体を選ぶ
+        new SearchAi { W = RolloutOn with { Rollouts = 600, RolloutTurns = 3 } }.Play(on, 0, 5);
         Assert.Equal(2, on.CountUnits(0));
 
         var off = Setup();
