@@ -577,19 +577,21 @@ public sealed class InvertBuffs : SpellEffect
     }
 }
 
-/// <summary>攻撃力が最も高いユニット（両者。同じ値ならすべて）を同時に破壊する。【禁呪】も最も高い値には数えるが、破壊されない。薄氷</summary>
-public sealed class DestroyHighestAtk : SpellEffect
+/// <summary>今の耐久力（受けたダメージを引いた後）が最も高いユニット（両者。同じ値ならすべて）を同時に破壊し、破壊した数だけカードを引く。
+/// 【禁呪】も最も高い値には数えるが、破壊されない。薄氷</summary>
+public sealed class DestroyHighestHpAndDraw : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
     {
         var all = g.AllUnits().ToList();
         if (all.Count == 0) return;
-        int max = all.Max(x => x.Unit.Atk);
-        var doomed = all.Where(x => x.Unit.Atk == max && !x.Unit.Has(Keyword.Untargetable)).ToList();
+        int max = all.Max(x => x.Unit.Hp);
+        var doomed = all.Where(x => x.Unit.Hp == max && !x.Unit.Has(Keyword.Untargetable)).ToList();
         foreach (var (_, u) in doomed) u.Doomed = true;
         foreach (var (pos, u) in doomed)
             if (g.At(pos) == u) g.Kill(pos);
         g.Refresh();
+        for (int i = 0; i < doomed.Count; i++) g.DrawCard(p);
     }
 }
 

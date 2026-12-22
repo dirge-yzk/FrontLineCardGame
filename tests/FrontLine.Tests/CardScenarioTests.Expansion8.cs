@@ -303,23 +303,23 @@ public partial class CardScenarioTests
         Assert.False(g.At(1, Row.Rear, 1)!.HasKeywordAbility);
     }
 
-    // 薄氷: 攻撃力が最も高いユニットを、敵味方とも、同じ値ならまとめて破壊し、1枚引く。【禁呪】は破壊されない
+    // 薄氷: 今の耐久力が最も高いユニットを、敵味方とも、同じ値ならまとめて破壊し、破壊した数だけ引く。【禁呪】は破壊されず、引く数にも入らない
     [Fact, Covers(243)]
-    public void ThinIce_DestroysHighestAtkOnBothSides()
+    public void ThinIce_DestroysHighestHpOnBothSides()
     {
         var g = NewGame();
-        StackDeck(g, 0, 3);
-        Put(g, 0, Row.Front, 0, V(3, 5, 2));
-        Put(g, 1, Row.Rear, 1, V(3, 5, 9));
-        var low = Put(g, 1, Row.Front, 0, V(3, 4, 9));
+        StackDeck(g, 0, 5);
+        Put(g, 0, Row.Front, 0, V(3, 1, 7));
+        Put(g, 1, Row.Rear, 1, V(3, 5, 7));
+        var hurt = Put(g, 1, Row.Front, 0, V(3, 9, 9));
+        g.Hurt(hurt, 3); // 残り6なので、最も高くない
         Cast(g, 0, 243, Target.None);
-        Assert.Equal([low], g.AllUnits().Select(x => x.Unit));
-        Assert.Single(g.Hand[0]);
+        Assert.Equal([hurt], g.AllUnits().Select(x => x.Unit));
+        Assert.Equal(2, g.Hand[0].Count);
         var giant = Put(g, 1, Row.Front, 1, Get(52)); // 呪禁巨像 4/8【禁呪】
         Cast(g, 0, 243, Target.None);
-        Assert.Equal([giant], g.AllUnits().Select(x => x.Unit));
-        Cast(g, 0, 243, Target.None);
-        Assert.Equal(1, g.CountUnits(1));
+        Assert.Equal([hurt, giant], g.AllUnits().Select(x => x.Unit).OrderBy(u => u.Id));
+        Assert.Equal(2, g.Hand[0].Count);
     }
 
     // 火祭り: 【燃焼:6】。自分のユニットすべてを永続で +2/+2。【禁呪】と相手には効かない
@@ -338,12 +338,14 @@ public partial class CardScenarioTests
         Assert.Equal((4, 8, 3, 4), (giant.Atk, giant.Hp, e.Atk, e.Hp));
     }
 
-    // 火牛の計: 中央とその両隣の空いている前衛に 3/1【速攻】。埋まっている所には出ない。出したターンに相手を攻撃できる
+    // 火牛の計: 【燃焼:6】。中央とその両隣の空いている前衛に 3/1【速攻】。埋まっている所には出ない。出したターンに相手を攻撃できる
     [Fact, Covers(245)]
     public void FireOxen_FillCenterThreeAndCharge()
     {
         var g = NewGame();
+        StackDeck(g, 0, 10);
         Cast(g, 0, 245, Target.None);
+        Assert.Equal(4, g.Deck[0].Count);
         Assert.Equal(3, g.CountUnits(0));
         g.Battle(0);
         Assert.Equal(20 - 9, g.Life[1]);
