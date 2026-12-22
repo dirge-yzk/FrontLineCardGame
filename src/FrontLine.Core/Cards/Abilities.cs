@@ -364,7 +364,7 @@ public sealed class RallyAll(int amount) : Ability
     }
 }
 
-// ---------------- 第二弾「陰謀と錬金」 ----------------
+// ---------------- 拡張1「陰謀と錬金」 ----------------
 
 /// <summary>前進しない。魔術師</summary>
 public sealed class Arcanist : Ability
@@ -434,7 +434,7 @@ public sealed class Tyrant(int atk, int hp) : Ability
     }
 }
 
-// ---------------- 第三弾「信仰と略奪」（docs/expansion-03.md） ----------------
+// ---------------- 拡張2「信仰と略奪」（docs/expansion-03.md） ----------------
 
 /// <summary>破壊された時、自分のライフを N 回復する。殉教者</summary>
 public sealed class HealOnDeath(int amount) : Ability
@@ -538,7 +538,7 @@ public sealed class Tentacles : Ability
     }
 }
 
-// ---------------- 第四弾「遊牧と城塞」（docs/expansion-04.md） ----------------
+// ---------------- 拡張3「城塞と遊牧」（docs/expansion-04.md） ----------------
 
 /// <summary>プレイした時、両隣の列の空いている前衛にトークンを1体ずつ出す。牧童（猟犬）</summary>
 public sealed class FlankTokensOnPlay(Card token) : Ability
@@ -573,7 +573,7 @@ public sealed class ColumnAura(int atk, int hp, bool sameCol, bool adjCols) : Ab
     }
 }
 
-// ---------------- 第五弾「商会・貧民街」（docs/expansion-05.md。候補25枚、数値は測定前の案） ----------------
+// ---------------- 拡張4「商会・貧民街」（docs/expansion-05.md。候補25枚、数値は測定前の案） ----------------
 
 /// <summary>【維持コストX】自分のターン開始時、そのターンのマナを X 減らす（0より下がらない。Game.StartTurn）。剣客・傭兵頭</summary>
 public sealed class Upkeep(int mana) : Ability
@@ -642,7 +642,7 @@ public sealed class VaultKeeper : Ability
     }
 }
 
-// ---------------- 第六弾「道化と狂気」 ----------------
+// ---------------- 拡張5「狂気と道化」 ----------------
 
 /// <summary>プレイした時（後衛でもよい）、正面の相手の前衛と攻撃力を入れ替える（ずっと）。道化師</summary>
 public sealed class SwapAtkWithFacing : Ability
@@ -812,7 +812,7 @@ public sealed class WeakenAll(int amount) : Ability
 }
 
 
-// ---------------- 第七弾（docs/expansion-07.md。候補） ----------------
+// ---------------- 拡張6（docs/expansion-07.md。候補） ----------------
 
 /// <summary>【装甲:X】受けるダメージを X 軽減する（Game.Hurt と戦闘のダメージ）。巡回機・部品</summary>
 public sealed class ArmorAbility(int amount) : Ability
@@ -886,7 +886,7 @@ public sealed class FairyQueen(int amount) : Ability
     }
 }
 
-// ---------------- 第八弾「氷と炎（仮）」 ----------------
+// ---------------- 拡張7「氷と炎（仮）」 ----------------
 
 /// <summary>【燃焼:N】プレイ時、山札の上から N 枚を墓地に置く。ほかのプレイ時の効果より先に燃やす（山札の枚数を見る能力は、燃やした後の枚数で見る）ので、最初に並べる</summary>
 public sealed class Burn(int count) : Ability

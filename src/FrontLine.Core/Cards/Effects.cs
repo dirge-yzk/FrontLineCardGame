@@ -142,7 +142,7 @@ public sealed class DestroyOtherSpells : SpellEffect
     public override void Resolve(Game g, int p, Target t) => g.DestroySpellsExceptNewest();
 }
 
-// ---------------- 第二弾「陰謀と錬金」 ----------------
+// ---------------- 拡張1「陰謀と錬金」 ----------------
 
 /// <summary>相手の本体に N ダメージ。自分の場に他のスペル1枚につき、さらに per ダメージ（合わせて1回）。大爆発</summary>
 public sealed class FacePerOwnSpell(int damage, int per) : SpellEffect
@@ -204,7 +204,7 @@ public sealed class CoatTarget(int atk, Keyword keyword) : SpellEffect
     }
 }
 
-// ---------------- 第三弾「信仰と略奪」（docs/expansion-03.md） ----------------
+// ---------------- 拡張2「信仰と略奪」（docs/expansion-03.md） ----------------
 
 /// <summary>
 /// 【設置】の効果。相手のターン終了時に消えず、場を離れるまで残る（1人1枚。Game.Cast が古いものを墓地へ）。
@@ -310,7 +310,7 @@ public sealed class BurnInstallationOrFace(int damage) : SpellEffect
     }
 }
 
-// ---------------- 第四弾「遊牧と城塞」（docs/expansion-04.md） ----------------
+// ---------------- 拡張3「城塞と遊牧」（docs/expansion-04.md） ----------------
 
 /// <summary>対象の相手のユニットを、トークンに変える（破壊ではない）。放牧（羊）</summary>
 public sealed class TransformTarget(Card token, int maxAtk = int.MaxValue) : SpellEffect, ITargetFilter
@@ -362,7 +362,7 @@ public sealed class GrantHpCombat : SpellEffect
     // AI の価値は、盤面の評価（SearchAi.UnitValue）が攻撃の値を耐久力で数えることで決まる
 }
 
-// ---------------- 第五弾「商会・貧民街」（docs/expansion-05.md。候補25枚、数値は測定前の案） ----------------
+// ---------------- 拡張4「商会・貧民街」（docs/expansion-05.md。候補25枚、数値は測定前の案） ----------------
 
 /// <summary>このターンのマナを N 増やす。金貨袋</summary>
 public sealed class GainManaThisTurn(int amount) : SpellEffect
@@ -403,7 +403,7 @@ public sealed class BlackMarket(int damage) : Installation
     public override double AiValue(Game g, int owner) => 3.5;
 }
 
-// ---------------- 第六弾「道化と狂気」 ----------------
+// ---------------- 拡張5「狂気と道化」 ----------------
 
 /// <summary>対象の相手の前衛と同じ攻撃力と耐久力の鏡像（能力なし）を、その正面（自分の空いている前衛）に出す。写し鏡</summary>
 public sealed class MirrorFacing : SpellEffect
@@ -436,7 +436,7 @@ public sealed class RewindAll : SpellEffect
 
 // ---------------- EX1弾（docs/expansion-ex1.md。候補。数値はユーザーの案のまま） ----------------
 
-// ---------------- 第七弾（docs/expansion-07.md。候補） ----------------
+// ---------------- 拡張6（docs/expansion-07.md。候補） ----------------
 
 /// <summary>対象の相手の前衛を、同じ列の（空いている）後衛に動かす。突風</summary>
 public sealed class PushToRear : SpellEffect
@@ -504,7 +504,7 @@ public sealed class GrantGrowthTarget(int amount) : SpellEffect
     }
 }
 
-// ---------------- 第八弾「氷と炎（仮）」 ----------------
+// ---------------- 拡張7「氷と炎（仮）」 ----------------
 
 /// <summary>【燃焼:N】山札の上から N 枚を墓地に置く。ほかの効果より先に燃やすので、最初に並べる</summary>
 public sealed class BurnDeck(int count) : SpellEffect

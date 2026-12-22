@@ -6,7 +6,7 @@ using static FrontLine.Tests.TestKit;
 namespace FrontLine.Tests;
 
 /// <summary>
-/// 第七弾（候補16枚。docs/expansion-07.md）と、【装甲】【成長】の試験。盤面の約束は CardScenarioTests と同じ
+/// 拡張6（候補16枚。docs/expansion-07.md）と、【装甲】【成長】の試験。盤面の約束は CardScenarioTests と同じ
 /// （Turn=5 はプレイヤー0の手番）。
 /// </summary>
 public partial class CardScenarioTests
@@ -304,7 +304,7 @@ public partial class CardScenarioTests
         Assert.DoesNotContain(factory, g.Hand[0]);
     }
 
-    // 第七弾を入れたデッキ同士で、AI同士と人の窓口（GameSession）の両方で、例外なく決着まで進む
+    // 拡張6を入れたデッキ同士で、AI同士と人の窓口（GameSession）の両方で、例外なく決着まで進む
     [Fact]
     public void Expansion7_RandomGamesFinish()
     {

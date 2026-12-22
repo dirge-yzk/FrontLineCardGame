@@ -51,13 +51,13 @@ public partial class Main
             // 城塞と物々交換（cards-11）
             133=>127,135=>128,136=>129,137=>130,147=>131,138=>132,
             139=>133,141=>134,142=>135,
-            // 第五弾（cards-12）商会7枚、貧民街9枚
+            // 拡張4（cards-12）商会7枚、貧民街9枚
             148=>136,152=>137,153=>138,155=>139,
             156=>140,158=>141,159=>142,160=>143,
             161=>144,165=>145,166=>146,167=>147,
             168=>148,169=>149,170=>150,172=>151,
             _ when E.Set==1=>No,
-            _=>-No // 絵がまだない（第六弾など）。仮の枠にカード番号を出す
+            _=>-No // 絵がまだない（拡張5など）。仮の枠にカード番号を出す
         };
     }
     Card[] cards=[];
@@ -73,7 +73,7 @@ public partial class Main
     int setIndex,offset,rightOffset;
     const int VisibleCards=16,CardRowHeight=39;
     readonly int[] cardSets=CardPool.All.Select(c=>c.Set).Distinct().Order().Prepend(0).ToArray();
-    static string PackLabel(int id)=>id==0?"全て":id>=100?CardPool.SetName(id):$"{id}弾:{CardPool.SetName(id)}";
+    static string PackLabel(int id)=>id==0?"全て":id>=100?CardPool.SetName(id):$"{CardPool.SetCode(id)}:{CardPool.SetName(id)}";
     bool InPack(Card c)=>cardSets[setIndex]==0||c.E.Set==cardSets[setIndex];
     void ChangeSet(int step){
         setIndex=(setIndex+step+cardSets.Length)%cardSets.Length;

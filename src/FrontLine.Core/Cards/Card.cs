@@ -24,12 +24,12 @@ public enum Keyword
     DoubleStrike = 1 << 8,
     /// <summary>
     /// 【側面攻撃】自分の戦闘で、正面の相手の前衛を攻撃する。いなければ1つ中央寄りの列の前衛を攻撃し、それもいなければ本体（外側の列は攻撃しない）。
-    /// 正面以外を攻撃したとき、相手が【側面攻撃】を持たなければ反撃を受けない。【射撃】も持てば、後衛から同じ決まりで撃つ（本体は撃たない）。第四弾
+    /// 正面以外を攻撃したとき、相手が【側面攻撃】を持たなければ反撃を受けない。【射撃】も持てば、後衛から同じ決まりで撃つ（本体は撃たない）。拡張3
     /// </summary>
     Flank = 1 << 9,
     /// <summary>
     /// 【衰弱】相手のユニットに戦闘ダメージを与えるときは、代わりにその点数だけ -1/-1 する（永続の修正。攻撃力は0で止まる）。
-    /// ダメージではないので、軽減（結界・【装甲】）を受けない。プレイヤーにはふつうのダメージ。第五弾（旧名【疫病】）
+    /// ダメージではないので、軽減（結界・【装甲】）を受けない。プレイヤーにはふつうのダメージ。拡張4（旧名【疫病】）
     /// </summary>
     Plague = 1 << 10,
     /// <summary>【挑発】前衛にいる間、相手がユニットをプレイするときは、このユニットの正面の前衛にしか出せない（複数ならどれかの正面。正面がすべて埋まっていれば制限なし）。2026-12-21</summary>
@@ -57,7 +57,7 @@ public sealed class Card
     public SpellDef? Spell { get; }
     /// <summary>カードテキスト（表示用。処理には使わない）</summary>
     public string Text { get; }
-    /// <summary>収録されたセット（1 = 栄光と暗黒（基本セット）、2 = 陰謀と錬金、3 = 信仰と略奪、4 = 遊牧と城塞、5 = 繁栄と没落、6 = 道化と狂気、7 = 自然と機械、8 = 氷と炎（仮））。<see cref="CardPool.SetName"/></summary>
+    /// <summary>収録されたセット（1 = 基本1 栄光と暗黒、2 = 拡張1 陰謀と錬金、3 = 拡張2 信仰と略奪、4 = 拡張3 城塞と遊牧、5 = 拡張4 繁栄と没落、6 = 拡張5 狂気と道化、7 = 拡張6 進歩と循環、8 = 拡張7 氷と炎（仮））。<see cref="CardPool.SetName"/></summary>
     public int Set { get; private set; } = 1;
 
     internal readonly Ability[] _abilities;
@@ -125,9 +125,9 @@ public sealed class Card
     /// <summary>能力のないカード（【凍結】のユニットが、代わりに見せるもの）</summary>
     internal static readonly Card Inert = Vanilla(0, 0, 0);
 
-    /// <summary>【装甲:X】の合計（第七弾）</summary>
+    /// <summary>【装甲:X】の合計（拡張6）</summary>
     public int Armor { get; }
-    /// <summary>【成長:+A/+H】の合計（第七弾。重なりは足し合わせ）</summary>
+    /// <summary>【成長:+A/+H】の合計（拡張6。重なりは足し合わせ）</summary>
     public Engine.Growth Growth { get; }
 
     /// <summary>プレイする時に捨てる、他の手札の枚数（喰札鬼。足りなければある分だけ）</summary>

@@ -5,7 +5,7 @@ using static FrontLine.Tests.TestKit;
 namespace FrontLine.Tests;
 
 /// <summary>
-/// 第二弾「陰謀と錬金」のカードの効果の試験。盤面の約束は CardScenarioTests と同じ
+/// 拡張1「陰謀と錬金」のカードの効果の試験。盤面の約束は CardScenarioTests と同じ
 /// （Turn=5 はプレイヤー0の手番。プレイヤー1の戦闘は g.Turn = 6 にしてから g.Battle(1)）。
 /// </summary>
 public partial class CardScenarioTests
@@ -400,7 +400,7 @@ public partial class CardScenarioTests
         Assert.Equal(6, m.Atk);
     }
 
-    // セット：第二弾のカードは Set 2（1つの弾は16枚。基本セットは64枚）。トークンも
+    // セット：拡張1のカードは Set 2（1つの弾は16枚。基本セットは64枚）。トークンも
     [Fact]
     public void Expansion2_CardsAreInSetTwo()
     {
@@ -410,7 +410,7 @@ public partial class CardScenarioTests
         Assert.All(CardPool.Expansion3, c => Assert.Equal(3, c.Set));
         Assert.Equal(16, CardPool.Expansion4.Count);
         Assert.All(CardPool.Expansion4, c => Assert.Equal(4, c.Set));
-        Assert.Equal(15, CardPool.Expansion5.Count); // 事前準備（196）を欠番にしたので、第五弾は15枚（枠は空き）
+        Assert.Equal(15, CardPool.Expansion5.Count); // 事前準備（196）を欠番にしたので、拡張4は15枚（枠は空き）
         Assert.All(CardPool.Expansion5, c => Assert.Equal(5, c.Set));
         Assert.All(CardPool.Expansion5, c => Assert.Contains(c, CardPool.All));
         Assert.Contains(CardPool.Hound, CardPool.Tokens);

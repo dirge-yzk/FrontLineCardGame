@@ -27,14 +27,17 @@ public static class CardPool
     public static readonly Card ArcherToken = Token(75, "射手", 2, 2, Shooter, "【射撃】後衛にいる間、【先制攻撃】を持つ。", new KeywordInRear(FirstStrike));
     public static readonly Card Bodyguard = Token(77, "用心棒", 4, 5, FirstStrike, "【先制攻撃】").InSet(2);
 
-    // 第四弾のトークン（猟犬・羊）は後ろで定義するので、初めて使うときに作る
+    // 拡張3のトークン（猟犬・羊）は後ろで定義するので、初めて使うときに作る
     public static IReadOnlyList<Card> Tokens => _tokens ??= [Husk, EggBeast, ArcherToken, Bodyguard, Hound, Sheep, MirrorImage, Part, Spiral, Spiderling];
     private static IReadOnlyList<Card>? _tokens;
 
-    /// <summary>セットの名前（<see cref="Card.Set"/>）</summary>
-    public static string SetName(int set) => set switch { 1 => "栄光と暗黒", 2 => "陰謀と錬金", 3 => "信仰と略奪", 4 => "遊牧と城塞", 5 => "繁栄と没落", 6 => "道化と狂気", 7 => "自然と機械", 8 => "氷と炎（仮）", _ => $"セット{set}" };
+    /// <summary>セットの呼び方（1 = 基本1、2〜8 = 拡張1〜7）。内部の番号 <see cref="Card.Set"/> とは1つずれる</summary>
+    public static string SetCode(int set) => set == 1 ? "基本1" : $"拡張{set - 1}";
 
-    // ---------------- 第三弾「信仰と略奪」（docs/expansion-03.md） ----------------
+    /// <summary>セットの名前（<see cref="Card.Set"/>）</summary>
+    public static string SetName(int set) => set switch { 1 => "栄光と暗黒", 2 => "陰謀と錬金", 3 => "信仰と略奪", 4 => "城塞と遊牧", 5 => "繁栄と没落", 6 => "狂気と道化", 7 => "進歩と循環", 8 => "氷と炎（仮）", _ => $"セット{set}" };
+
+    // ---------------- 拡張2「信仰と略奪」（docs/expansion-03.md） ----------------
 
     /// <summary>大聖堂が手札に加える 0 コストのユニット（デッキには入れられない）。旧 大天使</summary>
     public static readonly Card Archangel = Unit(111, "熾天使", 0, 4, 8, Untargetable | DoubleStrike, "【禁呪】【二段攻撃】大聖堂が手札に加える。").InSet(3);
@@ -61,7 +64,7 @@ public static class CardPool
         Unit(119, "海中の恐怖", 7, 4, 6, "プレイ時、正面のユニットを破壊し、その攻撃力を得る。", new Devour()),
     ]);
 
-    // ---------------- 第四弾「遊牧と城塞」（docs/expansion-04.md） ----------------
+    // ---------------- 拡張3「城塞と遊牧」（docs/expansion-04.md） ----------------
 
     public static readonly Card Hound = Token(143, "猟犬", 1, 1, FirstStrike, "【先制攻撃】").InSet(4);
     public static readonly Card Sheep = Token(146, "羊", 0, 1).InSet(4);
@@ -89,7 +92,7 @@ public static class CardPool
         SpellCard(142, "物々交換", 2, TargetRule.None, "手札からランダムに2枚捨て、カードを3枚引く。", new DiscardRandom(2), new Draw(3)),
     ]);
 
-    // ---------------- 第五弾「繁栄と没落」（もとの仮の名前は商会・貧民街）（docs/expansion-05.md。16枚。results/expansion5 の10回目の測定で確定） ----------------
+    // ---------------- 拡張4「繁栄と没落」（もとの仮の名前は商会・貧民街）（docs/expansion-05.md。16枚。results/expansion5 の10回目の測定で確定） ----------------
 
     public static IReadOnlyList<Card> Expansion5 { get; } = InSet(5,
     [
@@ -112,7 +115,7 @@ public static class CardPool
         Unit(172, "黒死", 7, 20, 20, FirstStrike | Plague, "【先制攻撃】【衰弱】自分のライフ1点につき、-1/-1する。", new ShrinkPerOwnLife()),
     ]);
 
-    // ---------------- 第六弾「道化と狂気」（docs/expansion-06.md。16枚。results/expansion6 の2回目の測定の後に確定） ----------------
+    // ---------------- 拡張5「狂気と道化」（docs/expansion-06.md。16枚。results/expansion6 の2回目の測定の後に確定） ----------------
 
     /// <summary>写し鏡が出す鏡像の見本（実際の鏡像は、対象と同じ攻撃力と耐久力で、使うたびに作る）</summary>
     public static readonly Card MirrorImage = Token(194, "鏡像", 0, 1, None, "【能力なし】対象と同じ攻撃力と耐久力を持つ。").InSet(6);
@@ -139,10 +142,10 @@ public static class CardPool
         Unit(192, "眠れる神", 22, 12, 10, Trample, "【貫通】ターン数1につき、コストを-1する。すべてのユニットを-2/-0する。", new CheaperPerTurn(22), new WeakenAll(2)),
     ]);
 
-    /// <summary>すべてのカード（第七弾もゲームに入れたので <see cref="All"/> と同じ）。--sets で絞るときと、No で探すときに使う</summary>
+    /// <summary>すべてのカード（拡張6もゲームに入れたので <see cref="All"/> と同じ）。--sets で絞るときと、No で探すときに使う</summary>
     public static IReadOnlyList<Card> Everything => All;
 
-    // ---------------- 第七弾（docs/expansion-07.md。16枚） ----------------
+    // ---------------- 拡張6（docs/expansion-07.md。16枚） ----------------
 
     public static readonly Card Part = Token(220, "部品", 2, 2, None, "【装甲:1】", new ArmorAbility(1)).InSet(7);
     public static readonly Card Spiral = Token(221, "螺旋", 3, 3, Trample, "【貫通】").InSet(7);
@@ -171,7 +174,7 @@ public static class CardPool
     ]);
     private static IReadOnlyList<Card>? _ex7;
 
-    // ---------------- 第二弾「陰謀と錬金」（docs/expansion-02.md。数値は測定前の案） ----------------
+    // ---------------- 拡張1「陰謀と錬金」（docs/expansion-02.md。数値は測定前の案） ----------------
     public static IReadOnlyList<Card> Expansion2 { get; } = InSet(2,
     [
         // 錬金術（スペル）
@@ -195,7 +198,7 @@ public static class CardPool
         Unit(100, "魔術師", 5, 4, 5, Shooter, "【射撃】前進しない。自分の戦場にスペルがある間、+2/+0する。", new Arcanist(), new WhileOwnSpellOnField(2)),
     ]);
 
-    // ---------------- 第八弾「氷と炎（仮）」（docs/expansion-08.md。16枚のうち仮確定の9枚） ----------------
+    // ---------------- 拡張7「氷と炎（仮）」（docs/expansion-08.md。16枚のうち仮確定の9枚） ----------------
     public static IReadOnlyList<Card> Expansion8 { get; } = InSet(8,
     [
         // 氷
@@ -318,7 +321,7 @@ public static class CardPool
     /// 欠番（削除したカードの No）。カードを消したら、その No をここに足す。同じ No を新しいカードに使うと、
     /// 古いデッキのファイルや測定結果が別のカードを指してしまうので、使い回しを禁止する（BuildIndex が弾く）
     /// </summary>
-    public static IReadOnlyList<int> RetiredNos { get; } = [1, 11, 13, 31, 57, 60, 65, 67, 76, 81, 83, 85, 91, 96, 98, 99, 103, 114, 120, 122, 123, 127, 128, 131, 132, 134, 140, 144, 149, 150, 151, 154, 157, 162, 163, 164, 171, 178, 185, 190, 191, 193, 195, 197, 153, 198, 202, 205, 206, 214, 215, 196]; // 1 剣士・11 灰熊（第一弾を70種にするため削除）、57 供犠、60 奇襲、65 特訓（第9弾で削除）。76 手下・81 凍結瓶（霊薬に統合）・96 招集・98 鷹匠・99 大盾兵（第二弾の調整で削除）。13 壁傀儡・31 略奪者・67 乱射・83 膏薬・85 複製（第二弾のテストプレイ前に削除）。103 巡礼・114 甲板長（第三弾の1回目の測定の後に削除）。91 毒狩人（弾を16枚にするため削除）。120 物見・127 野営地・128 族長・131 石工・132 跳ね橋・140 砲塔・144 石塁（第四弾の候補。1回目の測定の後に削除）。122 遠征・123 荷下ろし・134 石垣（第四弾の候補。2回目の測定の後に削除）。162 飢饉（第五弾の候補。1回目の測定の後に削除）。154 商取引（第五弾の候補。2回目の測定の後に削除）。149 質入れ・150 手付金・151 行商人・157 問屋・163 浮浪者・164 掏摸・171 顔役（第五弾を16枚に絞るため削除）。190 時空の神・191 深海の王（第六弾の候補。1回目の測定の後に削除）。178 生き人形・185 時間からの影・193 時空装置（第六弾を16枚に絞るため削除）。195 調和・197 魂の花（EX1弾。ゲームに入れた後の測定で削除）。198 仮面舞踏会・153 大市場（1〜6弾の要調整の直しで削除。EX1弾はなくなり、事前準備は第五弾の大市場の枠に移った）。202 狡猾な罠・205 自律機・206 放熱機械・214 森へ還す・215 蝗害（第七弾の調整で削除）。196 事前準備（2026-12-21、ルール変更の後の12回目の測定で削除。第五弾の枠は空き）
+    public static IReadOnlyList<int> RetiredNos { get; } = [1, 11, 13, 31, 57, 60, 65, 67, 76, 81, 83, 85, 91, 96, 98, 99, 103, 114, 120, 122, 123, 127, 128, 131, 132, 134, 140, 144, 149, 150, 151, 154, 157, 162, 163, 164, 171, 178, 185, 190, 191, 193, 195, 197, 153, 198, 202, 205, 206, 214, 215, 196]; // 1 剣士・11 灰熊（第一弾を70種にするため削除）、57 供犠、60 奇襲、65 特訓（第9弾で削除）。76 手下・81 凍結瓶（霊薬に統合）・96 招集・98 鷹匠・99 大盾兵（拡張1の調整で削除）。13 壁傀儡・31 略奪者・67 乱射・83 膏薬・85 複製（拡張1のテストプレイ前に削除）。103 巡礼・114 甲板長（拡張2の1回目の測定の後に削除）。91 毒狩人（弾を16枚にするため削除）。120 物見・127 野営地・128 族長・131 石工・132 跳ね橋・140 砲塔・144 石塁（拡張3の候補。1回目の測定の後に削除）。122 遠征・123 荷下ろし・134 石垣（拡張3の候補。2回目の測定の後に削除）。162 飢饉（拡張4の候補。1回目の測定の後に削除）。154 商取引（拡張4の候補。2回目の測定の後に削除）。149 質入れ・150 手付金・151 行商人・157 問屋・163 浮浪者・164 掏摸・171 顔役（拡張4を16枚に絞るため削除）。190 時空の神・191 深海の王（拡張5の候補。1回目の測定の後に削除）。178 生き人形・185 時間からの影・193 時空装置（拡張5を16枚に絞るため削除）。195 調和・197 魂の花（EX1弾。ゲームに入れた後の測定で削除）。198 仮面舞踏会・153 大市場（1〜6弾の要調整の直しで削除。EX1弾はなくなり、事前準備は拡張4の大市場の枠に移った）。202 狡猾な罠・205 自律機・206 放熱機械・214 森へ還す・215 蝗害（拡張6の調整で削除）。196 事前準備（2026-12-21、ルール変更の後の12回目の測定で削除。拡張4の枠は空き）
 
     private static readonly Dictionary<int, Card> _byNo = BuildIndex();
 

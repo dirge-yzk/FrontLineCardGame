@@ -5,7 +5,7 @@ using static FrontLine.Tests.TestKit;
 namespace FrontLine.Tests;
 
 /// <summary>
-/// 第六弾「道化と狂気」のカードの効果の試験。盤面の約束は CardScenarioTests と同じ
+/// 拡張5「狂気と道化」のカードの効果の試験。盤面の約束は CardScenarioTests と同じ
 /// （Turn=5 はプレイヤー0の手番）。
 /// </summary>
 public partial class CardScenarioTests
@@ -363,7 +363,7 @@ public partial class CardScenarioTests
         Assert.DoesNotContain(KeywordHelp.For(Get(152)), h => h.Name == "能力なし");
     }
 
-    // 第六弾は16枚で確定し、ゲームに入れた
+    // 拡張5は16枚で確定し、ゲームに入れた
     [Fact]
     public void Expansion6_IsFinal()
     {

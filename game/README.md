@@ -22,13 +22,13 @@
 
 ## カードイラスト
 
-第五弾は cards-12.png（4×4）に商会7枚と貧民街9枚をカード番号順に収録。--preview で .tools/expansion5.png にカード名付きの一覧を出力する。
+拡張4は cards-12.png（4×4）に商会7枚と貧民街9枚をカード番号順に収録。--preview で .tools/expansion5.png にカード名付きの一覧を出力する。
 
-第四弾「遊牧と城塞」は cards-10.png と cards-11.png（各3×3）を使用。--preview で16枚と猟犬・羊の一覧を .tools/expansion4.png に出力する。対戦で使えるカードは従来どおり CardPool.All に従う。
+拡張3「城塞と遊牧」は cards-10.png と cards-11.png（各3×3）を使用。--preview で16枚と猟犬・羊の一覧を .tools/expansion4.png に出力する。対戦で使えるカードは従来どおり CardPool.All に従う。
 
-第三弾「信仰と略奪」は cards-8.png（4×4）と cards-9.png（熾天使）を使う。--preview で .tools/expansion3.png に一覧を出力する。
+拡張2「信仰と略奪」は cards-8.png（4×4）と cards-9.png（熾天使）を使う。--preview で .tools/expansion3.png に一覧を出力する。
 
-第二弾「陰謀と錬金」は cards-6.png（4×4）と cards-7.png（2×2）の先頭3枠を使う。カード番号と画像の対応は DeckView.cs の Card.Art に定義。確認用の一覧は --preview で .tools/expansion2.png に出力する。
+拡張1「陰謀と錬金」は cards-6.png（4×4）と cards-7.png（2×2）の先頭3枠を使う。カード番号と画像の対応は DeckView.cs の Card.Art に定義。確認用の一覧は --preview で .tools/expansion2.png に出力する。
 
 [全75種の一覧](../docs/ui/card-art.png) ／ [戦線拡大時の表示](../docs/ui/card-art-wide.png)
 

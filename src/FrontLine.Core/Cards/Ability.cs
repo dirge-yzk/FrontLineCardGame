@@ -84,10 +84,10 @@ public abstract class Ability
     /// controller はこのユニットを場に置いているプレイヤー（奪われていれば持ち主と違う）。略奪者</summary>
     public virtual void OnCombatFaceDamage(Game g, Unit self, int controller) { }
 
-    /// <summary>【装甲:X】受けるダメージを X 軽減する（戦闘・効果の両方。【衰弱】は軽減しない）。第七弾</summary>
+    /// <summary>【装甲:X】受けるダメージを X 軽減する（戦闘・効果の両方。【衰弱】は軽減しない）。拡張6</summary>
     public virtual int Armor => 0;
 
-    /// <summary>【成長:+A/+H】自分のターン終了時、+A/+H する（負なら減る）。第七弾</summary>
+    /// <summary>【成長:+A/+H】自分のターン終了時、+A/+H する（負なら減る）。拡張6</summary>
     public virtual Growth Growth => default;
 
     /// <summary>場にいる間、すべての前衛（両者）が受ける戦闘ダメージの増加。戦争の化身</summary>

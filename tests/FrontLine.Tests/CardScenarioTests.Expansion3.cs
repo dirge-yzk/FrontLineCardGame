@@ -5,7 +5,7 @@ using static FrontLine.Tests.TestKit;
 namespace FrontLine.Tests;
 
 /// <summary>
-/// 第三弾「信仰と略奪」のカードの効果の試験。盤面の約束は CardScenarioTests と同じ
+/// 拡張2「信仰と略奪」のカードの効果の試験。盤面の約束は CardScenarioTests と同じ
 /// （Turn=5 はプレイヤー0の手番。プレイヤー1の戦闘は g.Turn = 6 にしてから g.Battle(1)）。
 /// </summary>
 public partial class CardScenarioTests

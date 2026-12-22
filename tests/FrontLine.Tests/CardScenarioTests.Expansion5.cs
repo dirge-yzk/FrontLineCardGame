@@ -5,7 +5,7 @@ using static FrontLine.Tests.TestKit;
 namespace FrontLine.Tests;
 
 /// <summary>
-/// 第五弾「商会・貧民街」（候補25枚）のカードの効果の試験。盤面の約束は CardScenarioTests と同じ
+/// 拡張4「商会・貧民街」（候補25枚）のカードの効果の試験。盤面の約束は CardScenarioTests と同じ
 /// （Turn=5 はプレイヤー0の手番。プレイヤー0のターン開始は NewGame(6) から StartTurn）。
 /// </summary>
 public partial class CardScenarioTests

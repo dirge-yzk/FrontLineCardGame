@@ -5,7 +5,7 @@ using static FrontLine.Tests.TestKit;
 namespace FrontLine.Tests;
 
 /// <summary>
-/// 第四弾「遊牧と城塞」（候補23枚）のカードの効果の試験。盤面の約束は CardScenarioTests と同じ
+/// 拡張3「城塞と遊牧」（候補23枚）のカードの効果の試験。盤面の約束は CardScenarioTests と同じ
 /// （Turn=5 はプレイヤー0の手番）。列0は最初に置いた列で、【側面攻撃】は正面がいなければ列0寄りの隣を攻撃する。
 /// </summary>
 public partial class CardScenarioTests
