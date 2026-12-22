@@ -210,8 +210,9 @@ public sealed partial class Game
     /// <summary>手番 p の戦闘で、pl の側の u が本体を攻撃できる側か：手番の側だけ。相手のターンでも攻撃できるユニット（人狼）は除く</summary>
     private static bool MayAttackFace(int p, int pl, Unit u) => pl == p || u.Acting.AttacksFaceAnyTurn;
 
-    /// <summary>e を破壊するのに使うダメージ：耐久力と【装甲】の分（【衰弱】の攻撃は【装甲】で減らない）</summary>
-    private static int Absorbed(Unit u, Unit e) => Math.Max(0, e.Hp) + (u.Has(Keyword.Plague) ? 0 : e.Armor);
+    /// <summary>e を破壊するのに使うダメージ：耐久力と【装甲】の分（【衰弱】の攻撃は【装甲】で減らない。修正が無効の相手は【衰弱】では破壊できないので、余らない）</summary>
+    private static int Absorbed(Unit u, Unit e)
+        => !u.Has(Keyword.Plague) ? Math.Max(0, e.Hp) + e.Armor : e.Unmodified ? int.MaxValue : Math.Max(0, e.Hp);
 
     // 戦闘で本体に入るダメージの内訳（イベント用）：与えたユニット、受けるプレイヤー、量、同時のまとまり
     private List<(Unit, int, int, int)>? _faceParts;
@@ -226,7 +227,10 @@ public sealed partial class Game
             bool plague = h.Damage > 0 && h.Source is not null && h.Source.Has(Keyword.Plague);
             int d = plague ? h.Damage : Math.Max(0, h.Damage - h.Target.Armor); // 【装甲】で軽減
             if (plague)
+            {
                 Weaken(h.Target, d, d);
+                if (h.Target.Unmodified) d = 0; // 修正が無効の間（司祭）は何も起こさないので、与えなかったとして扱う
+            }
             else
             {
                 TakeDamage(h.Target, d);
@@ -260,13 +264,16 @@ public sealed partial class Game
                 ab.OnCombatKill(this, h.Source, h.Target);
         }
         if (done is not null) ComputeAuras(); // 破壊した時の回復（審問官）の分も
-        // 戦闘でダメージを与えたユニットに【凍結】（鎖の狩人）。相打ちでも働く。互いに凍らせ合っても並びで結果が変わらないように、先に全部を決める。倒れたユニットは凍らせない（破壊時の効果が止まるため）
+        // 戦闘でダメージを与えたユニットに【凍結】（鎖の狩人）。相打ちでも働く。互いに凍らせ合っても並びで結果が変わらないように、先に全部を決める。
+        // 同じラウンドの破壊に反応する効果（夜の王・破壊時の効果）は止めないように、倒れたユニットを取り除いた後で凍らせる
         List<Unit>? frozen = null;
         foreach (var h in hits)
-            if (h is { Damage: > 0, Source.Acting.FreezesOnHit: true, Target.Hp: > 0 }) (frozen ??= new()).Add(h.Target);
-        if (frozen is not null)
-            foreach (var u in frozen) Freeze(u);
+            if (h is { Damage: > 0, Source.Acting.FreezesOnHit: true }) (frozen ??= new()).Add(h.Target);
         RemoveDead();
+        if (frozen is null) return;
+        foreach (var u in frozen)
+            if (PosOf(u) is not null) Freeze(u);
+        RemoveDead(); // 止まった常在効果（将軍・司祭・【夜】の修正など）の分
     }
 
     /// <summary>ユニットが今のターンに本体を攻撃できるか（召喚酔いがない、または【速攻】。離反工作で奪ったターンは不可）</summary>

@@ -645,6 +645,46 @@ public partial class CardScenarioTests
         Assert.Equal((6, 5), (spared.Atk, spared.Hp)); // 2/3 +5/+5、衰弱で-1/-1、ダメージ2
     }
 
+    // 司祭: 【衰弱】の攻撃は何も起こさないので、ほかの攻撃で倒れても「戦闘で破壊した」に数えず（【道連れ】を受けない）、【貫通】の余りも出ない
+    [Fact]
+    public void Priest_PlagueNeitherKillsNorTramples()
+    {
+        var g = NewGame();
+        Put(g, 0, Row.Rear, 3, Get(267));
+        var cat = Put(g, 0, Row.Front, 0, Get(3)); // 山猫 3/4
+        var archer = Put(g, 0, Row.Rear, 0, Get(217)); // 森の狩人 2/2【射撃】【衰弱】
+        Put(g, 1, Row.Front, 0, Get(88)); // 死士 3/1【道連れ】
+        g.Refresh();
+        g.Battle(0);
+        Assert.Null(g.At(1, Row.Front, 0));
+        Assert.Null(g.PosOf(cat));
+        Assert.Equal((2, 2), (archer.Atk, archer.Hp));
+
+        var h = NewGame();
+        Put(h, 0, Row.Rear, 3, Get(267));
+        Put(h, 0, Row.Rear, 2, Get(187)); // 虚空：全員に【貫通】
+        Put(h, 0, Row.Front, 0, Card.Unit("衰弱（試験用）", 3, 9, 9, Keyword.Plague));
+        var wall = Put(h, 1, Row.Front, 0, V(1, 1, 2));
+        var rear = Put(h, 1, Row.Rear, 0, V(1, 1, 2));
+        h.Refresh();
+        h.Battle(0);
+        Assert.Equal((2, 2, 20), (wall.Hp, rear.Hp, h.Life[1]));
+    }
+
+    // 鎖の狩人: 凍らせる夜の王も、同じラウンドの破壊では育つ（破壊と【凍結】は同時）
+    [Fact]
+    public void ChainHunter_DoesNotStopReactionsToTheSameRound()
+    {
+        var g = NewGame();
+        Put(g, 0, Row.Front, 0, Get(266));
+        var king = Put(g, 1, Row.Front, 0, Get(263)); // 5/6
+        Put(g, 0, Row.Front, 1, V(3, 3, 9));
+        Put(g, 1, Row.Front, 1, V(1, 1, 1));
+        g.Battle(0); // 狩人と、隣の1/1の2体が倒れる
+        Assert.True(king.Frozen);
+        Assert.Equal((7, 7), (king.Atk, king.Hp));
+    }
+
     // 司祭: 時間の逆行・「Xになる」と一緒でも、受けたダメージの勘定が合う
     [Fact]
     public void Priest_WithResetAndSetStats()
