@@ -47,6 +47,7 @@ if (args.FirstOrDefault(x => x.StartsWith("--curve=")) is { } curveArg)
     args = args.Where(x => x != curveArg).ToArray();
 }
 
+// --ai=light：軽い先読み（全カードの測定を数時間で回す用）
 // --ai=npc / --ai=strong：測定の AI を、ゲームの「標準」（人間対戦用）か「強い」（調整用）にする。どちらも既定の AI の千倍ほど遅いので、試合数を減らして使う。既定は測定用の AI
 if (args.FirstOrDefault(x => x.StartsWith("--ai=")) is { } aiArg)
 {
@@ -54,8 +55,9 @@ if (args.FirstOrDefault(x => x.StartsWith("--ai=")) is { } aiArg)
     {
         "npc" => new FrontLine.Core.Ai.SearchAi { W = FrontLine.Core.Ai.AiWeights.Npc with { RolloutParallel = false } }, // 試合のほうを並列にする
         "strong" => new FrontLine.Core.Ai.SearchAi { W = FrontLine.Core.Ai.AiWeights.Strong with { RolloutParallel = false } },
+        "light" => new FrontLine.Core.Ai.SearchAi { W = FrontLine.Core.Ai.AiWeights.Light },
         "default" => new FrontLine.Core.Ai.SearchAi(),
-        var x => throw new ArgumentException($"--ai={x} は分からない（npc か strong か default）"),
+        var x => throw new ArgumentException($"--ai={x} は分からない（light か npc か strong か default）"),
     };
     args = args.Where(x => x != aiArg).ToArray();
 }

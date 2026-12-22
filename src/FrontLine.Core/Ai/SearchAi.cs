@@ -371,6 +371,11 @@ public sealed record AiWeights
     /// 測定用の AI（Default）の千倍ほど計算するので、何十万試合も回す測定（card-value など）には向かない
     /// </summary>
     public static readonly AiWeights Strong = Npc with { RolloutTurns = 9, RolloutWork = 3_000_000 };
+    /// <summary>
+    /// 「軽い先読み」：全カードの測定を数時間で終えるための、読みを浅く・試す回数を少なくした AI（対戦相手の一覧には入れない）。
+    /// 測定用の AI に 72.2%（±3.3、600試合。2026-12-22）
+    /// </summary>
+    public static readonly AiWeights Light = Npc with { Rollouts = 80, RolloutTurns = 2, RolloutParallel = false };
     /// <summary>対戦相手の強さの一覧（弱い順。画面で選ぶ用。new SearchAi { W = 選んだもの.Weights } で使う）</summary>
     public static readonly IReadOnlyList<(string Name, AiWeights Weights)> Levels = [("標準", Npc), ("強い", Strong)];
     /// <summary>ユニットの攻撃力1の値</summary>
