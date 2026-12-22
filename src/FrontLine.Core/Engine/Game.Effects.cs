@@ -20,6 +20,21 @@ public sealed partial class Game
         Events?.Add(new DeckedOutEvent(p));
     }
 
+    /// <summary>N 枚引く</summary>
+    public void DrawCards(int p, int n)
+    {
+        for (int i = 0; i < n; i++) DrawCard(p);
+    }
+
+    /// <summary>手札からランダムに N 枚捨てる（足りなければある分だけ）。捨てた枚数を返す。喰札鬼・物々交換</summary>
+    public int DiscardRandom(int p, int n)
+    {
+        int k = 0;
+        for (; k < n && Hand[p].Count > 0; k++)
+            Discard(p, Hand[p][Rng.Next(Hand[p].Count)]);
+        return k;
+    }
+
     /// <summary>マナチャージができるか（1ターンに1回、手札があれば）</summary>
     public bool CanCharge(int p) => !Charged[p] && Hand[p].Count > 0;
 
@@ -156,6 +171,12 @@ public sealed partial class Game
         Events?.Add(new UnitDamaged(u.Id, amount, source?.Id, _group, u.Hp));
     }
 
+    /// <summary>ユニットすべてに同時に N ダメージ（破壊は呼び出し元の片付けで）。全体ダメージはすべてここを通す</summary>
+    public void HurtAll(IEnumerable<(Pos Pos, Unit Unit)> units, int amount, Unit? source = null)
+    {
+        foreach (var (_, u) in units.ToList()) Hurt(u, amount, source);
+    }
+
     /// <summary>ダメージを N 取り除く（最大の耐久まで）</summary>
     public void Heal(Unit u, int amount)
     {
@@ -272,7 +293,21 @@ public sealed partial class Game
     public void Summon(int p, Row row, int col, Card token)
     {
         if (At(p, row, col) is not null || !IsLegalCol(col)) return;
-        Put(p, row, col, new Unit(token, token.Hp, p, Turn));
+        PutToken(p, row, col, token);
+    }
+
+    /// <summary>空いている場所にトークンを出す。置ける列かどうかは見ない（破壊された場所の隣など、列の決まりによらず出す能力のため）。埋まっていれば何もしない</summary>
+    public void PutToken(int p, Row row, int col, Card token)
+    {
+        if (At(p, row, col) is null) Put(p, row, col, new Unit(token, token.Hp, p, Turn));
+    }
+
+    /// <summary>pl の前衛を、同じ列の後衛に動かす。前衛がいないか、後衛が埋まっていれば何もせず false。突風・滑降風</summary>
+    public bool PushToRear(int pl, int col)
+    {
+        if (At(pl, Row.Front, col) is null || At(pl, Row.Rear, col) is not null) return false;
+        Put(pl, Row.Rear, col, Take(pl, Row.Front, col));
+        return true;
     }
 
     /// <summary>【成長】の分だけ、ずっと +A/+H する（負なら減る。攻撃力は0で止まる）。【成長】・妖精女王・軍医</summary>
@@ -378,8 +413,7 @@ public sealed partial class Game
         }
         Refresh();
         foreach (var s in gone)
-            for (int k = 0; k < s.Card.Spell!.DrawOnLeave; k++)
-                DrawCard(s.Owner);
+            DrawCards(s.Owner, s.Card.Spell!.DrawOnLeave);
     }
 
     /// <summary>カードを手札に加える（大聖堂の熾天使）</summary>
@@ -387,6 +421,15 @@ public sealed partial class Game
     {
         Hand[p].Add(card);
         Events?.Add(new CardCopied(p, card));
+    }
+
+    /// <summary>ユニットすべてを同時に破壊する：先に全員に印を付けてから壊すので、一緒に破壊される「他のユニットが破壊されるたび」（奸臣・黒幕）は反応しない。
+    /// 片付け（<see cref="Refresh"/>）は呼び出し元で。焦土・破砕・薄氷・大悪魔</summary>
+    public void KillTogether(List<(Pos Pos, Unit Unit)> units)
+    {
+        foreach (var (_, u) in units) u.Doomed = true;
+        foreach (var (pos, u) in units)
+            if (At(pos) == u) Kill(pos);
     }
 
     /// <summary>ユニットを破壊する。墓地（撤退なら持ち主の手札、トークンは消える）へ送り、破壊された時の効果を起こす</summary>

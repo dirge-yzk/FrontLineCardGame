@@ -107,6 +107,18 @@ public sealed partial class Game
     /// <summary>すべてのユニット（走査の順番どおり）</summary>
     public IEnumerable<(Pos Pos, Unit Unit)> AllUnits() => UnitsOf(0).Concat(UnitsOf(1));
 
+    /// <summary>対象を選ばないスペルが効く、p のユニットすべて（【禁呪】を除く）</summary>
+    public List<(Pos Pos, Unit Unit)> SpellUnitsOf(int p) => UnitsOf(p).Where(x => !x.Unit.Has(Cards.Keyword.Untargetable)).ToList();
+
+    /// <summary>対象を選ばないスペルが効く、両者のユニットすべて（【禁呪】を除く）</summary>
+    public List<(Pos Pos, Unit Unit)> AllSpellUnits() => AllUnits().Where(x => !x.Unit.Has(Cards.Keyword.Untargetable)).ToList();
+
+    /// <summary>正面のユニット（同じ列の相手の前衛。後衛にいても同じ）</summary>
+    public Unit? Facing(Pos pos) => At(1 - pos.Player, Row.Front, pos.Col);
+
+    /// <summary>同じ列の、もう一方の段の自分のユニット</summary>
+    public Unit? ColumnMate(Pos pos) => At(pos.Player, pos.Row == Row.Front ? Row.Rear : Row.Front, pos.Col);
+
     /// <summary>カードの効果が言う「隣の列」（c の両隣）。置ける列（<see cref="IsLegalCol"/>）や、移る先には使わない</summary>
     public IEnumerable<int> Neighbors(int c) => [c - 1, c + 1];
 

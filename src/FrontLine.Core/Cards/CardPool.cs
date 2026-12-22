@@ -80,7 +80,7 @@ public static class CardPool
         Unit(130, "大汗", 7, 6, 6, Flank | Trample, "【側面攻撃】【貫通】"),
         SpellCard(145, "放牧", 5, TargetRule.EnemyUnit, "対象の相手のユニット1体を、0/1の羊にする。", new TransformTarget(Sheep)),
         // 城塞
-        SpellCard(133, "補強", 3, TargetRule.OwnUnit, "対象の自分のユニット1体に【装甲:1】と【成長:+0/+1】を与える。カードを1枚引く。", new GrantArmorGrowthTarget(1, 1), new Draw(1)),
+        SpellCard(133, "補強", 3, TargetRule.OwnUnit, "対象の自分のユニット1体に【装甲:1】と【成長:+0/+1】を与える。カードを1枚引く。", new GrantArmorTarget(1), new GrantGrowthTarget(0, 1), new Draw(1)),
         Unit(135, "櫓", 3, 1, 2, Shooter, "【射撃】同じ列の自分のユニットを+0/+2する。", new ColumnAura(0, 2, sameCol: true, adjCols: false)),
         Unit(136, "矢狭間", 4, 2, 4, Shooter, "【射撃】同じ列に他の自分のユニットがいる間、+2/+0する。", new WhileColumnShared(2)),
         Unit(137, "射楼", 1, 2, 2, Shooter, "【射撃】"),
@@ -164,7 +164,7 @@ public static class CardPool
         Unit(208, "双螺旋", 7, 6, 6, Trample, "【貫通】破壊時、同じ場所に3/3【貫通】の螺旋を出す。", new LeaveToken(Spiral)),
         // 森
         Unit(209, "幼虫", 1, 1, 2, None, "【成長:+1/+1】", new GrowthAbility(1, 1)),
-        SpellCard(210, "森の祝福", 1, TargetRule.OwnUnit, "対象の自分のユニット1体に【成長:+1/+1】を与える。カードを1枚引く。", new GrantGrowthTarget(1), new Draw(1)),
+        SpellCard(210, "森の祝福", 1, TargetRule.OwnUnit, "対象の自分のユニット1体に【成長:+1/+1】を与える。カードを1枚引く。", new GrantGrowthTarget(1, 1), new Draw(1)),
         Unit(211, "蜉蝣", 2, 4, 4, None, "【成長:-1/-1】", new GrowthAbility(-1, -1)),
         Unit(212, "母蜘蛛", 4, 1, 1, Plague, "【衰弱】【成長:+1/+1】破壊時、両隣の列の空いている前衛に、0/1【衰弱】【成長:+1/+1】の子蜘蛛を1体ずつ出す。", new GrowthAbility(1, 1), new FlankTokensOnDeath(Spiderling)),
         Unit(213, "吸血蛭", 2, 1, 2, "自分のターン終了時、正面にユニットがいれば、それを-1/-2し、+1/+2する。", new Leech(1, 2)),
@@ -193,7 +193,7 @@ public static class CardPool
         Unit(92, "黒幕", 5, 3, 6, "自分の他のユニットが破壊されるたび、相手に2ダメージを与える。", new Mastermind(2)),
         Unit(93, "簒奪者", 5, 4, 6, "同じ列の他の自分のユニットが破壊されるたび、+1/+2する。", new Usurp(1, 2)),
         Unit(94, "大悪魔", 7, 5, 8, Charge | Taunt, "【速攻】【挑発】プレイ時、他の自分のユニットすべてを破壊し、破壊した1体につき、+2/+1する。", new Tyrant(2, 1)),
-        SpellCard(95, "毒塗り", 1, TargetRule.OwnUnit, "対象の自分のユニット1体に【道連れ】を与える。", new CoatTarget(0, Poison)),
+        SpellCard(95, "毒塗り", 1, TargetRule.OwnUnit, "対象の自分のユニット1体に【道連れ】を与える。", new GrantKeywordTarget(Poison)),
         SpellCard(97, "緊急招集", 5, TargetRule.OwnEmptyFront, "自分の空いている前衛1か所に、4/5【先制攻撃】の用心棒を出す。", new SummonToken(Bodyguard)),
         // テーマなし
         Unit(100, "魔術師", 5, 4, 5, Shooter, "【射撃】前進しない。自分の戦場にスペルがある間、+2/+0する。", new Arcanist(), new WhileOwnSpellOnField(2)),
@@ -210,7 +210,7 @@ public static class CardPool
         Unit(230, "氷雪竜", 7, 5, 6, Charge, "【速攻】相手のプレイフェイズ終了時、他の列の相手のユニットすべてに【凍結】を付与する。", new FreezeOtherColumns()),
         SpellCard(243, "薄氷", 6, TargetRule.None, "耐久力が最も高いユニットすべてを破壊し、破壊した自分のユニット1体につき、カードを1枚引く。", new DestroyHighestHpAndDraw()),
         SpellCard(248, "滑降風", 3, TargetRule.None, "後衛が空いている列の前衛すべてを、同じ列の後衛に移動させる。移動させた自分のユニット1体につき、カードを1枚引く。", new PushAllToRear(1)),
-        Unit(249, "滑走嘴", 3, 3, 3, "前進時、+2/+0し、【貫通】を得る。", new ChargeOnAdvance(2), new KeywordOnAdvance(Trample)),
+        Unit(249, "滑走嘴", 3, 3, 3, "前進時、+2/+0し、【貫通】を得る。", new GrowOnAdvance(2, 0), new KeywordOnAdvance(Trample)),
         Unit(250, "氷牢", 4, 0, 5, Taunt, "【挑発】【凍結】自分のターン開始時、【凍結】を得る。耐久力が4以下なら、代わりに攻撃力が5になる。", new FrozenOnPlay(), new RefreezeOrRage(4, 5)),
         // 炎
         Unit(231, "炎の踊り子", 2, 3, 3, Taunt, "【燃焼:6】【挑発】プレイ時、相手のユニットすべてに2ダメージを与える。山札が6枚以下なら、相手に4ダメージを与える。", new Burn(6), new ScorchEnemies(2), new FaceDamageIfThinDeck(4, 6)),
@@ -252,7 +252,7 @@ public static class CardPool
         Unit(19, "爆裂茸", 3, 3, 3, "破壊時、正面のユニットと相手に1ダメージを与える。", new DeathBlow(1), new DeathFace(1)),
         Unit(20, "軍医", 2, 3, 4, "同じ列の他の自分のユニットは【成長:+0/+1】を持つ。", new Medic(1)),
         Unit(21, "魔喰らい", 2, 3, 3, "自分がスペルをプレイするたび、+1/+1する。", new SpellGrow(1)),
-        Unit(22, "旗持ち", 2, 2, 3, "前進時、+1/+1する。", new Reinforce(1)),
+        Unit(22, "旗持ち", 2, 2, 3, "前進時、+1/+1する。", new GrowOnAdvance(1, 1)),
         Unit(23, "方陣", 2, 2, 3, "隣の列の自分のユニット1体につき、+1/+2する。", new Phalanx(1, 2)),
         Unit(24, "英雄", 3, 3, 4, "正面のユニットの攻撃力が、このユニットの攻撃力以上の間、+2/+0する。", new GiantSlayer(2)),
         Unit(25, "錬成卵", 2, 1, 3, "破壊時、同じ場所に3/3の錬成体を出す。", new LeaveToken(EggBeast)),
@@ -273,7 +273,7 @@ public static class CardPool
         Unit(38, "脱皮獣", 5, 4, 5, "破壊時、同じ場所に1/1の抜け殻を出す。", new LeaveToken(Husk)),
         Unit(39, "弓兵", 5, 3, 4, Shooter, "【射撃】後衛にいる間、【先制攻撃】を持つ。", new KeywordInRear(FirstStrike)),
         Unit(40, "孤狼", 5, 2, 4, Flank, "【側面攻撃】隣の列に自分の前衛がいない間、+2/+0する。", new LoneWolf(2)),
-        Unit(41, "破城槌", 5, 2, 5, "プレイ時、相手の【設置】を破壊する。破壊しなかった場合、【貫通】を得る。前進時、+3/+0する。", new BreachOnPlay(), new ChargeOnAdvance(3)),
+        Unit(41, "破城槌", 5, 2, 5, "プレイ時、相手の【設置】を破壊する。破壊しなかった場合、【貫通】を得る。前進時、+3/+0する。", new BreachOnPlay(), new GrowOnAdvance(3, 0)),
         Unit(42, "狂戦士", 5, 4, 5, "受けているダメージ1につき、+1/+0する。", new Berserk()),
         Unit(43, "指揮官", 5, 3, 5, "後衛にいる間、同じ列の自分の前衛を+3/+0する。", new Commander(3)),
         Unit(44, "処刑人", 5, 3, 6, "戦闘で相手のユニットを破壊するたび、+2/+2する。", new Executioner(2)),

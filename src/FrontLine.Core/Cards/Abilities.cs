@@ -7,19 +7,17 @@ namespace FrontLine.Core.Cards.Abilities;
 
 // ---------------- プレイ ----------------
 
-/// <summary>プレイするとき、他の手札を count 枚捨てる（足りなければある分だけ。手札が他になくてもプレイできる）。喰札鬼</summary>
 /// <summary>プレイした時、他の手札からランダムに N 枚捨て、捨てた1枚につきずっと +A/+H。喰札鬼</summary>
 public sealed class RandomDiscardGrow(int count, int atk, int hp) : Ability
 {
     public override void OnPlay(Game g, Unit self, Pos pos)
     {
-        int n = 0;
-        for (; n < count && g.Hand[pos.Player].Count > 0; n++)
-            g.Discard(pos.Player, g.Hand[pos.Player][g.Rng.Next(g.Hand[pos.Player].Count)]);
+        int n = g.DiscardRandom(pos.Player, count);
         if (n > 0) g.GrowUnit(self, atk * n, hp * n);
     }
 }
 
+/// <summary>プレイするとき、他の手札を count 枚選んで捨てる（足りなければある分だけ。手札が他になくてもプレイできる）</summary>
 public sealed class DiscardOnPlay(int count) : Ability
 {
     public int Count => count;
@@ -100,7 +98,7 @@ public sealed class GiantSlayer(int amount) : Ability
 {
     public override void Continuous(Game g, Unit self, Pos pos)
     {
-        if (g.At(1 - pos.Player, Row.Front, pos.Col) is { } e && e.Atk >= self.AtkWithoutSelfAura) // 後衛にいても、同じ列の相手の前衛を見る
+        if (g.Facing(pos) is { } e && e.Atk >= self.AtkWithoutSelfAura) // 後衛にいても、同じ列の相手の前衛を見る
             self.AddSelfAura(amount);
     }
 }
@@ -177,7 +175,7 @@ public sealed class ManaWell(int mana, int draw = 0, int delay = 1) : Ability
 public sealed class Medic(int amount) : Ability
 {
     public override void Continuous(Game g, Unit self, Pos pos)
-        => g.At(pos.Player, pos.Row == Row.Front ? Row.Rear : Row.Front, pos.Col)?.AddAuraGrowth(new Growth(0, amount));
+        => g.ColumnMate(pos)?.AddAuraGrowth(new Growth(0, amount));
 }
 
 /// <summary>同じ列と隣の列（前衛・後衛）の、他の自分のユニットは【装甲:N】を持つ。城主</summary>
@@ -190,19 +188,10 @@ public sealed class ArmorAround(int amount) : Ability
     }
 }
 
-/// <summary>前進した時、ずっと +N/+N。後詰兵</summary>
-public sealed class Reinforce(int amount) : Ability
+/// <summary>前進時、+A/+H する。旗持ち・破城槌・滑走嘴</summary>
+public sealed class GrowOnAdvance(int atk, int hp) : Ability
 {
-    public override void OnAdvance(Game g, Unit self)
-    {
-        g.GrowUnit(self, amount);
-    }
-}
-
-/// <summary>前進時、+N/+0 する。破城槌・滑走嘴</summary>
-public sealed class ChargeOnAdvance(int atk) : Ability
-{
-    public override void OnAdvance(Game g, Unit self) => g.GrowUnit(self, atk, 0);
+    public override void OnAdvance(Game g, Unit self) => g.GrowUnit(self, atk, hp);
 }
 
 /// <summary>【凍結】を持って場に出る（プレイした時、自分を凍結する。自分のターン終了時に解ける）。氷牢</summary>
@@ -257,7 +246,7 @@ public sealed class LeaveToken(Card token) : Ability
     public Card Token { get; } = token;
 
     public override void OnDeath(Game g, Unit self, Pos pos)
-        => g.Put(pos.Player, pos.Row, pos.Col, new Unit(Token, Token.Hp, pos.Player, g.Turn));
+        => g.PutToken(pos.Player, pos.Row, pos.Col, Token);
 }
 
 /// <summary>破壊された時、すべてのユニット（自分のも）に N ダメージ。災厄の獣</summary>
@@ -266,8 +255,7 @@ public sealed class Calamity(int damage) : Ability
     public override void OnDeath(Game g, Unit self, Pos pos)
     {
         // 倒れたユニットは、呼び出し元の片付けで取り除く
-        foreach (var (_, u) in g.AllUnits().ToList())
-            g.Hurt(u, damage, self);
+        g.HurtAll(g.AllUnits(), damage, self);
     }
 }
 
@@ -296,12 +284,12 @@ public sealed class Breach : Ability
 public sealed class FacingWeakened(int amount) : Ability
 {
     public override void Continuous(Game g, Unit self, Pos pos)
-        => g.At(1 - pos.Player, Row.Front, pos.Col)?.AddAura(-amount);
+        => g.Facing(pos)?.AddAura(-amount);
 
     // 盤面の評価はオーラを数えないので、減らした分をここで数える
     public override double AiValue(Game g, Unit self, Pos pos)
-        => g.At(1 - pos.Player, Row.Front, pos.Col) is { } e
-            ? Math.Min(amount, Math.Max(0, e.BaseAtk + e.Grow + e.Bonus)) * Ai.AiWeights.Default.Atk : 0;
+        => g.Facing(pos) is { } e
+            ? Math.Min(amount, e.PermanentAtk) * Ai.AiWeights.Default.Atk : 0;
 }
 
 /// <summary>プレイした時、同じ列の後衛が空いていれば、そこにトークンを出す（後衛に出したなら、自分がいるので出ない）。弩手部隊</summary>
@@ -309,8 +297,7 @@ public sealed class RearToken(Card token) : Ability
 {
     public override void OnPlay(Game g, Unit self, Pos pos)
     {
-        if (g.At(pos.Player, Row.Rear, pos.Col) is null)
-            g.Put(pos.Player, Row.Rear, pos.Col, new Unit(token, token.Hp, pos.Player, g.Turn));
+        g.PutToken(pos.Player, Row.Rear, pos.Col, token);
     }
 }
 
@@ -338,7 +325,7 @@ public sealed class Breaker(int amount) : Ability
 {
     public override void Continuous(Game g, Unit self, Pos pos)
     {
-        if (pos.Row == Row.Front && g.At(1 - pos.Player, Row.Front, pos.Col) is null)
+        if (pos.Row == Row.Front && g.Facing(pos) is null)
             self.AddAura(amount);
     }
 }
@@ -358,8 +345,7 @@ public sealed class Quake(int damage) : Ability
 {
     public override void OnPlay(Game g, Unit self, Pos pos)
     {
-        foreach (var (_, u) in g.AllUnits().ToList())
-            g.Hurt(u, damage, self);
+        g.HurtAll(g.AllUnits(), damage, self);
     }
 }
 
@@ -375,8 +361,7 @@ public sealed class ScorchEnemies(int damage, bool withFace = false) : Ability
     public override void OnPlay(Game g, Unit self, Pos pos)
     {
         if (withFace) g.DamageEnemyFace(pos.Player, damage);
-        foreach (var (_, u) in g.UnitsOf(1 - pos.Player).ToList())
-            g.Hurt(u, damage, self);
+        g.HurtAll(g.UnitsOf(1 - pos.Player), damage, self);
     }
 }
 
@@ -412,7 +397,7 @@ public sealed class DrawOnDeath(int count) : Ability
 {
     public override void OnDeath(Game g, Unit self, Pos pos)
     {
-        for (int i = 0; i < count; i++) g.DrawCard(pos.Player);
+        g.DrawCards(pos.Player, count);
     }
 }
 
@@ -421,7 +406,7 @@ public sealed class DeathBlow(int damage) : Ability
 {
     public override void OnDeath(Game g, Unit self, Pos pos)
     {
-        if (g.At(1 - pos.Player, Row.Front, pos.Col) is { } e) // 後衛で破壊されても、同じ列の相手の前衛に
+        if (g.Facing(pos) is { } e) // 後衛で破壊されても、同じ列の相手の前衛に
             g.Hurt(e, damage, self); // 倒れたら、呼び出し元の片付けで取り除く
     }
 }
@@ -453,9 +438,7 @@ public sealed class Tyrant(int atk, int hp) : Ability
     public override void OnPlay(Game g, Unit self, Pos pos)
     {
         var others = g.UnitsOf(pos.Player).Where(x => x.Unit != self).ToList();
-        foreach (var (_, u) in others) u.Doomed = true;
-        foreach (var (at, u) in others)
-            if (g.At(at) == u) g.Kill(at);
+        g.KillTogether(others);
         if (others.Count > 0) g.GrowUnit(self, atk * others.Count, hp * others.Count);
     }
 }
@@ -473,8 +456,7 @@ public sealed class GrantToColumn(Keyword kw) : Ability
 {
     public override void Continuous(Game g, Unit self, Pos pos)
     {
-        var other = pos.Row == Row.Front ? Row.Rear : Row.Front;
-        g.At(pos.Player, other, pos.Col)?.AddAuraKeywords(kw);
+        g.ColumnMate(pos)?.AddAuraKeywords(kw);
     }
 }
 
@@ -581,7 +563,7 @@ public sealed class WhileColumnShared(int atk) : Ability
 {
     public override void Continuous(Game g, Unit self, Pos pos)
     {
-        if (g.At(pos.Player, pos.Row == Row.Front ? Row.Rear : Row.Front, pos.Col) is not null) self.AddAura(atk);
+        if (g.ColumnMate(pos) is not null) self.AddAura(atk);
     }
 }
 
@@ -645,7 +627,7 @@ public sealed class ShrinkPerOwnLife : Ability
 
     // SearchAi.UnitValue はオーラの攻撃を数えない（印刷の 20 に見える）ので、縮んだ分の攻撃をここで引く
     public override double AiValue(Game g, Unit self, Pos pos)
-        => -(Math.Max(0, self.BaseAtk + self.Grow + self.Bonus) - self.Atk) * Ai.AiWeights.Default.Atk;
+        => -(self.PermanentAtk - self.Atk) * Ai.AiWeights.Default.Atk;
 }
 
 /// <summary>プレイした時（後衛でもよい）、正面のユニットを -A/-H する（永続。攻撃力は0で止まる）。吹矢使い</summary>
@@ -653,7 +635,7 @@ public sealed class FacingWeakenOnPlay(int atk, int hp) : Ability
 {
     public override void OnPlay(Game g, Unit self, Pos pos)
     {
-        if (g.At(1 - pos.Player, Row.Front, pos.Col) is { } e)
+        if (g.Facing(pos) is { } e)
             g.Weaken(e, atk, hp); // 倒れたら、このあとの片付けで取り除く
     }
 }
@@ -675,7 +657,7 @@ public sealed class SwapAtkWithFacing : Ability
 {
     public override void OnPlay(Game g, Unit self, Pos pos)
     {
-        if (g.At(1 - pos.Player, Row.Front, pos.Col) is not { } e) return;
+        if (g.Facing(pos) is not { } e) return;
         int a = self.Atk, b = e.Atk;
         if (a == b) return;
         g.GrowUnit(self, b - self.UnclampedAtk, 0);
@@ -841,7 +823,7 @@ public sealed class WeakenAll(int amount) : Ability
         double v = 0;
         foreach (var (p2, u) in g.AllUnits())
         {
-            int red = Math.Min(amount, Math.Max(0, u.BaseAtk + u.Grow + u.Bonus));
+            int red = Math.Min(amount, u.PermanentAtk);
             v += p2.Player == pos.Player ? -red : red;
         }
         return v * Ai.AiWeights.Default.Atk;
@@ -868,7 +850,7 @@ public sealed class GrowthAbility(int atk, int hp) : Ability
 public sealed class FacingRetreats : Ability
 {
     public override void Continuous(Game g, Unit self, Pos pos)
-        => g.At(1 - pos.Player, Row.Front, pos.Col)?.AddAuraKeywords(Keyword.Retreat);
+        => g.Facing(pos)?.AddAuraKeywords(Keyword.Retreat);
 }
 
 /// <summary>前衛にいる間、正面のユニットは攻撃できない。木霊</summary>
@@ -876,7 +858,7 @@ public sealed class HoldFacing : Ability
 {
     public override void Continuous(Game g, Unit self, Pos pos)
     {
-        if (pos.Row == Row.Front) g.At(1 - pos.Player, Row.Front, pos.Col)?.AddAuraHold();
+        if (pos.Row == Row.Front) g.Facing(pos)?.AddAuraHold();
     }
 }
 
@@ -889,8 +871,7 @@ public sealed class FlankTokensOnDeath(Card token) : Ability
     {
         // 自分は取り除かれた後なので、置ける列の判定（隣にユニットがいるか）は使わず、破壊された列の隣に直接出す
         foreach (int c in g.Neighbors(pos.Col))
-            if (g.At(pos.Player, Row.Front, c) is null)
-                g.Put(pos.Player, Row.Front, c, new Unit(Token, Token.Hp, pos.Player, g.Turn));
+            g.PutToken(pos.Player, Row.Front, c, Token);
     }
 
     public override double AiValue(Game g, Unit self, Pos pos) => 1.5;
@@ -901,13 +882,13 @@ public sealed class Leech(int atk, int hp) : Ability
 {
     public override void OnTurnEnd(Game g, Unit self, Pos pos, int active)
     {
-        if (active != pos.Player || g.At(1 - pos.Player, Row.Front, pos.Col) is not { } e) return;
+        if (active != pos.Player || g.Facing(pos) is not { } e) return;
         g.Weaken(e, atk, hp);
         g.GrowUnit(self, atk, hp);
     }
 
     public override double AiValue(Game g, Unit self, Pos pos)
-        => g.At(1 - pos.Player, Row.Front, pos.Col) is not null ? 2.0 : 0.5;
+        => g.Facing(pos) is not null ? 2.0 : 0.5;
 }
 
 /// <summary>自分のユニットすべては【成長:+N/+N】を、相手のユニットすべては【成長:-N/-N】を持つ（それぞれの側のターン終了時に働く）。妖精女王</summary>

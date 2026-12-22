@@ -162,6 +162,8 @@ public sealed class Unit
     internal int SelfAura, NextSelfAura;
 
     private int AtkWith(int aura) => Math.Max(0, UnclampedAtkWith(aura));
+    /// <summary>永続の修正までを数えた攻撃力（常在効果と DynamicAtk は数えない）。盤面の評価が使う</summary>
+    public int PermanentAtk => Math.Max(0, BaseAtk + Grow + Bonus);
     /// <summary>0で止める前の攻撃力（マイナスの修正で0を下回った分も含む）</summary>
     internal int UnclampedAtk => UnclampedAtkWith(AuraAtk);
 

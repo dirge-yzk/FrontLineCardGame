@@ -10,8 +10,7 @@ public sealed class Draw(int count) : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
     {
-        for (int i = 0; i < count; i++)
-            g.DrawCard(p);
+        g.DrawCards(p, count);
     }
 }
 
@@ -44,13 +43,12 @@ public sealed class DamageEnemyFace(int damage) : SpellEffect
 /// <summary>相手のユニットすべてに、同時に N ダメージ。掃射</summary>
 public sealed class DamageEnemyUnits(int damage) : SpellEffect
 {
-    public override void Resolve(Game g, int p, Target t) => DamageAll(g, g.UnitsOf(1 - p), damage);
+    public override void Resolve(Game g, int p, Target t) => DamageAll(g, g.SpellUnitsOf(1 - p), damage);
 
     // 先に全員にダメージを与えてから、まとめて片付ける（途中で盤面を見直さない）
-    internal static void DamageAll(Game g, IEnumerable<(Pos Pos, Unit Unit)> units, int damage)
+    internal static void DamageAll(Game g, List<(Pos Pos, Unit Unit)> units, int damage)
     {
-        foreach (var (_, u) in units.Where(x => !x.Unit.Has(Keyword.Untargetable)).ToList()) // 【禁呪】には効かない
-            g.Hurt(u, damage);
+        g.HurtAll(units, damage);
         g.Refresh();
     }
 }
@@ -58,7 +56,7 @@ public sealed class DamageEnemyUnits(int damage) : SpellEffect
 /// <summary>すべてのユニット（自分のも）に、同時に N ダメージ。業火</summary>
 public sealed class DamageAllUnits(int damage) : SpellEffect
 {
-    public override void Resolve(Game g, int p, Target t) => DamageEnemyUnits.DamageAll(g, g.AllUnits(), damage);
+    public override void Resolve(Game g, int p, Target t) => DamageEnemyUnits.DamageAll(g, g.AllSpellUnits(), damage);
 }
 
 /// <summary>対象の相手のユニットを破壊する。抹消</summary>
@@ -127,11 +125,7 @@ public sealed class DestroyAllUnits : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
     {
-        // 同時に破壊する：先に全員に印を付けてから壊すので、一緒に破壊される「他のユニットが破壊されるたび」（奸臣・黒幕）は反応しない
-        var doomed = g.AllUnits().Where(x => !x.Unit.Has(Keyword.Untargetable)).ToList(); // 【禁呪】には効かない
-        foreach (var (_, u) in doomed) u.Doomed = true;
-        foreach (var (pos, u) in doomed)
-            if (g.At(pos) == u) g.Kill(pos);
+        g.KillTogether(g.AllSpellUnits());
         g.Refresh();
     }
 }
@@ -193,15 +187,10 @@ public sealed class HealOwnFace(int amount) : SpellEffect
     public override void Resolve(Game g, int p, Target t) => g.HealFace(p, amount);
 }
 
-/// <summary>対象の自分のユニットを +atk/+0 し、キーワード能力を与える（場にある限り）。毒塗り</summary>
-public sealed class CoatTarget(int atk, Keyword keyword) : SpellEffect
+/// <summary>対象の自分のユニットにキーワード能力を与える（場にある限り）。毒塗り</summary>
+public sealed class GrantKeywordTarget(Keyword keyword) : SpellEffect
 {
-    public override void Resolve(Game g, int p, Target t)
-    {
-        var u = g.At(p, t.Row, t.Col)!;
-        if (atk != 0) g.GrowUnit(u, atk, 0);
-        g.GrantKeyword(u, keyword);
-    }
+    public override void Resolve(Game g, int p, Target t) => g.GrantKeyword(g.At(p, t.Row, t.Col)!, keyword);
 }
 
 // ---------------- 拡張2「信仰と略奪」（docs/expansion-03.md） ----------------
@@ -290,10 +279,9 @@ public sealed class DamageAllByOwnAtk : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
     {
-        foreach (var (_, u) in g.AllUnits().ToList())
-            if (!u.Has(Keyword.Untargetable)) g.GrowUnit(u, 1, 0);
+        foreach (var (_, u) in g.AllSpellUnits()) g.GrowUnit(u, 1, 0);
         g.Refresh();
-        var hits = g.AllUnits().Where(x => !x.Unit.Has(Keyword.Untargetable)).Select(x => (x.Unit, x.Unit.Atk)).ToList();
+        var hits = g.AllSpellUnits().Select(x => (x.Unit, x.Unit.Atk)).ToList();
         foreach (var (u, d) in hits)
             g.Hurt(u, d);
         g.Refresh();
@@ -325,8 +313,7 @@ public sealed class DiscardRandom(int count) : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
     {
-        for (int i = 0; i < count && g.Hand[p].Count > 0; i++)
-            g.Discard(p, g.Hand[p][g.Rng.Next(g.Hand[p].Count)]);
+        g.DiscardRandom(p, count);
     }
 }
 
@@ -335,19 +322,16 @@ public sealed class GrantHpGrowthAllOwn(int amount) : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
     {
-        foreach (var (_, u) in g.UnitsOf(p).ToList())
-            if (!u.Has(Keyword.Untargetable)) g.GrantGrowth(u, new Growth(0, amount));
+        foreach (var (_, u) in g.SpellUnitsOf(p)) g.GrantGrowth(u, new Growth(0, amount));
     }
 }
 
-/// <summary>対象の自分のユニットに【装甲:A】と【成長:+0/+H】を与える（場にある限り）。補強</summary>
-public sealed class GrantArmorGrowthTarget(int armor, int hp) : SpellEffect
+/// <summary>対象の自分のユニットに【装甲:N】を与える（場にある限り）。補強</summary>
+public sealed class GrantArmorTarget(int amount) : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
     {
-        if (g.At(p, t.Row, t.Col) is not { } u) return;
-        g.GrantArmor(u, armor);
-        g.GrantGrowth(u, new Growth(0, hp));
+        if (g.At(p, t.Row, t.Col) is { } u) g.GrantArmor(u, amount);
     }
 }
 
@@ -356,8 +340,7 @@ public sealed class GrantHpCombat : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
     {
-        foreach (var (_, u) in g.UnitsOf(p))
-            if (!u.Has(Keyword.Untargetable)) u.HpCombat = true;
+        foreach (var (_, u) in g.SpellUnitsOf(p)) u.HpCombat = true;
     }
     // AI の価値は、盤面の評価（SearchAi.UnitValue）が攻撃の値を耐久力で数えることで決まる
 }
@@ -428,8 +411,7 @@ public sealed class RewindAll : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
     {
-        foreach (var (_, u) in g.AllUnits().ToList())
-            if (!u.Has(Keyword.Untargetable)) g.ResetUnit(u);
+        foreach (var (_, u) in g.AllSpellUnits()) g.ResetUnit(u);
         g.Refresh();
     }
 }
@@ -443,10 +425,7 @@ public sealed class PushToRear : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
     {
-        int q = 1 - p;
-        if (g.At(q, Row.Rear, t.Col) is not null) return;
-        g.Put(q, Row.Rear, t.Col, g.Take(q, Row.Front, t.Col));
-        g.Refresh();
+        if (g.PushToRear(1 - p, t.Col)) g.Refresh();
     }
 }
 
@@ -457,14 +436,10 @@ public sealed class PushAllToRear(int draw) : SpellEffect
     public override void Resolve(Game g, int p, Target t)
     {
         int own = 0;
-        foreach (var (pos, u) in g.AllUnits().ToList())
-        {
-            if (pos.Row != Row.Front || u.Has(Keyword.Untargetable) || g.At(pos.Player, Row.Rear, pos.Col) is not null) continue;
-            g.Put(pos.Player, Row.Rear, pos.Col, g.Take(pos.Player, Row.Front, pos.Col));
-            if (pos.Player == p) own++;
-        }
+        foreach (var (pos, _) in g.AllSpellUnits())
+            if (pos.Row == Row.Front && g.PushToRear(pos.Player, pos.Col) && pos.Player == p) own++;
         g.Refresh();
-        for (int i = 0; i < own * draw; i++) g.DrawCard(p);
+        g.DrawCards(p, own * draw);
     }
 }
 
@@ -498,8 +473,7 @@ public sealed class GrantKeywordToOwnUnits(Keyword kw) : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
     {
-        foreach (var (_, u) in g.UnitsOf(p).ToList())
-            if (!u.Has(Keyword.Untargetable)) g.GrantKeyword(u, kw);
+        foreach (var (_, u) in g.SpellUnitsOf(p)) g.GrantKeyword(u, kw);
     }
 }
 
@@ -513,12 +487,12 @@ public sealed class Factory(Card token) : Installation
     public override double AiValue(Game g, int owner) => g.At(owner, Row.Front, 0) is null ? 3.0 : 2.0;
 }
 
-/// <summary>対象の自分のユニットに【成長:+N/+N】を与える。森の祝福</summary>
-public sealed class GrantGrowthTarget(int amount) : SpellEffect
+/// <summary>対象の自分のユニットに【成長:+A/+H】を与える（場にある限り）。森の祝福・補強</summary>
+public sealed class GrantGrowthTarget(int atk, int hp) : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
     {
-        if (g.At(p, t.Row, t.Col) is { } u) g.GrantGrowth(u, new Growth(amount, amount));
+        if (g.At(p, t.Row, t.Col) is { } u) g.GrantGrowth(u, new Growth(atk, hp));
     }
 }
 
@@ -551,11 +525,9 @@ public sealed class Shatter : SpellEffect
     public override void Resolve(Game g, int p, Target t)
     {
         // 設置の常在効果で得ているキーワードも数えるので、先にユニットを決める
-        var doomed = g.UnitsOf(1 - p).Where(x => x.Unit.HasKeywordAbility && !x.Unit.Has(Keyword.Untargetable)).ToList();
-        foreach (var (_, u) in doomed) u.Doomed = true;
+        var doomed = g.SpellUnitsOf(1 - p).Where(x => x.Unit.HasKeywordAbility).ToList();
         g.RemoveInstallation(1 - p);
-        foreach (var (pos, u) in doomed)
-            if (g.At(pos) == u) g.Kill(pos);
+        g.KillTogether(doomed);
         g.Refresh();
     }
 }
@@ -595,7 +567,7 @@ public sealed class InvertBuffs(int draw) : SpellEffect
         bool destroyed = u.Hp <= 0;
         g.Refresh();
         if (destroyed)
-            for (int i = 0; i < draw; i++) g.DrawCard(p);
+            g.DrawCards(p, draw);
     }
 }
 
@@ -609,12 +581,9 @@ public sealed class DestroyHighestHpAndDraw : SpellEffect
         if (all.Count == 0) return;
         int max = all.Max(x => x.Unit.Hp);
         var doomed = all.Where(x => x.Unit.Hp == max && !x.Unit.Has(Keyword.Untargetable)).ToList();
-        foreach (var (_, u) in doomed) u.Doomed = true;
-        foreach (var (pos, u) in doomed)
-            if (g.At(pos) == u) g.Kill(pos);
+        g.KillTogether(doomed);
         g.Refresh();
-        int own = doomed.Count(x => x.Pos.Player == p);
-        for (int i = 0; i < own; i++) g.DrawCard(p);
+        g.DrawCards(p, doomed.Count(x => x.Pos.Player == p));
     }
 }
 
@@ -623,8 +592,7 @@ public sealed class GrowOwnUnits(int amount) : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
     {
-        foreach (var (_, u) in g.UnitsOf(p).ToList())
-            if (!u.Has(Keyword.Untargetable)) g.GrowUnit(u, amount);
+        foreach (var (_, u) in g.SpellUnitsOf(p)) g.GrowUnit(u, amount);
         g.Refresh();
     }
 }
