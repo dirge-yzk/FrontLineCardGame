@@ -304,7 +304,7 @@ public partial class CardScenarioTests
         Assert.False(g.At(1, Row.Rear, 1)!.HasKeywordAbility);
     }
 
-    // 薄氷: 今の耐久力が最も高いユニットを、敵味方とも、同じ値ならまとめて破壊し、破壊した数だけ引く。【禁呪】は破壊されず、引く数にも入らない
+    // 薄氷: 今の耐久力が最も高いユニットを、敵味方とも、同じ値ならまとめて破壊し、破壊した自分のユニットの数だけ引く。【禁呪】は破壊されず、引く数にも入らない
     [Fact, Covers(243)]
     public void ThinIce_DestroysHighestHpOnBothSides()
     {
@@ -316,11 +316,11 @@ public partial class CardScenarioTests
         g.Hurt(hurt, 3); // 残り6なので、最も高くない
         Cast(g, 0, 243, Target.None);
         Assert.Equal([hurt], g.AllUnits().Select(x => x.Unit));
-        Assert.Equal(2, g.Hand[0].Count);
+        Assert.Single(g.Hand[0]); // 引けるのは自分のユニットの分だけ
         var giant = Put(g, 1, Row.Front, 1, Get(52)); // 呪禁巨像 4/8【禁呪】
         Cast(g, 0, 243, Target.None);
         Assert.Equal([hurt, giant], g.AllUnits().Select(x => x.Unit).OrderBy(u => u.Id));
-        Assert.Equal(2, g.Hand[0].Count);
+        Assert.Single(g.Hand[0]);
     }
 
     // 火祭り: 【燃焼:6】。自分のユニットすべてを永続で +2/+2。【禁呪】と相手には効かない
@@ -358,6 +358,41 @@ public partial class CardScenarioTests
         Assert.Same(CardPool.FireOx, g.At(0, Row.Front, 1)!.Card);
         Assert.Same(CardPool.FireOx, g.At(0, Row.Front, -1)!.Card);
         Assert.Equal(3, g.CountUnits(0));
+    }
+
+    // 滑降風: 両者の、後衛が空いている列の前衛を後衛に動かす。後衛が埋まっている列と【禁呪】は動かない。自分のユニットは自分のターン終了時に前進する
+    [Fact, Covers(248)]
+    public void Katabatic_PushesBothSidesToRear()
+    {
+        var g = NewGame();
+        var mine = Put(g, 0, Row.Front, 0, Get(22)); // 旗持ち 2/3：前進時、+1/+1
+        var e = Put(g, 1, Row.Front, 0, V(3, 3, 4));
+        var blocked = Put(g, 1, Row.Front, 1, V(3, 3, 4));
+        Put(g, 1, Row.Rear, 1, V(1, 1, 2));
+        var giant = Put(g, 1, Row.Front, -1, Get(52)); // 呪禁巨像【禁呪】
+        Cast(g, 0, 248, Target.None);
+        Assert.Same(mine, g.At(0, Row.Rear, 0));
+        Assert.Same(e, g.At(1, Row.Rear, 0));
+        Assert.Same(blocked, g.At(1, Row.Front, 1));
+        Assert.Same(giant, g.At(1, Row.Front, -1));
+        g.EndTurn(0);
+        Assert.Same(mine, g.At(0, Row.Front, 0));
+        Assert.Equal((3, 4), (mine.Atk, mine.Hp));
+        Assert.Same(e, g.At(1, Row.Rear, 0));
+    }
+
+    // 滑走嘴: 後衛から前進した時、+2/+0 し【貫通】を得る。前衛に出したら得ない
+    [Fact, Covers(249)]
+    public void SlidingBeak_GainsAtkAndTrampleOnAdvance()
+    {
+        var g = NewGame();
+        PlayUnit(g, 0, 249, Row.Rear, 0);
+        PlayUnit(g, 0, 249, Row.Front, 1);
+        g.EndTurn(0);
+        var u = g.At(0, Row.Front, 0)!;
+        Assert.Equal((5, 4, true), (u.Atk, u.Hp, u.Has(Keyword.Trample)));
+        var f = g.At(0, Row.Front, 1)!;
+        Assert.Equal((3, 4, false), (f.Atk, f.Hp, f.Has(Keyword.Trample)));
     }
 
     // 花火鼠: 攻撃後、破壊される。相手のターンの反撃では破壊されず、出したターンに正面が空いていれば攻撃しないので残る。次のターンに相手を攻撃して破壊される

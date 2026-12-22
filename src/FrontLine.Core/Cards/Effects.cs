@@ -450,6 +450,20 @@ public sealed class PushToRear : SpellEffect
     }
 }
 
+/// <summary>両者の、同じ列の後衛が空いている前衛すべてを、その後衛に動かす（【禁呪】には効かない）。前進は、ふつうどおりそれぞれのターン終了時。滑降風</summary>
+public sealed class PushAllToRear : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        foreach (var (pos, u) in g.AllUnits().ToList())
+        {
+            if (pos.Row != Row.Front || u.Has(Keyword.Untargetable) || g.At(pos.Player, Row.Rear, pos.Col) is not null) continue;
+            g.Put(pos.Player, Row.Rear, pos.Col, g.Take(pos.Player, Row.Front, pos.Col));
+        }
+        g.Refresh();
+    }
+}
+
 /// <summary>対象の相手のユニットと、そこから上下左右（同じ列の前衛と後衛、同じ段の隣の列）につながっている相手のユニットすべてに N ダメージ。【禁呪】には効かず、伝わらない。誘導電流</summary>
 public sealed class ChainDamage(int damage, int chainDamage) : SpellEffect
 {
@@ -582,7 +596,7 @@ public sealed class InvertBuffs(int draw) : SpellEffect
     }
 }
 
-/// <summary>今の耐久力（受けたダメージを引いた後）が最も高いユニット（両者。同じ値ならすべて）を同時に破壊し、破壊した数だけカードを引く。
+/// <summary>今の耐久力（受けたダメージを引いた後）が最も高いユニット（両者。同じ値ならすべて）を同時に破壊し、破壊した自分のユニットの数だけカードを引く。
 /// 【禁呪】も最も高い値には数えるが、破壊されない。薄氷</summary>
 public sealed class DestroyHighestHpAndDraw : SpellEffect
 {
@@ -596,7 +610,8 @@ public sealed class DestroyHighestHpAndDraw : SpellEffect
         foreach (var (pos, u) in doomed)
             if (g.At(pos) == u) g.Kill(pos);
         g.Refresh();
-        for (int i = 0; i < doomed.Count; i++) g.DrawCard(p);
+        int own = doomed.Count(x => x.Pos.Player == p);
+        for (int i = 0; i < own; i++) g.DrawCard(p);
     }
 }
 

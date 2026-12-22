@@ -199,10 +199,16 @@ public sealed class Reinforce(int amount) : Ability
     }
 }
 
-/// <summary>前進時、+N/+0 する。破城槌</summary>
+/// <summary>前進時、+N/+0 する。破城槌・滑走嘴</summary>
 public sealed class ChargeOnAdvance(int atk) : Ability
 {
     public override void OnAdvance(Game g, Unit self) => g.GrowUnit(self, atk, 0);
+}
+
+/// <summary>前進時、キーワード能力を得る。滑走嘴</summary>
+public sealed class KeywordOnAdvance(Keyword keyword) : Ability
+{
+    public override void OnAdvance(Game g, Unit self) => g.GrantKeyword(self, keyword);
 }
 
 /// <summary>プレイ時、相手の設置を破壊する。破壊しなかった場合、【貫通】を得る。破城槌</summary>

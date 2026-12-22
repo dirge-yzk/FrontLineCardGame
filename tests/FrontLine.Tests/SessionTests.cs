@@ -118,9 +118,11 @@ public class SessionTests
         int games = 0, events = 0;
         var played = new HashSet<Card>();
         var kinds = new HashSet<Type>();
-        // 150試合。重いカード（眠れる神・殲滅竜）は出るまで進まないことがあるので、全カードが出るまで続ける（600試合まで）
-        bool AllPlayed() => CardPool.All.All(played.Contains);
-        for (int seed = 1; seed <= 150 || (seed <= 600 && !AllPlayed()); seed++)
+        // 山札切れ（DeckedOutEvent）は、ランダムな試合ではその前に決着することが多いので、Events_PoisonFatigueHealGrowAura で確かめる
+        var allKinds = typeof(GameEvent).Assembly.GetTypes().Where(t => t.IsSubclassOf(typeof(GameEvent)) && !t.IsAbstract && t != typeof(DeckedOutEvent)).ToList();
+        // 150試合。重いカード（眠れる神・殲滅竜）や、めったに起きないイベント（大聖堂の CardCopied）は出ないことがあるので、すべて出るまで続ける（600試合まで）
+        bool AllSeen() => CardPool.All.All(played.Contains) && allKinds.All(kinds.Contains);
+        for (int seed = 1; seed <= 150 || (seed <= 600 && !AllSeen()); seed++)
         {
             var s = NewSession(seed, human: seed % 2);
             var sh = new Shadow(s.Game);
@@ -166,9 +168,7 @@ public class SessionTests
         // 網羅：プールの全カードがプレイされ、全種類のイベントが出た
         var notPlayed = CardPool.All.Where(c => !played.Contains(c)).Select(c => c.Name).ToList();
         Assert.True(notPlayed.Count == 0, "プレイされなかったカード: " + string.Join(", ", notPlayed));
-        var allKinds = typeof(GameEvent).Assembly.GetTypes().Where(t => t.IsSubclassOf(typeof(GameEvent)) && !t.IsAbstract);
-        // 山札切れ（DeckedOutEvent）は、ランダムな試合ではその前に決着することが多いので、Events_PoisonFatigueHealGrowAura で確かめる
-        var missing = allKinds.Where(t => !kinds.Contains(t) && t != typeof(DeckedOutEvent)).Select(t => t.Name).ToList();
+        var missing = allKinds.Where(t => !kinds.Contains(t)).Select(t => t.Name).ToList();
         Assert.True(missing.Count == 0, "出なかったイベント: " + string.Join(", ", missing));
     }
 

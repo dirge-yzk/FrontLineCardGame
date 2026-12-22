@@ -199,7 +199,7 @@ public static class CardPool
         Unit(100, "魔術師", 5, 4, 5, Shooter, "【射撃】前進しない。自分の戦場にスペルがある間、+2/+0する。", new Arcanist(), new WhileOwnSpellOnField(2)),
     ]);
 
-    // ---------------- 拡張7「氷と炎（仮）」（docs/expansion-08.md。16枚のうち仮確定の9枚と、測定中の4枚） ----------------
+    // ---------------- 拡張7「氷と炎（仮）」（docs/expansion-08.md。16枚のうち仮確定の9枚と、測定中の6枚） ----------------
     public static readonly Card FireOx = Token(246, "火牛", 3, 1, Charge, "【速攻】").InSet(8);
 
     public static IReadOnlyList<Card> Expansion8 { get; } = InSet(8,
@@ -208,7 +208,9 @@ public static class CardPool
         SpellCard(223, "雪女の息吹", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体に【凍結】を付与する。カードを1枚引く。", new FreezeTarget(), new Draw(1)),
         Unit(225, "雪女", 5, 2, 3, "プレイ時、他のユニットすべてに【凍結】を付与し、付与した1体につき、+1/+1する。", new FreezeOthersOnPlay(1)),
         Unit(230, "氷雪竜", 7, 5, 6, Charge, "【速攻】相手のプレイフェイズ終了時、他の列の相手のユニットすべてに【凍結】を付与する。", new FreezeOtherColumns()),
-        SpellCard(243, "薄氷", 7, TargetRule.None, "耐久力が最も高いユニットすべてを破壊し、破壊した1体につき、カードを1枚引く。", new DestroyHighestHpAndDraw()),
+        SpellCard(243, "薄氷", 6, TargetRule.None, "耐久力が最も高いユニットすべてを破壊し、破壊した自分のユニット1体につき、カードを1枚引く。", new DestroyHighestHpAndDraw()),
+        SpellCard(248, "滑降風", 4, TargetRule.None, "後衛が空いている列の前衛すべてを、同じ列の後衛に移動させる。", new PushAllToRear()),
+        Unit(249, "滑走嘴", 3, 3, 4, "前進時、+2/+0し、【貫通】を得る。", new ChargeOnAdvance(2), new KeywordOnAdvance(Trample)),
         // 炎
         Unit(231, "炎の踊り子", 2, 3, 3, Taunt, "【燃焼:6】【挑発】プレイ時、相手のユニットすべてに2ダメージを与える。山札が6枚以下なら、相手に4ダメージを与える。", new Burn(6), new ScorchEnemies(2), new FaceDamageIfThinDeck(4, 6)),
         SpellCard(232, "焔の矢", 3, TargetRule.EnemyUnit, "【燃焼:6】対象の相手のユニット1体に4ダメージを与える。山札が6枚以下なら、相手にも4ダメージを与える。", new BurnDeck(6), new FlameArrow(4, 6)),
