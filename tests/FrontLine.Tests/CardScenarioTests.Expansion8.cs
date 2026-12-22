@@ -16,15 +16,19 @@ public partial class CardScenarioTests
 
     // ---------------- 【凍結】 ----------------
 
-    // 凍結した前衛は戦闘に参加しない：正面のユニットの攻撃は本体に通る
+    // 凍結した前衛は攻撃も反撃もせず、戦闘ダメージも受けない。正面のユニットの攻撃は、そこで止まる（本体へは通らない）
     [Fact]
-    public void Frozen_FrontDoesNotStopTheAttack()
+    public void Frozen_FrontStopsTheAttack()
     {
         var g = NewGame();
         var e = Freeze(g, Put(g, 1, Row.Front, 0, V(3, 3, 9)));
         var mine = Put(g, 0, Row.Front, 0, V(2, 4, 9));
         g.Battle(0);
-        Assert.Equal((9, 9, 16), (e.Hp, mine.Hp, g.Life[1]));
+        Assert.Equal((9, 9, 20), (e.Hp, mine.Hp, g.Life[1]));
+        g.EndTurn(0);
+        g.Turn = 6;
+        g.Battle(1);
+        Assert.Equal((9, 9, 20), (e.Hp, mine.Hp, g.Life[0]));
     }
 
     // 凍結した後衛の射撃は、撃たず、撃ち返さない。凍結した前衛は、射撃・貫通のダメージも受けない
@@ -46,8 +50,8 @@ public partial class CardScenarioTests
         Put(h, 1, Row.Front, 0, V(1, 1, 2));
         var rear = Freeze(h, Put(h, 1, Row.Rear, 0, V(1, 1, 2)));
         h.Battle(0);
-        Assert.Equal(2, rear.Hp); // 余ったダメージ5は、凍結した後衛を通りこして本体へ
-        Assert.Equal(15, h.Life[1]);
+        Assert.Equal(2, rear.Hp); // 余ったダメージは、凍結した後衛で止まる（本体へは通らない）
+        Assert.Equal(20, h.Life[1]);
     }
 
     // 効果は無効：常在効果、キーワード、破壊時、ターン終了時。解けたら戻る

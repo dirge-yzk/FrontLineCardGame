@@ -178,7 +178,7 @@ public static class CardPool
         SpellCard(78, "大爆発", 4, TargetRule.EnemyUnitOrFace, "対象の相手のユニット1体か相手に3ダメージを与える。自分の戦場の他のスペル1枚につき、さらに3ダメージを与える。", new FacePerOwnSpell(3, 3)),
         SpellCard(79, "火だるま", 0, TargetRule.OwnUnit, "対象の自分のユニット1体を破壊し、その耐久力と同じダメージを相手に与える。", new Immolate()),
         SpellCard(80, "腐食液", 2, TargetRule.EnemyUnit, "対象の相手のユニット1体に3ダメージを与える。自分の戦場に他のスペルがあるなら、代わりに破壊する。", new DamageOrDestroyIfOwnSpell(3)),
-        SpellCard(82, "霊薬", 2, TargetRule.EnemyUnitOrNone, "対象の相手のユニット1体に【凍結】を付与する。自分のライフを2回復する。カードを1枚引く。", new FreezeTarget(), new HealOwnFace(2), new Draw(1)),
+        SpellCard(82, "霊薬", 2, TargetRule.EnemyUnitOrNone, "対象の相手のユニット1体は攻撃できない。自分のライフを2回復する。カードを1枚引く。", new HoldTarget(), new HealOwnFace(2), new Draw(1)),
         SpellCard(84, "吸魂", 3, TargetRule.EnemyUnit, "対象の相手のユニット1体に3ダメージを与える。自分のライフを2回復する。", new DamageTarget(3), new HealOwnFace(2)),
         // 陰謀
         Unit(86, "密使", 2, 2, 3, "破壊時、カードを1枚引く。", new DrawOnDeath(1)),

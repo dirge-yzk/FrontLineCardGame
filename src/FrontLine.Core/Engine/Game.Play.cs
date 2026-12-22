@@ -113,7 +113,7 @@ public sealed partial class Game
                     for (int c = _minCol; c <= _maxCol; c++)
                         if (At(q, (Row)r, c) is { } f && !f.Has(Keyword.Untargetable))
                             res.Add(Target.Slot((Row)r, c));
-                if (res.Count == 0) res.Add(Target.None); // 相手のユニットがいなければ、【凍結】なしで使える（霊薬）
+                if (res.Count == 0) res.Add(Target.None); // 相手のユニットがいなければ、攻撃を止めずに使える（霊薬）
                 break;
             case TargetRule.SpellOnField:
                 for (int i = 0; i < Spells.Count; i++)

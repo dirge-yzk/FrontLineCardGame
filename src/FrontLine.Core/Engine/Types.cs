@@ -43,8 +43,6 @@ public sealed record Rules
     public int BaseMana { get; init; } = 3;
     /// <summary>先手の1ターン目だけのマナ（null なら通常どおり）</summary>
     public int? FirstTurnMana { get; init; } = 2;
-    /// <summary>【凍結】のユニットの正面から攻撃するとき、攻撃が止まるか（false なら、いないものとして本体や次の相手へ通る）。決まったら消す（2026-12-22 の測定用）</summary>
-    public bool FrozenBlocks { get; init; }
     /// <summary>このターン数で引き分け</summary>
     public int TurnCap { get; init; } = 200;
 
@@ -99,7 +97,9 @@ public sealed class Unit
     internal bool Doomed;
     /// <summary>後衛にいて、同じ列の自分の前衛が相手のターンに破壊された（次の自分のターンの終了時に消える）。簒奪者</summary>
     public bool FrontLost;
-    /// <summary>【凍結】戦闘に参加せず、戦闘ダメージも受けない。効果（キーワードも、スペルで得たものも）は無効。このユニットの側のターン終了時に解ける（<see cref="Game.Freeze"/>）</summary>
+    /// <summary>攻撃できない状態の数（霊薬。期限は Game の buff 一覧が管理）。【凍結】とは別で、反撃・撃ち返しはし、ダメージも受け、効果も働く</summary>
+    public int Held;
+    /// <summary>【凍結】戦闘で攻撃せず（反撃・撃ち返しも）、戦闘ダメージも受けない。場所はふさぐので、正面からの攻撃はここで止まる。効果（キーワードも、スペルで得たものも）は無効。このユニットの側のターン終了時に解ける（<see cref="Game.Freeze"/>）</summary>
     public bool Frozen;
     /// <summary>今働いている能力を見るためのカード（【凍結】の間は、能力のないカード）。能力のフックや印は、<see cref="Card"/> ではなくここから見る</summary>
     internal Card Acting => Frozen ? Card.Inert : Card;
@@ -111,8 +111,8 @@ public sealed class Unit
     /// <summary>常在効果で攻撃できない（大海魔。Game が常在効果の計算のたびに決め直す）</summary>
     public bool AuraHeld;
     internal bool NextAuraHeld;
-    /// <summary>攻撃できない（常在効果）。射撃と先制攻撃も。反撃と撃ち返しはする</summary>
-    public bool CantAttack => AuraHeld;
+    /// <summary>攻撃できない（霊薬か、常在効果）。射撃と先制攻撃も。反撃と撃ち返しはする</summary>
+    public bool CantAttack => Held > 0 || AuraHeld;
 
     public Unit(Card card, int hp, int owner, int played)
     {
@@ -151,7 +151,7 @@ public sealed class Unit
     public void AddAuraHold() => NextAuraHeld = true;
 
     internal Unit CopyForClone()
-        => new(Card, Hp, Owner, Played) { Id = Id, Bonus = Bonus, Grow = Grow, AuraAtk = AuraAtk, AuraHp = AuraHp, GrantedKeywords = GrantedKeywords, GrantedGrowth = GrantedGrowth, GrantedArmor = GrantedArmor, GrantedRegen = GrantedRegen, HpCombat = HpCombat, AuraKeywords = AuraKeywords, AuraHeld = AuraHeld, NoFaceTurn = NoFaceTurn, Frozen = Frozen, FrontLost = FrontLost };
+        => new(Card, Hp, Owner, Played) { Id = Id, Bonus = Bonus, Grow = Grow, AuraAtk = AuraAtk, AuraHp = AuraHp, GrantedKeywords = GrantedKeywords, GrantedGrowth = GrantedGrowth, GrantedArmor = GrantedArmor, GrantedRegen = GrantedRegen, HpCombat = HpCombat, AuraKeywords = AuraKeywords, AuraHeld = AuraHeld, NoFaceTurn = NoFaceTurn, Held = Held, Frozen = Frozen, FrontLost = FrontLost };
 
     public override string ToString() => $"{Card.Name}({Atk}/{Hp})";
 }

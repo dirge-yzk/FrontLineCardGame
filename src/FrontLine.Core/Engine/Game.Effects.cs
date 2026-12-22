@@ -172,7 +172,7 @@ public sealed partial class Game
         Events?.Add(new FaceDamaged(hi, d, null, _group, Life[hi]));
     }
 
-    /// <summary>ユニットのダメージを取り除き、スペルや能力で付いた修正（攻撃・耐久・キーワード・盾撃・凍結）をすべてなくす。常在効果は残る。時間の逆行</summary>
+    /// <summary>ユニットのダメージを取り除き、スペルや能力で付いた修正（攻撃・耐久・キーワード・盾撃・霊薬・【凍結】）をすべてなくす。常在効果は残る。時間の逆行</summary>
     public void ResetUnit(Unit u)
     {
         for (int i = _buffs.Count - 1; i >= 0; i--)
@@ -186,6 +186,7 @@ public sealed partial class Game
         u.GrantedArmor = 0;
         u.GrantedRegen = 0;
         u.HpCombat = false;
+        u.Held = 0;
         u.Frozen = false;
         if (atk0 != 0 || hp0 != 0) Events?.Add(new UnitGrew(u.Id, -atk0, -hp0));
         int heal = u.MaxHp - u.Hp;
@@ -261,7 +262,15 @@ public sealed partial class Game
         Events?.Add(new UnitStatusAdded(u.Id, kw.ToString()));
     }
 
-    /// <summary>【凍結】を付与する。戦闘に参加せず、戦闘ダメージも受けず、効果は無効になる。そのユニットの側のターン終了時に解ける。
+    /// <summary>攻撃できなくする（相手のターン終了時まで。射撃と先制攻撃も。反撃と撃ち返しはする）。霊薬</summary>
+    public void HoldAttack(Unit u)
+    {
+        u.Held++;
+        _buffs.Add(new Buff(u, 0, Turn, Hold: true));
+        Events?.Add(new UnitStatusAdded(u.Id, "Held"));
+    }
+
+    /// <summary>【凍結】を付与する。戦闘で攻撃せず（反撃も）、戦闘ダメージも受けず、効果は無効になる。そのユニットの側のターン終了時に解ける。
     /// ほかのユニットへの常在効果も止まるので、呼んだ後に <see cref="Refresh"/> が要る</summary>
     public void Freeze(Unit u)
     {

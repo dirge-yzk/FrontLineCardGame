@@ -81,9 +81,9 @@ public partial class CardScenarioTests
         Assert.Null(g.At(1, Row.Front, 0));
     }
 
-    // 霊薬: 相手のユニット1体に【凍結】（両者の戦闘で攻撃も反撃もせず、戦闘ダメージも受けない。相手のターン終了時に解ける）。2回復、1枚引く。後衛も対象にできる
+    // 霊薬: 相手のユニットは相手のターン終了時まで攻撃しない（反撃はする）。2回復、1枚引く。後衛も対象にできる
     [Fact, Covers(82)]
-    public void Elixir_FreezesUntilOpponentsTurnEnd()
+    public void Elixir_StopsAttackUntilOpponentsTurnEnd()
     {
         var g = NewGame();
         StackDeck(g, 0, 1);
@@ -96,19 +96,34 @@ public partial class CardScenarioTests
         g.Cast(0, s, Target.Slot(Row.Front, 0));
         Assert.Single(g.Hand[0]);
         Assert.Equal(12, g.Life[0]);
-        Assert.True(g.Clone().At(1, Row.Front, 0)!.Frozen); // AI の読みの複製にも残る
+        Assert.Equal(1, g.Clone().At(1, Row.Front, 0)!.Held); // AI の読みの複製にも残る
 
         g.Battle(0);
-        Assert.Equal(9, mine.Hp); // 反撃もしない
-        Assert.Equal(9, e.Hp); // 戦闘ダメージも受けない
+        Assert.Equal(6, mine.Hp); // 攻撃できなくても反撃はする
+        Assert.Equal(7, e.Hp);
         g.EndTurn(0);
-        Assert.True(e.Frozen); // 自分のターン終了時には解けない
         g.Turn = 6;
         g.Battle(1);
-        Assert.Equal(9, mine.Hp); // 相手の戦闘で攻撃しない
+        Assert.Equal(6, mine.Hp); // 相手の戦闘で攻撃しない
         Assert.Equal(12, g.Life[0]);
         g.EndTurn(1);
-        Assert.False(e.Frozen); // 相手のターン終了時に解ける
+        Assert.Equal(0, e.Held); // 相手のターン終了時に切れる
+    }
+
+    // 霊薬: 攻撃を止められた前衛は、正面が【先制攻撃】でも殴られない（攻撃しないので、やり取りが起きない）
+    [Fact, Covers(82)]
+    public void Elixir_NoExchangeWithFirstStriker()
+    {
+        var g = NewGame();
+        var e = Put(g, 1, Row.Front, 0, V(3, 3, 9));
+        var fs = Put(g, 0, Row.Front, 0, Get(17)); // 先斬螂 3/1【先制攻撃】
+        StackDeck(g, 0, 1);
+        Cast(g, 0, 82, Target.Slot(Row.Front, 0));
+        g.EndTurn(0);
+        g.Turn = 6;
+        g.Battle(1);
+        Assert.Equal(9, e.Hp);
+        Assert.Equal(1, fs.Hp);
     }
 
     // 霊薬: ライフを2回復（上限なし。初期ライフの20を超えてもよい）。1枚引く。相手のユニットがいなければ対象なしで使える

@@ -57,7 +57,7 @@ public sealed record FaceHealed(int Player, int Amount, int Life) : GameEvent;
 /// <summary>場のスペルと同じカードを手札に加えた（複製）</summary>
 public sealed record CardCopied(int Player, Card Card) : GameEvent;
 
-/// <summary>一時的な状態が付いた（毒塗りの【道連れ】、【凍結】など）</summary>
+/// <summary>一時的な状態が付いた（毒塗りの【道連れ】、霊薬の「攻撃できない」、【凍結】など）</summary>
 public sealed record UnitStatusAdded(int UnitId, string Status) : GameEvent;
 
 /// <summary>ずっと続く +Atk/+Hp（見習い魔術師・後詰兵・処刑人・英雄王・特訓）</summary>

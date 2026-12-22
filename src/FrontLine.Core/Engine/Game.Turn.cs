@@ -142,6 +142,7 @@ public sealed partial class Game
             if (b.Turn != Turn)
             {
                 b.Unit.Bonus -= b.Amount;
+                if (b.Hold) b.Unit.Held--;
                 _buffs.RemoveAt(i);
             }
             else i++;
@@ -150,5 +151,5 @@ public sealed partial class Game
         EmitStats();
     }
 
-    private readonly record struct Buff(Unit Unit, int Amount, int Turn);
+    private readonly record struct Buff(Unit Unit, int Amount, int Turn, bool Hold = false);
 }

@@ -188,13 +188,21 @@ public sealed class Immolate : SpellEffect
     }
 }
 
-/// <summary>対象の相手のユニットに【凍結】を付与する。対象がなければ何もしない。霊薬・雪女の息吹</summary>
+/// <summary>対象の相手のユニットは、相手のターン終了時まで攻撃できない（射撃と先制攻撃も。反撃はする）。対象がなければ何もしない。霊薬</summary>
+public sealed class HoldTarget : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        if (t.Kind == TargetKind.Slot && g.At(1 - p, t.Row, t.Col) is { } u) g.HoldAttack(u);
+    }
+}
+
+/// <summary>対象の相手のユニットに【凍結】を付与する。雪女の息吹</summary>
 public sealed class FreezeTarget : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
     {
-        if (t.Kind != TargetKind.Slot || g.At(1 - p, t.Row, t.Col) is not { } u) return;
-        g.Freeze(u);
+        g.Freeze(g.At(1 - p, t.Row, t.Col)!);
         g.Refresh(); // 止まった常在効果の分
     }
 }
