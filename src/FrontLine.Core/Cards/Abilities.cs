@@ -341,7 +341,7 @@ public sealed class DiscountPerAnyUnit(int per = 1) : Ability
     public override int CostDelta(Game g, int p) => -per * g.UnitCount();
 }
 
-/// <summary>プレイした時、相手のユニットすべてに N ダメージ。withFace なら相手プレイヤーにも N ダメージ。殲滅竜</summary>
+/// <summary>プレイした時、相手のユニットすべてに N ダメージ。withFace なら相手プレイヤーにも N ダメージ。殲滅竜・炎の踊り子</summary>
 public sealed class ScorchEnemies(int damage, bool withFace = false) : Ability
 {
     public override void OnPlay(Game g, Unit self, Pos pos)
@@ -898,12 +898,21 @@ public sealed class Burn(int count) : Ability
     private const double Weight = 4, Horizon = 30, Floor = 5; // 何通りか試して、燃焼のカードを入れた側の勝率が一番高かった組（2026-12-22）
 }
 
-/// <summary>プレイ時、同じ列の相手の前衛に N ダメージ（後衛に出しても働く）。炎の踊り子</summary>
-public sealed class ColumnFrontDamageOnPlay(int damage) : Ability
+/// <summary>プレイ時、自分の山札が limit 枚以下なら、相手に N ダメージ（燃やす前の枚数で見るので、<see cref="Burn"/> より前に並べる）。炎の踊り子</summary>
+public sealed class FaceDamageIfThinDeck(int damage, int limit) : Ability
 {
     public override void OnPlay(Game g, Unit self, Pos pos)
     {
-        if (g.At(1 - pos.Player, Row.Front, pos.Col) is { } e) g.Hurt(e, damage, self); // 倒れたら、このあとの片付けで取り除く
+        if (g.Deck[pos.Player].Count <= limit) g.DamageEnemyFace(pos.Player, damage);
+    }
+}
+
+/// <summary>プレイ時、自分の山札が limit 枚以下なら、キーワード能力を得る（燃やす前の枚数で見るので、<see cref="Burn"/> より前に並べる）。不死鳥</summary>
+public sealed class KeywordIfThinDeck(int limit, Keyword keyword) : Ability
+{
+    public override void OnPlay(Game g, Unit self, Pos pos)
+    {
+        if (g.Deck[pos.Player].Count <= limit) g.GrantKeyword(self, keyword);
     }
 }
 

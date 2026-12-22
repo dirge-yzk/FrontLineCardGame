@@ -565,14 +565,13 @@ public sealed class Shatter : SpellEffect
 }
 
 /// <summary>【設置】相手のプレイするカードは【燃焼:burn】を得る。【燃焼】が起きるたびカウンターを1個。
-/// need 個になったら、この設置を破壊し、すべてのユニットを破壊する（【禁呪】には効かない）。火山流</summary>
+/// need 個になったら、この設置を破壊する。火山流</summary>
 public sealed class Volcano(int burn, int need) : Installation
 {
     public override int CounterGoal => need;
     public override int OpponentBurn => burn;
     public override void OnBurn(Game g, int owner) => g.AddCounter(owner);
 
-    public override void OnCountersFull(Game g, int owner) => new DestroyAllUnits().Resolve(g, owner, Target.None);
 
     // 相手の山札が、この先に燃やす分で足りなくなるほど高い
     public override double AiValue(Game g, int owner)

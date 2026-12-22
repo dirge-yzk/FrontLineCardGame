@@ -164,20 +164,21 @@ public partial class CardScenarioTests
         Assert.False(e0.Frozen); // 相手のユニットは解ける
     }
 
-    // 炎の踊り子: 【挑発】。山札の上から6枚を墓地へ。同じ列の相手の前衛に3ダメージ（後衛に出しても）。山札が足りなければあるだけ燃やし、負けにはならない
+    // 炎の踊り子: 【挑発】【燃焼:6】。相手のユニットすべてに2ダメージ。燃やす前の山札が6枚以下なら、相手に5ダメージ。山札が足りなければあるだけ燃やし、負けにはならない
     [Fact, Covers(231)]
-    public void FlameDancer_BurnsAndHitsTheColumn()
+    public void FlameDancer_BurnsAndHitsAllEnemies()
     {
         var g = NewGame();
-        StackDeck(g, 0, 8);
-        Put(g, 0, Row.Front, 0, V(1, 1, 9));
+        StackDeck(g, 0, 7);
+        var ally = Put(g, 0, Row.Front, 0, V(1, 1, 9));
         var e = Put(g, 1, Row.Front, 0, V(3, 3, 9));
-        var other = Put(g, 1, Row.Front, 1, V(3, 3, 9));
+        var rear = Put(g, 1, Row.Rear, 1, V(3, 3, 9));
         PlayUnit(g, 0, 231, Row.Rear, 0);
-        Assert.Equal((2, 6), (g.Deck[0].Count, g.Grave[0].Count));
-        Assert.Equal((6, 9), (e.Hp, other.Hp));
+        Assert.Equal((1, 6), (g.Deck[0].Count, g.Grave[0].Count));
+        Assert.Equal((7, 7, 9, 20), (e.Hp, rear.Hp, ally.Hp, g.Life[1]));
         Assert.True(g.At(0, Row.Rear, 0)!.Has(Keyword.Taunt));
         PlayUnit(g, 0, 231, Row.Front, 1);
+        Assert.Equal((5, 5, 15), (e.Hp, rear.Hp, g.Life[1]));
         Assert.Empty(g.Deck[0]);
         Assert.False(g.IsOver);
     }
@@ -197,16 +198,22 @@ public partial class CardScenarioTests
         Assert.Equal(deck - 6, g.Deck[0].Count);
     }
 
-    // 不死鳥: 【燃焼:6】。【撤退】で手札に戻る
-    [Fact, Covers(236)]
-    public void Phoenix_BurnsAndRetreats()
+    // 不死鳥: 【燃焼:6】【撤退】。燃やす前の山札が6枚以下なら【速攻】を得る。手札に戻って出し直すと、また山札の枚数で決まる
+    [Theory, Covers(236)]
+    [InlineData(7, false)]
+    [InlineData(6, true)]
+    public void Phoenix_BurnsRetreatsAndChargesWhenDeckIsThin(int deck, bool charge)
     {
         var g = NewGame();
-        StackDeck(g, 0, 8);
+        StackDeck(g, 0, deck);
         PlayUnit(g, 0, 236, Row.Front, 0);
-        Assert.Equal(2, g.Deck[0].Count);
+        Assert.Equal(deck - 6, g.Deck[0].Count);
+        Assert.Equal(charge, g.At(0, Row.Front, 0)!.Has(Keyword.Charge));
         g.Kill(new Pos(0, Row.Front, 0));
         Assert.Equal([Get(236)], g.Hand[0]);
+        StackDeck(g, 0, 20);
+        PlayUnit(g, 0, 236, Row.Front, 0);
+        Assert.False(g.At(0, Row.Front, 0)!.Has(Keyword.Charge));
     }
 
     // 破砕: 相手の【設置】と、【キーワード能力】を持つ相手のユニットすべてを破壊する。与えられた能力と【凍結】も数える。【禁呪】・能力のないユニット・自分の側には効かない
@@ -242,7 +249,7 @@ public partial class CardScenarioTests
         Assert.Equal([medic], g.UnitsOf(1).Select(x => x.Unit));
     }
 
-    // 獄炎: 3ダメージ。【キーワード能力】を持つ（【凍結】も）なら合わせて5ダメージ
+    // 獄炎: 【燃焼:3】。3ダメージ。【キーワード能力】を持つ（【凍結】も）なら合わせて5ダメージ
     [Fact, Covers(240)]
     public void Hellfire_HitsKeywordUnitsHarder()
     {
@@ -250,7 +257,9 @@ public partial class CardScenarioTests
         var plain = Put(g, 1, Row.Front, 0, V(3, 3, 9));
         var giant = Put(g, 1, Row.Front, 1, Get(51)); // 巨人 7/8【貫通】
         var frozen = Freeze(g, Put(g, 1, Row.Front, 2, V(3, 3, 9)));
+        StackDeck(g, 0, 10);
         for (int c = 0; c < 3; c++) Cast(g, 0, 240, Target.Slot(Row.Front, c));
+        Assert.Single(g.Deck[0]);
         Assert.Equal((6, 3, 4), (plain.Hp, giant.Hp, frozen.Hp));
     }
 
@@ -277,16 +286,15 @@ public partial class CardScenarioTests
         Assert.Null(g.InstallationOf(0));
     }
 
-    // 火山流: カウンターが10個になったら、プレイ中のカードの効果の後に、この設置とすべてのユニットを破壊する。【禁呪】は残る。山札が0枚なら【燃焼】は起きない
+    // 火山流: カウンターが10個になったら、プレイ中のカードの効果の後に、この設置を破壊する（ユニットは残る）。山札が0枚なら【燃焼】は起きない
     [Fact, Covers(241)]
-    public void Volcano_EruptsAtTenCounters()
+    public void Volcano_LeavesAtTenCounters()
     {
         var g = NewGame();
         StackDeck(g, 1, 18);
         Cast(g, 0, 241, Target.None);
         Put(g, 0, Row.Front, 0, V(3, 3, 20));
-        var colossus = Put(g, 1, Row.Front, 1, Get(52)); // 呪禁巨像【禁呪】
-        for (int c = 2; c < 11; c++) Cast(g, 1, 58, Target.Slot(Row.Front, 0)); // 火花 x9（1枚引いてから、1枚燃やす）
+        for (int i = 0; i < 9; i++) Cast(g, 1, 58, Target.Slot(Row.Front, 0)); // 火花 x9（1枚引いてから、1枚燃やす）
         Assert.Equal(9, g.Counters[0]);
         PlayUnit(g, 1, 4, Row.Front, 0); // 山札が0枚なので増えない
         Assert.Equal(9, g.Counters[0]);
@@ -296,7 +304,7 @@ public partial class CardScenarioTests
         Assert.Null(g.InstallationOf(0));
         Assert.Contains(Get(241), g.Grave[0]);
         Assert.Equal(0, g.Counters[0]);
-        Assert.Equal([colossus], g.AllUnits().Select(x => x.Unit));
+        Assert.Equal(3, g.UnitCount());
         Assert.Contains(new CountersChanged(0, 10), g.Events);
     }
 }

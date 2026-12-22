@@ -127,7 +127,7 @@ public static class CardPool
         Unit(177, "妖刀", 2, 5, 3, "攻撃後、正面が空いていれば、そこへ移り、相手のユニットになる。", new DefectAfterAttack()),
         Unit(179, "人間大砲", 6, 1, 1, Retreat, "【撤退】前進時、相手に4ダメージを与える。", new CannonOnAdvance(4)),
         Unit(180, "軽業師", 2, 3, 3, "正面の相手の前衛を飛び越え、同じ列の相手の後衛を攻撃する。後衛がいなければ、相手を攻撃する。", new Vault()),
-        Unit(181, "復活の棺", 3, 5, 5, "【成長:+0/+2】自分の戦場で破壊時、相手の同じ列の空いている場所に出て、相手のユニットになる。", new GrowthAbility(0, 2), new DefectOnDeath()),
+        Unit(181, "復活の棺", 3, 5, 5, "【成長:+0/+3】自分の戦場で破壊時、相手の同じ列の空いている場所に出て、相手のユニットになる。", new GrowthAbility(0, 3), new DefectOnDeath()),
         SpellCard(182, "写し鏡", 3, TargetRule.EnemyFrontFacingEmpty, "対象の相手の前衛と同じ攻撃力と耐久力の鏡像を、その正面に出す。", new MirrorFacing()),
         SpellCard(183, "魂の天秤", 6, TargetRule.None, "自分と相手のライフを入れ替える。", new SwapLife()),
         // 深淵
@@ -203,12 +203,12 @@ public static class CardPool
         Unit(225, "雪女", 5, 2, 3, "プレイ時、他のユニットすべてに【凍結】を付与し、付与した1体につき、+1/+1する。", new FreezeOthersOnPlay(1)),
         Unit(230, "氷雪竜", 7, 5, 6, Charge, "【速攻】相手のプレイフェイズ終了時、他の列の相手のユニットすべてに【凍結】を付与する。", new FreezeOtherColumns()),
         // 炎
-        Unit(231, "炎の踊り子", 2, 3, 3, Taunt, "【挑発】【燃焼:6】プレイ時、同じ列の相手の前衛に3ダメージを与える。", new Burn(6), new ColumnFrontDamageOnPlay(3)),
+        Unit(231, "炎の踊り子", 2, 3, 3, Taunt, "【挑発】【燃焼:6】プレイ時、相手のユニットすべてに2ダメージを与える。山札が6枚以下なら、相手に5ダメージを与える。", new ScorchEnemies(2), new FaceDamageIfThinDeck(5, 6), new Burn(6)),
         SpellCard(232, "焔の矢", 3, TargetRule.EnemyUnit, "【燃焼:6】対象の相手のユニット1体に5ダメージを与える。山札が6枚以下なら、相手にも5ダメージを与える。", new FlameArrow(5, 6), new BurnDeck(6)),
-        Unit(236, "不死鳥", 4, 6, 6, Retreat, "【燃焼:6】【撤退】", new Burn(6)),
-        SpellCard(239, "破砕", 4, TargetRule.None, "相手の【設置】と、【キーワード能力】を持つ相手のユニットすべてを破壊する。", new Shatter()),
-        SpellCard(240, "獄炎", 2, TargetRule.EnemyUnit, "対象の相手のユニット1体に3ダメージを与える。【キーワード能力】を持つなら、さらに2ダメージを与える。", new DamageTargetKeywordBonus(3, 2)),
-        SpellCard(241, "火山流", 1, TargetRule.None, "【設置】相手のプレイするカードはすべて【燃焼:1】を得る。【燃焼】が発生するたび、カウンターを1個置く。カウンターが10個になった時、このカードを破壊し、すべてのユニットを破壊する。", new Volcano(1, 10)),
+        Unit(236, "不死鳥", 4, 6, 6, Retreat, "【燃焼:6】【撤退】プレイ時、山札が6枚以下なら、【速攻】を得る。", new KeywordIfThinDeck(6, Charge), new Burn(6)),
+        SpellCard(239, "破砕", 5, TargetRule.None, "相手の【設置】と、【キーワード能力】を持つ相手のユニットすべてを破壊する。", new Shatter()),
+        SpellCard(240, "獄炎", 2, TargetRule.EnemyUnit, "【燃焼:3】対象の相手のユニット1体に3ダメージを与える。【キーワード能力】を持つなら、さらに2ダメージを与える。", new DamageTargetKeywordBonus(3, 2), new BurnDeck(3)),
+        SpellCard(241, "火山流", 1, TargetRule.None, "【設置】相手のプレイするカードはすべて【燃焼:1】を得る。【燃焼】が発生するたび、カウンターを1個置く。カウンターが10個になった時、このカードを破壊する。", new Volcano(1, 10)),
     ]);
 
     private static IReadOnlyList<Card> InSet(int set, Card[] cards)
