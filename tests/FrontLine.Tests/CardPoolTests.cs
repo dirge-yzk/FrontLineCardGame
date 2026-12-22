@@ -57,11 +57,36 @@ public class CardPoolTests
         AssertNone(from c in Cards from k in LeadingKeywords(c) where !Has(c, k) select $"{c.No} {c.Name}：【{k}】（{c.Text}）", "テキストにあって、定義と合わないキーワード");
     }
 
+    // テキストに続けて並ぶ【】は、KeywordHelp の表の順（＝処理する順）。頭だけでなく、トークンや与えるキーワードの並びも
+    [Fact]
+    public void AdjacentKeywords_FollowTheFixedOrder()
+    {
+        var order = KeywordHelp.All.Select(k => k.Name).ToList();
+        AssertNone(
+            from c in Cards
+            from Match m in Regex.Matches(c.Text, @"(【[^】]+】){2,}")
+            let names = Regex.Matches(m.Value, @"【([^】:]+)").Select(x => order.IndexOf(x.Groups[1].Value)).ToList()
+            where !names.SequenceEqual(names.Order())
+            select $"{c.No} {c.Name}：{m.Value}", "表の順になっていないキーワード");
+    }
+
+    // キーワード能力（【燃焼】【維持コスト】【装甲】【成長】）は、ほかの効果より前に定義してある（定義の並びが処理の順）
+    [Fact]
+    public void KeywordAbilities_ComeBeforeOtherEffects()
+    {
+        static bool Sorted(IEnumerable<bool> isKeyword) => isKeyword.SkipWhile(x => x).All(x => !x);
+        AssertNone(
+            from c in Cards
+            where !Sorted(c.Abilities.Select(a => a is Burn or Upkeep || a.Armor != 0 || !a.Growth.IsZero))
+                || !Sorted((c.Spell?.Effects ?? []).Select(e => e is FrontLine.Core.Cards.Effects.BurnDeck))
+            select $"{c.No} {c.Name}（{c.Text}）", "キーワード能力より先に処理される効果がある");
+    }
+
     // 【】の名前には、すべて説明がある（KeywordHelp。画面の説明欄に出る）
     [Fact]
     public void BracketedNames_AllHaveHelp()
     {
-        var known = KeywordHelp.All.Select(k => k.Name).Append("設置").ToHashSet();
+        var known = KeywordHelp.All.Select(k => k.Name).ToHashSet();
         AssertNone(
             from c in Cards
             from Match m in Regex.Matches(c.Text, @"【([^】:]+)(:[^】]+)?】")

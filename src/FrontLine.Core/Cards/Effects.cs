@@ -41,38 +41,24 @@ public sealed class DamageEnemyFace(int damage) : SpellEffect
     public override void Resolve(Game g, int p, Target t) => g.DamageEnemyFace(p, damage);
 }
 
-/// <summary>相手のユニットすべてに N ダメージ（前衛 → 後衛、列の小さいほうから。倒れたらすぐ破壊）</summary>
+/// <summary>相手のユニットすべてに、同時に N ダメージ。掃射</summary>
 public sealed class DamageEnemyUnits(int damage) : SpellEffect
 {
-    public override void Resolve(Game g, int p, Target t)
-    {
-        DamageAll(g, 1 - p, damage);
-        g.Refresh();
-    }
+    public override void Resolve(Game g, int p, Target t) => DamageAll(g, g.UnitsOf(1 - p), damage);
 
-    internal static void DamageAll(Game g, int pl, int damage)
+    // 先に全員にダメージを与えてから、まとめて片付ける（途中で盤面を見直さない）
+    internal static void DamageAll(Game g, IEnumerable<(Pos Pos, Unit Unit)> units, int damage)
     {
-        foreach (var row in new[] { Row.Front, Row.Rear })
-        {
-            var cols = new List<int>();
-            for (int c = g.MinCol; c <= g.MaxCol; c++)
-                if (g.At(pl, row, c) is not null) cols.Add(c);
-            foreach (int c in cols)
-                if (g.At(pl, row, c) is { } u && !u.Has(Keyword.Untargetable)) // 【禁呪】には効かない
-                    g.DamageUnit(new Pos(pl, row, c), damage);
-        }
+        foreach (var (_, u) in units.Where(x => !x.Unit.Has(Keyword.Untargetable)).ToList()) // 【禁呪】には効かない
+            g.Hurt(u, damage);
+        g.Refresh();
     }
 }
 
-/// <summary>すべてのユニット（自分のも）に N ダメージ。業火</summary>
+/// <summary>すべてのユニット（自分のも）に、同時に N ダメージ。業火</summary>
 public sealed class DamageAllUnits(int damage) : SpellEffect
 {
-    public override void Resolve(Game g, int p, Target t)
-    {
-        DamageEnemyUnits.DamageAll(g, 0, damage);
-        DamageEnemyUnits.DamageAll(g, 1, damage);
-        g.Refresh();
-    }
+    public override void Resolve(Game g, int p, Target t) => DamageEnemyUnits.DamageAll(g, g.AllUnits(), damage);
 }
 
 /// <summary>対象の相手のユニットを破壊する。抹消</summary>
@@ -112,21 +98,21 @@ public sealed class StealFront : SpellEffect
     }
 }
 
-/// <summary>場にある間（相手のターン終了まで）、誰もカードをプレイできない。焦土</summary>
+/// <summary>場にある間、誰もカードをプレイできない。焦土</summary>
 public sealed class NoPlayWhileOnField : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t) { }
 }
 
-/// <summary>トークンを手札に加える。緊急招集（コスト0の用心棒）</summary>
-public sealed class GiveTokenToHand(Card token) : SpellEffect
+/// <summary>対象の自分の空いている前衛にトークンを出す（対象なしなら何もしない）。緊急招集</summary>
+public sealed class SummonToken(Card token) : SpellEffect
 {
     public Card Token => token;
-    public override void Resolve(Game g, int p, Target t) => g.GiveCard(p, token);
 
-    /// <summary>今の評価は手札の枚数しか見ないので、手札に加えるだけでは差し引き0で使われない（プレイ率 0.3%）。
-    /// 次のターンに出す体の値（攻撃1.0・耐久0.6）の半分を足す（用心棒 4/5 で 3.5）</summary>
-    public override double AiValue(Game g, int p, Target t) => 0.5 * (token.Atk + 0.6 * token.Hp);
+    public override void Resolve(Game g, int p, Target t)
+    {
+        if (t.Kind == TargetKind.Slot) g.Summon(p, t.Row, t.Col, token);
+    }
 }
 
 /// <summary>【鉄壁:N】場にある間（相手のターン終了時まで）、自分の本体が受けるダメージを1回ごとに N 減らす。結界</summary>
@@ -136,7 +122,7 @@ public sealed class ShieldWhileOnField(int amount) : SpellEffect
     public override void Resolve(Game g, int p, Target t) { }
 }
 
-/// <summary>すべてのユニットを同時に破壊する（破壊された時に出るトークンは残る）。天変地異</summary>
+/// <summary>すべてのユニットを同時に破壊する（破壊された時に出るトークンは残る）。焦土</summary>
 public sealed class DestroyAllUnits : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
@@ -148,6 +134,12 @@ public sealed class DestroyAllUnits : SpellEffect
             if (g.At(pos) == u) g.Kill(pos);
         g.Refresh();
     }
+}
+
+/// <summary>このカードのほかの、場のスペルすべて（両者。【設置】も）を破壊する。焦土</summary>
+public sealed class DestroyOtherSpells : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t) => g.DestroySpellsExceptNewest();
 }
 
 // ---------------- 第二弾「陰謀と錬金」 ----------------

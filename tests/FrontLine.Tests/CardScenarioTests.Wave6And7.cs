@@ -695,7 +695,7 @@ public partial class CardScenarioTests
         Assert.Contains(weak.Card, g.Grave[0]);
         Assert.Null(g.At(1, Row.Rear, 2));
         Assert.Contains(c.Card, g.Grave[1]);
-        Assert.Equal(6, q.Hp);
+        Assert.Equal(7, q.Hp);
         Assert.Equal(20, g.Life[0]);
         Assert.Equal(20, g.Life[1]);
     }
@@ -731,7 +731,7 @@ public partial class CardScenarioTests
         Assert.Equal((4, 4), (b.Atk, b.Hp));
         Assert.Equal(6, a.MaxHp);
         Assert.Equal((1, 2), (e.Atk, e.Hp));
-        Assert.Equal((5, 6), (k.Atk, k.Hp));
+        Assert.Equal((6, 6), (k.Atk, k.Hp));
 
         g.EndTurn(0); // ターンが過ぎても残る
         Assert.Equal((5, 6), (a.Atk, a.Hp));
@@ -810,6 +810,44 @@ public partial class CardScenarioTests
             Put(g, 1, Row.Front, c, V(1, 1, 2));
         }
         Assert.Equal(0, g.CostOf(0, a));
+    }
+
+    // 焦土: 場のスペル（両者。【設置】も）も1枚につきコスト-1
+    [Fact, Covers(72)]
+    public void Annihilate_CostDropsPerSpellOnField()
+    {
+        var g = NewGame();
+        StackDeck(g, 0, 5);
+        Put(g, 0, Row.Front, 0, V(6, 6, 6));
+        Cast(g, 0, 101, Target.None); // 修道院【設置】
+        Cast(g, 0, 62, Target.None); // 結界
+        Assert.Equal(4, g.CostOf(0, Get(72))); // 7 - 1 - 2
+        Assert.Equal(4, g.CostOf(1, Get(72)));
+    }
+
+    // 焦土: 他のスペルをすべて破壊する。焦土だけが残ってプレイを止める。結界の「離れた時、1枚引く」は働き
+    [Fact, Covers(72), Covers(62)]
+    public void Annihilate_DestroysOtherSpells()
+    {
+        var g = NewGame();
+        StackDeck(g, 0, 5);
+        StackDeck(g, 1, 5);
+        var giant = Put(g, 1, Row.Front, 0, Get(52)); // 呪禁巨像は残る
+        Cast(g, 1, 101, Target.None); // 相手の修道院【設置】
+        Cast(g, 1, 62, Target.None); // 相手の結界
+        Cast(g, 0, 112, Target.None); // 自分の鬨の声【設置】（修道院を置き換える）
+        int hand = g.Hand[1].Count;
+        Cast(g, 0, 72, Target.None);
+        Assert.Equal([Get(72)], g.Spells.Select(s => s.Card));
+        Assert.Null(g.InstallationOf(1));
+        Assert.Equal([giant], g.UnitsOf(1).Select(x => x.Unit));
+        Assert.Contains(Get(101), g.Grave[1]);
+        Assert.Contains(Get(62), g.Grave[1]);
+        Assert.Contains(Get(112), g.Grave[0]);
+        Assert.Equal(hand + 1, g.Hand[1].Count);
+        g.DamageEnemyFace(0, 5);
+        Assert.Equal(15, g.Life[1]); // 結界の【鉄壁:2】は残っていない
+        Assert.False(g.CanPlay(1, Get(58)));
     }
 
     // 焦土: すべてのユニットを破壊する。不滅の卵の怪物・脱皮獣の抜け殻は残る。墓地へ行くカードは墓地へ、撤退は手札へ

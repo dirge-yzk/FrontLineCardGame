@@ -138,13 +138,22 @@ public sealed class Unit
     {
         get
         {
-            int a = Card.Atk + Bonus + AuraAtk + Grow;
-            if (Acting.HasDynamicAtk)
-                foreach (var ab in Card._abilities)
-                    a += ab.DynamicAtk(this);
-            if (HpCombat && Hp > a) a = Hp; // 盾撃：攻撃力と耐久力のうち高い方
-            return Math.Max(0, a);
+            return AtkWith(AuraAtk);
         }
+    }
+
+    /// <summary>自分自身の能力が付けている常在の増加（<see cref="AddSelfAura"/>）を除いた、今の攻撃力。英雄</summary>
+    internal int AtkWithoutSelfAura => AtkWith(AuraAtk - SelfAura);
+    internal int SelfAura, NextSelfAura;
+
+    private int AtkWith(int aura)
+    {
+        int a = Card.Atk + Bonus + aura + Grow;
+        if (Acting.HasDynamicAtk)
+            foreach (var ab in Card._abilities)
+                a += ab.DynamicAtk(this);
+        if (HpCombat && Hp > a) a = Hp; // 盾撃：攻撃力と耐久力のうち高い方
+        return Math.Max(0, a);
     }
 
     public int MaxHp => Card.Hp + Grow + AuraHp;
@@ -154,6 +163,13 @@ public sealed class Unit
     {
         NextAuraAtk += atk;
         NextAuraHp += hp;
+    }
+
+    /// <summary>自分の攻撃力を見て決まる、自分への増加。<see cref="AtkWithoutSelfAura"/> から除かれる。英雄</summary>
+    public void AddSelfAura(int atk)
+    {
+        NextAuraAtk += atk;
+        NextSelfAura += atk;
     }
 
     /// <summary>常在効果でキーワード能力を与える（ComputeAuras の中から）</summary>
@@ -166,7 +182,7 @@ public sealed class Unit
     public void AddAuraHold() => NextAuraHeld = true;
 
     internal Unit CopyForClone()
-        => new(Card, Hp, Owner, Played) { Id = Id, Bonus = Bonus, Grow = Grow, AuraAtk = AuraAtk, AuraHp = AuraHp, GrantedKeywords = GrantedKeywords, GrantedGrowth = GrantedGrowth, GrantedArmor = GrantedArmor, GrantedBurn = GrantedBurn, HpCombat = HpCombat, AuraKeywords = AuraKeywords, AuraGrowth = AuraGrowth, AuraHeld = AuraHeld, NoFaceTurn = NoFaceTurn, Held = Held, Frozen = Frozen, FrontLost = FrontLost };
+        => new(Card, Hp, Owner, Played) { Id = Id, Bonus = Bonus, Grow = Grow, AuraAtk = AuraAtk, SelfAura = SelfAura, AuraHp = AuraHp, GrantedKeywords = GrantedKeywords, GrantedGrowth = GrantedGrowth, GrantedArmor = GrantedArmor, GrantedBurn = GrantedBurn, HpCombat = HpCombat, AuraKeywords = AuraKeywords, AuraGrowth = AuraGrowth, AuraHeld = AuraHeld, NoFaceTurn = NoFaceTurn, Held = Held, Frozen = Frozen, FrontLost = FrontLost };
 
     public override string ToString() => $"{Card.Name}({Atk}/{Hp})";
 }

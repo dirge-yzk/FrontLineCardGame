@@ -21,7 +21,7 @@ internal static class PlayRate
         var rows = new (bool InDeck, bool Played, int Turn, bool Won, bool Draw, bool DeckedOut)[games * 2];
         // ユニットの行方：[前衛に出た, 後衛に出た, 相手のターンに倒された（前衛に出たもの）, 同（後衛）, 自分のターンに消えた, 試合の終わりまで残った]
         var fate = new long[6];
-        // 効果で手札に加わったカード（大聖堂の熾天使・緊急招集の用心棒など）の行方：[加わった, プレイした, マナチャージした, 手札に残った]
+        // 効果で手札に加わったカード（大聖堂の熾天使など）の行方：[加わった, プレイした, マナチャージした, 手札に残った]
         var given = new Dictionary<string, long[]>();
         Parallel.For(0, games, i =>
         {

@@ -47,7 +47,7 @@ public sealed partial class Game
         if (!IsOver)
         {
             ActiveMana = mana;
-            if (mana > 0) Refresh(); // 残りのマナで決まる常在効果（金庫番）
+            Refresh(); // 残りのマナ（金庫番）・ライフ・山札の枚数で決まる常在効果
         }
         EmitStats();
         return IsOver ? -1 : mana;
@@ -83,10 +83,10 @@ public sealed partial class Game
                 if (_zones[z][c + _offset] is { } u)
                 {
                     var pos = new Pos(z / 2, (Row)(z % 2), c);
+                    // 【成長:+A/+H】：自分のターン終了時（手番の側のユニットだけ）。キーワード能力なので、ほかのターン終了時の効果より先
+                    if (pos.Player == p && !u.Growth.IsZero) ApplyGrowth(u, u.Growth);
                     foreach (var ab in u.Acting._abilities)
                         ab.OnTurnEnd(this, u, pos, p);
-                    // 【成長:+A/+H】：自分のターン終了時（手番の側のユニットだけ）
-                    if (pos.Player == p && !u.Growth.IsZero && At(pos) == u) ApplyGrowth(u, u.Growth);
                 }
         if (InstallationOf(p) is { } inst) inst.Card.Spell!.Installation!.OnOwnerTurnEnd(this, p); // 修道院
         // 破壊をターン終了時まで待つユニット（共生獣）：ターン終了時の回復などの後で、まだ耐久が0以下なら破壊
@@ -146,6 +146,7 @@ public sealed partial class Game
             }
             else i++;
         }
+        Refresh(); // 場を離れたスペル・期限の切れた効果・引いた後の山札で計算し直す
         ResolveCounters();
         Events?.Add(new TurnEnded(p));
         EmitStats();

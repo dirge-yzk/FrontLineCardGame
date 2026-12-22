@@ -202,11 +202,11 @@ public partial class CardScenarioTests
     public void MirrorSpell_CopiesStats()
     {
         var g = NewGame();
-        var e = Put(g, 1, Row.Front, 0, Get(169)); // 暴徒 6/6【速攻】
+        var e = Put(g, 1, Row.Front, 0, Get(169)); // 暴徒 6/7【速攻】
         g.Hurt(e, 2);
         Cast(g, 0, 182, Target.Column(0));
         var m = g.At(0, Row.Front, 0)!;
-        Assert.Equal((6, 4), (m.Atk, m.Hp));
+        Assert.Equal((6, 5), (m.Atk, m.Hp));
         Assert.False(m.Has(Keyword.Charge));
         Assert.True(m.Card.IsToken);
     }
@@ -336,10 +336,10 @@ public partial class CardScenarioTests
         Assert.Equal((4, 8), (gen.Atk, gen.Hp));
 
         g = NewGame();
-        var emp = PlaceUnit(g, 0, Get(55), Row.Front, 0); // 皇帝 3/4 +2/+2
-        Assert.Equal((5, 6), (emp.Atk, emp.Hp));
-        var quake = PlaceUnit(g, 0, Get(54), Row.Front, 1); // 崩地蟲 5/8 に自分も2ダメージ
-        Assert.Equal(6, quake.Hp);
+        var emp = PlaceUnit(g, 0, Get(55), Row.Front, 0); // 皇帝 4/4 +2/+2
+        Assert.Equal((6, 6), (emp.Atk, emp.Hp));
+        var quake = PlaceUnit(g, 0, Get(54), Row.Front, 1); // 崩地蟲 5/9 に自分も2ダメージ
+        Assert.Equal(7, quake.Hp);
         Assert.Equal(4, emp.Hp);
     }
 

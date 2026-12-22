@@ -53,6 +53,7 @@ public sealed partial class Game
                     u.Bonus += u.Acting.DefendAtkBonus;
                     (boosted ??= new()).Add((u, u.Acting.DefendAtkBonus));
                 }
+        if (boosted is not null) Refresh(); // 正面の攻撃力を見る効果（英雄）
         Events?.Add(new BattleStarted(p));
         EmitStats(); // 攻撃時+N の分
         try
@@ -66,6 +67,7 @@ public sealed partial class Game
                 foreach (var (u, n) in boosted)
                     u.Bonus -= n;
         }
+        Refresh(); // 戦闘で減ったライフ・戻した攻撃力で計算し直す
         ResolveCounters();
         Events?.Add(new BattleEnded(p));
         EmitStats();

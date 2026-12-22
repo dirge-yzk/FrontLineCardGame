@@ -115,6 +115,10 @@ public sealed partial class Game
                             res.Add(Target.Slot((Row)r, c));
                 if (res.Count == 0) res.Add(Target.None); // 相手のユニットがいなければ、攻撃を止めずに使える（霊薬）
                 break;
+            case TargetRule.OwnEmptyFront:
+                res.AddRange(LegalSlots(p).Where(s => s.Row == Row.Front));
+                if (res.Count == 0) res.Add(Target.None);
+                break;
             case TargetRule.SpellOnField:
                 for (int i = 0; i < Spells.Count; i++)
                 {
@@ -201,6 +205,7 @@ public sealed partial class Game
         if (extraBurn > 0) Burn(p, extraBurn);
         foreach (var e in card.Spell!._effects)
             e.Resolve(this, p, target);
+        Refresh(); // 効果がすべて終わったら、常在効果を今の盤面（ライフ・山札も）で計算し直す
         ResolveCounters();
         EmitStats();
     }

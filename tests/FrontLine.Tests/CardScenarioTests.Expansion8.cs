@@ -164,7 +164,7 @@ public partial class CardScenarioTests
         Assert.False(e0.Frozen); // 相手のユニットは解ける
     }
 
-    // 炎の踊り子: 【挑発】【燃焼:6】。相手のユニットすべてに2ダメージ。燃やした後の山札が6枚以下なら、相手に5ダメージ。山札が足りなければあるだけ燃やし、負けにはならない
+    // 炎の踊り子: 【挑発】【燃焼:6】。相手のユニットすべてに2ダメージ。燃やした後の山札が6枚以下なら、相手に4ダメージ。山札が足りなければあるだけ燃やし、負けにはならない
     [Fact, Covers(231)]
     public void FlameDancer_BurnsAndHitsAllEnemies()
     {
@@ -178,16 +178,16 @@ public partial class CardScenarioTests
         Assert.Equal((7, 7, 9, 20), (e.Hp, rear.Hp, ally.Hp, g.Life[1]));
         Assert.True(g.At(0, Row.Rear, 0)!.Has(Keyword.Taunt));
         PlayUnit(g, 0, 231, Row.Front, 1);
-        Assert.Equal((5, 5, 15), (e.Hp, rear.Hp, g.Life[1]));
+        Assert.Equal((5, 5, 16), (e.Hp, rear.Hp, g.Life[1]));
         PlayUnit(g, 0, 231, Row.Front, 2);
         Assert.Empty(g.Deck[0]);
         Assert.False(g.IsOver);
     }
 
-    // 焔の矢: 5ダメージ、【燃焼:6】。燃やした後の山札が6枚以下なら、相手にも5ダメージ。後衛には当たらない
+    // 焔の矢: 4ダメージ、【燃焼:6】。燃やした後の山札が6枚以下なら、相手にも4ダメージ。後衛には当たらない
     [Theory, Covers(232)]
     [InlineData(13, 20)]
-    [InlineData(12, 15)]
+    [InlineData(12, 16)]
     public void FlameArrow_HitsFaceWhenDeckIsThin(int deck, int life)
     {
         var g = NewGame();
@@ -195,11 +195,11 @@ public partial class CardScenarioTests
         var e = Put(g, 1, Row.Front, 0, V(3, 3, 9));
         var rear = Put(g, 1, Row.Rear, 0, V(3, 3, 9));
         Cast(g, 0, 232, Target.Slot(Row.Front, 0));
-        Assert.Equal((4, 9, life), (e.Hp, rear.Hp, g.Life[1]));
+        Assert.Equal((5, 9, life), (e.Hp, rear.Hp, g.Life[1]));
         Assert.Equal(deck - 6, g.Deck[0].Count);
     }
 
-    // 不死鳥: 【燃焼:6】【撤退】。燃やした後の山札が6枚以下なら【速攻】を得る。手札に戻って出し直すと、また山札の枚数で決まる
+    // 不死鳥: 【燃焼:6】【撤退】。山札が6枚以下の間【速攻】を持つ。後から減れば得て、増えれば失う
     [Theory, Covers(236)]
     [InlineData(13, false)]
     [InlineData(12, true)]
@@ -212,9 +212,24 @@ public partial class CardScenarioTests
         Assert.Equal(charge, g.At(0, Row.Front, 0)!.Has(Keyword.Charge));
         g.Kill(new Pos(0, Row.Front, 0));
         Assert.Equal([Get(236)], g.Hand[0]);
-        StackDeck(g, 0, 20);
+    }
+
+    // 不死鳥: 【速攻】は今の山札の枚数で決まる。引いて6枚になれば得て、山札が増えれば失う
+    [Fact, Covers(236)]
+    public void Phoenix_ChargeFollowsTheDeck()
+    {
+        var g = NewGame();
+        StackDeck(g, 0, 13);
         PlayUnit(g, 0, 236, Row.Front, 0);
-        Assert.False(g.At(0, Row.Front, 0)!.Has(Keyword.Charge));
+        var u = g.At(0, Row.Front, 0)!;
+        Assert.False(u.Has(Keyword.Charge)); // 7枚
+        Put(g, 1, Row.Front, 1, V(1, 1, 5));
+        Cast(g, 0, 58, Target.Slot(Row.Front, 1)); // 火花で1枚引く
+        Assert.Equal(6, g.Deck[0].Count);
+        Assert.True(u.Has(Keyword.Charge));
+        StackDeck(g, 0, 1);
+        g.Refresh();
+        Assert.False(u.Has(Keyword.Charge));
     }
 
     // 破砕: 相手の【設置】と、【キーワード能力】を持つ相手のユニットすべてを破壊する。与えられた能力と【凍結】も数える。【禁呪】・能力のないユニット・自分の側には効かない

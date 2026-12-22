@@ -220,7 +220,7 @@ public partial class CardScenarioTests
         Assert.Equal(4, slit.Atk);
     }
 
-    // 補強: 対象の自分のユニット1体に【装甲:1】と【成長:+0/+2】を与える（場にある限り）、1枚引く。攻撃力・耐久力は変わらない
+    // 補強: 対象の自分のユニット1体に【装甲:1】と【成長:+0/+1】を与える（場にある限り）、1枚引く。攻撃力・耐久力は変わらない
     [Fact, Covers(133)]
     public void Reinforce_GrantsArmorGrowthAndDraws()
     {
@@ -230,7 +230,7 @@ public partial class CardScenarioTests
         var other = Put(g, 0, Row.Front, 1, V(3, 3, 5));
         Cast(g, 0, 133, Target.Slot(Row.Front, 0));
         Assert.Equal((3, 5, 5), (u.Atk, u.Hp, u.MaxHp));
-        Assert.Equal((1, new Growth(0, 2)), (u.Armor, u.GrantedGrowth));
+        Assert.Equal((1, new Growth(0, 1)), (u.Armor, u.GrantedGrowth));
         Assert.Equal((0, default(Growth)), (other.Armor, other.GrantedGrowth)); // 対象だけ
         Assert.Single(g.Hand[0]);
         Assert.Equal([Target.Slot(Row.Front, 0), Target.Slot(Row.Front, 1)], g.Targets(0, Get(133)));
@@ -265,7 +265,7 @@ public partial class CardScenarioTests
         Assert.Equal(2, g.Clone().At(0, Row.Front, 1)!.Growth.Hp); // AI の読みの複製にも残る（後衛 b は自分のターン終了時に前へ出ている）
     }
 
-    // AI：補強で得た【装甲:1】【成長:+0/+2】、籠城で得た【成長:+0/+2】を盤面の評価に数える（装甲 1.2 と成長の耐久 0.9 を1点ごとに足す）
+    // AI：補強で得た【装甲:1】【成長:+0/+1】、籠城で得た【成長:+0/+2】を盤面の評価に数える（装甲 1.2 と成長の耐久 0.9 を1点ごとに足す）
     [Fact, Covers(133), Covers(147)]
     public void Ai_ValuesGrantedArmorAndGrowth()
     {
@@ -276,7 +276,7 @@ public partial class CardScenarioTests
         double before = FrontLine.Core.Ai.SearchAi.UnitValue(g, pos, a);
         Cast(g, 0, 133, Target.Slot(Row.Front, 0));
         double afterReinforce = FrontLine.Core.Ai.SearchAi.UnitValue(g, pos, a);
-        Assert.Equal(1 * 1.2 + 2 * 0.9, afterReinforce - before, 6); // 3.0
+        Assert.Equal(1 * 1.2 + 1 * 0.9, afterReinforce - before, 6); // 2.1
         Cast(g, 0, 147, Target.None);
         Assert.Equal(2 * 0.9, FrontLine.Core.Ai.SearchAi.UnitValue(g, pos, a) - afterReinforce, 6);
     }
@@ -399,7 +399,7 @@ public partial class CardScenarioTests
         Assert.Equal(14, g.Life[1]);
     }
 
-    // 補強・籠城で得た【成長:+0/+2】: 自分のターン終了時に育つ。重なる。複製（AI の読み）にも残る
+    // 補強（+0/+1）・籠城（+0/+2）で得た【成長】: 自分のターン終了時に育つ。重なる。複製（AI の読み）にも残る
     [Fact, Covers(133), Covers(147)]
     public void GrantedHpGrowth_StacksAndLastsWhileOnField()
     {
@@ -410,14 +410,14 @@ public partial class CardScenarioTests
         g.EndTurn(1);
         Assert.Equal(6, u.Hp);
         g.EndTurn(0);
-        Assert.Equal((3, 8), (u.Atk, u.Hp));
+        Assert.Equal((3, 7), (u.Atk, u.Hp));
         var clone = g.Clone();
         clone.EndTurn(0);
-        Assert.Equal((10, 8), (clone.At(0, Row.Front, 0)!.Hp, u.Hp)); // 元の盤面は変わらない
+        Assert.Equal((8, 7), (clone.At(0, Row.Front, 0)!.Hp, u.Hp)); // 元の盤面は変わらない
         Cast(g, 0, 147, Target.None);
-        Assert.Equal(new Growth(0, 4), u.GrantedGrowth);
+        Assert.Equal(new Growth(0, 3), u.GrantedGrowth);
         g.EndTurn(0);
-        Assert.Equal(12, u.Hp);
+        Assert.Equal(10, u.Hp);
     }
 
     // 補強を受けた【撤退】のユニットが場を離れて、また出されたら、【装甲】も【成長】もない（場にある限りの効果）
@@ -428,7 +428,7 @@ public partial class CardScenarioTests
         StackDeck(g, 0, 5);
         var u = PlaceUnit(g, 0, Get(14), Row.Front, 0); // 斥候 2/2【撤退】
         Cast(g, 0, 133, Target.Slot(Row.Front, 0));
-        Assert.Equal((1, new Growth(0, 2)), (u.Armor, u.GrantedGrowth));
+        Assert.Equal((1, new Growth(0, 1)), (u.Armor, u.GrantedGrowth));
         g.Kill(new Pos(0, Row.Front, 0));
         Assert.Contains(Get(14), g.Hand[0]); // 【撤退】で手札に戻る
         g.Place(0, Get(14), Target.Slot(Row.Front, 0));

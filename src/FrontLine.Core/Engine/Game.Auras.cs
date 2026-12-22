@@ -38,7 +38,7 @@ public sealed partial class Game
             for (int c = _minCol; c <= _maxCol; c++)
                 if (_zones[z][c + _offset] is { } u)
                 {
-                    u.NextAuraAtk = u.NextAuraHp = 0;
+                    u.NextAuraAtk = u.NextAuraHp = u.NextSelfAura = 0;
                     u.NextAuraKeywords = Keyword.None;
                     u.NextAuraHeld = false;
                     u.NextAuraGrowth = default;
@@ -64,8 +64,9 @@ public sealed partial class Game
             for (int c = _minCol; c <= _maxCol; c++)
                 if (_zones[z][c + _offset] is { } u)
                 {
-                    if (u.AuraAtk != u.NextAuraAtk || u.AuraKeywords != u.NextAuraKeywords || u.AuraHeld != u.NextAuraHeld) changed = true;
+                    if (u.AuraAtk != u.NextAuraAtk || u.SelfAura != u.NextSelfAura || u.AuraKeywords != u.NextAuraKeywords || u.AuraHeld != u.NextAuraHeld) changed = true;
                     u.AuraAtk = u.NextAuraAtk;
+                    u.SelfAura = u.NextSelfAura;
                     u.AuraKeywords = u.NextAuraKeywords;
                     u.AuraHeld = u.NextAuraHeld;
                     u.AuraGrowth = u.NextAuraGrowth;

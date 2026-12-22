@@ -337,7 +337,25 @@ public sealed partial class Game
         return false;
     }
 
-    /// <summary>カードを手札に加える（大聖堂の熾天使・緊急招集の用心棒）</summary>
+    /// <summary>一番新しいスペル（使っている途中のもの）のほかの、場のスペルすべて（両者。設置も）を破壊する。場を離れた時に引く効果（結界）は、全部を片付けてから。焦土</summary>
+    public void DestroySpellsExceptNewest()
+    {
+        if (Spells.Count <= 1) return;
+        var gone = Spells.GetRange(0, Spells.Count - 1);
+        Spells.RemoveRange(0, gone.Count);
+        foreach (var s in gone)
+        {
+            Grave[s.Owner].Add(s.Card);
+            if (s.Card.Spell!.Persistent) Counters[s.Owner] = 0;
+            Events?.Add(new SpellLeft(s.Owner, s.Card));
+        }
+        Refresh();
+        foreach (var s in gone)
+            for (int k = 0; k < s.Card.Spell!.DrawOnLeave; k++)
+                DrawCard(s.Owner);
+    }
+
+    /// <summary>カードを手札に加える（大聖堂の熾天使）</summary>
     public void GiveCard(int p, Card card)
     {
         Hand[p].Add(card);

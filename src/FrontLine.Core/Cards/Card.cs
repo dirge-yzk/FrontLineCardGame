@@ -203,6 +203,8 @@ public enum TargetRule
     EnemyKeywordUnit,
     /// <summary>相手のユニット1体（前衛・後衛）。いなければ対象なしで使える（霊薬）</summary>
     EnemyUnitOrNone,
+    /// <summary>自分の空いている前衛1か所（トークンを出すスペル。ユニットを出せる場所の決まりに従う）。空きがなければ対象なしで使える（何も出ない）。緊急招集</summary>
+    OwnEmptyFront,
     /// <summary>相手のユニット1体か、相手プレイヤー（Target.None）。大爆発</summary>
     EnemyUnitOrFace,
     /// <summary>場にある、このカードと名前の違うスペル1枚（自分のでも相手のでも）。複製</summary>

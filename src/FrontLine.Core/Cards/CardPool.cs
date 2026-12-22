@@ -50,7 +50,7 @@ public static class CardPool
         Unit(107, "聖歌隊", 1, 1, 5, Untargetable, "【禁呪】同じ列の他の自分のユニットは【先制攻撃】を持つ。", new GrantToColumn(FirstStrike)),
         Unit(108, "異端審問官", 4, 3, 5, "戦闘で相手のユニットを破壊するたび、自分のライフを2回復し、ダメージを2取り除く。", new HealOnCombatKill(2)),
         Unit(109, "贖罪者", 4, 3, 5, "自分のライフが相手より少ない間、+2/+0し、【貫通】を持つ。", new WhileBehind(2, Trample)),
-        Unit(110, "聖騎士", 6, 4, 4, FirstStrike | Untargetable, "【先制攻撃】【禁呪】"),
+        Unit(110, "聖騎士", 6, 4, 4, FirstStrike | Untargetable, "【禁呪】【先制攻撃】"),
         // 海賊
         SpellCard(112, "鬨の声", 2, TargetRule.None, "【設置】自分の前衛すべてを+1/+0する。", new WarCry(1)),
         SpellCard(113, "焼き討ち", 2, TargetRule.None, "相手の設置があれば墓地に置き、なければ相手に2ダメージを与える。カードを1枚引く。", new BurnInstallationOrFace(2), new Draw(1)),
@@ -58,7 +58,7 @@ public static class CardPool
         Unit(116, "夜襲者", 4, 3, 4, "前衛にプレイ時、相手の設置を墓地に置く。なければ、正面のユニットに2ダメージを与える。", new RaidOnPlay(2)),
         Unit(117, "艦砲", 6, 2, 3, "自分の戦闘フェイズ開始時、同じ列の相手の前衛に4ダメージ、その両隣の相手の前衛と同じ列の相手の後衛に1ダメージを与える。", new Broadside(4, 1)),
         Unit(118, "大海魔", 7, 6, 9, "前衛にいる間、隣の列の相手の前衛は攻撃できない。", new Tentacles()),
-        Unit(119, "海中の恐怖", 8, 5, 7, "前衛にプレイ時、正面のユニットを破壊し、その攻撃力と耐久力を自分に加える。", new Devour()),
+        Unit(119, "海中の恐怖", 7, 5, 7, "前衛にプレイ時、正面のユニットを破壊し、その攻撃力と耐久力を自分に加える。", new Devour()),
     ]);
 
     // ---------------- 第四弾「遊牧と城塞」（docs/expansion-04.md） ----------------
@@ -71,13 +71,13 @@ public static class CardPool
         // 遊牧
         Unit(121, "牧童", 2, 1, 1, "プレイ時、両隣の列の空いている前衛に、1/1【先制攻撃】の猟犬を1体ずつ出す。", new FlankTokensOnPlay(Hound)),
         Unit(124, "馬賊", 3, 3, 2, Flank, "【側面攻撃】"),
-        Unit(125, "弓騎兵", 4, 3, 2, Shooter | Flank, "【射撃】【側面攻撃】"),
+        Unit(125, "弓騎兵", 4, 3, 2, Shooter | Flank, "【側面攻撃】【射撃】"),
         Unit(126, "狼乗り", 5, 3, 2, Flank | Retreat, "【側面攻撃】【撤退】"),
         Unit(129, "隼", 5, 3, 3, Flank | FirstStrike, "【側面攻撃】【先制攻撃】"),
-        Unit(130, "大汗", 7, 5, 6, Flank | Trample, "【側面攻撃】【貫通】"),
+        Unit(130, "大汗", 5, 5, 6, Flank | Trample, "【側面攻撃】【貫通】"),
         SpellCard(145, "放牧", 5, TargetRule.EnemyUnit, "対象の相手のユニット1体を、0/1の羊にする。", new TransformTarget(Sheep)),
         // 城塞
-        SpellCard(133, "補強", 3, TargetRule.OwnUnit, "対象の自分のユニット1体に【装甲:1】と【成長:+0/+2】を与える。カードを1枚引く。", new GrantArmorGrowthTarget(1, 2), new Draw(1)),
+        SpellCard(133, "補強", 3, TargetRule.OwnUnit, "対象の自分のユニット1体に【装甲:1】と【成長:+0/+1】を与える。カードを1枚引く。", new GrantArmorGrowthTarget(1, 1), new Draw(1)),
         Unit(135, "櫓", 3, 1, 2, Shooter, "【射撃】同じ列の自分のユニットを+0/+2する。", new ColumnAura(0, 2, sameCol: true, adjCols: false)),
         Unit(136, "矢狭間", 4, 2, 4, Shooter, "【射撃】同じ列に他の自分のユニットがいる間、+2/+0する。", new WhileColumnShared(2)),
         Unit(137, "射楼", 1, 1, 5, None, "【装甲:1】同じ列の他の自分のユニットは【射撃】を持つ。", new ArmorAbility(1), new GrantToColumn(Shooter)),
@@ -103,12 +103,12 @@ public static class CardPool
         // 貧民街
         Unit(160, "溝鼠", 1, 2, 3, Plague, "【衰弱】"),
         SpellCard(161, "汚染水", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体を-3/-0する。", new WeakenTarget(3, 0)),
-        Unit(165, "瘴気使い", 3, 2, 2, Plague | FirstStrike, "【衰弱】【先制攻撃】"),
+        Unit(165, "瘴気使い", 3, 2, 2, Plague | FirstStrike, "【先制攻撃】【衰弱】"),
         SpellCard(166, "闇市", 2, TargetRule.None, "【設置】自分のターン開始時、自分に2ダメージを与え、カードを1枚引き、このターンのマナを+1する。", new BlackMarket(2)),
         SpellCard(167, "一揆", 3, TargetRule.None, "自分のライフが相手より少ないなら、その差と同じダメージを相手に与える。", new Uprising()),
         Unit(168, "吹矢使い", 4, 2, 3, Plague, "【衰弱】前衛にプレイ時、正面のユニットを-2/-2する。", new FacingWeakenOnPlay(2, 2)),
-        Unit(169, "暴徒", 6, 6, 6, Charge, "【速攻】プレイ時、自分に6ダメージを与える。", new SelfDamageOnPlay(6)),
-        Unit(170, "狂人", 5, 2, 4, Plague | DoubleStrike, "【衰弱】【二段攻撃】"),
+        Unit(169, "暴徒", 6, 6, 7, Charge, "【速攻】プレイ時、自分に6ダメージを与える。", new SelfDamageOnPlay(6)),
+        Unit(170, "狂人", 5, 2, 4, Plague | DoubleStrike, "【二段攻撃】【衰弱】"),
         Unit(172, "黒死", 7, 20, 20, FirstStrike | Plague, "【先制攻撃】【衰弱】自分のライフ1点につき、-1/-1する。", new ShrinkPerOwnLife()),
     ]);
 
@@ -155,7 +155,7 @@ public static class CardPool
         SpellCard(200, "誘導電流", 3, TargetRule.EnemyUnit, "対象の相手のユニット1体に3ダメージを与える。そこから上下左右につながっている相手のユニットすべてに2ダメージを与える。", new ChainDamage(3, 2)),
         SpellCard(201, "脱出口", 2, TargetRule.None, "自分のユニットすべてに【撤退】を与える。カードを1枚引く。", new GrantKeywordToOwnUnits(Retreat), new Draw(1)),
         SpellCard(203, "量産工場", 3, TargetRule.None, "【設置】自分のターン終了時、中央の前衛が空いていれば、そこに2/2【装甲:1】の部品を出す。", new Factory(Part)),
-        Unit(204, "排除装置", 4, 6, 6, "正面のユニットは【撤退】を持つ。", new FacingRetreats()),
+        Unit(204, "排除装置", 4, 6, 7, "正面のユニットは【撤退】を持つ。", new FacingRetreats()),
         Unit(207, "巡回機", 5, 4, 3, None, "【装甲:2】", new ArmorAbility(2)),
         Unit(208, "双螺旋", 7, 6, 6, Trample, "【貫通】破壊時、同じ場所に3/3【貫通】の螺旋を出す。", new LeaveToken(Spiral)),
         // 森
@@ -185,14 +185,14 @@ public static class CardPool
         Unit(87, "奸臣", 2, 2, 4, "自分の他のユニットが破壊されるたび、+1/+1する。", new Schemer(1)),
         Unit(88, "死士", 3, 3, 1, Poison, "【道連れ】"),
         Unit(89, "落武者", 6, 4, 5, Retreat, "【撤退】"),
-        Unit(90, "暗殺者", 5, 3, 3, Poison | FirstStrike, "【道連れ】【先制攻撃】"),
+        Unit(90, "暗殺者", 5, 3, 3, Poison | FirstStrike, "【先制攻撃】【道連れ】"),
         Unit(92, "黒幕", 5, 3, 6, "自分の他のユニットが破壊されるたび、相手に2ダメージを与える。", new Mastermind(2)),
         Unit(93, "簒奪者", 5, 4, 6, "同じ列の他の自分のユニットが破壊されるたび、+1/+2する。", new Usurp(1, 2)),
         Unit(94, "大悪魔", 7, 5, 8, Charge | Taunt, "【速攻】【挑発】プレイ時、他の自分のユニットすべてを破壊し、破壊した1体につき、+2/+1する。", new Tyrant(2, 1)),
         SpellCard(95, "毒塗り", 1, TargetRule.OwnUnit, "対象の自分のユニット1体に【道連れ】を与える。", new CoatTarget(0, Poison)),
-        SpellCard(97, "緊急招集", 5, TargetRule.None, "コスト0の4/5【先制攻撃】の用心棒を、手札に加える。", new GiveTokenToHand(Bodyguard)),
+        SpellCard(97, "緊急招集", 5, TargetRule.OwnEmptyFront, "自分の空いている前衛1か所に、4/5【先制攻撃】の用心棒を出す。", new SummonToken(Bodyguard)),
         // テーマなし
-        Unit(100, "魔術師", 6, 5, 5, Shooter, "【射撃】前進しない。", new Arcanist()),
+        Unit(100, "魔術師", 5, 5, 5, Shooter, "【射撃】前進しない。", new Arcanist()),
     ]);
 
     // ---------------- 第八弾「氷と炎（仮）」（docs/expansion-08.md。16枚のうち仮確定の9枚） ----------------
@@ -203,10 +203,10 @@ public static class CardPool
         Unit(225, "雪女", 5, 2, 3, "プレイ時、他のユニットすべてに【凍結】を付与し、付与した1体につき、+1/+1する。", new FreezeOthersOnPlay(1)),
         Unit(230, "氷雪竜", 7, 5, 6, Charge, "【速攻】相手のプレイフェイズ終了時、他の列の相手のユニットすべてに【凍結】を付与する。", new FreezeOtherColumns()),
         // 炎
-        Unit(231, "炎の踊り子", 2, 3, 3, Taunt, "【挑発】【燃焼:6】プレイ時、相手のユニットすべてに2ダメージを与える。山札が6枚以下なら、相手に5ダメージを与える。", new Burn(6), new ScorchEnemies(2), new FaceDamageIfThinDeck(5, 6)),
-        SpellCard(232, "焔の矢", 3, TargetRule.EnemyUnit, "【燃焼:6】対象の相手のユニット1体に5ダメージを与える。山札が6枚以下なら、相手にも5ダメージを与える。", new BurnDeck(6), new FlameArrow(5, 6)),
-        Unit(236, "不死鳥", 4, 6, 6, Retreat, "【燃焼:6】【撤退】山札が6枚以下なら、【速攻】を得る。", new Burn(6), new KeywordIfThinDeck(6, Charge)),
-        SpellCard(239, "破砕", 5, TargetRule.None, "相手の【設置】と、【キーワード能力】を持つ相手のユニットすべてを破壊する。", new Shatter()),
+        Unit(231, "炎の踊り子", 2, 3, 3, Taunt, "【燃焼:6】【挑発】プレイ時、相手のユニットすべてに2ダメージを与える。山札が6枚以下なら、相手に4ダメージを与える。", new Burn(6), new ScorchEnemies(2), new FaceDamageIfThinDeck(4, 6)),
+        SpellCard(232, "焔の矢", 3, TargetRule.EnemyUnit, "【燃焼:6】対象の相手のユニット1体に4ダメージを与える。山札が6枚以下なら、相手にも4ダメージを与える。", new BurnDeck(6), new FlameArrow(4, 6)),
+        Unit(236, "不死鳥", 4, 5, 5, Retreat, "【燃焼:6】【撤退】山札が6枚以下の間、【速攻】を持つ。", new Burn(6), new KeywordWhileThinDeck(6, Charge)),
+        SpellCard(239, "破砕", 6, TargetRule.None, "相手の【設置】と、【キーワード能力】を持つ相手のユニットすべてを破壊する。", new Shatter()),
         SpellCard(240, "獄炎", 2, TargetRule.EnemyUnit, "【燃焼:3】対象の相手のユニット1体に3ダメージを与える。【キーワード能力】を持つなら、さらに2ダメージを与える。", new BurnDeck(3), new DamageTargetKeywordBonus(3, 2)),
         SpellCard(241, "火山流", 1, TargetRule.None, "【設置】相手のプレイするカードはすべて【燃焼:1】を得る。", new Volcano(1)),
     ]);
@@ -237,11 +237,11 @@ public static class CardPool
         Unit(17, "先斬螂", 2, 3, 1, FirstStrike, "【先制攻撃】"),
         Unit(18, "突進猪", 2, 1, 3, "自分の戦闘フェイズの間、+4/+0する。", new Assault(4)),
         Unit(19, "爆裂茸", 3, 3, 3, "破壊時、正面のユニットと相手に1ダメージを与える。", new DeathBlow(1), new DeathFace(1)),
-        Unit(20, "軍医", 2, 3, 4, "同じ列の他の自分のユニットは【成長:+0/+2】を持つ。", new Medic(2)),
+        Unit(20, "軍医", 2, 3, 4, "同じ列の他の自分のユニットは【成長:+0/+1】を持つ。", new Medic(1)),
         Unit(21, "魔喰らい", 2, 3, 3, "自分がスペルをプレイするたび、+1/+1する。", new SpellGrow(1)),
         Unit(22, "旗持ち", 2, 2, 3, "前進時、+1/+1する。", new Reinforce(1)),
         Unit(23, "方陣", 2, 2, 3, "隣の列の自分のユニット1体につき、+1/+2する。", new Phalanx(1, 2)),
-        Unit(24, "英雄", 2, 2, 4, "正面のユニットの攻撃力が、このユニットの攻撃力以上の間、+2/+0する。", new GiantSlayer(2)),
+        Unit(24, "英雄", 3, 3, 4, "正面のユニットの攻撃力が、このユニットの攻撃力以上の間、+2/+0する。", new GiantSlayer(2)),
         Unit(25, "錬成卵", 2, 1, 3, "破壊時、同じ場所に3/3の錬成体を出す。", new LeaveToken(EggBeast)),
         Unit(26, "転位魔", 2, 2, 3, "プレイ時、同じ列の相手の前衛と後衛を入れ替える。片方だけなら、もう一方の場所へ動かす。", new Breach()),
         Unit(27, "前哨", 2, 2, 4, Taunt, "【挑発】"),
@@ -274,8 +274,8 @@ public static class CardPool
         Unit(51, "巨人", 7, 7, 8, Trample, "【貫通】"),
         Unit(52, "呪禁巨像", 6, 4, 8, Untargetable, "【禁呪】"),
         Unit(53, "迅雷竜", 7, 5, 5, Charge | FirstStrike | Trample, "【速攻】【先制攻撃】【貫通】"),
-        Unit(54, "崩地蟲", 7, 5, 8, "【成長:+0/+2】プレイ時、すべてのユニットに2ダメージを与える。", new GrowthAbility(0, 2), new Quake(2)),
-        Unit(55, "皇帝", 7, 3, 4, "プレイ時、自分のユニットすべてを+2/+2する。", new RallyAll(2)),
+        Unit(54, "崩地蟲", 7, 5, 9, "【成長:+0/+2】プレイ時、すべてのユニットに2ダメージを与える。", new GrowthAbility(0, 2), new Quake(2)),
+        Unit(55, "皇帝", 7, 4, 4, "プレイ時、自分のユニットすべてを+2/+2する。", new RallyAll(2)),
         Unit(56, "殲滅竜", 10, 10, 10, "プレイ時、相手と相手のユニットすべてに5ダメージを与える。", new ScorchEnemies(5, withFace: true)),
 
         // スペル
@@ -290,7 +290,7 @@ public static class CardPool
         SpellCard(69, "自刃", 4, TargetRule.EnemyUnit, "対象の相手のユニット1体に、その攻撃力と同じダメージを与える。", new DamageTargetByItsAtk()),
         SpellCard(70, "抹消", 6, TargetRule.EnemyUnit, "対象の相手のユニット1体を破壊する。", new DestroyTarget()),
         SpellCard(71, "離反工作", 7, TargetRule.EnemyFrontFacingEmpty, "正面が空いている対象の相手の前衛1体を奪い、その正面に出す。そのターンは相手を攻撃できない。", new StealFront()),
-        SpellCard(72, "焦土", 7, TargetRule.None, "戦場のユニット1体につき、コストを-1する。すべてのユニットを破壊する。相手のターン終了まで、誰もカードをプレイできない。", new DiscountPerAnyUnit(), new DestroyAllUnits(), new NoPlayWhileOnField()),
+        SpellCard(72, "焦土", 7, TargetRule.None, "戦場のカード1枚につき、コストを-1する。すべてのユニットと他のスペルを破壊する。誰もカードをプレイできない。", new DiscountPerCardOnField(), new DestroyAllUnits(), new DestroyOtherSpells(), new NoPlayWhileOnField()),
 
         // ---- 候補（測定用。決めたら消す。No 901〜）：今はなし ----
 

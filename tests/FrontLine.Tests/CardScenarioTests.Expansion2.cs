@@ -273,7 +273,7 @@ public partial class CardScenarioTests
         Assert.Equal(16, g.Life[1]); // 2体 × 2
     }
 
-    // 焦土（4ダメージ）は左の列の前衛から順に倒す：黒幕が先に倒れれば、その後に倒れる味方には反応しない
+    // 焦土はすべて同時に破壊する：一緒に倒れる黒幕は、味方の破壊に反応しない
     [Fact, Covers(92)]
     public void Mastermind_DoesNotReactToSimultaneousDestruction()
     {
@@ -348,26 +348,22 @@ public partial class CardScenarioTests
         Assert.Equal(2, u.Atk);
     }
 
-    // 緊急招集: 対象なし。コスト0の 4/5【先制攻撃】の用心棒を手札に加える。0コストで出せる
+    // 緊急招集: 自分の空いている前衛に 4/5【先制攻撃】の用心棒を出す。前衛だけが候補
     [Fact, Covers(97)]
-    public void Hire_GivesBodyguardToHand()
+    public void Hire_SummonsBodyguard()
     {
         var g = NewGame();
         Assert.Equal(5, Get(97).Cost);
-        Assert.Equal([Target.None], g.Targets(0, Get(97)));
-        Cast(g, 0, 97, Target.None);
-        Assert.Empty(g.UnitsOf(0)); // 盤面には出ない
-        var card = Assert.Single(g.Hand[0]);
-        Assert.Equal(CardPool.Bodyguard, card);
-        Assert.Equal(0, g.CostOf(0, card));
-        g.ActiveMana = 0;
-        g.Play(0, card, Target.Slot(Row.Front, 0));
+        Assert.NotEmpty(g.Targets(0, Get(97)));
+        Assert.All(g.Targets(0, Get(97)), t => Assert.Equal((TargetKind.Slot, Row.Front), (t.Kind, t.Row)));
+        Cast(g, 0, 97, Target.Slot(Row.Front, 0));
         var b = g.At(0, Row.Front, 0)!;
         Assert.Equal(CardPool.Bodyguard, b.Card);
         Assert.Equal((4, 5), (b.Atk, b.Hp));
         Assert.Equal(g.Turn, b.Played);
         Assert.True(b.Has(Keyword.FirstStrike));
         Assert.Empty(g.Hand[0]);
+        Assert.DoesNotContain(Target.Slot(Row.Front, 0), g.Targets(0, Get(97))); // 埋まった場所は選べない
     }
 
     // ====================================================================

@@ -94,15 +94,14 @@ public sealed class LoneWolf(int amount) : Ability
 
 /// <summary>
 /// 正面（同じ列の相手の前衛）の攻撃力が、このユニットの攻撃力以上の間、攻撃 +N。英雄。
-/// 比べる自分の攻撃力は、この能力の +N を除いた値（カード・永続の修正・期限つきの強化。常在効果は数えない）。+N を数えると、付いたり外れたりを繰り返すため
+/// 比べる自分の攻撃力は、今の攻撃力から、この能力の +N だけを除いた値（+N を数えると、付いたり外れたりを繰り返すため）
 /// </summary>
 public sealed class GiantSlayer(int amount) : Ability
 {
     public override void Continuous(Game g, Unit self, Pos pos)
     {
-        int mine = Math.Max(0, self.Card.Atk + self.Grow + self.Bonus);
-        if (g.At(1 - pos.Player, Row.Front, pos.Col) is { } e && e.Atk >= mine) // 後衛にいても、同じ列の相手の前衛を見る
-            self.AddAura(amount);
+        if (g.At(1 - pos.Player, Row.Front, pos.Col) is { } e && e.Atk >= self.AtkWithoutSelfAura) // 後衛にいても、同じ列の相手の前衛を見る
+            self.AddSelfAura(amount);
     }
 }
 
@@ -335,20 +334,20 @@ public sealed class Quake(int damage) : Ability
     }
 }
 
-/// <summary>戦場のユニット（両者）1体につきコスト -1。天変地異（スペル）</summary>
-public sealed class DiscountPerAnyUnit(int per = 1) : Ability
+/// <summary>戦場のカード（両者のユニットとスペル）1枚につきコスト -1。焦土（スペル）</summary>
+public sealed class DiscountPerCardOnField(int per = 1) : Ability
 {
-    public override int CostDelta(Game g, int p) => -per * g.UnitCount();
+    public override int CostDelta(Game g, int p) => -per * (g.UnitCount() + g.Spells.Count);
 }
 
-/// <summary>プレイした時、相手のユニットすべてに N ダメージ。withFace なら相手プレイヤーにも N ダメージ。殲滅竜・炎の踊り子</summary>
+/// <summary>プレイした時、（withFace なら相手プレイヤーと、）相手のユニットすべてに N ダメージ。殲滅竜・炎の踊り子</summary>
 public sealed class ScorchEnemies(int damage, bool withFace = false) : Ability
 {
     public override void OnPlay(Game g, Unit self, Pos pos)
     {
+        if (withFace) g.DamageEnemyFace(pos.Player, damage);
         foreach (var (_, u) in g.UnitsOf(1 - pos.Player).ToList())
             g.Hurt(u, damage, self);
-        if (withFace) g.DamageEnemyFace(pos.Player, damage);
     }
 }
 
@@ -410,14 +409,15 @@ public sealed class Usurp(int atk, int hp) : Ability
     }
 }
 
-/// <summary>プレイした時、他の自分のユニットすべてを破壊し、その数だけずっと +A/+H。大悪魔</summary>
+/// <summary>プレイした時、他の自分のユニットすべてを同時に破壊し、その数だけずっと +A/+H。大悪魔</summary>
 public sealed class Tyrant(int atk, int hp) : Ability
 {
     public override void OnPlay(Game g, Unit self, Pos pos)
     {
-        var others = g.UnitsOf(pos.Player).Where(x => x.Unit != self).Select(x => x.Pos).ToList();
-        foreach (var o in others)
-            if (g.At(o) is not null) g.Kill(o);
+        var others = g.UnitsOf(pos.Player).Where(x => x.Unit != self).ToList();
+        foreach (var (_, u) in others) u.Doomed = true;
+        foreach (var (at, u) in others)
+            if (g.At(at) == u) g.Kill(at);
         if (others.Count > 0) g.GrowUnit(self, atk * others.Count, hp * others.Count);
     }
 }
@@ -907,12 +907,12 @@ public sealed class FaceDamageIfThinDeck(int damage, int limit) : Ability
     }
 }
 
-/// <summary>プレイ時、自分の山札が limit 枚以下なら、キーワード能力を得る（燃やした後の枚数で見るので、<see cref="Burn"/> より後に並べる）。不死鳥</summary>
-public sealed class KeywordIfThinDeck(int limit, Keyword keyword) : Ability
+/// <summary>自分の山札が limit 枚以下の間、キーワード能力を持つ（後から減れば得て、増えれば失う）。不死鳥</summary>
+public sealed class KeywordWhileThinDeck(int limit, Keyword keyword) : Ability
 {
-    public override void OnPlay(Game g, Unit self, Pos pos)
+    public override void Continuous(Game g, Unit self, Pos pos)
     {
-        if (g.Deck[pos.Player].Count <= limit) g.GrantKeyword(self, keyword);
+        if (g.Deck[pos.Player].Count <= limit) self.AddAuraKeywords(keyword);
     }
 }
 
