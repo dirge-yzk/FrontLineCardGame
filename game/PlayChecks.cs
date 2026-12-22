@@ -96,19 +96,19 @@ public partial class Main
             Check(ManaBreakdown(new TurnStarted(2,1,9){FieldMana=4},Rules.Current)=="場 4 + 3 +2","mana bonus");
             Check(byNo.Values.Where(c=>c.E.Set==3).Select(c=>c.Art).Order().SequenceEqual(Enumerable.Range(101,17)),"third set art");
             Check(byNo.Values.Where(c=>c.E.Set==4).Select(c=>c.Art).Order().SequenceEqual(Enumerable.Range(118,18)),"fourth set art");
-            Check(byNo.Values.Where(c=>c.E.Set==5).OrderBy(c=>c.No).Select(c=>c.Art).SequenceEqual(Enumerable.Range(136,16)),"fifth set art");
+            Check(byNo.Values.Where(c=>c.E.Set==5&&c.No is not (196 or 242)).OrderBy(c=>c.No).Select(c=>c.Art).SequenceEqual(Enumerable.Range(136,16).Where(a=>a!=138)),"fifth set art without market");
             Check(cards.All(c=>c.No is not (143 or 146)),"fourth set tokens cannot be drafted");
             Check(byNo.Values.Count(c=>c.E.Set==6&&!c.Token)==16&&cards.All(c=>c.No!=194),"sixth set cards without mirror image");
             SetPage(Page.Deck);
             Check(PackLabel(cardSets[setIndex])=="全て"&&cards.All(InPack),"all playable cards");
             ChangeSet(-1);
-            Check(cardSets[setIndex]==FrontLine.Core.Cards.CardPool.ExSet1&&cards.Count(InPack)==1&&PackLabel(cardSets[setIndex])=="EX1","EX1 in deck editor");
+            Check(cardSets[setIndex]==8&&cards.Count(InPack)==VisibleCards,"eighth set in deck editor");
             ChangeSet(-1);
             Check(cardSets[setIndex]==7&&cards.Count(InPack)==VisibleCards,"seventh set in deck editor");
             ChangeSet(-1);
             Check(cardSets[setIndex]==6&&cards.Count(InPack)==VisibleCards,"sixth set in deck editor");
             ChangeSet(-1);
-            Check(cardSets[setIndex]==5&&cards.Count(InPack)==VisibleCards-1,"fifth set in deck editor"); // 事前準備を削除して15枚
+            Check(cardSets[setIndex]==5&&cards.Count(InPack)==VisibleCards,"fifth set in deck editor");
             ChangeSet(-1);
             Check(cardSets[setIndex]==4&&cards.Count(InPack)==VisibleCards,"fourth set in deck editor");
             Check(252+VisibleCards*CardRowHeight<=880,"16 cards fit");
@@ -118,7 +118,7 @@ public partial class Main
             Check(picks[herder]==previous+1,"add fourth set card");
             Adjust(herder,-1);
             Check(picks.GetValueOrDefault(herder)==previous,"remove fourth set card");
-            ChangeSet(4);
+            ChangeSet(5);
             Check(setIndex==0,"wrap to all sets");
             Check(cards.All(c=>c.No!=111),"seraph cannot be drafted");
             int[] Contents(int p)=>session!.Game.Deck[p].Concat(session.Game.Hand[p]).Select(c=>c.No).Order().ToArray();
@@ -127,7 +127,7 @@ public partial class Main
             Check(firstDeck.Length is >=20 and <=30&&!firstDeck.SequenceEqual(Contents(Npc)),"independent random decks");
             NewGame(8);
             Check(!firstDeck.SequenceEqual(Contents(Human)),"random rematch");
-            Check(HelpFor(byNo[53]).Count()==3&&!HelpFor(byNo[2]).Any(),"keyword count");
+            Check(HelpFor(byNo[53]).Count()==3&&!HelpFor(byNo[24]).Any()&&HelpFor(byNo[2]).Single().Name=="装甲","keyword count"); // 英雄は能力の語なし、針鼠は【装甲:1】
             foreach(var card in cards.Where(c=>c.Text.Contains("【側面攻撃】")))
                 Check(HelpFor(card).Count(k=>k.Name=="側面攻撃")==1,$"flank help {card.Name}");
             Check(HelpFor(byNo[125]).Count()==2&&HelpFor(byNo[130]).Count()==2,"flank with shooting or trample");
