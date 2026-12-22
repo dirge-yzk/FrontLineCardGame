@@ -374,7 +374,7 @@ public sealed record AiWeights
     /// 「強い」：調整用の AI（対戦の相手にも選べる）。標準より先のターンまで読む。
     /// 測定用の AI（Default）の千倍ほど計算するので、何十万試合も回す測定（card-value など）には向かない
     /// </summary>
-    public static readonly AiWeights Strong = Npc with { RolloutTurns = 9, RolloutWork = 3_000_000 };
+    public static readonly AiWeights Strong = Npc with { RolloutTurns = 9, RolloutWork = 2_000_000 };
     /// <summary>対戦相手の強さの一覧（弱い順。画面で選ぶ用。new SearchAi { W = 選んだもの.Weights } で使う）</summary>
     public static readonly IReadOnlyList<(string Name, AiWeights Weights)> Levels = [("標準", Npc), ("強い", Strong)];
     /// <summary>ユニットの攻撃力1の値</summary>
