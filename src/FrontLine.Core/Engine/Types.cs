@@ -49,6 +49,13 @@ public sealed record Rules
     public static readonly Rules Current = new();
 }
 
+/// <summary>【成長:+A/+H】の値：自分のターン終了時に、攻撃と耐久に足す量（負なら減る）</summary>
+public readonly record struct Growth(int Atk, int Hp)
+{
+    public static Growth operator +(Growth a, Growth b) => new(a.Atk + b.Atk, a.Hp + b.Hp);
+    public bool IsZero => Atk == 0 && Hp == 0;
+}
+
 /// <summary>ユニット1体（場にあるもの）。カードの定義と、ゲーム中に変わる値を持つ</summary>
 public sealed class Unit
 {
@@ -81,16 +88,14 @@ public sealed class Unit
     internal int StruckStamp;
     /// <summary>スペルで得たキーワード能力（毒塗り）。場にある限り続く</summary>
     public Keyword GrantedKeywords;
-    /// <summary>スペルで得た【成長:X】（森の祝福）。カードの【成長】と足し合わせる。場にある限り続く</summary>
-    public int GrantedGrowth;
+    /// <summary>スペルで得た【成長:+A/+H】（森の祝福・補強・籠城）。カードの【成長】と足し合わせる。場にある限り続く</summary>
+    public Growth GrantedGrowth;
     /// <summary>スペルで得た【装甲:X】（籠城）。カードの【装甲】と足し合わせる。場にある限り続く</summary>
     public int GrantedArmor;
     /// <summary>【装甲:X】の合計（カードと、スペルで得たもの。【凍結】の間は0）</summary>
     public int Armor => Frozen ? 0 : Card.Armor + GrantedArmor;
-    /// <summary>スペルで得た【再生:X】（籠城・補強）。各ターン終了時（両者のターン）にダメージを X 取り除く。場にある限り続く</summary>
-    public int GrantedRegen;
-    /// <summary>【成長:X】の合計（カードと、スペルで得たもの。【凍結】の間は0）</summary>
-    public int Growth => Frozen ? 0 : Card.Growth + GrantedGrowth;
+    /// <summary>【成長:+A/+H】の合計（カードと、スペルで得たもの。【凍結】の間は0）</summary>
+    public Growth Growth => Frozen ? default : Card.Growth + GrantedGrowth;
     /// <summary>攻撃力が、攻撃力と耐久力のうち高い方になる（盾撃）。場にある限り続く</summary>
     public bool HpCombat;
     /// <summary>同時の破壊（焦土）で、これから破壊される印</summary>
@@ -151,7 +156,7 @@ public sealed class Unit
     public void AddAuraHold() => NextAuraHeld = true;
 
     internal Unit CopyForClone()
-        => new(Card, Hp, Owner, Played) { Id = Id, Bonus = Bonus, Grow = Grow, AuraAtk = AuraAtk, AuraHp = AuraHp, GrantedKeywords = GrantedKeywords, GrantedGrowth = GrantedGrowth, GrantedArmor = GrantedArmor, GrantedRegen = GrantedRegen, HpCombat = HpCombat, AuraKeywords = AuraKeywords, AuraHeld = AuraHeld, NoFaceTurn = NoFaceTurn, Held = Held, Frozen = Frozen, FrontLost = FrontLost };
+        => new(Card, Hp, Owner, Played) { Id = Id, Bonus = Bonus, Grow = Grow, AuraAtk = AuraAtk, AuraHp = AuraHp, GrantedKeywords = GrantedKeywords, GrantedGrowth = GrantedGrowth, GrantedArmor = GrantedArmor, HpCombat = HpCombat, AuraKeywords = AuraKeywords, AuraHeld = AuraHeld, NoFaceTurn = NoFaceTurn, Held = Held, Frozen = Frozen, FrontLost = FrontLost };
 
     public override string ToString() => $"{Card.Name}({Atk}/{Hp})";
 }

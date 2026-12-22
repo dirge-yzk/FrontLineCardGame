@@ -274,11 +274,11 @@ public class SessionTests
         Assert.Equal([typeof(DeckedOutEvent)], g.Events.Select(e => e.GetType()).ToList()); // 山札切れは負け（ダメージもマナもなし）
 
         g = NewGame();
-        var slime = Put(g, 0, Row.Front, 0, Get(30));
-        slime.Hp = 1;
+        var symbiote = Put(g, 0, Row.Front, 0, Get(50)); // 共生獣：自分がダメージを受けるたび、同じだけダメージを取り除く
+        symbiote.Hp = 1;
         g.Events = new();
-        g.EndTurn(0);
-        Assert.Contains(g.Events, e => e is UnitHealed h && h.UnitId == slime.Id && h.Amount == 1 && h.Hp == 2);
+        g.DamageEnemyFace(1, 1);
+        Assert.Contains(g.Events, e => e is UnitHealed h && h.UnitId == symbiote.Id && h.Amount == 1 && h.Hp == 2);
 
         g = NewGame();
         var phalanx = Put(g, 0, Row.Front, 0, Get(23));

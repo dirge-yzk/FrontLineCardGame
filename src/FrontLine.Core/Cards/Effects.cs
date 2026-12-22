@@ -347,24 +347,24 @@ public sealed class DiscardRandom(int count) : SpellEffect
     }
 }
 
-/// <summary>自分のユニットすべてに【再生:N】を与える（場にある限り。【禁呪】には効かない）。籠城</summary>
-public sealed class GrantRegenAllOwn(int amount) : SpellEffect
+/// <summary>自分のユニットすべてに【成長:+0/+N】を与える（場にある限り。【禁呪】には効かない）。籠城</summary>
+public sealed class GrantHpGrowthAllOwn(int amount) : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
     {
         foreach (var (_, u) in g.UnitsOf(p).ToList())
-            if (!u.Has(Keyword.Untargetable)) g.GrantRegen(u, amount);
+            if (!u.Has(Keyword.Untargetable)) g.GrantGrowth(u, new Growth(0, amount));
     }
 }
 
-/// <summary>対象の自分のユニットに【装甲:A】と【再生:R】を与える（場にある限り）。補強</summary>
-public sealed class GrantArmorRegenTarget(int armor, int regen) : SpellEffect
+/// <summary>対象の自分のユニットに【装甲:A】と【成長:+0/+H】を与える（場にある限り）。補強</summary>
+public sealed class GrantArmorGrowthTarget(int armor, int hp) : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
     {
         if (g.At(p, t.Row, t.Col) is not { } u) return;
         g.GrantArmor(u, armor);
-        g.GrantRegen(u, regen);
+        g.GrantGrowth(u, new Growth(0, hp));
     }
 }
 
@@ -512,12 +512,12 @@ public sealed class Factory(Card token) : Installation
     public override double AiValue(Game g, int owner) => g.At(owner, Row.Front, 0) is null ? 3.0 : 2.0;
 }
 
-/// <summary>対象の自分のユニットに【成長:N】を与える。森の祝福</summary>
+/// <summary>対象の自分のユニットに【成長:+N/+N】を与える。森の祝福</summary>
 public sealed class GrantGrowthTarget(int amount) : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
     {
-        if (g.At(p, t.Row, t.Col) is { } u) g.GrantGrowth(u, amount);
+        if (g.At(p, t.Row, t.Col) is { } u) g.GrantGrowth(u, new Growth(amount, amount));
     }
 }
 
@@ -528,6 +528,7 @@ public sealed class BurnDeck(int count) : SpellEffect
 {
     public int Count => count;
     public override void Resolve(Game g, int p, Target t) => g.Burn(p, count);
+    public override double AiValue(Game g, int p, Target t) => Abilities.Burn.BurnLoss(g, g.Deck[p].Count, count);
 }
 
 /// <summary>対象の相手のユニット1体に N ダメージ。自分の山札が limit 枚以下なら、同じ列の相手の後衛と、相手にも N ダメージ。

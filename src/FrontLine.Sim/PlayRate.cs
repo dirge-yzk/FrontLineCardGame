@@ -17,8 +17,8 @@ internal static class PlayRate
         int games = args.Length > 1 ? int.Parse(args[1]) : 100000;
         long seed = args.Length > 2 ? long.Parse(args[2]) : 1;
 
-        // 側ごと：(デッキに入っていた, プレイした, 最初にプレイしたターン, 勝った, 引き分け)
-        var rows = new (bool InDeck, bool Played, int Turn, bool Won, bool Draw)[games * 2];
+        // 側ごと：(デッキに入っていた, プレイした, 最初にプレイしたターン, 勝った, 引き分け, 山札切れで負けた)
+        var rows = new (bool InDeck, bool Played, int Turn, bool Won, bool Draw, bool DeckedOut)[games * 2];
         // ユニットの行方：[前衛に出た, 後衛に出た, 相手のターンに倒された（前衛に出たもの）, 同（後衛）, 自分のターンに消えた, 試合の終わりまで残った]
         var fate = new long[6];
         // 効果で手札に加わったカード（大聖堂の熾天使・緊急招集の用心棒など）の行方：[加わった, プレイした, マナチャージした, 手札に残った]
@@ -75,7 +75,7 @@ internal static class PlayRate
             for (int p = 0; p < 2; p++)
             {
                 bool inDeck = (p == 0 ? a : b).ContainsKey(card);
-                rows[i * 2 + p] = (inDeck, first[p] > 0, first[p], w == p, w is null);
+                rows[i * 2 + p] = (inDeck, first[p] > 0, first[p], w == p, w is null, w == 1 - p && g.DeckedOut[p]);
             }
         });
 
@@ -86,6 +86,10 @@ internal static class PlayRate
         Console.WriteLine($"- デッキに入っていた側 {inDeck.Count}（勝率 {inDeck.Average(r => r.Won ? 1.0 : 0):P1}）");
         Console.WriteLine($"- そのうちプレイした側 {played.Count}（{(double)played.Count / inDeck.Count:P1}）、勝率 {(played.Count > 0 ? played.Average(r => r.Won ? 1.0 : 0) : 0):P1}、最初にプレイしたターンの平均 {(played.Count > 0 ? played.Average(r => (double)r.Turn) : 0):F1}");
         Console.WriteLine($"- プレイしなかった側 {notPlayed.Count}、勝率 {(notPlayed.Count > 0 ? notPlayed.Average(r => r.Won ? 1.0 : 0) : 0):P1}");
+        // 山札切れの負け：【燃焼】や引くカードを、AI が使いすぎていないかを見る
+        string DeckOut(List<(bool InDeck, bool Played, int Turn, bool Won, bool Draw, bool DeckedOut)> l)
+            => l.Count(r => !r.Won) is var lost and > 0 ? $"{(double)l.Count(r => r.DeckedOut) / lost:P1}" : "—";
+        Console.WriteLine($"- 負けのうち山札切れ：プレイした側 {DeckOut(played)}、プレイしなかった側 {DeckOut(notPlayed)}");
         if (!card.IsSpell && fate[0] + fate[1] > 0)
         {
             long all = fate[0] + fate[1];

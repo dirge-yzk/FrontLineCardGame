@@ -313,10 +313,8 @@ public sealed class SearchAi : IPlayerAi
 
     public static double UnitValue(Game g, Pos pos, Unit u) => UnitValue(g, pos, u, AiWeights.Default);
 
-    /// <summary>【成長:1】の価値（この先およそ1.5ターン分の +1/+1）</summary>
-    public const double GrowthValue = 2.4;
-    /// <summary>スペルで得た【再生】1点の値（ダメージを受けていなくても、この先の戦闘で耐える分）</summary>
-    public const double RegenValue = 0.8;
+    /// <summary>【成長】の攻撃・耐久1点ずつの価値（合わせて、この先およそ1.5ターン分の +1/+1）</summary>
+    public const double GrowthAtkValue = 1.5, GrowthHpValue = 0.9;
     /// <summary>【装甲】1点の値（ArmorAbility と補強で共通）</summary>
     public const double ArmorValue = 1.2;
 
@@ -332,9 +330,8 @@ public sealed class SearchAi : IPlayerAi
             v += atk * 0.5; // 守られた射撃は次も撃てる
         foreach (var ab in u.Card._abilities)
             v += ab.AiValue(g, u, pos);
-        if (u.Growth != 0) v += u.Growth * GrowthValue; // 【成長】：この先の数ターンで育つ分
+        if (!u.Growth.IsZero) v += u.Growth.Atk * GrowthAtkValue + u.Growth.Hp * GrowthHpValue; // 【成長】：この先の数ターンで育つ分
         if (u.GrantedArmor != 0) v += u.GrantedArmor * ArmorValue; // スペルで得た【装甲】（補強。カードの【装甲】は ArmorAbility.AiValue）
-        if (u.GrantedRegen != 0) v += u.GrantedRegen * RegenValue; // スペルで得た【再生】（籠城・補強）
         return v;
     }
 }

@@ -3,7 +3,7 @@ namespace FrontLine.Core.Cards;
 /// <summary>
 /// キーワード能力の表示用の一覧（名前と、説明欄の文）。画面の説明欄はここから引く。
 /// 文の元は docs/rules.md の「キーワード能力の説明欄（Godot）の文（2026-12-19）」。
-/// Flag が None のものは、Keyword の値を持たず、カードのテキストの【名前】や【名前:X】で見分けるもの（維持コスト・再生・能力なし）
+/// Flag が None のものは、Keyword の値を持たず、カードのテキストの【名前】や【名前:X】で見分けるもの（維持コスト・成長・能力なし）
 /// </summary>
 public static class KeywordHelp
 {
@@ -21,10 +21,9 @@ public static class KeywordHelp
         (Keyword.Plague, "衰弱", "-X/-Xの形で戦闘ダメージを与える。"),
         (Keyword.Taunt, "挑発", "前衛にいる間、相手はこのユニットの正面にしかユニットを出せない。"),
         (Keyword.None, "維持コスト", "自分のターン開始時、マナをX支払う。"),
-        (Keyword.None, "再生", "各ターン終了時、ダメージをX取り除く。"),
         (Keyword.None, "装甲", "受けるダメージをX軽減する。"),
         (Keyword.None, "鉄壁", "プレイヤーが受けるダメージをX軽減する。"),
-        (Keyword.None, "成長", "自分のターン終了時、+X/+Xする。"),
+        (Keyword.None, "成長", "自分のターン終了時、その値だけ攻撃力と耐久力を増減する。"),
         (Keyword.None, "燃焼", "プレイ時、山札の上からX枚を墓地に置く。"),
         (Keyword.None, "凍結", "戦闘で攻撃せず、戦闘ダメージも受けない。効果は無効化される。自分のターン終了時に解除される。"),
         (Keyword.None, "能力なし", "デッキに何枚でも入れられる。"),

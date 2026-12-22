@@ -73,7 +73,7 @@ public partial class CardScenarioTests
         g.Kill(new Pos(1, Row.Front, 2));
         Assert.Empty(g.Hand[1]);
 
-        var bear = Freeze(g, Put(g, 1, Row.Front, 2, Get(216))); // 仔熊【成長:2】
+        var bear = Freeze(g, Put(g, 1, Row.Front, 2, Get(216))); // 仔熊【成長:+2/+2】
         g.Turn = 6;
         g.EndTurn(1);
         Assert.Equal((2, 4), (bear.Atk, bear.Hp)); // 解けるのはターン終了時の効果の後なので、成長しない（+0/+2 は、同時に解けた将軍の分）
@@ -116,7 +116,7 @@ public partial class CardScenarioTests
         Assert.Single(g.Hand[0]);
     }
 
-    // 雪女: 他のユニットすべて（両者。【禁呪】も、効果はスペルではないので）を凍結する。自分のユニットは自分のターン終了時、相手のは相手のターン終了時に解ける
+    // 雪女: 他のユニットすべて（両者。【禁呪】も、効果はスペルではないので）を凍結し、1体につき +1/+1。自分のユニットは自分のターン終了時、相手のは相手のターン終了時に解ける
     [Fact, Covers(225)]
     public void SnowWoman_FreezesEveryoneElse()
     {
@@ -127,6 +127,7 @@ public partial class CardScenarioTests
         PlayUnit(g, 0, 225, Row.Front, 1);
         var self = g.At(0, Row.Front, 1)!;
         Assert.False(self.Frozen);
+        Assert.Equal((5, 6), (self.Atk, self.Hp)); // 2/3 に、凍結した3体の分
         Assert.True(ally.Frozen && e.Frozen && giant.Frozen);
         g.Battle(0);
         Assert.Equal((4, 4, 20), (ally.Hp, e.Hp, g.Life[1]));
@@ -140,31 +141,30 @@ public partial class CardScenarioTests
         Assert.False(e.Frozen || giant.Frozen);
     }
 
-    // 氷雪竜: 自分のプレイフェイズの終わりごとに、他の列のユニットすべて（両者）を凍結する。同じ列は凍結しない。相手のターンには働かない
+    // 氷雪竜: 相手のプレイフェイズの終わりごとに、他の列のユニットすべて（両者）を凍結する。同じ列は凍結しない。自分のターンには働かない
     [Fact, Covers(230)]
-    public void FrostDragon_FreezesOtherColumnsEveryTurn()
+    public void FrostDragon_FreezesOtherColumnsOnOpponentsTurn()
     {
         var g = NewGame();
         var ally = Put(g, 0, Row.Front, 0, V(3, 3, 9));
         var e0 = Put(g, 1, Row.Front, 0, V(3, 3, 9));
-        var e1 = Put(g, 1, Row.Rear, 1, V(1, 1, 9));
+        var e1 = Put(g, 1, Row.Front, 1, V(1, 1, 9));
         PlayUnit(g, 0, 230, Row.Front, 1);
         var dragon = g.At(0, Row.Front, 1)!;
-        Assert.False(e0.Frozen); // プレイした時には働かない
         g.Battle(0);
-        Assert.True(ally.Frozen && e0.Frozen);
-        Assert.False(e1.Frozen || dragon.Frozen);
-        Assert.Equal((9, 15), (e0.Hp, g.Life[1])); // 【速攻】の5点だけ
+        Assert.False(ally.Frozen || e0.Frozen);
+        Assert.Equal((6, 4), (e0.Hp, e1.Hp));
         g.EndTurn(0);
         g.Turn = 6;
         g.Battle(1);
-        Assert.False(ally.Frozen);
-        Assert.Equal(9, ally.Hp);
+        Assert.True(ally.Frozen && e0.Frozen);
+        Assert.False(e1.Frozen || dragon.Frozen);
+        Assert.Equal((6, 6), (ally.Hp, e0.Hp)); // 列0は戦わない（減っているのは自分のターンの分）
         g.EndTurn(1);
-        Assert.False(e0.Frozen);
-        g.Turn = 7;
-        g.Battle(0);
-        Assert.True(e0.Frozen);
+        Assert.False(e0.Frozen); // 相手のユニットは解ける
+        Assert.True(ally.Frozen); // 自分のユニットは、次の自分のターン終了時まで凍結したまま
+        g.EndTurn(0);
+        Assert.False(ally.Frozen);
     }
 
     // 炎の踊り子: 山札の上から6枚を墓地へ。同じ列の相手の前衛に2ダメージ（後衛に出しても）。山札が足りなければあるだけ燃やし、負けにはならない

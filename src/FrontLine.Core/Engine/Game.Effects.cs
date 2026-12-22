@@ -182,9 +182,8 @@ public sealed partial class Game
         u.Grow = 0;
         u.Hp -= hp0; // 永続の +N/+N を外す（UnitGrew の分。このあとの回復で最大まで戻す）
         u.GrantedKeywords = Keyword.None;
-        u.GrantedGrowth = 0;
+        u.GrantedGrowth = default;
         u.GrantedArmor = 0;
-        u.GrantedRegen = 0;
         u.HpCombat = false;
         u.Held = 0;
         u.Frozen = false;
@@ -227,25 +226,19 @@ public sealed partial class Game
         Put(p, row, col, new Unit(token, token.Hp, p, Turn));
     }
 
-    /// <summary>+N/+N する（N が負なら -N/-N。攻撃力は0で止まる）。【成長】・妖精女王</summary>
-    public void ApplyGrowth(Unit u, int n)
+    /// <summary>【成長】の分だけ、ずっと +A/+H する（負なら減る。攻撃力は0で止まる）。【成長】・妖精女王・軍医・城主</summary>
+    public void ApplyGrowth(Unit u, Growth n)
     {
-        if (n > 0) GrowUnit(u, n);
-        else if (n < 0) Weaken(u, -n, -n);
+        if (n.IsZero) return;
+        if (n.Atk >= 0) GrowUnit(u, n.Atk, n.Hp);
+        else Weaken(u, -n.Atk, -n.Hp);
     }
 
-    /// <summary>【成長:N】を与える（場にある限り続く）。森の祝福</summary>
-    public void GrantGrowth(Unit u, int n)
+    /// <summary>【成長:+A/+H】を与える（場にある限り続く）。森の祝福・補強・籠城</summary>
+    public void GrantGrowth(Unit u, Growth n)
     {
         u.GrantedGrowth += n;
         Events?.Add(new UnitStatusAdded(u.Id, "Growth"));
-    }
-
-    /// <summary>【再生:N】を与える（場にある限り続く）。籠城・補強</summary>
-    public void GrantRegen(Unit u, int n)
-    {
-        u.GrantedRegen += n;
-        Events?.Add(new UnitStatusAdded(u.Id, "Regen"));
     }
 
     /// <summary>【装甲:N】を与える（場にある限り続く）。補強</summary>

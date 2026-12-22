@@ -42,15 +42,14 @@ public class CardPoolTests
     {
         bool Has(Card c, string text)
         {
-            var (name, n) = text.Split(':') is [var a, var b] ? (a, int.Parse(b)) : (text, 0);
+            var (name, n) = text.Split(':') is [var a, var b] ? (a, b) : (text, "");
             return name switch
             {
                 "設置" => c.Spell?.Persistent == true,
                 "能力なし" => c.IsVanilla || c.IsToken,
-                "装甲" => c.Armor == n,
-                "成長" => c.Growth == n,
-                "再生" => c.Abilities.Any(x => x is Regen),
-                "燃焼" => c.Abilities.OfType<Burn>().Sum(x => x.Count) + (c.Spell?.Effects.OfType<FrontLine.Core.Cards.Effects.BurnDeck>().Sum(x => x.Count) ?? 0) == n,
+                "装甲" => c.Armor.ToString() == n,
+                "成長" => $"{c.Growth.Atk:+0;-0;+0}/{c.Growth.Hp:+0;-0;+0}" == n,
+                "燃焼" => c.Abilities.OfType<Burn>().Sum(x => x.Count) + (c.Spell?.Effects.OfType<FrontLine.Core.Cards.Effects.BurnDeck>().Sum(x => x.Count) ?? 0) is var burn && burn.ToString() == n,
                 "維持コスト" => c.Abilities.Any(x => x is Upkeep),
                 _ => KeywordHelp.All.FirstOrDefault(k => k.Name == name).Flag is var f && f != Keyword.None && c.Has(f),
             };

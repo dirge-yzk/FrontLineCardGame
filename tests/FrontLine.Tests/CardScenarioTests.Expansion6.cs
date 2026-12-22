@@ -171,15 +171,15 @@ public partial class CardScenarioTests
         g.DamageUnit(new Pos(0, Row.Front, 0), 9);
         Assert.Equal("復活の棺", g.At(1, Row.Rear, 0)!.Card.Name);
 
-        // 【再生:5】各ターンの終了時にダメージを5取り除く
+        // 【成長:+0/+5】自分のターン終了時に、ずっと +0/+5
         g = NewGame();
         var c = Put(g, 0, Row.Front, 0, Get(181));
         g.Hurt(c, 4);
         g.EndTurn(0);
-        Assert.Equal(5, c.Hp);
+        Assert.Equal((5, 6), (c.Atk, c.Hp));
     }
 
-    // 火花: キーワード能力（【維持コスト:X】【再生:X】を含む）の有無にかかわらず、ダメージは1のまま
+    // 火花: キーワード能力（【維持コスト:X】【成長】を含む）の有無にかかわらず、ダメージは1のまま
     [Fact, Covers(58)]
     public void Spark_DamageIsOneRegardlessOfKeywords()
     {

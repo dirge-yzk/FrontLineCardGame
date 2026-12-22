@@ -34,7 +34,7 @@ public partial class CardScenarioTests
         Assert.Equal((2, 1), (a.Atk, a.Hp)); // 【衰弱】の -2/-2 は装甲で減らない
     }
 
-    // 幼虫【成長:1】：自分のターン終了時だけ +1/+1。相手のターン終了時には育たない
+    // 幼虫【成長:+1/+1】：自分のターン終了時だけ +1/+1。相手のターン終了時には育たない
     [Fact, Covers(209)]
     public void Growth_OnlyAtOwnTurnEnd()
     {
@@ -47,7 +47,7 @@ public partial class CardScenarioTests
         Assert.True(Get(209).HasKeywordAbility);
     }
 
-    // 蜉蝣【成長:-1】：自分のターン終了時に -1/-1。耐久が0になれば破壊される
+    // 蜉蝣【成長:-1/-1】：自分のターン終了時に -1/-1。耐久が0になれば破壊される
     [Fact, Covers(211)]
     public void NegativeGrowth_Shrinks()
     {
@@ -61,7 +61,7 @@ public partial class CardScenarioTests
         Assert.Null(g.At(0, Row.Front, 0));
     }
 
-    // 仔熊【成長:2】
+    // 仔熊【成長:+2/+2】
     [Fact, Covers(216)]
     public void Cub_GrowsByTwo()
     {
@@ -71,7 +71,7 @@ public partial class CardScenarioTests
         Assert.Equal((4, 4), (u.Atk, u.Hp));
     }
 
-    // 森の祝福：【成長:1】を与えて1枚引く。カードの【成長】と足し合わせる。複製にも写る
+    // 森の祝福：【成長:+1/+1】を与えて1枚引く。カードの【成長】と足し合わせる。複製にも写る
     [Fact, Covers(210)]
     public void ForestBlessing_GrantsGrowthThatStacks()
     {
@@ -80,13 +80,13 @@ public partial class CardScenarioTests
         var u = Put(g, 0, Row.Rear, 0, Get(209));
         Cast(g, 0, 210, Target.Slot(Row.Rear, 0));
         Assert.Single(g.Hand[0]);
-        Assert.Equal(2, u.Growth);
+        Assert.Equal(new Growth(2, 2), u.Growth);
         var c = g.Clone();
-        Assert.Equal(2, c.At(0, Row.Rear, 0)!.Growth);
+        Assert.Equal(new Growth(2, 2), c.At(0, Row.Rear, 0)!.Growth);
         g.EndTurn(0);
         Assert.Equal((3, 4), (u.Atk, u.Hp));
         g.ResetUnit(u);
-        Assert.Equal(1, u.Growth);
+        Assert.Equal(new Growth(1, 1), u.Growth);
     }
 
     // ====================================================================
@@ -202,7 +202,7 @@ public partial class CardScenarioTests
     // 森
     // ====================================================================
 
-    // 母蜘蛛：破壊時、両隣の空いている前衛に子蜘蛛（0/1【衰弱】【成長:1】）
+    // 母蜘蛛：破壊時、両隣の空いている前衛に子蜘蛛（0/1【衰弱】【成長:+1/+1】）
     [Fact, Covers(212)]
     public void MotherSpider_SpawnsSpiderlings()
     {
@@ -214,7 +214,7 @@ public partial class CardScenarioTests
         Assert.NotEqual(CardPool.Spiderling, g.At(0, Row.Front, 1)!.Card);
         var s = g.At(0, Row.Front, -1)!;
         Assert.True(s.Has(Keyword.Plague));
-        Assert.Equal(1, s.Growth);
+        Assert.Equal(new Growth(1, 1), s.Growth);
     }
 
     // 吸血蛭（1/2。【衰弱】なし）：自分のターン終了時、正面のユニットを -1/-2 し、自分は +1/+2
@@ -276,7 +276,7 @@ public partial class CardScenarioTests
         Assert.Equal((4, 4), (a.Atk, a.Hp));
     }
 
-    // ターン終了時に【成長:-1】で耐久が0になった後衛は、前進せずに破壊される（人間大砲の前進時の効果も起きない）
+    // ターン終了時に【成長:-1/-1】で耐久が0になった後衛は、前進せずに破壊される（人間大砲の前進時の効果も起きない）
     [Fact, Covers(211)]
     public void ShrunkToZero_DiesBeforeAdvance()
     {

@@ -74,8 +74,8 @@ public abstract class Ability
     /// このあとに常在効果の計算と、倒れたユニットの片付けが入る。共生獣</summary>
     public virtual void OnOwnerFaceDamaged(Game g, Unit self, int damage) { }
 
-    /// <summary>自分のプレイフェイズの終わり（戦闘フェイズに入る直前。毎ターン）。氷雪竜</summary>
-    public virtual void OnPlayPhaseEnd(Game g, Unit self, Pos pos) { }
+    /// <summary>プレイフェイズの終わり（戦闘フェイズに入る直前。両者のターンで呼ばれる。active は手番プレイヤー）。氷雪竜</summary>
+    public virtual void OnPlayPhaseEnd(Game g, Unit self, Pos pos, int active) { }
 
     /// <summary>自分の戦闘フェイズの初め（射撃と同じタイミング）。<see cref="Game.QueueBattleDamage"/> で、射撃と同時に与えるダメージを足せる。投石機</summary>
     public virtual void OnOwnBattleStart(Game g, Unit self, Pos pos) { }
@@ -87,8 +87,8 @@ public abstract class Ability
     /// <summary>【装甲:X】受けるダメージを X 軽減する（戦闘・効果の両方。【衰弱】は軽減しない）。第七弾</summary>
     public virtual int Armor => 0;
 
-    /// <summary>【成長:X】自分のターン終了時、+X/+X する（負なら -X/-X）。第七弾</summary>
-    public virtual int Growth => 0;
+    /// <summary>【成長:+A/+H】自分のターン終了時、+A/+H する（負なら減る）。第七弾</summary>
+    public virtual Growth Growth => default;
 
     /// <summary>場にいる間、すべての前衛（両者）が受ける戦闘ダメージの増加。戦争の化身</summary>
     public virtual int FrontCombatDamageBonus => 0;

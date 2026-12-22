@@ -84,16 +84,14 @@ public sealed partial class Game
                     var pos = new Pos(z / 2, (Row)(z % 2), c);
                     foreach (var ab in u.Acting._abilities)
                         ab.OnTurnEnd(this, u, pos, p);
-                    // スペルで得た【再生:X】：各ターン終了時（両者のターン）
-                    if (u.GrantedRegen > 0 && !u.Frozen && At(pos) == u) Heal(u, u.GrantedRegen);
-                    // 【成長:X】：自分のターン終了時（手番の側のユニットだけ）
-                    if (pos.Player == p && u.Growth != 0 && At(pos) == u) ApplyGrowth(u, u.Growth);
+                    // 【成長:+A/+H】：自分のターン終了時（手番の側のユニットだけ）
+                    if (pos.Player == p && !u.Growth.IsZero && At(pos) == u) ApplyGrowth(u, u.Growth);
                 }
         if (InstallationOf(p) is { } inst) inst.Card.Spell!.Installation!.OnOwnerTurnEnd(this, p); // 修道院
         // 破壊をターン終了時まで待つユニット（共生獣）：ターン終了時の回復などの後で、まだ耐久が0以下なら破壊
         foreach (var (pos, u) in AllUnits().Where(x => x.Unit.Acting.DefersDeath && x.Unit.Hp <= 0).ToList())
             if (At(pos) == u) Kill(pos);
-        // ターン終了時の効果（【成長:-1】・妖精女王・吸血蛭）で耐久が0以下になったユニットは、前進の前に破壊する
+        // ターン終了時の効果（【成長:-1/-1】・妖精女王・吸血蛭）で耐久が0以下になったユニットは、前進の前に破壊する
         Refresh();
         // 【凍結】は、そのユニットの側のターン終了時に解ける（ターン終了時の効果の後、前進の前）
         bool thawed = false;

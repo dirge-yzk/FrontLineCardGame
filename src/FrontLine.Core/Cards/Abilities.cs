@@ -174,36 +174,33 @@ public sealed class ManaWell(int mana, int draw = 0, int delay = 1) : Ability
 
 // ---------------- ターン終了と前進 ----------------
 
-/// <summary>同じ列の他の自分のユニットは【再生:N】を持つ（各ターン終了時、両者のターンで、ダメージを N 取り除く）。軍医</summary>
+/// <summary>同じ列の他の自分のユニットは【成長:+0/+N】を持つ（自分のターン終了時に働く）。軍医</summary>
 public sealed class Medic(int amount) : Ability
 {
     public override void OnTurnEnd(Game g, Unit self, Pos pos, int active)
     {
         // 同じ列の、もう一方の段にいる自分のユニット（軍医はどちらの段にいても効く。軍医自身は含まない）
-        var other = pos.Row == Row.Front ? Row.Rear : Row.Front;
-        if (g.At(pos.Player, other, pos.Col) is { } f && f.Hp < f.MaxHp)
-            g.Heal(f, amount);
+        if (active == pos.Player && g.At(pos.Player, Other(pos.Row), pos.Col) is { Frozen: false } f)
+            g.ApplyGrowth(f, new Growth(0, amount));
     }
 
+    private static Row Other(Row r) => r == Row.Front ? Row.Rear : Row.Front;
+
     public override double AiValue(Game g, Unit self, Pos pos)
-        => g.At(pos.Player, pos.Row == Row.Front ? Row.Rear : Row.Front, pos.Col) is not null ? 0.8 : 0;
+        => g.At(pos.Player, Other(pos.Row), pos.Col) is not null ? amount * Ai.SearchAi.GrowthHpValue : 0;
 }
 
-/// <summary>毎ターン終了時（両者のターン）に、ダメージを N 取り除く。粘体（再生）</summary>
-public sealed class Regen(int amount) : Ability
-{
-    public override void OnTurnEnd(Game g, Unit self, Pos pos, int active)
-        => g.Heal(self, amount);
-}
-
-/// <summary>自分のユニットすべて（自分自身を含む）は【再生:X】を持つ。各ターン終了時、それぞれのダメージを X 取り除く。城主</summary>
-public sealed class RegenAll(int amount) : Ability
+/// <summary>自分のユニットすべて（自分自身を含む）は【成長:+0/+N】を持つ（自分のターン終了時に働く）。城主</summary>
+public sealed class HpGrowthAll(int amount) : Ability
 {
     public override void OnTurnEnd(Game g, Unit self, Pos pos, int active)
     {
+        if (active != pos.Player) return;
         foreach (var (_, u) in g.UnitsOf(pos.Player).ToList())
-            g.Heal(u, amount);
+            if (!u.Frozen) g.ApplyGrowth(u, new Growth(0, amount));
     }
+
+    public override double AiValue(Game g, Unit self, Pos pos) => amount * Ai.SearchAi.GrowthHpValue * g.CountUnits(pos.Player);
 }
 
 /// <summary>前進した時、ずっと +N/+N。後詰兵</summary>
@@ -827,10 +824,10 @@ public sealed class ArmorAbility(int amount) : Ability
     public override double AiValue(Game g, Unit self, Pos pos) => amount * FrontLine.Core.Ai.SearchAi.ArmorValue;
 }
 
-/// <summary>【成長:X】自分のターン終了時、+X/+X する（X が負なら -X/-X）。処理は Game.EndTurn。幼虫・蜉蝣・仔熊・子蜘蛛</summary>
-public sealed class GrowthAbility(int amount) : Ability
+/// <summary>【成長:+A/+H】自分のターン終了時、+A/+H する（負なら減る）。処理は Game.EndTurn。幼虫・蜉蝣・仔熊・子蜘蛛・再生体</summary>
+public sealed class GrowthAbility(int atk, int hp) : Ability
 {
-    public override int Growth => amount;
+    public override Growth Growth => new(atk, hp);
 }
 
 /// <summary>正面（同じ列の相手の前衛）のユニットは【撤退】を持つ。排除装置</summary>
@@ -879,18 +876,18 @@ public sealed class Leech(int atk, int hp) : Ability
         => g.At(1 - pos.Player, Row.Front, pos.Col) is not null ? 2.0 : 0.5;
 }
 
-/// <summary>自分のユニットすべては【成長:N】を、相手のユニットすべては【成長:-N】を持つ（それぞれの側のターン終了時に働く）。妖精女王</summary>
+/// <summary>自分のユニットすべては【成長:+N/+N】を、相手のユニットすべては【成長:-N/-N】を持つ（それぞれの側のターン終了時に働く）。妖精女王</summary>
 public sealed class FairyQueen(int amount) : Ability
 {
     public override void OnTurnEnd(Game g, Unit self, Pos pos, int active)
     {
         int n = active == pos.Player ? amount : -amount;
         foreach (var (_, u) in g.UnitsOf(active).ToList())
-            g.ApplyGrowth(u, n);
+            if (!u.Frozen) g.ApplyGrowth(u, new Growth(n, n));
     }
 
     public override double AiValue(Game g, Unit self, Pos pos)
-        => FrontLine.Core.Ai.SearchAi.GrowthValue * amount * (g.CountUnits(pos.Player) + g.CountUnits(1 - pos.Player)) * 0.5;
+        => (Ai.SearchAi.GrowthAtkValue + Ai.SearchAi.GrowthHpValue) * amount * (g.CountUnits(pos.Player) + g.CountUnits(1 - pos.Player)) * 0.5;
 }
 
 // ---------------- 第八弾「氷と炎（仮）」 ----------------
@@ -900,6 +897,19 @@ public sealed class Burn(int count) : Ability
 {
     public int Count => count;
     public override void OnPlay(Game g, Unit self, Pos pos) => g.Burn(pos.Player, count);
+
+    // 燃やした後の盤面で呼ばれるので、今の山札に、燃やした分を足した枚数と比べる
+    public override double AiValue(Game g, Unit self, Pos pos) => BurnLoss(g, g.Deck[pos.Player].Count + count, count);
+
+    /// <summary>山札 deck 枚から count 枚を燃やす損（0以下）。この先に引く見込みの枚数を割り込んだ1枚につき Weight 点。
+    /// 山札切れの負けは2ターン先より後に来るので、AI の読みには出ない。これがないと、AI が燃やしすぎて負ける</summary>
+    internal static double BurnLoss(Game g, int deck, int count)
+    {
+        double need = Math.Max(Floor, (Horizon - g.Turn) / 2.0);
+        double Short(int d) => Math.Max(0, need - d);
+        return -Weight * (Short(Math.Max(0, deck - count)) - Short(deck));
+    }
+    private const double Weight = 4, Horizon = 30, Floor = 5; // 何通りか試して、燃焼のカードを入れた側の勝率が一番高かった組（2026-12-22）
 }
 
 /// <summary>プレイ時、山札が N 枚未満なら、キーワード能力を得る。不死鳥</summary>
@@ -920,21 +930,23 @@ public sealed class ColumnFrontDamageOnPlay(int damage) : Ability
     }
 }
 
-/// <summary>プレイ時、他のユニットすべて（両者）に【凍結】を付与する。雪女</summary>
-public sealed class FreezeOthersOnPlay : Ability
+/// <summary>プレイ時、他のユニットすべて（両者）に【凍結】を付与し、1体につき、ずっと +N/+N。雪女</summary>
+public sealed class FreezeOthersOnPlay(int grow) : Ability
 {
     public override void OnPlay(Game g, Unit self, Pos pos)
     {
-        foreach (var (_, u) in g.AllUnits().ToList())
-            if (u != self) g.Freeze(u);
+        var others = g.AllUnits().Select(x => x.Unit).Where(u => u != self).ToList();
+        foreach (var u in others) g.Freeze(u);
+        if (others.Count > 0) g.GrowUnit(self, grow * others.Count);
     }
 }
 
-/// <summary>自分のプレイフェイズの終わりに、他の列のユニットすべて（両者）に【凍結】を付与する。氷雪竜</summary>
+/// <summary>相手のプレイフェイズの終わりに、他の列のユニットすべて（両者）に【凍結】を付与する。氷雪竜</summary>
 public sealed class FreezeOtherColumns : Ability
 {
-    public override void OnPlayPhaseEnd(Game g, Unit self, Pos pos)
+    public override void OnPlayPhaseEnd(Game g, Unit self, Pos pos, int active)
     {
+        if (active == pos.Player) return;
         foreach (var (at, u) in g.AllUnits().ToList())
             if (at.Col != pos.Col) g.Freeze(u);
     }

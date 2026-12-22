@@ -656,9 +656,9 @@ public partial class CardScenarioTests
         Assert.Contains(normal.Card, g.Grave[1]);
     }
 
-    // 呪禁巨像: 籠城の【再生】も得ない（ダメージは癒えない）。補強の対象にもならない
+    // 呪禁巨像: 籠城の【成長】も得ない。補強の対象にもならない
     [Fact, Covers(52)]
-    public void Untargetable_NotGivenRegenBySiege()
+    public void Untargetable_NotGivenGrowthBySiege()
     {
         var g = NewGame();
         StackDeck(g, 0, 5);
@@ -671,8 +671,8 @@ public partial class CardScenarioTests
         Assert.Equal(5, colossus.Hp); // 軽減されない
         Assert.Equal(6, normal.Hp); // 軽減されない
         g.EndTurn(0);
-        Assert.Equal(5, colossus.Hp); // 癒えない
-        Assert.Equal(8, normal.Hp); // 【再生:2】で +2
+        Assert.Equal(5, colossus.Hp); // 育たない
+        Assert.Equal(8, normal.Hp); // 【成長:+0/+2】で +2
     }
 
     // ====================================================================

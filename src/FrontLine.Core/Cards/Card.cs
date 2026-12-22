@@ -119,7 +119,7 @@ public sealed class Card
         DefendAtkBonus = abilities.Sum(a => a.DefendAtkBonus);
         DiscardOnPlay = abilities.OfType<Abilities.DiscardOnPlay>().Sum(a => a.Count);
         Armor = abilities.Sum(a => a.Armor);
-        Growth = abilities.Sum(a => a.Growth);
+        Growth = abilities.Aggregate(default(Engine.Growth), (s, a) => s + a.Growth);
     }
 
     /// <summary>能力のないカード（【凍結】のユニットが、代わりに見せるもの）</summary>
@@ -127,8 +127,8 @@ public sealed class Card
 
     /// <summary>【装甲:X】の合計（第七弾）</summary>
     public int Armor { get; }
-    /// <summary>【成長:X】の合計（第七弾。重なりは足し合わせ）</summary>
-    public int Growth { get; }
+    /// <summary>【成長:+A/+H】の合計（第七弾。重なりは足し合わせ）</summary>
+    public Engine.Growth Growth { get; }
 
     /// <summary>プレイする時に捨てる、他の手札の枚数（喰札鬼。足りなければある分だけ）</summary>
     public int DiscardOnPlay { get; }
@@ -136,8 +136,8 @@ public sealed class Card
     /// <summary>能力を持たないユニット・トークンのテキスト</summary>
     public const string NoAbilityText = "【能力なし】";
 
-    /// <summary>キーワード能力を持つか（【】の付く能力。【再生】【維持コスト】も含み、表示用の【能力なし】は含まない）。火花</summary>
-    public bool HasKeywordAbility => Keywords != Keyword.None || _abilities.Any(a => a is FrontLine.Core.Cards.Abilities.Regen or FrontLine.Core.Cards.Abilities.Upkeep or FrontLine.Core.Cards.Abilities.Burn || a.Armor != 0 || a.Growth != 0);
+    /// <summary>キーワード能力を持つか（【】の付く能力。【成長】【維持コスト】も含み、表示用の【能力なし】は含まない）。火花</summary>
+    public bool HasKeywordAbility => Keywords != Keyword.None || _abilities.Any(a => a is FrontLine.Core.Cards.Abilities.Upkeep or FrontLine.Core.Cards.Abilities.Burn || a.Armor != 0 || !a.Growth.IsZero);
 
     public bool IsSpell => Kind == CardKind.Spell;
     public bool IsToken => Kind == CardKind.Token;

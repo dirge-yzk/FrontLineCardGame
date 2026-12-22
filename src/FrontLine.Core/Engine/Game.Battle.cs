@@ -16,18 +16,18 @@ public sealed partial class Game
     public void QueueBattleFaceDamage(Unit origin, int damage) => _queuedFace.Add((origin, damage));
     private readonly List<(Unit, int)> _queuedFace = new();
 
-    /// <summary>自分のプレイフェイズの終わりの効果（氷雪竜）。同時に起きるので、先に全部を集めてから起こす</summary>
+    /// <summary>手番 p のプレイフェイズの終わりの効果（両者のユニット。氷雪竜）。同時に起きるので、先に全部を集めてから起こす</summary>
     private void PlayPhaseEnd(int p)
     {
         List<(Pos, Unit)>? list = null;
-        for (int r = 0; r < 2; r++)
+        for (int z = 0; z < 4; z++)
             for (int c = _minCol; c <= _maxCol; c++)
-                if (At(p, (Row)r, c) is { Acting.HasPlayPhaseEnd: true } u)
-                    (list ??= new()).Add((new Pos(p, (Row)r, c), u));
+                if (_zones[z][c + _offset] is { Acting.HasPlayPhaseEnd: true } u)
+                    (list ??= new()).Add((new Pos(z / 2, (Row)(z % 2), c), u));
         if (list is null) return;
         foreach (var (pos, u) in list)
             foreach (var ab in u.Card._abilities)
-                ab.OnPlayPhaseEnd(this, u, pos);
+                ab.OnPlayPhaseEnd(this, u, pos, p);
         Refresh();
         EmitStats();
     }

@@ -811,24 +811,22 @@ public partial class CardScenarioTests
         Assert.False(g.IsDraw);
     }
 
-    // 軍医: 同じ列の他の自分のユニットは【再生:2】（各ターン終了時＝両者のターンに、ダメージを2取り除く。最大耐久まで）
+    // 軍医: 同じ列の他の自分のユニットは【成長:+0/+2】（自分のターン終了時に、ずっと +0/+2）
     [Fact, Covers(20)]
-    public void Medic_HealsFrontInSameColumnAtOwnTurnEnd()
+    public void Medic_GrowsHpInSameColumnAtOwnTurnEnd()
     {
         var g = NewGame();
         var f = Put(g, 0, Row.Front, 0, V(3, 3, 4));
-        Put(g, 0, Row.Rear, 0, Get(20));
+        var medic = Put(g, 0, Row.Rear, 0, Get(20));
         var other = Put(g, 0, Row.Front, 1, V(3, 3, 4));
-        f.Hp = 1;
-        other.Hp = 1;
-        g.EndTurn(1); // 相手のターン終了でも癒す
-        Assert.Equal(3, f.Hp);
-        Assert.Equal(1, other.Hp); // ほかの列は癒さない
+        g.EndTurn(1); // 相手のターン終了時には働かない
+        Assert.Equal(4, f.Hp);
         g.EndTurn(0);
-        Assert.Equal(4, f.Hp); // 3+2 でも最大耐久を超えない
+        Assert.Equal((3, 6, 6), (f.Atk, f.Hp, f.MaxHp));
+        Assert.Equal((4, 4), (other.Hp, medic.Hp)); // ほかの列と、軍医自身は育たない
     }
 
-    // 軍医: 前衛にいても、同じ列の後衛を癒す
+    // 軍医: 前衛にいても、同じ列の後衛に効く
     [Fact, Covers(20)]
     public void Medic_HealsRearFromFront()
     {
@@ -885,20 +883,17 @@ public partial class CardScenarioTests
         Assert.Equal(1, r.Atk);
     }
 
-    // 粘体: 毎ターン終了時（両者のターン）に、ダメージを1取り除く
+    // 再生体: 【成長:+0/+1】。自分のターン終了時に、ずっと +0/+1（元の耐久を超える）
     [Fact, Covers(30)]
-    public void Regen_HealsOneAtEveryTurnEnd()
+    public void HpGrowth_AtOwnTurnEnd()
     {
         var g = NewGame();
         var u = Put(g, 0, Row.Front, 0, Get(30));
-        u.Hp = 1;
-        g.EndTurn(0);
-        Assert.Equal(2, u.Hp);
         g.EndTurn(1);
-        Assert.Equal(3, u.Hp);
+        Assert.Equal((3, 4), (u.Atk, u.Hp));
         g.EndTurn(0);
-        g.EndTurn(1);
-        Assert.Equal(4, u.Hp); // 最大耐久まで
+        g.EndTurn(0);
+        Assert.Equal((3, 6, 6), (u.Atk, u.Hp, u.MaxHp));
     }
 
     // 脱皮獣: 破壊された場合、その場所に 1/1 の抜け殻トークンを出す（トークンは墓地に行かない）
@@ -1260,7 +1255,7 @@ public partial class CardScenarioTests
         StackDeck(g, 0, 5);
         var u = Put(g, 0, Row.Front, 0, V(1, 1, 2));
         Cast(g, 0, 61, Target.Slot(Row.Front, 0));
-        Assert.Equal((3, 2, 0), (u.Atk, u.Hp, u.Growth));
+        Assert.Equal((3, 2, true), (u.Atk, u.Hp, u.Growth.IsZero));
         Assert.Single(g.Hand[0]); // 1枚引く
         g.EndTurn(0);
         Assert.Equal((3, 2), (u.Atk, u.Hp)); // 自分のターン終了では残る
