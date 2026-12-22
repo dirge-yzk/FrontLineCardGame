@@ -669,16 +669,12 @@ public sealed class Ventriloquist : Ability
     public override double AiValue(Game g, Unit self, Pos pos) => (Puppet(g, self, pos)?.Atk ?? 0) * Ai.AiWeights.Default.Atk;
 }
 
-/// <summary>攻撃した後、列0から遠い方の隣の列の同じところへ移る（列0にいるとき、埋まっているときは移らない）。玉乗り</summary>
-public sealed class MoveOutwardAfterAttack : Ability
+/// <summary>自分のターン終了時、列0から遠い方の隣の列の同じところへ移る（列0にいるとき、埋まっているときは移らない）。玉乗り</summary>
+public sealed class MoveOutwardAtTurnEnd : Ability
 {
-    public override int AfterAttackStep => 1;
-    public override void OnAfterAttack(Game g, Unit self, Pos pos)
+    public override void OnTurnEnd(Game g, Unit self, Pos pos, int active)
     {
-        if (pos.Col == 0) return;
-        int nc = pos.Col + Math.Sign(pos.Col);
-        if (g.At(pos.Player, pos.Row, nc) is not null) return;
-        g.Put(pos.Player, pos.Row, nc, g.Take(pos.Player, pos.Row, pos.Col));
+        if (active == pos.Player) g.QueueMoveOutward(self);
     }
 }
 
@@ -693,16 +689,13 @@ public sealed class AtkPerColumnDistance(int max) : Ability
 /// <summary>攻撃した後、破壊される。攻撃しなかったターン（出したターンに正面が空いている時など）は残る。花火鼠</summary>
 public sealed class DieAfterAttack : Ability
 {
-    public override void OnAfterAttack(Game g, Unit self, Pos pos)
-    {
-        g.Kill(pos);
-    }
+    // 攻撃後の効果は同時に起きるので、ここでは取り除かない（妖刀からは、まだそこにいるように見える）。戦闘の終わりにまとめて取り除く
+    public override void OnAfterAttack(Game g, Unit self, Pos pos) => self.Hp = 0;
 }
 
 /// <summary>攻撃した後、正面の相手の前衛が空いていれば、そこへ移り、相手のユニットになる（持ち主は変わらない）。妖刀</summary>
 public sealed class DefectAfterAttack : Ability
 {
-    public override int AfterAttackStep => 2;
     public override void OnAfterAttack(Game g, Unit self, Pos pos)
     {
         int q = 1 - pos.Player;
@@ -733,23 +726,11 @@ public sealed class StrikeRear(int damage) : Ability
     }
 }
 
-/// <summary>持ち主の場で破壊された時、相手の同じ列の空いているところ（前衛、埋まっていれば後衛）に出て、相手のユニットになる。復活の棺</summary>
-public sealed class DefectOnDeath : Ability
+/// <summary>破壊された時、相手（破壊された場所の側から見て）の手札に、このカードを1枚加える。復活の棺</summary>
+public sealed class GiveCopyOnDeath : Ability
 {
-    public override DeathStep DeathStep => DeathStep.Across;
-    public override void OnDeath(Game g, Unit self, Pos pos)
-    {
-        if (pos.Player != self.Owner) return; // 相手の場で破壊されたときは、そのまま持ち主の墓地へ
-        if (self.Returned) return; // 【撤退】で手札に戻ったとき
-        var grave = g.Grave[self.Owner];
-        int q = 1 - pos.Player;
-        Row? row = g.At(q, Row.Front, pos.Col) is null ? Row.Front : g.At(q, Row.Rear, pos.Col) is null ? Row.Rear : null;
-        if (row is not Row r) return;
-        grave.RemoveAt(grave.LastIndexOf(self.Card));
-        g.Put(q, r, pos.Col, new Unit(self.Card, self.Card.Hp, self.Owner, g.Turn));
-    }
-
-    public override double AiValue(Game g, Unit self, Pos pos) => pos.Player == self.Owner ? -2.0 : 0;
+    public override void OnDeath(Game g, Unit self, Pos pos) => g.GiveCard(1 - pos.Player, self.Card);
+    public override double AiValue(Game g, Unit self, Pos pos) => -1.0;
 }
 
 /// <summary>このゲームのターン数が各しきい値以上なら、それぞれ +1/+1。時の番人</summary>
@@ -840,22 +821,6 @@ public sealed class FacingRetreats : Ability
 {
     public override void Continuous(Game g, Unit self, Pos pos)
         => g.Facing(pos)?.AddAuraKeywords(Keyword.Retreat);
-}
-
-/// <summary>破壊時、両隣の列の空いている前衛にトークンを1体ずつ出す。母蜘蛛</summary>
-public sealed class FlankTokensOnDeath(Card token) : Ability
-{
-    public override DeathStep DeathStep => DeathStep.Beside;
-    public Card Token { get; } = token;
-
-    public override void OnDeath(Game g, Unit self, Pos pos)
-    {
-        // 自分は取り除かれた後なので、置ける列の判定（隣にユニットがいるか）は使わず、破壊された列の隣に直接出す
-        foreach (int c in g.Neighbors(pos.Col))
-            g.PutToken(pos.Player, Row.Front, c, Token);
-    }
-
-    public override double AiValue(Game g, Unit self, Pos pos) => 1.5;
 }
 
 /// <summary>自分のターン終了時、正面（同じ列の相手の前衛）にユニットがいれば、それを -A/-H し、自分を +A/+H する。吸血蛭</summary>

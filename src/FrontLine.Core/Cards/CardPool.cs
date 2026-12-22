@@ -76,7 +76,7 @@ public static class CardPool
         Unit(124, "馬賊", 3, 3, 2, Flank, "【側面攻撃】"),
         Unit(125, "弓騎兵", 4, 3, 2, Shooter | Flank, "【側面攻撃】【射撃】"),
         Unit(126, "狼乗り", 5, 3, 2, Flank | Retreat, "【側面攻撃】【撤退】"),
-        Unit(129, "隼", 5, 3, 3, Flank | FirstStrike, "【側面攻撃】【先制攻撃】"),
+        Unit(129, "隼", 5, 4, 3, Flank | FirstStrike, "【側面攻撃】【先制攻撃】"),
         Unit(130, "大汗", 7, 6, 6, Flank | Trample, "【側面攻撃】【貫通】"),
         SpellCard(145, "放牧", 5, TargetRule.EnemyUnit, "対象の相手のユニット1体を、0/1の羊にする。", new TransformTarget(Sheep)),
         // 城塞
@@ -126,12 +126,12 @@ public static class CardPool
         // 見世物・呪物
         Unit(173, "道化師", 2, 3, 3, "プレイ時、正面のユニットと攻撃力を入れ替える。", new SwapAtkWithFacing()),
         Unit(174, "腹話術師", 2, 0, 5, "1つ中央寄りの列の同じ段にいる自分のユニットの攻撃力で戦う。", new Ventriloquist()),
-        Unit(175, "玉乗り", 2, 2, 4, "攻撃後、中央から遠い方の隣の列へ移る。", new MoveOutwardAfterAttack()),
+        Unit(175, "玉乗り", 2, 2, 4, "自分のターン終了時、中央から遠い方の隣の列へ移る。", new MoveOutwardAtTurnEnd()),
         Unit(176, "綱渡り", 2, 2, 3, "中央から1列離れるごとに、+1/+0する。", new AtkPerColumnDistance(int.MaxValue)),
         Unit(177, "妖刀", 2, 5, 3, "攻撃後、正面が空いていれば、そこへ移り、相手のユニットになる。", new DefectAfterAttack()),
         Unit(179, "人間大砲", 6, 1, 1, Retreat, "【撤退】前進時、相手に4ダメージを与える。", new CannonOnAdvance(4)),
         Unit(180, "軽業師", 2, 2, 3, "自分の戦闘フェイズ開始時、同じ列の相手の後衛に2ダメージを与える。", new StrikeRear(2)),
-        Unit(181, "復活の棺", 3, 5, 5, "【成長:+0/+3】自分の戦場で破壊時、相手の同じ列の空いている場所に出て、相手のユニットになる。", new GrowthAbility(0, 3), new DefectOnDeath()),
+        Unit(181, "復活の棺", 3, 3, 4, "【成長:+0/+2】破壊時、相手の手札に復活の棺を1枚加える。", new GrowthAbility(0, 2), new GiveCopyOnDeath()),
         SpellCard(182, "写し鏡", 3, TargetRule.EnemyFrontFacingEmpty, "対象の相手の前衛と同じ攻撃力と耐久力の鏡像を、その正面に出す。", new MirrorFacing()),
         SpellCard(183, "魂の天秤", 6, TargetRule.None, "自分と相手のライフを入れ替える。", new SwapLife()),
         // 深淵
@@ -156,7 +156,7 @@ public static class CardPool
     [
         // 機械
         SpellCard(199, "突風", 2, TargetRule.EnemyFrontWithEmptyRear, "後衛が空いている相手の前衛1体を、同じ列の後衛に移動させる。", new PushToRear()),
-        SpellCard(200, "誘導電流", 3, TargetRule.EnemyUnit, "対象の相手のユニット1体に3ダメージを与える。そこから上下左右につながっている相手のユニットすべてに2ダメージを与える。", new ChainDamage(3, 2)),
+        SpellCard(200, "誘導電流", 3, TargetRule.EnemyUnit, "対象の相手のユニット1体と、そこから上下左右につながっている相手のユニットすべてに2ダメージを与える。", new ChainDamage(2)),
         SpellCard(201, "脱出口", 2, TargetRule.None, "自分のユニットすべてに【撤退】を与える。カードを1枚引く。", new GrantKeywordToOwnUnits(Retreat), new Draw(1)),
         SpellCard(203, "量産工場", 3, TargetRule.None, "【設置】自分のターン終了時、中央の前衛が空いていれば、そこに2/2【装甲:1】の部品を出す。", new Factory(Part)),
         Unit(204, "排除装置", 4, 6, 7, "正面のユニットは【撤退】を持つ。", new FacingRetreats()),
@@ -166,11 +166,11 @@ public static class CardPool
         Unit(209, "幼虫", 1, 1, 2, None, "【成長:+1/+1】", new GrowthAbility(1, 1)),
         SpellCard(210, "森の祝福", 1, TargetRule.OwnUnit, "対象の自分のユニット1体に【成長:+1/+1】を与える。カードを1枚引く。", new GrantGrowthTarget(1, 1), new Draw(1)),
         Unit(211, "蜉蝣", 2, 4, 4, None, "【成長:-1/-1】", new GrowthAbility(-1, -1)),
-        Unit(212, "母蜘蛛", 4, 1, 1, Plague, "【衰弱】【成長:+1/+1】破壊時、両隣の列の空いている前衛に、0/1【衰弱】【成長:+1/+1】の子蜘蛛を1体ずつ出す。", new GrowthAbility(1, 1), new FlankTokensOnDeath(Spiderling)),
+        Unit(212, "母蜘蛛", 4, 2, 3, Plague, "【衰弱】【成長:+1/+1】破壊時、同じ場所に0/1【衰弱】【成長:+1/+1】の子蜘蛛を出す。", new GrowthAbility(1, 1), new LeaveToken(Spiderling)),
         Unit(213, "吸血蛭", 2, 1, 2, "自分のターン終了時、正面にユニットがいれば、それを-1/-2し、+1/+2する。", new Leech(1, 2)),
         Unit(216, "仔熊", 3, 2, 2, None, "【成長:+2/+2】", new GrowthAbility(2, 2)),
         Unit(217, "森の狩人", 3, 2, 2, Shooter | Plague, "【射撃】【衰弱】"),
-        Unit(218, "木霊", 3, 1, 3, Untargetable, "【禁呪】【成長:+1/+1】", new GrowthAbility(1, 1)),
+        Unit(218, "木霊", 3, 2, 4, Untargetable, "【禁呪】【成長:+1/+1】", new GrowthAbility(1, 1)),
         Unit(219, "妖精女王", 8, 3, 8, Untargetable | Shooter, "【禁呪】【射撃】自分のユニットすべては【成長:+1/+1】を、相手のユニットすべては【成長:-1/-1】を持つ。", new FairyQueen(1)),
     ]);
     private static IReadOnlyList<Card>? _ex7;
@@ -256,7 +256,7 @@ public static class CardPool
         Unit(21, "魔喰らい", 2, 3, 3, "自分がスペルをプレイするたび、+1/+1する。", new SpellGrow(1)),
         Unit(22, "旗持ち", 2, 2, 3, "前進時、+1/+1する。", new GrowOnAdvance(1, 1)),
         Unit(23, "方陣", 2, 2, 3, "隣の列の自分のユニット1体につき、+1/+2する。", new Phalanx(1, 2)),
-        Unit(24, "英雄", 3, 3, 4, "戦闘時、戦う相手のユニットの攻撃力が、このユニットの攻撃力以上なら、+2/+0する。", new GrowAgainstStronger(2)),
+        Unit(24, "英雄", 3, 2, 4, "戦闘時、戦う相手のユニットの攻撃力が、このユニットの攻撃力以上なら、+2/+0する。", new GrowAgainstStronger(2)),
         Unit(25, "錬成卵", 2, 1, 3, "破壊時、同じ場所に3/3の錬成体を出す。", new LeaveToken(EggBeast)),
         Unit(26, "転位魔", 2, 2, 3, "プレイ時、同じ列の相手の前衛と後衛を入れ替える。片方だけなら、もう一方の場所へ動かす。", new Breach()),
         Unit(27, "前哨", 2, 2, 4, Taunt, "【挑発】"),

@@ -124,7 +124,7 @@ public partial class CardScenarioTests
         Assert.DoesNotContain(gust, g.Hand[0]);
     }
 
-    // 誘導電流：対象に3ダメージ、上下左右につながる相手のユニットに2ダメージ。離れたユニットと【禁呪】には伝わらない
+    // 誘導電流：対象と、上下左右につながる相手のユニットに2ダメージ。離れたユニットと【禁呪】には伝わらない
     [Fact, Covers(200)]
     public void InducedCurrent_SpreadsOrthogonally()
     {
@@ -136,7 +136,7 @@ public partial class CardScenarioTests
         var w = Put(g, 1, Row.Front, -1, Get(218)); // 木霊【禁呪】
         var x = Put(g, 1, Row.Front, -2, V(3, 1, 9)); // 木霊の向こう
         Cast(g, 0, 200, Target.Slot(Row.Front, 0));
-        Assert.Equal((6, 7, 7, 9, 3, 9), (a.Hp, b.Hp, c.Hp, d.Hp, w.Hp, x.Hp));
+        Assert.Equal((7, 7, 7, 9, 4, 9), (a.Hp, b.Hp, c.Hp, d.Hp, w.Hp, x.Hp));
     }
 
     // 脱出口：自分のユニットすべてに【撤退】（破壊されたら手札へ）。トークンは手札に戻らない。1枚引く
@@ -202,19 +202,21 @@ public partial class CardScenarioTests
     // 森
     // ====================================================================
 
-    // 母蜘蛛：破壊時、両隣の空いている前衛に子蜘蛛（0/1【衰弱】【成長:+1/+1】）
+    // 母蜘蛛：破壊時、同じ場所に子蜘蛛（0/1【衰弱】【成長:+1/+1】）
     [Fact, Covers(212)]
-    public void MotherSpider_SpawnsSpiderlings()
+    public void MotherSpider_LeavesSpiderling()
     {
-        var g = NewGame();
-        Put(g, 0, Row.Front, 0, Get(212));
-        Put(g, 0, Row.Front, 1, V(3, 3, 3));
-        g.DamageUnit(new Pos(0, Row.Front, 0), 5);
-        Assert.Equal(CardPool.Spiderling, g.At(0, Row.Front, -1)!.Card);
-        Assert.NotEqual(CardPool.Spiderling, g.At(0, Row.Front, 1)!.Card);
-        var s = g.At(0, Row.Front, -1)!;
-        Assert.True(s.Has(Keyword.Plague));
-        Assert.Equal(new Growth(1, 1), s.Growth);
+        foreach (var row in new[] { Row.Front, Row.Rear })
+        {
+            var g = NewGame();
+            Put(g, 0, row, 0, Get(212));
+            g.DamageUnit(new Pos(0, row, 0), 9);
+            Assert.Equal(1, g.UnitCount());
+            var s = g.At(0, row, 0)!;
+            Assert.Equal(CardPool.Spiderling, s.Card);
+            Assert.True(s.Has(Keyword.Plague));
+            Assert.Equal(new Growth(1, 1), s.Growth);
+        }
     }
 
     // 吸血蛭（1/2。【衰弱】なし）：自分のターン終了時、正面のユニットを -1/-2 し、自分は +1/+2
@@ -249,12 +251,12 @@ public partial class CardScenarioTests
     public void Kodama_GrowsAndIsAttacked()
     {
         var g = NewGame();
-        var k = Put(g, 0, Row.Front, 0, Get(218)); // 1/3
+        var k = Put(g, 0, Row.Front, 0, Get(218)); // 2/4
         var e = Put(g, 1, Row.Front, 0, V(3, 1, 5));
         Assert.True(k.Has(Keyword.Untargetable) && !e.CantAttack);
         g.Battle(0);
         g.EndTurn(0);
-        Assert.Equal((2, 3), (k.Atk, k.Hp)); // 3 - 1 + 1
+        Assert.Equal((3, 4), (k.Atk, k.Hp)); // 4 - 1 + 1
     }
 
     // 妖精女王：自分のユニットは自分のターン終了時に +1/+1、相手のユニットは相手のターン終了時に -1/-1

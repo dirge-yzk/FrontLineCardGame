@@ -460,6 +460,7 @@ public sealed partial class Game
                 foreach (var (pos, u) in dead)
                     foreach (var ab in u.Acting._abilities)
                         if (ab.DeathStep == step) ab.OnDeath(this, u, pos);
+            ComputeAuras(); // 破壊時の回復・ダメージで変わったライフの分
         }
     }
 
@@ -482,7 +483,6 @@ public sealed partial class Game
         var u = Take(pos.Player, pos.Row, pos.Col);
         // トークンは戦場を離れたら消滅する（【撤退】を持っていても手札に戻らない）
         bool toHand = u.Has(Keyword.Retreat) && !u.Card.IsToken;
-        u.Returned = toHand;
         Events?.Add(new UnitDestroyed(u.Id, pos, toHand));
         for (int i = _buffs.Count - 1; i >= 0; i--)
             if (_buffs[i].Unit == u) _buffs.RemoveAt(i);

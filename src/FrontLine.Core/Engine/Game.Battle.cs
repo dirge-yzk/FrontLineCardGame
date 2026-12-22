@@ -98,6 +98,7 @@ public sealed partial class Game
             Attack(q, Row.Rear);
             Attack(q, Row.Front);
             HitFaceTogether(p, face);
+            if (face != 0) ComputeAuras(); // ライフで耐久力が決まるユニット（黒死）が倒れるかは、同じラウンドで減ったライフで決める
             if (hits.Count == 0 && face == 0) continue;
             ApplyHits(hits);
             hits.Clear();
@@ -108,9 +109,7 @@ public sealed partial class Game
             foreach (var u in faceDealers)
                 foreach (var ab in u.Acting._abilities)
                     ab.OnCombatFaceDamage(this, u, p);
-        // 攻撃した後（玉乗り・妖刀・花火鼠）。生き残って、まだ場にいるものだけ
-        if (attackers is { Count: > 1 })
-            attackers = attackers.OrderBy(u => u.Card._abilities.Max(a => a.AfterAttackStep)).ThenByDescending(u => PosOf(u) is { } x ? Math.Abs(x.Col) : 0).ToList();
+        // 攻撃した後（妖刀・花火鼠）。生き残って、まだ場にいるものだけ
         if (attackers is not null)
             foreach (var u in attackers)
                 if (u.Hp > 0 && PosOf(u) is { } pos)
@@ -254,6 +253,7 @@ public sealed partial class Game
             foreach (var ab in h.Source.Acting._abilities)
                 ab.OnCombatKill(this, h.Source, h.Target);
         }
+        if (done is not null) ComputeAuras(); // 破壊した時の回復（審問官）の分も
         RemoveDead();
     }
 

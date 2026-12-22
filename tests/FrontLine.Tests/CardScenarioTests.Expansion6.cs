@@ -43,32 +43,33 @@ public partial class CardScenarioTests
         Assert.Equal(6, far.Atk);
     }
 
-    // 玉乗り: 攻撃した後、外側へ1列移る。列0では移らない。埋まっていれば移らない
+    // 玉乗り: 自分のターン終了時、外側へ1列移る（攻撃していなくても）。列0では移らない。埋まっていれば移らない。相手のターン終了時には移らない
     [Fact, Covers(175)]
-    public void BallRider_MovesOutwardAfterAttack()
+    public void BallRider_MovesOutwardAtOwnTurnEnd()
     {
-        var g = NewGame();
-        var u = Put(g, 0, Row.Front, 1, Get(175));
-        g.Battle(0);
-        Assert.Same(u, g.At(0, Row.Front, 2));
-        Assert.Equal(18, g.Life[1]);
-
-        g = NewGame();
-        u = Put(g, 0, Row.Front, 0, Get(175));
-        g.Battle(0);
-        Assert.Same(u, g.At(0, Row.Front, 0));
-
-        g = NewGame();
-        u = Put(g, 0, Row.Front, -1, Get(175));
-        Put(g, 0, Row.Front, -2, V(1, 0, 5));
-        g.Battle(0);
-        Assert.Same(u, g.At(0, Row.Front, -1));
-
-        // 攻撃していない（出したターンで、正面が空き）なら移らない
-        g = NewGame();
-        u = Put(g, 0, Row.Front, 1, Get(175), played: 5);
-        g.Battle(0);
-        Assert.Same(u, g.At(0, Row.Front, 1));
+        foreach (var row in new[] { Row.Front, Row.Rear })
+        {
+            var g = NewGame();
+            var u = Put(g, 0, row, 1, Get(175));
+            Put(g, 0, Row.Front, 3, V(1, 0, 5));
+            Put(g, 0, Row.Rear, 3, V(1, 0, 5));
+            g.Battle(0);
+            Assert.Same(u, g.At(0, row, 1)); // 戦闘では移らない
+            g.EndTurn(0);
+            Assert.Same(u, g.At(0, Row.Front, 2)); // 後衛なら、移った先の列で前進する
+            g.Turn++;
+            g.EndTurn(1);
+            Assert.Same(u, g.At(0, Row.Front, 2));
+            g.Turn++;
+            g.EndTurn(0);
+            Assert.Same(u, g.At(0, Row.Front, 2)); // 埋まっている
+        }
+        var h = NewGame();
+        var c = Put(h, 0, Row.Front, 0, Get(175));
+        var left = Put(h, 0, Row.Front, -1, Get(175));
+        h.EndTurn(0);
+        Assert.Same(c, h.At(0, Row.Front, 0));
+        Assert.Same(left, h.At(0, Row.Front, -2));
     }
 
     // 綱渡り: 列0から1列離れるごとに +1/+0（上限なし）
@@ -150,34 +151,30 @@ public partial class CardScenarioTests
         }
     }
 
-    // 復活の棺: 持ち主の場で破壊されたら、相手の同じ列の空き（前衛、埋まっていれば後衛）に出て相手のユニットになる
+    // 復活の棺: 破壊されたら墓地へ行き、相手（場の側から見て）の手札に1枚加わる。相手が出したものが破壊されれば、こちらの手札に加わる
     [Fact, Covers(181)]
-    public void UndyingCoffin_DefectsOnDeath()
+    public void UndyingCoffin_GivesCopyToOpponentOnDeath()
     {
         var g = NewGame();
-        var u = Put(g, 0, Row.Front, 0, Get(181));
-        g.DamageUnit(new Pos(0, Row.Front, 0), 9);
-        var n = g.At(1, Row.Front, 0)!;
-        Assert.Equal("復活の棺", n.Card.Name);
-        Assert.Equal((0, 5), (n.Owner, n.Hp));
-        Assert.DoesNotContain(Get(181), g.Grave[0]);
-        // 相手の場で破壊されたら、持ち主の墓地へ（戻らない）
-        g.DamageUnit(new Pos(1, Row.Front, 0), 9);
-        Assert.Null(g.At(0, Row.Front, 0));
+        Put(g, 0, Row.Front, 0, Get(181));
+        g.DamageUnit(new Pos(0, Row.Front, 0), 99);
+        Assert.Equal(0, g.UnitCount());
         Assert.Contains(Get(181), g.Grave[0]);
+        Assert.Same(Get(181), Assert.Single(g.Hand[1]));
+        Assert.Empty(g.Hand[0]);
 
         g = NewGame();
-        Put(g, 0, Row.Front, 0, Get(181));
-        Put(g, 1, Row.Front, 0, V(1, 0, 5));
-        g.DamageUnit(new Pos(0, Row.Front, 0), 9);
-        Assert.Equal("復活の棺", g.At(1, Row.Rear, 0)!.Card.Name);
+        Put(g, 1, Row.Rear, 0, Get(181));
+        g.Kill(new Pos(1, Row.Rear, 0));
+        Assert.Same(Get(181), Assert.Single(g.Hand[0]));
 
-        // 【成長:+0/+3】自分のターン終了時に、ずっと +0/+3
+        // 【成長】
         g = NewGame();
         var c = Put(g, 0, Row.Front, 0, Get(181));
-        g.Hurt(c, 1);
+        int hp = c.Hp;
         g.EndTurn(0);
-        Assert.Equal((5, 7), (c.Atk, c.Hp));
+        Assert.Equal(hp + c.Growth.Hp, c.Hp);
+        Assert.True(c.Growth.Hp > 0);
     }
 
     // 火花: キーワード能力（【維持コスト:X】【成長】を含む）の有無にかかわらず、ダメージは1のまま

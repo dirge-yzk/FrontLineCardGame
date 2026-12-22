@@ -103,7 +103,7 @@ public partial class CardScenarioTests
     public void Falcon_FlanksWithFirstStrike()
     {
         var g = NewGame();
-        var u = Put(g, 0, Row.Front, 1, Get(129)); // 3/3
+        var u = Put(g, 0, Row.Front, 1, Get(129)); // 4/3
         Put(g, 1, Row.Front, 1, V(3, 4, 3));
         g.Battle(0);
         Assert.Null(g.At(1, Row.Front, 1));

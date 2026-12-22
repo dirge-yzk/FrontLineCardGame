@@ -129,17 +129,18 @@ public class BattleOrderTests
         Assert.Equal(("錬成体", 3), (g.At(1 - side, Row.Front, 0)!.Card.Name, g.At(1 - side, Row.Front, 0)!.Hp));
     }
 
-    // 復活の棺: 正面の相手と相打ちなら、どちらの側でも、空いた相手の前衛に出る
+    // 花火鼠と妖刀: 攻撃後の効果は同時なので、生き残った花火鼠が攻撃後に破壊されても、妖刀はその場所へ移らない
     [Theory, InlineData(0), InlineData(1)]
-    public void Coffin_TakesPlaceOfUnitDestroyedTogether(int side)
+    public void Blade_DoesNotTakePlaceOfRatDyingAfterAttack(int side)
     {
         var g = NewGame();
-        Put(g, side, Row.Front, 0, Get(181)); // 復活の棺 5/5
-        Put(g, 1 - side, Row.Front, 0, V(5, 5, 5));
+        var blade = Put(g, side, Row.Front, 0, Get(177)); // 妖刀 5/3
+        var rat = Put(g, 1 - side, Row.Front, 0, Get(247)); // 花火鼠 4/2
+        blade.Hp = rat.Hp = 9;
         g.Battle(0);
-        Assert.Null(g.At(side, Row.Front, 0));
-        Assert.Equal("復活の棺", g.At(1 - side, Row.Front, 0)!.Card.Name);
-        Assert.DoesNotContain(Get(181), g.Grave[side]);
+        Assert.Same(blade, g.At(side, Row.Front, 0));
+        Assert.Null(g.At(1 - side, Row.Front, 0));
+        Assert.Equal(1, g.UnitCount());
     }
 
     // 道連れで破壊されたユニットの【道連れ】も働く
@@ -160,40 +161,43 @@ public class BattleOrderTests
     public void Hero_ComparesAttackBeforeFightEffects(int side)
     {
         var g = NewGame();
-        var a = Put(g, side, Row.Front, 0, Get(24)); // 英雄 3/4
+        var a = Put(g, side, Row.Front, 0, Get(24)); // 英雄 2/4
         var b = Put(g, 1 - side, Row.Front, 0, Get(24));
         g.GrowUnit(b, 1, 9);
         g.GrowUnit(a, 0, 9);
         g.Battle(0);
-        Assert.Equal((5, 4), (a.Atk, b.Atk));
+        Assert.Equal((4, 3), (a.Atk, b.Atk));
     }
 
-    // 玉乗り: 並んでいれば、外側から順に移る（左右どちらでも同じ）
+    // 玉乗り: 並んでいれば、一緒に外側へ移る（左右どちらでも同じ）
     [Theory, InlineData(1), InlineData(-1)]
     public void BallRiders_MoveOutwardTogether(int s)
     {
         var g = NewGame();
         var inner = Put(g, 0, Row.Front, s, Get(175));
         var outer = Put(g, 0, Row.Front, 2 * s, Get(175));
-        g.Battle(0);
+        g.EndTurn(0);
         Assert.Same(inner, g.At(0, Row.Front, 2 * s));
         Assert.Same(outer, g.At(0, Row.Front, 3 * s));
     }
 
-    // 攻撃後の移動は、全員が動き終わってから、倒れるユニットを見る：方陣の隣は、動く前も後も1体なので倒れない
+    // 攻撃後の移動は、全員が動き終わってから、倒れるユニットを見る：妖刀が左右で入れ替わっても、方陣の隣は前も後も1体なので倒れない
     [Theory, InlineData(0, 1), InlineData(1, 1), InlineData(0, -1), InlineData(1, -1)]
     public void AfterAttackMoves_SettleTogether(int side, int s)
     {
         var g = NewGame(side == 0 ? 5 : 6);
-        var phalanx = Put(g, side, Row.Rear, 3 * s, Get(23)); // 方陣 2/3
-        Put(g, side, Row.Front, s, Get(175)); // 玉乗り
-        Put(g, side, Row.Front, 4 * s, Get(175));
-        phalanx.Hp = 2;
+        var phalanx = Put(g, 1, Row.Front, 0, Get(23)); // 方陣
+        Put(g, 0, Row.Front, 0, V(1, 0, 30));
+        Put(g, 0, Row.Front, -s, Get(177)); // 妖刀 5/3
+        Put(g, 1, Row.Front, -s, V(1, 1, 2));
+        Put(g, 0, Row.Front, s, V(1, 1, 2));
+        Put(g, 1, Row.Front, s, Get(177));
+        g.Refresh();
+        phalanx.Hp = phalanx.MaxHp - 3;
         g.Battle(side);
-        Assert.Same(phalanx, g.At(side, Row.Rear, 3 * s));
-        Assert.Equal(2, phalanx.Hp);
-        Assert.NotNull(g.At(side, Row.Front, 2 * s));
-        Assert.NotNull(g.At(side, Row.Front, 5 * s));
+        Assert.Same(phalanx, g.At(1, Row.Front, 0));
+        Assert.Equal("妖刀", g.At(1, Row.Front, -s)!.Card.Name);
+        Assert.Equal("妖刀", g.At(0, Row.Front, s)!.Card.Name);
     }
 
     // 先に取り除かれた排除装置の【撤退】は、その後の死爆蟲のダメージで倒れるユニットには働かない
@@ -249,5 +253,35 @@ public class BattleOrderTests
         g.Battle(0);
         Assert.Equal(hpLeft, g.At(1, Row.Front, 0)?.Hp ?? 0);
         Assert.Equal(life, g.Life[1]);
+    }
+
+    // 黒死: 倒れるかどうかは、同じラウンドで減ったライフの分も数えて決める（ライフ16 → 10 なので 10/10 で、ダメージ4）
+    [Theory, InlineData(0), InlineData(1)]
+    public void BlackDeath_SurvivesByFaceDamageOfSameRound(int side)
+    {
+        var g = NewGame(side == 0 ? 5 : 6);
+        g.Life[1 - side] = 16;
+        Put(g, side, Row.Front, 0, Card.Unit("先制（試験用）", 4, 4, 30, Keyword.FirstStrike)); // 黒死も【先制攻撃】を持つ
+        Put(g, side, Row.Front, 2, Card.Unit("先制（試験用）", 4, 6, 4, Keyword.FirstStrike));
+        var plague = Put(g, 1 - side, Row.Front, 0, Get(172));
+        g.Refresh();
+        Assert.Equal((4, 4), (plague.Atk, plague.Hp));
+        g.Battle(side);
+        Assert.Equal((10, 6), (plague.Atk, plague.Hp));
+        Assert.Same(plague, g.At(1 - side, Row.Front, 0));
+    }
+
+    // 黒死: 【道連れ】で破壊されたら、同じラウンドでライフが減っても残らない
+    [Fact]
+    public void BlackDeath_PoisonedStillDies()
+    {
+        var g = NewGame();
+        g.Life[1] = 16;
+        Put(g, 0, Row.Front, 0, Get(16)); // 毒蛇
+        Put(g, 0, Row.Front, 2, V(4, 6, 4));
+        Put(g, 1, Row.Front, 0, Get(172));
+        g.Battle(0);
+        Assert.Equal(1, g.UnitCount());
+        Assert.Equal(10, g.Life[1]);
     }
 }

@@ -103,25 +103,25 @@ public partial class CardScenarioTests
     public void Hero_GrowsWhenFightingStronger()
     {
         var g = NewGame();
-        var k = Put(g, 0, Row.Front, 0, Get(24)); // 3/4
-        var e = Put(g, 1, Row.Front, 0, V(5, 3, 20));
+        var k = Put(g, 0, Row.Front, 0, Get(24)); // 2/4
+        var e = Put(g, 1, Row.Front, 0, V(5, 2, 20));
         k.Hp = 100;
-        Assert.Equal(3, k.Atk); // 正面にいるだけでは上がらない
+        Assert.Equal(2, k.Atk); // 正面にいるだけでは上がらない
         g.Battle(0);
-        Assert.Equal((5, 15), (k.Atk, e.Hp)); // ダメージを与える前に上がる
+        Assert.Equal((4, 16), (k.Atk, e.Hp)); // ダメージを与える前に上がる
         g.Turn++;
         g.Battle(1);
-        Assert.Equal((5, 10), (k.Atk, e.Hp)); // 3 < 5 なので、もう上がらない
+        Assert.Equal((4, 12), (k.Atk, e.Hp)); // 2 < 4 なので、もう上がらない
         g.GrowUnit(e, 2, 0);
         g.Turn++;
         g.Battle(1);
-        Assert.Equal((7, 3), (k.Atk, e.Hp)); // 5 >= 5。相手のターンの攻撃でも上がる
+        Assert.Equal((6, 6), (k.Atk, e.Hp)); // 4 >= 4。相手のターンの攻撃でも上がる
 
         // 正面が空いていれば上がらない
         g = NewGame();
         k = Put(g, 0, Row.Front, 0, Get(24));
         g.Battle(0);
-        Assert.Equal((3, 17), (k.Atk, g.Life[1]));
+        Assert.Equal((2, 18), (k.Atk, g.Life[1]));
     }
 
     // 錬成卵（1/3）: 破壊されたら、その場所に 3/3 の錬成体を出す

@@ -11,12 +11,8 @@ public enum DeathStep
     Player,
     /// <summary>残っているユニットへのダメージ（爆裂茸・死爆蟲）</summary>
     Damage,
-    /// <summary>破壊された場所に出る（錬成卵・脱皮獣・双螺旋）</summary>
+    /// <summary>破壊された場所に出る（錬成卵・脱皮獣・双螺旋・母蜘蛛）。場所を取り合わないように、ほかの場所には出さない</summary>
     SamePlace,
-    /// <summary>隣の列に出る（母蜘蛛）</summary>
-    Beside,
-    /// <summary>相手の側に出る（復活の棺）</summary>
-    Across,
 }
 
 /// <summary>
@@ -113,11 +109,8 @@ public abstract class Ability
     /// <summary>同じ側の他のユニットが破壊された時（破壊されたユニットの OnDeath の後）。このユニットの耐久が0以下（破壊待ち）なら呼ばれない。奸臣・黒幕</summary>
     public virtual void OnAllyDeath(Game g, Unit self, Pos pos, Unit victim) { }
 
-    /// <summary>戦闘で攻撃した後（両者のターンで。戦闘のダメージをすべて与え、片付けた後。生き残っている場合だけ）。pos は今いる場所。玉乗り・妖刀</summary>
+    /// <summary>戦闘で攻撃した後（両者のターンで。戦闘のダメージをすべて与え、片付けた後。生き残っている場合だけ）。同時に起きるので、倒れたユニットは全員分が終わってから取り除く。pos は今いる場所。妖刀・花火鼠</summary>
     public virtual void OnAfterAttack(Game g, Unit self, Pos pos) { }
-
-    /// <summary>同じ戦闘で複数の「攻撃後」が起きるときの順番（小さいほうが先。同じなら、列0から遠いユニットが先）</summary>
-    public virtual int AfterAttackStep => 0;
 
     /// <summary>後衛から前進しない。魔術師</summary>
     public virtual bool NoAdvance => false;

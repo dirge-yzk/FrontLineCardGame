@@ -429,7 +429,7 @@ public sealed class PushAllToRear(int draw) : SpellEffect
 }
 
 /// <summary>対象の相手のユニットと、そこから上下左右（同じ列の前衛と後衛、同じ段の隣の列）につながっている相手のユニットすべてに N ダメージ。【禁呪】には効かず、伝わらない。誘導電流</summary>
-public sealed class ChainDamage(int damage, int chainDamage) : SpellEffect
+public sealed class ChainDamage(int damage) : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
     {
@@ -448,7 +448,7 @@ public sealed class ChainDamage(int damage, int chainDamage) : SpellEffect
             stack.Push((r, c + 1));
         }
         // 先につながりを決めてから、まとめてダメージ（途中で破壊して出たトークンには当たらない）
-        for (int i = 0; i < hit.Count; i++) g.Hurt(hit[i], i == 0 ? damage : chainDamage);
+        foreach (var u in hit) g.Hurt(u, damage);
         g.Refresh();
     }
 }

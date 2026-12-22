@@ -124,8 +124,6 @@ public sealed class Unit
     public Growth TurnEndGrowth => Acting.HasDynamicGrowth ? Acting._abilities.Aggregate(Growth, (s, a) => s + a.DynamicGrowth(this)) : Growth;
     /// <summary>同時の破壊（焦土）で、これから破壊される印</summary>
     internal bool Doomed;
-    /// <summary>破壊された時、墓地ではなく手札に戻った（【撤退】）</summary>
-    internal bool Returned;
     /// <summary>後衛にいて、同じ列の自分の前衛が相手のターンに破壊された（次の自分のターンの終了時に消える）。簒奪者</summary>
     public bool FrontLost;
     /// <summary>攻撃できない状態の数（<see cref="Game.HoldAttack"/>。期限は Game の buff 一覧が管理）。【凍結】とは別で、ダメージは受け、効果も働く</summary>

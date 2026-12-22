@@ -82,6 +82,22 @@ public sealed partial class Game
         return Winner >= 0 ? Winner : null;
     }
 
+    /// <summary>ターン終了時の効果（<see cref="Ability.OnTurnEnd"/>）で、外側へ1列移るユニットを覚える。全員の効果の後、列0から遠い順に移る（並んでいれば一緒に移る）。玉乗り</summary>
+    public void QueueMoveOutward(Unit u) => _outward.Add(u);
+    private readonly List<Unit> _outward = new();
+
+    private void MoveQueuedOutward()
+    {
+        if (_outward.Count == 0) return;
+        foreach (var (pos, u) in _outward.Select(u => (Pos: PosOf(u), Unit: u)).Where(x => x.Pos is not null).Select(x => (x.Pos!.Value, x.Unit)).OrderByDescending(x => Math.Abs(x.Value.Col)).ToList())
+        {
+            int to = pos.Col + Math.Sign(pos.Col);
+            if (to != pos.Col && At(pos.Player, pos.Row, to) is null)
+                Put(pos.Player, pos.Row, to, Take(pos.Player, pos.Row, pos.Col));
+        }
+        _outward.Clear();
+    }
+
     /// <summary>ターン終了時の処理（ターン終了時の効果 → 前進 → スペルと一時的な効果の期限切れ）</summary>
     public void EndTurn(int p)
     {
@@ -96,6 +112,7 @@ public sealed partial class Game
                     foreach (var ab in u.Acting._abilities)
                         ab.OnTurnEnd(this, u, pos, p);
                 }
+        MoveQueuedOutward();
         if (InstallationOf(p) is { } inst) inst.Card.Spell!.Installation!.OnOwnerTurnEnd(this, p); // 修道院
         // ターン終了時の効果（【成長:-1/-1】・妖精女王・吸血蛭）で耐久が0以下になったユニットは、前進の前に破壊する
         Refresh();
