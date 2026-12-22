@@ -174,7 +174,7 @@ public sealed partial class Game
             else i++;
         }
         NightFor = -1; // 【夜】の終わり
-        RemoveDead(); // 場を離れたスペル・期限の切れた効果・引いた後の山札・【夜】の終わりで計算し直す。【夜(+1/+1)】（満月）がなくなって耐久力が0以下になったユニットは、同時に倒れる
+        RemoveDead(); // 場を離れたスペル・期限の切れた効果・引いた後の山札・【夜】の終わりで計算し直す。耐久力が0以下になったユニットは、同時に倒れる
         ResolveCounters();
         Events?.Add(new TurnEnded(p));
         EmitStats();

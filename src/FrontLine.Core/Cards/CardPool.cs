@@ -234,7 +234,7 @@ public static class CardPool
         Unit(252, "人狼", 4, 3, 5, "相手のターンでも、プレイヤーに攻撃できる。", new FaceAttackAnyTurn()),
         Unit(253, "吸血鬼", 5, 4, 4, "【成長:+0/+X】Xは、このターンにこのユニットが与えたダメージ。", new GrowthByDamageDealt()),
         Unit(254, "蝙蝠", 1, 1, 1, "【夜(破壊時、同じ場所に1/1の蝙蝠トークンを出す)】", new LeaveTokenAtNight(BatToken)),
-        SpellCard(255, "満月", 1, TargetRule.None, "【設置】自分のユニットは【夜(+1/+1)】を持つ。", new FullMoon(1)),
+        SpellCard(255, "満月", 1, TargetRule.None, "【設置】自分のユニットは【夜(+1/+0)】を持つ。カードを1枚引く。", new FullMoon(1), new Draw(1)),
         Unit(262, "呪詛師", 4, 2, 4, "【夜(相手のユニットすべてを-1/-1する)】", new WeakenEnemiesAtNight(1)),
         Unit(263, "夜の王", 7, 5, 6, "プレイ時、両隣の列の空いている前衛に、1/1の蝙蝠トークンを1体ずつ出す。ユニットが破壊されるたび、+1/+1する。", new FlankTokensOnPlay(BatToken), new GrowOnAnyDeath(1)),
         Unit(264, "亡霊", 2, 2, 3, "自分のターンの間、攻撃されない。", new SafeOnOwnTurnAbility()),
@@ -246,7 +246,7 @@ public static class CardPool
         SpellCard(261, "火刑台", 2, TargetRule.None, "【設置】お互いのターン終了時、ダメージを受けている相手のユニットすべてに1ダメージを与える。", new BurnTheWounded(1)),
         Unit(265, "夜警", 3, 2, 4, "相手のターン開始時、正面のユニットに1ダメージを与える。", new HitFacingOnEnemyTurnStart(1)),
         Unit(266, "鎖の狩人", 3, 1, 5, "戦闘でダメージを与えたユニットに【凍結】を付与する。", new FreezeOnHit()),
-        Unit(267, "司祭", 5, 2, 4, Untargetable, "【禁呪】すべてのユニットの修正は無効になる。", new NullifyModifiers()),
+        Unit(267, "司祭", 5, 3, 5, Untargetable, "【禁呪】すべてのユニットの修正は無効になる。", new NullifyModifiers()),
     ]);
 
     private static IReadOnlyList<Card> InSet(int set, Card[] cards)

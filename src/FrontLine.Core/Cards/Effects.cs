@@ -601,13 +601,13 @@ public sealed class SummonCenterThree(Card token) : SpellEffect
 
 // ---------------- 拡張8「闇夜と狩人」（docs/expansion-09.md） ----------------
 
-/// <summary>【設置】自分のユニットは【夜(+N/+N)】を持つ（【禁呪】には効かない）。満月</summary>
+/// <summary>【設置】自分のユニットは【夜(+N/+0)】を持つ（【禁呪】には効かない）。満月</summary>
 public sealed class FullMoon(int amount) : Installation
 {
     public override void Continuous(Game g, int owner)
     {
         bool night = g.IsNight(owner);
-        foreach (var (_, u) in g.SpellUnitsOf(owner)) u.AddAuraNight(amount, amount, night);
+        foreach (var (_, u) in g.SpellUnitsOf(owner)) u.AddAuraNight(amount, night);
     }
 
     public override double AiValue(Game g, int owner) => 1.0; // この先の夜の分（次の相手のターンの分は、盤面の読みに出る）

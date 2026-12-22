@@ -209,11 +209,11 @@ public sealed class Unit
     /// <summary>常在効果で【装甲】を与える</summary>
     public void AddAuraArmor(int n) => NextAuraArmor += n;
 
-    /// <summary>常在効果で【夜(+A/+H)】を与える。night は今、このユニットの側の夜か（<see cref="Game.IsNight"/>）</summary>
-    public void AddAuraNight(int atk, int hp, bool night)
+    /// <summary>常在効果で【夜(+A/+0)】を与える。night は今、このユニットの側の夜か（<see cref="Game.IsNight"/>）</summary>
+    public void AddAuraNight(int atk, bool night)
     {
         NextAuraNight = true;
-        if (night && !Frozen) AddAura(atk, hp);
+        if (night && !Frozen) AddAura(atk, 0);
     }
 
     /// <summary>常在効果で攻撃できなくする（ComputeAuras の中から）</summary>

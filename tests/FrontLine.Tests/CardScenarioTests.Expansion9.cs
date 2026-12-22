@@ -95,7 +95,7 @@ public partial class CardScenarioTests
         Assert.Equal((4, 20), (first.Hp, g.Life[1]));
     }
 
-    // 満月: 自分のユニットは夜だけ +1/+1（受けたダメージは残る）。いつでも【キーワード能力】を持つ扱い。禁呪には効かない。場を離れれば消える
+    // 満月: 1枚引く。自分のユニットは夜だけ +1/+0。いつでも【キーワード能力】を持つ扱い。禁呪には効かない。場を離れれば消える
     [Fact, Covers(255)]
     public void FullMoon_GivesNightToOwnUnits()
     {
@@ -104,7 +104,10 @@ public partial class CardScenarioTests
         var rear = Put(g, 1, Row.Rear, 0, V(2, 2, 9));
         var ward = Put(g, 1, Row.Front, 1, Get(52)); // 呪禁巨像 4/8【禁呪】
         var foe = Put(g, 0, Row.Front, 0, V(2, 2, 9));
+        StackDeck(g, 1, 5);
+        int deck = g.Deck[1].Count;
         Cast(g, 1, 255, Target.None);
+        Assert.Equal(deck - 1, g.Deck[1].Count);
         Assert.True(a.HasKeywordAbility);
         Assert.False(foe.HasKeywordAbility);
         Assert.Equal(2, a.Atk);
@@ -114,7 +117,7 @@ public partial class CardScenarioTests
         g.Turn = 7;
         g.Battle(0);
         Assert.Equal((3, 3, 4, 2), (a.Atk, rear.Atk, ward.Atk, foe.Atk));
-        Assert.Equal((4, 10, 8), (foe.Hp, rear.Hp, ward.Hp)); // 7 − 3
+        Assert.Equal((4, 9, 8), (foe.Hp, rear.Hp, ward.Hp)); // 7 − 3
         g.EndTurn(0);
         Assert.Equal((2, 2, 9, 9), (a.Atk, rear.Atk, rear.Hp, rear.MaxHp));
         g.RemoveInstallation(1);
@@ -122,23 +125,6 @@ public partial class CardScenarioTests
         g.Turn = 9;
         g.Battle(0);
         Assert.Equal(2, a.Atk);
-    }
-
-    // 満月: 夜の間に元の耐久力以上のダメージを受けたユニットは、夜の終わりに倒れる。同時に倒れるので、並びによらない（奸臣は育って生き残らない）
-    [Theory, InlineData(1), InlineData(-1)]
-    public void FullMoon_WoundedUnitsDieTogetherWhenNightEnds(int side)
-    {
-        var g = NewGame();
-        Put(g, 1, Row.Front, side, Get(87)); // 奸臣 2/4
-        Put(g, 1, Row.Front, 2 * side, V(1, 1, 1));
-        Put(g, 0, Row.Front, side, V(4, 4, 9));
-        Put(g, 0, Row.Front, 2 * side, V(1, 1, 9));
-        Cast(g, 1, 255, Target.None);
-        g.Battle(0);
-        Assert.Equal((1, 1), (g.At(1, Row.Front, side)!.Hp, g.At(1, Row.Front, 2 * side)!.Hp));
-        g.EndTurn(0);
-        Assert.Null(g.At(1, Row.Front, side));
-        Assert.Null(g.At(1, Row.Front, 2 * side));
     }
 
     // ---------------- 人狼・吸血鬼 ----------------
