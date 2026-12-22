@@ -112,7 +112,7 @@ public partial class CardScenarioTests
     public void GreatKhan_FlankTramplesThroughThatColumn()
     {
         var g = NewGame();
-        Put(g, 0, Row.Front, 2, Get(130)); // 5/6
+        Put(g, 0, Row.Front, 2, Get(130)); // 6/6
         Put(g, 1, Row.Front, 1, V(3, 1, 2));
         Put(g, 1, Row.Rear, 1, V(3, 1, 2));
         Put(g, 1, Row.Rear, 2, V(3, 1, 9)); // 正面の列の後衛には行かない
@@ -120,7 +120,7 @@ public partial class CardScenarioTests
         Assert.Null(g.At(1, Row.Front, 1));
         Assert.Null(g.At(1, Row.Rear, 1));
         Assert.Equal(9, g.At(1, Row.Rear, 2)!.Hp);
-        Assert.Equal(19, g.Life[1]);
+        Assert.Equal(18, g.Life[1]); // 6 - 2 - 2
     }
 
     // 騎射: 後衛から、正面の前衛を撃つ。いなければ中央寄りの列の前衛を撃つ（外側は撃たない）。本体は撃たない

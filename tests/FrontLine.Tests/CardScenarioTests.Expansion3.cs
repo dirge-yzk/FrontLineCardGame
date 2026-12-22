@@ -369,18 +369,18 @@ public partial class CardScenarioTests
         e.Hp = 1;
         var d = PlaceUnit(g, 0, Get(119), Row.Front, 0);
         Assert.Null(g.At(1, Row.Front, 0));
-        Assert.Equal((9, 8, 8), (d.Atk, d.Hp, d.MaxHp)); // 5/7 に 4/1
+        Assert.Equal((8, 7, 7), (d.Atk, d.Hp, d.MaxHp)); // 4/6 に 4/1
 
         g = NewGame();
         Put(g, 1, Row.Front, 1, V(3, 3, 3));
         d = PlaceUnit(g, 0, Get(119), Row.Front, 0);
-        Assert.Equal((5, 7), (d.Atk, d.Hp));
+        Assert.Equal((4, 6), (d.Atk, d.Hp));
         Assert.NotNull(g.At(1, Row.Front, 1));
 
         g = NewGame(); // 後衛に出したら何もしない
         Put(g, 1, Row.Front, 0, V(3, 3, 3));
         d = PlaceUnit(g, 0, Get(119), Row.Rear, 0);
-        Assert.Equal((5, 7), (d.Atk, d.Hp));
+        Assert.Equal((4, 6), (d.Atk, d.Hp));
         Assert.NotNull(g.At(1, Row.Front, 0));
     }
 

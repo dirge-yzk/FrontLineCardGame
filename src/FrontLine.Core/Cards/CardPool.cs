@@ -58,7 +58,7 @@ public static class CardPool
         Unit(116, "夜襲者", 4, 3, 4, "前衛にプレイ時、相手の設置を墓地に置く。なければ、正面のユニットに2ダメージを与える。", new RaidOnPlay(2)),
         Unit(117, "艦砲", 6, 2, 3, "自分の戦闘フェイズ開始時、同じ列の相手の前衛に4ダメージ、その両隣の相手の前衛と同じ列の相手の後衛に1ダメージを与える。", new Broadside(4, 1)),
         Unit(118, "大海魔", 7, 6, 9, "前衛にいる間、隣の列の相手の前衛は攻撃できない。", new Tentacles()),
-        Unit(119, "海中の恐怖", 7, 5, 7, "前衛にプレイ時、正面のユニットを破壊し、その攻撃力と耐久力を自分に加える。", new Devour()),
+        Unit(119, "海中の恐怖", 7, 4, 6, "前衛にプレイ時、正面のユニットを破壊し、その攻撃力と耐久力を自分に加える。", new Devour()),
     ]);
 
     // ---------------- 第四弾「遊牧と城塞」（docs/expansion-04.md） ----------------
@@ -74,7 +74,7 @@ public static class CardPool
         Unit(125, "弓騎兵", 4, 3, 2, Shooter | Flank, "【側面攻撃】【射撃】"),
         Unit(126, "狼乗り", 5, 3, 2, Flank | Retreat, "【側面攻撃】【撤退】"),
         Unit(129, "隼", 5, 3, 3, Flank | FirstStrike, "【側面攻撃】【先制攻撃】"),
-        Unit(130, "大汗", 5, 5, 6, Flank | Trample, "【側面攻撃】【貫通】"),
+        Unit(130, "大汗", 7, 6, 6, Flank | Trample, "【側面攻撃】【貫通】"),
         SpellCard(145, "放牧", 5, TargetRule.EnemyUnit, "対象の相手のユニット1体を、0/1の羊にする。", new TransformTarget(Sheep)),
         // 城塞
         SpellCard(133, "補強", 3, TargetRule.OwnUnit, "対象の自分のユニット1体に【装甲:1】と【成長:+0/+1】を与える。カードを1枚引く。", new GrantArmorGrowthTarget(1, 1), new Draw(1)),
