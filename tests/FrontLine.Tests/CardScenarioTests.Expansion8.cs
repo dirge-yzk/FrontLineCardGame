@@ -4,7 +4,7 @@ using static FrontLine.Tests.TestKit;
 
 namespace FrontLine.Tests;
 
-// 拡張7「氷と炎（仮）」：【凍結】【燃焼】と、仮確定のカード
+// 拡張7「灼熱と氷結」：【凍結】【燃焼】と、仮確定のカード
 public partial class CardScenarioTests
 {
     private static Unit Freeze(Game g, Unit u)

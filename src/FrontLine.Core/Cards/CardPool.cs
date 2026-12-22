@@ -35,7 +35,7 @@ public static class CardPool
     public static string SetCode(int set) => set == 1 ? "基本1" : $"拡張{set - 1}";
 
     /// <summary>セットの名前（<see cref="Card.Set"/>）</summary>
-    public static string SetName(int set) => set switch { 1 => "栄光と暗黒", 2 => "陰謀と錬金", 3 => "信仰と略奪", 4 => "城塞と遊牧", 5 => "繁栄と没落", 6 => "狂気と道化", 7 => "進歩と循環", 8 => "氷と炎（仮）", _ => $"セット{set}" };
+    public static string SetName(int set) => set switch { 1 => "栄光と暗黒", 2 => "陰謀と錬金", 3 => "信仰と略奪", 4 => "城塞と遊牧", 5 => "繁栄と没落", 6 => "狂気と道化", 7 => "進歩と循環", 8 => "灼熱と氷結", _ => $"セット{set}" };
 
     // ---------------- 拡張2「信仰と略奪」（docs/expansion-03.md） ----------------
 
@@ -179,7 +179,7 @@ public static class CardPool
     public static IReadOnlyList<Card> Expansion2 { get; } = InSet(2,
     [
         // 錬金術（スペル）
-        SpellCard(78, "大爆発", 4, TargetRule.EnemyUnitOrFace, "対象の相手のユニット1体か相手に3ダメージを与える。自分の戦場の他のスペル1枚につき、さらに2ダメージを与える。", new FacePerOwnSpell(3, 2)),
+        SpellCard(78, "大爆発", 4, TargetRule.EnemyUnitOrFace, "対象の相手のユニット1体か相手に4ダメージを与える。戦場の他のスペル1枚につき、さらに1ダメージを与える。", new DamagePerSpell(4, 1)),
         SpellCard(79, "火だるま", 0, TargetRule.OwnUnit, "対象の自分のユニット1体を破壊し、その耐久力と同じダメージを相手に与える。", new Immolate()),
         SpellCard(80, "腐食液", 5, TargetRule.EnemyUnit, "対象の相手のユニット1体を-4/-4する。", new WeakenTarget(4, 4)),
         SpellCard(82, "霊薬", 2, TargetRule.EnemyUnitOrNone, "対象の相手のユニット1体は攻撃できない。自分のライフを2回復する。カードを1枚引く。", new HoldTarget(), new HealOwnFace(2), new Draw(1)),
@@ -199,7 +199,7 @@ public static class CardPool
         Unit(100, "魔術師", 5, 4, 5, Shooter, "【射撃】前進しない。自分の戦場にスペルがある間、+2/+0する。", new Arcanist(), new WhileOwnSpellOnField(2)),
     ]);
 
-    // ---------------- 拡張7「氷と炎（仮）」（docs/expansion-08.md。16枚） ----------------
+    // ---------------- 拡張7「灼熱と氷結」（docs/expansion-08.md。16枚） ----------------
     public static readonly Card FireOx = Token(246, "火牛", 3, 1, Charge, "【速攻】").InSet(8);
 
     public static IReadOnlyList<Card> Expansion8 { get; } = InSet(8,

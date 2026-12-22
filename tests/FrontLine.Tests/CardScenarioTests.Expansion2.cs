@@ -16,20 +16,20 @@ public partial class CardScenarioTests
     // 錬金術
     // ====================================================================
 
-    // 大爆発: 本体に3。自分の場の他のスペル1枚につき+3（相手のスペルは数えない）
+    // 大爆発: 4ダメージ。戦場の他のスペル1枚につき+1（相手のスペルも数える）
     [Fact, Covers(78)]
-    public void Detonation_CountsOwnOtherSpells()
+    public void Detonation_CountsAllOtherSpells()
     {
         var g = NewGame();
         Cast(g, 0, 78, Target.None);
-        Assert.Equal(17, g.Life[1]);
+        Assert.Equal(16, g.Life[1]);
 
         g = NewGame();
         FieldSpell(g, 0, 62);
         FieldSpell(g, 0, 68);
-        FieldSpell(g, 1, 59); // 相手のスペルは数えない
+        FieldSpell(g, 1, 59); // 相手のスペルも数える
         Cast(g, 0, 78, Target.None);
-        Assert.Equal(20 - 7, g.Life[1]); // 3 + 2×他のスペル2枚
+        Assert.Equal(20 - 7, g.Life[1]); // 4 + 他のスペル3枚
         Assert.Equal(3, g.OwnSpellsOnField(0)); // 大爆発自身も場に残る
     }
 

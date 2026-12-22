@@ -899,7 +899,7 @@ public sealed class FairyQueen(int amount) : Ability
     }
 }
 
-// ---------------- 拡張7「氷と炎（仮）」 ----------------
+// ---------------- 拡張7「灼熱と氷結」 ----------------
 
 /// <summary>【燃焼:N】プレイ時、山札の上から N 枚を墓地に置く。ほかのプレイ時の効果より先に燃やす（山札の枚数を見る能力は、燃やした後の枚数で見る）ので、最初に並べる</summary>
 public sealed class Burn(int count) : Ability

@@ -138,12 +138,12 @@ public sealed class DestroyOtherSpells : SpellEffect
 
 // ---------------- 拡張1「陰謀と錬金」 ----------------
 
-/// <summary>相手の本体に N ダメージ。自分の場に他のスペル1枚につき、さらに per ダメージ（合わせて1回）。大爆発</summary>
-public sealed class FacePerOwnSpell(int damage, int per) : SpellEffect
+/// <summary>対象に N ダメージ。戦場の他のスペル（両者の）1枚につき、さらに per ダメージ（合わせて1回）。大爆発</summary>
+public sealed class DamagePerSpell(int damage, int per) : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
     {
-        int n = damage + per * (g.OwnSpellsOnField(p) - 1);
+        int n = damage + per * (g.Spells.Count - 1); // 自分のも相手のも。このスペル自身は除く
         if (t.Kind == TargetKind.Slot) { g.DamageUnit(new Pos(1 - p, t.Row, t.Col), n); g.Refresh(); } // 相手のユニット
         else g.DamageEnemyFace(p, n);
     }
@@ -490,7 +490,7 @@ public sealed class GrantGrowthTarget(int atk, int hp) : SpellEffect
     }
 }
 
-// ---------------- 拡張7「氷と炎（仮）」 ----------------
+// ---------------- 拡張7「灼熱と氷結」 ----------------
 
 /// <summary>【燃焼:N】山札の上から N 枚を墓地に置く。ほかの効果より先に燃やすので、最初に並べる</summary>
 public sealed class BurnDeck(int count) : SpellEffect
