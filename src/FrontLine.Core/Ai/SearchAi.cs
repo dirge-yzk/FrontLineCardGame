@@ -379,7 +379,7 @@ public sealed record AiWeights
     /// 「強い」：調整用の AI（対戦の相手にも選べる）。標準より先のターンまで読む。
     /// 測定用の AI（Default）の千倍ほど計算するので、何十万試合も回す測定（card-value など）には向かない
     /// </summary>
-    public static readonly AiWeights Strong = Npc with { RolloutTurns = 9, RolloutWork = 3_000_000 };
+    public static readonly AiWeights Strong = Npc with { RolloutTurns = 9, RolloutWork = 2_000_000 };
     /// <summary>
     /// 「軽い先読み」：全カードの測定を数時間で終えるための、読みを浅く・試す回数を少なくした AI（対戦相手の一覧には入れない）。
     /// 測定用の AI に 72.2%（±3.3、600試合。2026-12-22）
