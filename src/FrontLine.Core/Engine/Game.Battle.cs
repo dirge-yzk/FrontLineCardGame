@@ -6,8 +6,8 @@ namespace FrontLine.Core.Engine;
 // 先制攻撃ラウンド → 攻撃ラウンドの順で、ラウンドごとに、全員の攻撃を計算し終えてから、倒れたユニットをまとめて戦場から取り除く。相手のターンには、本体は攻撃しない（人狼を除く）
 public sealed partial class Game
 {
-    /// <summary>戦闘のダメージ1つ分。Source のないもの（投石機などの効果のダメージ）は道連れ・処刑人の対象外</summary>
-    private readonly record struct Hit(Unit Target, int Damage, Unit? Source, Unit? Origin = null);
+    /// <summary>戦闘のダメージ1つ分。Source のないもの（投石機などの効果のダメージ）は道連れ・処刑人の対象外。Killed は、Source が Target を戦闘で破壊した印</summary>
+    private readonly record struct Hit(Unit Target, int Damage, Unit? Source, Unit? Origin = null, bool Killed = false);
 
     /// <summary>戦闘フェイズの初め（<see cref="Ability.OnOwnBattleStart"/>）に、射撃と同時に与えるダメージを足す。前衛のユニットだけを対象にできる</summary>
     public void QueueBattleDamage(Unit target, int damage, Unit? origin = null) => _hits.Add(new Hit(target, damage, null, origin));
@@ -54,7 +54,7 @@ public sealed partial class Game
             for (int c = _minCol; c <= _maxCol; c++)
                 if (At(1 - p, (Row)r, c) is { } u) night |= u.AuraNight || u.Acting.WatchesNight;
         Events?.Add(new BattleStarted(p));
-        if (boosted is not null || night) RemoveDead(); // ほかのユニットの攻撃力を見る常在効果（腹話術師）と、【夜】。【夜】で耐久力が0以下になったユニット（魔女）は、同時に倒れる
+        if (boosted is not null || night) RemoveDead(); // ほかのユニットの攻撃力を見る常在効果（腹話術師）と、【夜】。【夜】で耐久力が0以下になったユニット（呪詛師）は、同時に倒れる
         EmitStats(); // 攻撃時+N の分
         try
         {
@@ -235,30 +235,24 @@ public sealed partial class Game
             }
             hits[i] = h with { Damage = d };
         }
+        // 戦闘で破壊したか：このラウンドの戦闘のダメージで倒れた相手だけ。【道連れ】で倒れるのは戦闘ではないので、数えない
+        for (int i = 0; i < hits.Count; i++)
+            if (hits[i] is { Source: not null, Damage: > 0, Target.Hp: <= 0 }) hits[i] = hits[i] with { Killed = true };
         // 戦闘で破壊したユニットを消滅させる（祓魔師）。相打ちでも働く。消滅するユニットは破壊時の効果が働かないので、【道連れ】より先に決める
         foreach (var h in hits)
-            if (h.Source is { Acting.VanishesCombatKills: true } && h.Damage > 0 && h.Target.Hp <= 0) h.Target.Vanish = true;
-        // 道連れ：戦闘で破壊されたら、それにダメージを与えたユニットも破壊する。道連れで破壊されたユニットの【道連れ】も働くので、増えなくなるまで繰り返す。
-        // 消滅させるユニットの【道連れ】を先に見る（同時に2体の【道連れ】で破壊される時も、並びで結果が変わらない）
-        for (bool again = true; again;)
-        {
-            again = false;
-            for (int v = 1; v >= 0; v--)
-                foreach (var h in hits)
-                    if (h.Source is not null && h.Damage > 0 && h.Target.Hp <= 0 && h.Target.Has(Keyword.Poison) && !h.Target.Vanishes && h.Source.Hp > 0
-                        && h.Target.Acting.VanishesCombatKills == (v == 1))
-                    {
-                        Events?.Add(new UnitPoisoned(h.Source.Id, h.Target.Id));
-                        h.Source.Hp = 0;
-                        if (v == 1) h.Source.Vanish = true;
-                        again = true;
-                    }
-        }
+            if (h.Killed && h.Source!.Acting.VanishesCombatKills) h.Target.Vanish = true;
+        // 道連れ：戦闘で破壊されたら、それにダメージを与えたユニットも破壊する（【道連れ】で破壊されたユニットの【道連れ】は働かない）
+        foreach (var h in hits)
+            if (h.Killed && h.Target.Has(Keyword.Poison) && !h.Target.Vanishes && h.Source!.Hp > 0)
+            {
+                Events?.Add(new UnitPoisoned(h.Source.Id, h.Target.Id));
+                h.Source.Hp = 0;
+            }
         // 戦闘でユニットを破壊した時（処刑人など）。同じ組み合わせは1回だけ
         List<(Unit, Unit)>? done = null;
         foreach (var h in hits)
         {
-            if (h.Source is null || !h.Source.Acting.HasCombatKill || h.Damage <= 0 || h.Target.Hp > 0 || h.Source.Hp <= 0) continue;
+            if (!h.Killed || !h.Source!.Acting.HasCombatKill || h.Source.Hp <= 0) continue;
             done ??= new();
             if (done.Contains((h.Source, h.Target))) continue;
             done.Add((h.Source, h.Target));

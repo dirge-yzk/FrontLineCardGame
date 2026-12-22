@@ -95,7 +95,7 @@ public partial class CardScenarioTests
         Assert.Equal((4, 20), (first.Hp, g.Life[1]));
     }
 
-    // 満月: 自分のユニットは夜だけ +1/+0。いつでも【キーワード能力】を持つ扱い。禁呪には効かない。場を離れれば消える
+    // 満月: 自分のユニットは夜だけ +1/+1（受けたダメージは残る）。いつでも【キーワード能力】を持つ扱い。禁呪には効かない。場を離れれば消える
     [Fact, Covers(255)]
     public void FullMoon_GivesNightToOwnUnits()
     {
@@ -114,14 +114,31 @@ public partial class CardScenarioTests
         g.Turn = 7;
         g.Battle(0);
         Assert.Equal((3, 3, 4, 2), (a.Atk, rear.Atk, ward.Atk, foe.Atk));
-        Assert.Equal(4, foe.Hp); // 7 − 3
+        Assert.Equal((4, 10, 8), (foe.Hp, rear.Hp, ward.Hp)); // 7 − 3
         g.EndTurn(0);
-        Assert.Equal((2, 2), (a.Atk, rear.Atk));
+        Assert.Equal((2, 2, 9, 9), (a.Atk, rear.Atk, rear.Hp, rear.MaxHp));
         g.RemoveInstallation(1);
         Assert.False(a.HasKeywordAbility);
         g.Turn = 9;
         g.Battle(0);
         Assert.Equal(2, a.Atk);
+    }
+
+    // 満月: 夜の間に元の耐久力以上のダメージを受けたユニットは、夜の終わりに倒れる。同時に倒れるので、並びによらない（奸臣は育って生き残らない）
+    [Theory, InlineData(1), InlineData(-1)]
+    public void FullMoon_WoundedUnitsDieTogetherWhenNightEnds(int side)
+    {
+        var g = NewGame();
+        Put(g, 1, Row.Front, side, Get(87)); // 奸臣 2/4
+        Put(g, 1, Row.Front, 2 * side, V(1, 1, 1));
+        Put(g, 0, Row.Front, side, V(4, 4, 9));
+        Put(g, 0, Row.Front, 2 * side, V(1, 1, 9));
+        Cast(g, 1, 255, Target.None);
+        g.Battle(0);
+        Assert.Equal((1, 1), (g.At(1, Row.Front, side)!.Hp, g.At(1, Row.Front, 2 * side)!.Hp));
+        g.EndTurn(0);
+        Assert.Null(g.At(1, Row.Front, side));
+        Assert.Null(g.At(1, Row.Front, 2 * side));
     }
 
     // ---------------- 人狼・吸血鬼 ----------------
@@ -135,26 +152,26 @@ public partial class CardScenarioTests
         Put(g, 1, Row.Front, 1, V(3, 3, 9));
         var mine = Put(g, 0, Row.Front, 2, V(2, 2, 9)); // 正面は空き
         g.Battle(0);
-        Assert.Equal((16, 18), (g.Life[0], g.Life[1])); // 同じ戦闘で、両方のプレイヤーがダメージを受ける
+        Assert.Equal((17, 18), (g.Life[0], g.Life[1])); // 同じ戦闘で、両方のプレイヤーがダメージを受ける
         Assert.Equal(9, mine.Hp);
         g.EndTurn(0);
         g.Turn = 6;
         g.Battle(1);
-        Assert.Equal((9, 18), (g.Life[0], g.Life[1])); // 自分のターンは、どちらも攻撃する（4 + 3）
+        Assert.Equal((11, 18), (g.Life[0], g.Life[1])); // 自分のターンは、どちらも攻撃する（3 + 3）
 
         var h = NewGame();
         Put(h, 1, Row.Front, 0, Get(252));
         var wall = Put(h, 0, Row.Front, 0, V(2, 1, 9));
         h.Battle(0);
-        Assert.Equal((5, 20), (wall.Hp, h.Life[0]));
+        Assert.Equal((6, 20), (wall.Hp, h.Life[0]));
 
         var s = NewGame(); // 結界で減る。両者のライフが同時に0以下になれば引き分け
         Put(s, 1, Row.Front, 0, Get(252));
         Put(s, 0, Row.Front, 1, V(4, 4, 4));
         Cast(s, 0, 62, Target.None);
         s.Battle(0);
-        Assert.Equal((18, 16), (s.Life[0], s.Life[1]));
-        s.Life[0] = 2;
+        Assert.Equal((19, 16), (s.Life[0], s.Life[1]));
+        s.Life[0] = 1;
         s.Life[1] = 4;
         s.Battle(0);
         Assert.True(s.IsDraw);
@@ -169,7 +186,7 @@ public partial class CardScenarioTests
         var mine = Put(g, 0, Row.Front, 1, V(3, 3, 9));
         g.Events = [];
         g.Battle(0);
-        Assert.Equal([(1, 3, (int?)mine.Id, 17), (0, 4, (int?)wolf.Id, 16)],
+        Assert.Equal([(1, 3, (int?)mine.Id, 17), (0, 3, (int?)wolf.Id, 17)],
             g.Events.OfType<FaceDamaged>().Select(e => (e.Player, e.Amount, e.SourceId, e.Life)));
     }
 
@@ -224,7 +241,7 @@ public partial class CardScenarioTests
         Assert.False(big.Vanish);
     }
 
-    // 祓魔師: 相打ちでも、道連れで破壊した相手も消滅させる。「破壊されるたび」はふつうに働く
+    // 祓魔師: 相打ちでも消滅させる。「破壊されるたび」はふつうに働く。【道連れ】で破壊した相手は、戦闘で破壊したのではないので消滅しない
     [Fact]
     public void Exorcist_VanishesEvenWhenItDies()
     {
@@ -243,7 +260,7 @@ public partial class CardScenarioTests
         h.GrantKeyword(priest, Keyword.Poison);
         Put(h, 1, Row.Front, 0, Card.Unit("大きい（試験用）", 4, 4, 9, Keyword.Retreat));
         h.Battle(0);
-        Assert.Equal((0, 0), (h.UnitCount(), h.Hand[1].Count + h.Grave[1].Count));
+        Assert.Equal((0, 1), (h.UnitCount(), h.Hand[1].Count)); // 【撤退】が働く
     }
 
     // 祓魔師: 夜の蝙蝠も消滅する
@@ -310,6 +327,22 @@ public partial class CardScenarioTests
             }
     }
 
+    // 熟練の狩人・処刑人: 味方の【道連れ】で倒れた相手は、戦闘で破壊したのではないので数えない
+    [Fact]
+    public void CombatKill_DoesNotCountPoison()
+    {
+        var g = NewGame();
+        StackDeck(g, 0, 3);
+        Put(g, 0, Row.Front, 0, Get(258));
+        Put(g, 0, Row.Rear, 0, Card.Unit("道連れ（試験用）", 1, 1, 1, Keyword.Poison));
+        var executioner = Put(g, 0, Row.Front, 1, Get(44));
+        Put(g, 1, Row.Front, 0, Card.Unit("射撃（試験用）", 5, 2, 6, Keyword.Shooter | Keyword.FirstStrike)); // 後衛を撃つ
+        g.Battle(0);
+        Assert.Null(g.At(1, Row.Front, 0));
+        Assert.Empty(g.Hand[0]);
+        Assert.Equal((3, 6), (executioner.Atk, executioner.Hp));
+    }
+
     // 魔女裁判: 3ダメージ。倒しきれなければ（【装甲】で減って0でも）【凍結】。倒した時に同じ場所へ出たトークンは凍らない
     [Fact, Covers(260)]
     public void WitchTrial_FreezesTheSurvivor()
@@ -362,7 +395,7 @@ public partial class CardScenarioTests
         Assert.Equal((3, 3), (rear.Hp, rear.MaxHp));
     }
 
-    // 魔女: 相手の戦闘フェイズ開始時に、相手のユニットすべて（後衛・禁呪も）が-1/-1。残り1のユニットは戦わずに倒れる。ターン終了時に戻る
+    // 呪詛師: 相手の戦闘フェイズ開始時に、相手のユニットすべて（後衛・禁呪も）が-1/-1。残り1のユニットは戦わずに倒れる。ターン終了時に戻る
     [Fact, Covers(262)]
     public void Witch_WeakensEnemiesAtNight()
     {
@@ -387,7 +420,7 @@ public partial class CardScenarioTests
         Assert.Equal(3, foe.Atk);
     }
 
-    // 魔女: 夜の始まりに倒れたユニットの破壊時の効果で決着がつけば、戦闘はしない。凍結の間は働かない
+    // 呪詛師: 夜の始まりに倒れたユニットの破壊時の効果で決着がつけば、戦闘はしない。凍結の間は働かない
     [Fact]
     public void Witch_DeathsAtNightfallCanEndTheGame()
     {
@@ -407,7 +440,7 @@ public partial class CardScenarioTests
         Assert.Equal((1, 1), (foe.Atk, foe.Hp));
     }
 
-    // 魔女: 夜の始まりに同時に倒れる時は、並びによらない。イベントは戦闘の始まりの後
+    // 呪詛師: 夜の始まりに同時に倒れる時は、並びによらない。イベントは戦闘の始まりの後
     [Fact]
     public void Witch_NightfallDeathsAreSimultaneous()
     {
@@ -437,12 +470,12 @@ public partial class CardScenarioTests
         var king = g.At(0, Row.Front, 0)!;
         Assert.Same(CardPool.Bat, g.At(0, Row.Front, -1)!.Card);
         Assert.Same(taken, g.At(0, Row.Front, 1));
-        Assert.Equal((3, 4), (king.Atk, king.Hp));
+        Assert.Equal((3, 7), (king.Atk, king.Hp));
         Put(g, 1, Row.Front, 3, V(1, 1, 1));
         Cast(g, 0, 59, Target.Slot(Row.Front, 3)); // 相手のユニット
-        Assert.Equal((4, 5), (king.Atk, king.Hp));
+        Assert.Equal((4, 8), (king.Atk, king.Hp));
         g.Kill(new Pos(0, Row.Front, 1)); // 自分のユニット
-        Assert.Equal((5, 6), (king.Atk, king.Hp));
+        Assert.Equal((5, 9), (king.Atk, king.Hp));
         Freeze(g, king);
         g.Kill(new Pos(0, Row.Front, -1));
         Assert.Equal(5, king.Atk);
@@ -458,12 +491,12 @@ public partial class CardScenarioTests
         Put(g, 0, Row.Front, 0, Card.Unit("二段（試験用）", 4, 3, 9, Keyword.DoubleStrike));
         g.Battle(0);
         Assert.Null(g.At(1, Row.Front, 0));
-        Assert.Equal((5, 6), (king.Atk, king.Hp));
+        Assert.Equal((5, 9), (king.Atk, king.Hp));
 
         var h = NewGame();
         Put(h, 1, Row.Front, 0, Get(263));
         Put(h, 1, Row.Front, 1, V(1, 1, 1));
-        Put(h, 0, Row.Front, 0, V(4, 4, 9));
+        Put(h, 0, Row.Front, 0, V(4, 7, 9));
         Put(h, 0, Row.Front, 1, V(4, 4, 9));
         h.Battle(0);
         Assert.Null(h.At(1, Row.Front, 0));

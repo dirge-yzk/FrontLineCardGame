@@ -601,13 +601,13 @@ public sealed class SummonCenterThree(Card token) : SpellEffect
 
 // ---------------- 拡張8「夜と狩人」（docs/expansion-09.md） ----------------
 
-/// <summary>【設置】自分のユニットは【夜(+N/+0)】を持つ（【禁呪】には効かない）。満月</summary>
+/// <summary>【設置】自分のユニットは【夜(+N/+N)】を持つ（【禁呪】には効かない）。満月</summary>
 public sealed class FullMoon(int amount) : Installation
 {
     public override void Continuous(Game g, int owner)
     {
         bool night = g.IsNight(owner);
-        foreach (var (_, u) in g.SpellUnitsOf(owner)) u.AddAuraNight(amount, night);
+        foreach (var (_, u) in g.SpellUnitsOf(owner)) u.AddAuraNight(amount, amount, night);
     }
 
     public override double AiValue(Game g, int owner) => 1.0; // この先の夜の分（次の相手のターンの分は、盤面の読みに出る）
@@ -626,8 +626,8 @@ public sealed class VanishEnemies : SpellEffect
         => 0.5 * g.SpellUnitsOf(1 - p).Count(x => !x.Unit.Vanish && (x.Unit.Card.HasDeath || x.Unit.Has(Keyword.Retreat)));
 }
 
-/// <summary>対象の相手のユニットに N ダメージ。破壊されなかったなら、【凍結】を付与する。魔女裁判</summary>
-public sealed class DamageTargetOrFreeze(int damage) : SpellEffect
+/// <summary>対象の相手のユニットに N ダメージを与え、【凍結】を付与する。破壊した時に同じ場所へ出たトークンは凍らない。魔女裁判</summary>
+public sealed class DamageAndFreezeTarget(int damage) : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
     {

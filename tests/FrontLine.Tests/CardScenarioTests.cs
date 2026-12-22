@@ -640,16 +640,23 @@ public partial class CardScenarioTests
         Assert.Equal(8, survivor.Hp);
     }
 
-    // 道連れ: 自分のターンの戦闘で破壊された場合も、破壊したユニットを道連れにする
+    // 道連れ: 自分のターンの戦闘で破壊された場合も、破壊したユニットを道連れにする。毒蛇の【夜(道連れ)】は、自分のターンには働かない
     [Fact, Covers(16)]
     public void Poison_AttackerAlsoTakesCounterattackerDown()
     {
         var g = NewGame();
-        Put(g, 0, Row.Front, 0, Get(16));
+        Put(g, 0, Row.Front, 0, Card.Unit("道連れ（試験用）", 3, 1, 1, Keyword.Poison));
         Put(g, 1, Row.Front, 0, V(6, 3, 10));
         g.Battle(0);
         Assert.Null(g.At(0, Row.Front, 0));
         Assert.Null(g.At(1, Row.Front, 0));
+
+        g = NewGame();
+        Put(g, 0, Row.Front, 0, Get(16));
+        var foe = Put(g, 1, Row.Front, 0, V(6, 3, 10));
+        g.Battle(0);
+        Assert.Null(g.At(0, Row.Front, 0));
+        Assert.Equal(9, foe.Hp);
     }
 
     // 道連れ: ダメージを与えられずに破壊された（スペルなど）なら、誰も道連れにならない

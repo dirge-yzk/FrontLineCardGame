@@ -926,7 +926,7 @@ public interface INightAbility
     string Inside { get; }
 }
 
-/// <summary>【夜(キーワード能力 +N/+0)】夜の間（<see cref="Game.IsNight"/>）、+N/+0 し、キーワード能力を持つ。狼憑き・針鼠</summary>
+/// <summary>【夜(キーワード能力 +N/+0)】夜の間（<see cref="Game.IsNight"/>）、+N/+0 し、キーワード能力を持つ。狼憑き・針鼠・毒蛇</summary>
 public sealed class AtNight(int atk, Keyword keyword = Keyword.None) : Ability, INightAbility
 {
     public string Inside => string.Join(' ', KeywordHelp.All.Where(k => k.Flag != Keyword.None && keyword.HasFlag(k.Flag)).Select(k => k.Name).Concat(atk != 0 ? [$"+{atk}/+0"] : []));
@@ -977,7 +977,7 @@ public sealed class DrawOnCombatKill(int count) : Ability
     }
 }
 
-/// <summary>【夜(相手のユニットすべてを-N/-Nする)】夜の間だけ。夜が終われば元に戻る（受けたダメージは残る）。魔女</summary>
+/// <summary>【夜(相手のユニットすべてを-N/-Nする)】夜の間だけ。夜が終われば元に戻る（受けたダメージは残る）。呪詛師</summary>
 public sealed class WeakenEnemiesAtNight(int amount) : Ability, INightAbility
 {
     public string Inside => $"相手のユニットすべてを-{amount}/-{amount}する";

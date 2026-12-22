@@ -143,17 +143,17 @@ public class BattleOrderTests
         Assert.Equal(1, g.UnitCount());
     }
 
-    // 道連れで破壊されたユニットの【道連れ】も働く
+    // 道連れで破壊されるのは戦闘ではないので、そのユニットの【道連れ】は働かない
     [Theory, InlineData(0), InlineData(1)]
-    public void Poison_ChainsRegardlessOfSide(int side)
+    public void Poison_DoesNotChain(int side)
     {
         var g = NewGame();
         Put(g, side, Row.Front, 0, Card.Unit("道連れ（試験用）", 3, 1, 1, Keyword.Poison));
         var b = Put(g, 1 - side, Row.Front, 0, Card.Unit("道連れ（試験用）", 3, 1, 9, Keyword.Poison));
         var rear = Put(g, side, Row.Rear, 0, Card.Unit("射撃（試験用）", 3, 1, 9, Keyword.Shooter));
         g.Battle(0);
-        Assert.True(b.Hp <= 0 && rear.Hp <= 0);
-        Assert.Equal(0, g.UnitCount());
+        Assert.True(b.Hp <= 0);
+        Assert.Equal((1, 9), (g.UnitCount(), rear.Hp)); // b の攻撃は前衛に当たっている
     }
 
     // 英雄: 戦う相手の攻撃力は、互いの「戦闘時」の効果が起きる前の値を見る
@@ -277,7 +277,7 @@ public class BattleOrderTests
     {
         var g = NewGame();
         g.Life[1] = 16;
-        Put(g, 0, Row.Front, 0, Get(16)); // 毒蛇
+        Put(g, 0, Row.Front, 0, Card.Unit("道連れ（試験用）", 3, 1, 1, Keyword.Poison));
         Put(g, 0, Row.Front, 2, V(4, 6, 4));
         Put(g, 1, Row.Front, 0, Get(172));
         g.Battle(0);
