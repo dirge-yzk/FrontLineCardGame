@@ -174,33 +174,20 @@ public sealed class ManaWell(int mana, int draw = 0, int delay = 1) : Ability
 
 // ---------------- ターン終了と前進 ----------------
 
-/// <summary>同じ列の他の自分のユニットは【成長:+0/+N】を持つ（自分のターン終了時に働く）。軍医</summary>
+/// <summary>同じ列の他の自分のユニット（もう一方の段）は【成長:+0/+N】を持つ。軍医自身がどちらの段にいても効く。軍医</summary>
 public sealed class Medic(int amount) : Ability
 {
-    public override void OnTurnEnd(Game g, Unit self, Pos pos, int active)
-    {
-        // 同じ列の、もう一方の段にいる自分のユニット（軍医はどちらの段にいても効く。軍医自身は含まない）
-        if (active == pos.Player && g.At(pos.Player, Other(pos.Row), pos.Col) is { Frozen: false } f)
-            g.ApplyGrowth(f, new Growth(0, amount));
-    }
-
-    private static Row Other(Row r) => r == Row.Front ? Row.Rear : Row.Front;
-
-    public override double AiValue(Game g, Unit self, Pos pos)
-        => g.At(pos.Player, Other(pos.Row), pos.Col) is not null ? amount * Ai.SearchAi.GrowthHpValue : 0;
+    public override void Continuous(Game g, Unit self, Pos pos)
+        => g.At(pos.Player, pos.Row == Row.Front ? Row.Rear : Row.Front, pos.Col)?.AddAuraGrowth(new Growth(0, amount));
 }
 
-/// <summary>自分のユニットすべて（自分自身を含む）は【成長:+0/+N】を持つ（自分のターン終了時に働く）。城主</summary>
+/// <summary>自分のユニットすべて（自分自身を含む）は【成長:+0/+N】を持つ。城主</summary>
 public sealed class HpGrowthAll(int amount) : Ability
 {
-    public override void OnTurnEnd(Game g, Unit self, Pos pos, int active)
+    public override void Continuous(Game g, Unit self, Pos pos)
     {
-        if (active != pos.Player) return;
-        foreach (var (_, u) in g.UnitsOf(pos.Player).ToList())
-            if (!u.Frozen) g.ApplyGrowth(u, new Growth(0, amount));
+        foreach (var (_, u) in g.UnitsOf(pos.Player)) u.AddAuraGrowth(new Growth(0, amount));
     }
-
-    public override double AiValue(Game g, Unit self, Pos pos) => amount * Ai.SearchAi.GrowthHpValue * g.CountUnits(pos.Player);
 }
 
 /// <summary>前進した時、ずっと +N/+N。後詰兵</summary>
@@ -879,15 +866,14 @@ public sealed class Leech(int atk, int hp) : Ability
 /// <summary>自分のユニットすべては【成長:+N/+N】を、相手のユニットすべては【成長:-N/-N】を持つ（それぞれの側のターン終了時に働く）。妖精女王</summary>
 public sealed class FairyQueen(int amount) : Ability
 {
-    public override void OnTurnEnd(Game g, Unit self, Pos pos, int active)
+    public override void Continuous(Game g, Unit self, Pos pos)
     {
-        int n = active == pos.Player ? amount : -amount;
-        foreach (var (_, u) in g.UnitsOf(active).ToList())
-            if (!u.Frozen) g.ApplyGrowth(u, new Growth(n, n));
+        foreach (var (at, u) in g.AllUnits())
+        {
+            int n = at.Player == pos.Player ? amount : -amount;
+            u.AddAuraGrowth(new Growth(n, n));
+        }
     }
-
-    public override double AiValue(Game g, Unit self, Pos pos)
-        => (Ai.SearchAi.GrowthAtkValue + Ai.SearchAi.GrowthHpValue) * amount * (g.CountUnits(pos.Player) + g.CountUnits(1 - pos.Player)) * 0.5;
 }
 
 // ---------------- 第八弾「氷と炎（仮）」 ----------------
@@ -912,15 +898,6 @@ public sealed class Burn(int count) : Ability
     private const double Weight = 4, Horizon = 30, Floor = 5; // 何通りか試して、燃焼のカードを入れた側の勝率が一番高かった組（2026-12-22）
 }
 
-/// <summary>プレイ時、山札が N 枚未満なら、キーワード能力を得る。不死鳥</summary>
-public sealed class KeywordIfThinDeck(int below, Keyword keyword) : Ability
-{
-    public override void OnPlay(Game g, Unit self, Pos pos)
-    {
-        if (g.Deck[pos.Player].Count < below) g.GrantKeyword(self, keyword);
-    }
-}
-
 /// <summary>プレイ時、同じ列の相手の前衛に N ダメージ（後衛に出しても働く）。炎の踊り子</summary>
 public sealed class ColumnFrontDamageOnPlay(int damage) : Ability
 {
@@ -941,13 +918,13 @@ public sealed class FreezeOthersOnPlay(int grow) : Ability
     }
 }
 
-/// <summary>相手のプレイフェイズの終わりに、他の列のユニットすべて（両者）に【凍結】を付与する。氷雪竜</summary>
+/// <summary>相手のプレイフェイズの終わりに、他の列の相手のユニットすべてに【凍結】を付与する。氷雪竜</summary>
 public sealed class FreezeOtherColumns : Ability
 {
     public override void OnPlayPhaseEnd(Game g, Unit self, Pos pos, int active)
     {
         if (active == pos.Player) return;
-        foreach (var (at, u) in g.AllUnits().ToList())
+        foreach (var (at, u) in g.UnitsOf(active).ToList())
             if (at.Col != pos.Col) g.Freeze(u);
     }
 }

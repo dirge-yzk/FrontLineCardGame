@@ -304,7 +304,7 @@ public partial class CardScenarioTests
         Assert.Equal(9 - 1 - 3, e.Hp); // 射楼（1/5）の1、後衛から撃つ3
     }
 
-    // 城主：自分のユニットすべて（城主自身も）は【成長:+0/+2】を持つ。自分のターン終了時に働き、相手のユニットには効かない
+    // 城主：自分のユニットすべて（城主自身も）は【成長:+0/+1】を持つ。自分のターン終了時に働き、相手のユニットには効かない
     [Fact, Covers(141)]
     public void Lord_GivesHpGrowthToAllOwnUnits()
     {
@@ -317,7 +317,7 @@ public partial class CardScenarioTests
         g.EndTurn(1);
         Assert.Equal((6, 6, 6, 6), (lord.Hp, near.Hp, far.Hp, foe.Hp));
         g.EndTurn(0);
-        Assert.Equal((8, 8, 8, 6), (lord.Hp, near.Hp, far.Hp, foe.Hp));
+        Assert.Equal((7, 7, 7, 6), (lord.Hp, near.Hp, far.Hp, foe.Hp));
         Assert.Equal((4, 3), (lord.Atk, near.Atk));
         Assert.Contains(KeywordHelp.For(Get(141)), h => h.Name == "成長");
     }

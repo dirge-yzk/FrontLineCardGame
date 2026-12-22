@@ -44,7 +44,7 @@ public static class CardPool
         // 宗教
         SpellCard(101, "修道院", 4, TargetRule.None, "【設置】自分のターン終了時、手札が3枚以下なら、カードを1枚引き、ライフを1回復する。", new Monastery(3, 1)),
         SpellCard(102, "大聖堂", 3, TargetRule.None, "【設置】自分のユニットが破壊されるたび、祈りを1つ置く。祈りが3つになった時、手札に0コスト 4/8【禁呪】【二段攻撃】の熾天使を加え、墓地に置かれる。", new Cathedral(3, Archangel)),
-        SpellCard(104, "昇天", 3, TargetRule.EnemyUnit, "対象の相手のユニット1体を破壊する。相手は、その攻撃力と同じだけライフを回復する。", new DestroyTargetOwnerHeals()),
+        SpellCard(104, "昇天", 4, TargetRule.EnemyUnit, "対象の相手のユニット1体を破壊する。相手は、その攻撃力と同じだけライフを回復する。", new DestroyTargetOwnerHeals()),
         SpellCard(105, "黙示録", 6, TargetRule.None, "すべてのユニットを+1/+0し、それぞれに自身の攻撃力と同じダメージを与える。", new DamageAllByOwnAtk()),
         Unit(106, "殉教者", 2, 1, 4, "破壊時、自分のライフを3回復する。", new HealOnDeath(3)),
         Unit(107, "聖歌隊", 1, 1, 5, Untargetable, "【禁呪】同じ列の他の自分のユニットは【先制攻撃】を持つ。", new GrantToColumn(FirstStrike)),
@@ -84,7 +84,7 @@ public static class CardPool
         SpellCard(147, "籠城", 2, TargetRule.None, "自分のユニットすべてに【成長:+0/+2】を与える。カードを1枚引く。", new GrantHpGrowthAllOwn(2), new Draw(1)),
         SpellCard(138, "盾撃", 1, TargetRule.None, "プレイ時、自分のユニットすべての攻撃力を、攻撃力と耐久力のうち高い方にする。カードを1枚引く。", new GrantHpCombat(), new Draw(1)),
         Unit(139, "大弩", 5, 2, 6, Shooter | Trample, "【射撃】【貫通】"),
-        Unit(141, "城主", 6, 4, 6, "自分のユニットすべては【成長:+0/+2】を持つ。", new HpGrowthAll(2)),
+        Unit(141, "城主", 6, 4, 6, "自分のユニットすべては【成長:+0/+1】を持つ。", new HpGrowthAll(1)),
         // テーマなし
         SpellCard(142, "物々交換", 2, TargetRule.None, "手札からランダムに2枚捨て、カードを3枚引く。", new DiscardRandom(2), new Draw(3)),
     ]);
@@ -127,7 +127,7 @@ public static class CardPool
         Unit(177, "妖刀", 2, 5, 3, "攻撃後、正面が空いていれば、そこへ移り、相手のユニットになる。", new DefectAfterAttack()),
         Unit(179, "人間大砲", 7, 1, 1, Retreat, "【撤退】前進時、相手に5ダメージを与える。", new CannonOnAdvance(5)),
         Unit(180, "軽業師", 2, 3, 3, "正面の相手の前衛を飛び越え、同じ列の相手の後衛を攻撃する。後衛がいなければ、相手を攻撃する。", new Vault()),
-        Unit(181, "復活の棺", 3, 5, 5, "【成長:+0/+5】自分の戦場で破壊時、相手の同じ列の空いている場所に出て、相手のユニットになる。", new GrowthAbility(0, 5), new DefectOnDeath()),
+        Unit(181, "復活の棺", 3, 4, 3, "【成長:+1/+2】自分の戦場で破壊時、相手の同じ列の空いている場所に出て、相手のユニットになる。", new GrowthAbility(1, 2), new DefectOnDeath()),
         SpellCard(182, "写し鏡", 3, TargetRule.EnemyFrontFacingEmpty, "対象の相手の前衛と同じ攻撃力と耐久力の鏡像を、その正面に出す。", new MirrorFacing()),
         SpellCard(183, "魂の天秤", 6, TargetRule.None, "自分と相手のライフを入れ替える。", new SwapLife()),
         // 深淵
@@ -195,17 +195,19 @@ public static class CardPool
         Unit(100, "魔術師", 6, 5, 5, Shooter, "【射撃】前進しない。", new Arcanist()),
     ]);
 
-    // ---------------- 第八弾「氷と炎（仮）」（docs/expansion-08.md。16枚のうち仮確定の6枚） ----------------
+    // ---------------- 第八弾「氷と炎（仮）」（docs/expansion-08.md。16枚のうち仮確定の8枚） ----------------
     public static IReadOnlyList<Card> Expansion8 { get; } = InSet(8,
     [
         // 氷
         SpellCard(223, "雪女の息吹", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体に【凍結】を付与する。カードを1枚引く。", new FreezeTarget(), new Draw(1)),
         Unit(225, "雪女", 5, 2, 3, "プレイ時、他のユニットすべてに【凍結】を付与し、付与した1体につき、+1/+1する。", new FreezeOthersOnPlay(1)),
-        Unit(230, "氷雪竜", 7, 5, 6, Charge, "【速攻】相手のプレイフェイズ終了時、他の列のユニットすべてに【凍結】を付与する。", new FreezeOtherColumns()),
+        Unit(230, "氷雪竜", 7, 5, 6, Charge, "【速攻】相手のプレイフェイズ終了時、他の列の相手のユニットすべてに【凍結】を付与する。", new FreezeOtherColumns()),
         // 炎
-        Unit(231, "炎の踊り子", 2, 2, 2, "【燃焼:6】プレイ時、同じ列の相手の前衛に2ダメージを与える。", new Burn(6), new ColumnFrontDamageOnPlay(2)),
-        SpellCard(232, "焔の矢", 3, TargetRule.EnemyUnit, "【燃焼:6】対象の相手のユニット1体に6ダメージを与える。山札が6枚以下なら、同じ列の後衛と相手にも6ダメージを与える。", new FlameArrow(6, 6), new BurnDeck(6)),
-        Unit(236, "不死鳥", 5, 5, 4, Retreat, "【燃焼:7】【撤退】プレイ時、山札が7枚未満なら、【速攻】を得る。", new KeywordIfThinDeck(7, Charge), new Burn(7)),
+        Unit(231, "炎の踊り子", 2, 3, 3, "【燃焼:6】プレイ時、同じ列の相手の前衛に3ダメージを与える。", new Burn(6), new ColumnFrontDamageOnPlay(3)),
+        SpellCard(232, "焔の矢", 3, TargetRule.EnemyUnit, "【燃焼:6】対象の相手のユニット1体に6ダメージを与える。山札が6枚以下なら、相手にも6ダメージを与える。", new FlameArrow(6, 6), new BurnDeck(6)),
+        Unit(236, "不死鳥", 4, 5, 5, Retreat, "【燃焼:6】【撤退】", new Burn(6)),
+        SpellCard(239, "破砕", 3, TargetRule.None, "相手の【設置】と、【キーワード能力】を持つ相手のユニットすべてを破壊する。", new Shatter()),
+        SpellCard(240, "獄炎", 2, TargetRule.EnemyUnit, "対象の相手のユニット1体に3ダメージを与える。【キーワード能力】を持つなら、さらに3ダメージを与える。", new DamageTargetKeywordBonus(3, 3)),
     ]);
 
     private static IReadOnlyList<Card> InSet(int set, Card[] cards)

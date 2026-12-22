@@ -136,7 +136,7 @@ public sealed class Card
     /// <summary>能力を持たないユニット・トークンのテキスト</summary>
     public const string NoAbilityText = "【能力なし】";
 
-    /// <summary>キーワード能力を持つか（【】の付く能力。【成長】【維持コスト】も含み、表示用の【能力なし】は含まない）。火花</summary>
+    /// <summary>キーワード能力を持つか（【】の付く能力。【成長】【維持コスト】も含み、表示用の【能力なし】は含まない）。場のユニットは <see cref="Engine.Unit.HasKeywordAbility"/></summary>
     public bool HasKeywordAbility => Keywords != Keyword.None || _abilities.Any(a => a is FrontLine.Core.Cards.Abilities.Upkeep or FrontLine.Core.Cards.Abilities.Burn || a.Armor != 0 || !a.Growth.IsZero);
 
     public bool IsSpell => Kind == CardKind.Spell;

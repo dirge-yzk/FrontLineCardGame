@@ -531,7 +531,7 @@ public sealed class BurnDeck(int count) : SpellEffect
     public override double AiValue(Game g, int p, Target t) => Abilities.Burn.BurnLoss(g, g.Deck[p].Count, count);
 }
 
-/// <summary>対象の相手のユニット1体に N ダメージ。自分の山札が limit 枚以下なら、同じ列の相手の後衛と、相手にも N ダメージ。
+/// <summary>対象の相手のユニット1体に N ダメージ。自分の山札が limit 枚以下なら、相手にも N ダメージ。
 /// 山札は燃やす前の枚数で見るので、<see cref="BurnDeck"/> より前に並べる。焔の矢</summary>
 public sealed class FlameArrow(int damage, int limit) : SpellEffect
 {
@@ -539,11 +539,33 @@ public sealed class FlameArrow(int damage, int limit) : SpellEffect
     {
         int q = 1 - p;
         g.Hurt(g.At(q, t.Row, t.Col)!, damage);
-        if (g.Deck[p].Count <= limit)
-        {
-            if (t.Row == Row.Front && g.At(q, Row.Rear, t.Col) is { } rear && !rear.Has(Keyword.Untargetable)) g.Hurt(rear, damage);
-            g.DamageEnemyFace(p, damage);
-        }
+        if (g.Deck[p].Count <= limit) g.DamageEnemyFace(p, damage);
+        g.Refresh();
+    }
+}
+
+/// <summary>相手の【設置】と、【キーワード能力】を持つ相手のユニットすべてを、同時に破壊する（【禁呪】には効かない）。破砕</summary>
+public sealed class Shatter : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        // 設置の常在効果で得ているキーワードも数えるので、先にユニットを決める
+        var doomed = g.UnitsOf(1 - p).Where(x => x.Unit.HasKeywordAbility && !x.Unit.Has(Keyword.Untargetable)).ToList();
+        foreach (var (_, u) in doomed) u.Doomed = true;
+        g.RemoveInstallation(1 - p);
+        foreach (var (pos, u) in doomed)
+            if (g.At(pos) == u) g.Kill(pos);
+        g.Refresh();
+    }
+}
+
+/// <summary>対象の相手のユニットに N ダメージ。【キーワード能力】を持つなら、さらに extra（合わせて1回）。獄炎</summary>
+public sealed class DamageTargetKeywordBonus(int damage, int extra) : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        var pos = new Pos(1 - p, t.Row, t.Col);
+        g.DamageUnit(pos, damage + (g.At(pos)!.HasKeywordAbility ? extra : 0));
         g.Refresh();
     }
 }

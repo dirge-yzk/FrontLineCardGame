@@ -105,7 +105,7 @@ public sealed partial class Game
             case TargetRule.EnemyKeywordUnit:
                 for (int r = 0; r < 2; r++)
                     for (int c = _minCol; c <= _maxCol; c++)
-                        if (At(q, (Row)r, c) is { } k && k.Acting.HasKeywordAbility && !k.Has(Keyword.Untargetable))
+                        if (At(q, (Row)r, c) is { } k && k.HasKeywordAbility && !k.Has(Keyword.Untargetable))
                             res.Add(Target.Slot((Row)r, c));
                 break;
             case TargetRule.EnemyUnitOrNone:

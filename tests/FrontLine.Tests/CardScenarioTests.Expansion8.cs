@@ -141,7 +141,7 @@ public partial class CardScenarioTests
         Assert.False(e.Frozen || giant.Frozen);
     }
 
-    // 氷雪竜: 相手のプレイフェイズの終わりごとに、他の列のユニットすべて（両者）を凍結する。同じ列は凍結しない。自分のターンには働かない
+    // 氷雪竜: 相手のプレイフェイズの終わりごとに、他の列の相手のユニットすべてを凍結する。同じ列と、自分のユニットは凍結しない。自分のターンには働かない
     [Fact, Covers(230)]
     public void FrostDragon_FreezesOtherColumnsOnOpponentsTurn()
     {
@@ -157,17 +157,14 @@ public partial class CardScenarioTests
         g.EndTurn(0);
         g.Turn = 6;
         g.Battle(1);
-        Assert.True(ally.Frozen && e0.Frozen);
-        Assert.False(e1.Frozen || dragon.Frozen);
+        Assert.True(e0.Frozen);
+        Assert.False(ally.Frozen || e1.Frozen || dragon.Frozen);
         Assert.Equal((6, 6), (ally.Hp, e0.Hp)); // 列0は戦わない（減っているのは自分のターンの分）
         g.EndTurn(1);
         Assert.False(e0.Frozen); // 相手のユニットは解ける
-        Assert.True(ally.Frozen); // 自分のユニットは、次の自分のターン終了時まで凍結したまま
-        g.EndTurn(0);
-        Assert.False(ally.Frozen);
     }
 
-    // 炎の踊り子: 山札の上から6枚を墓地へ。同じ列の相手の前衛に2ダメージ（後衛に出しても）。山札が足りなければあるだけ燃やし、負けにはならない
+    // 炎の踊り子: 山札の上から6枚を墓地へ。同じ列の相手の前衛に3ダメージ（後衛に出しても）。山札が足りなければあるだけ燃やし、負けにはならない
     [Fact, Covers(231)]
     public void FlameDancer_BurnsAndHitsTheColumn()
     {
@@ -178,51 +175,81 @@ public partial class CardScenarioTests
         var other = Put(g, 1, Row.Front, 1, V(3, 3, 9));
         PlayUnit(g, 0, 231, Row.Rear, 0);
         Assert.Equal((2, 6), (g.Deck[0].Count, g.Grave[0].Count));
-        Assert.Equal((7, 9), (e.Hp, other.Hp));
+        Assert.Equal((6, 9), (e.Hp, other.Hp));
         PlayUnit(g, 0, 231, Row.Front, 1);
         Assert.Empty(g.Deck[0]);
         Assert.False(g.IsOver);
     }
 
-    // 焔の矢: 6ダメージ、【燃焼:6】。燃やす前の山札が6枚以下なら、同じ列の後衛と相手にも6ダメージ
+    // 焔の矢: 6ダメージ、【燃焼:6】。燃やす前の山札が6枚以下なら、相手にも6ダメージ。後衛には当たらない
     [Theory, Covers(232)]
-    [InlineData(7, 9, 20)]
-    [InlineData(6, 3, 14)]
-    public void FlameArrow_PiercesWhenDeckIsThin(int deck, int rearHp, int life)
+    [InlineData(7, 20)]
+    [InlineData(6, 14)]
+    public void FlameArrow_HitsFaceWhenDeckIsThin(int deck, int life)
     {
         var g = NewGame();
         StackDeck(g, 0, deck);
         var e = Put(g, 1, Row.Front, 0, V(3, 3, 9));
         var rear = Put(g, 1, Row.Rear, 0, V(3, 3, 9));
         Cast(g, 0, 232, Target.Slot(Row.Front, 0));
-        Assert.Equal((3, rearHp, life), (e.Hp, rear.Hp, g.Life[1]));
+        Assert.Equal((3, 9, life), (e.Hp, rear.Hp, g.Life[1]));
         Assert.Equal(deck - 6, g.Deck[0].Count);
     }
 
-    // 焔の矢: 後衛を対象にしたときは、前衛には当たらない（後衛に2回も当たらない）
-    [Fact, Covers(232)]
-    public void FlameArrow_OnRearHitsItOnce()
+    // 不死鳥: 【燃焼:6】。【撤退】で手札に戻る
+    [Fact, Covers(236)]
+    public void Phoenix_BurnsAndRetreats()
     {
         var g = NewGame();
-        var front = Put(g, 1, Row.Front, 0, V(3, 3, 9));
-        var rear = Put(g, 1, Row.Rear, 0, V(3, 3, 9));
-        Cast(g, 0, 232, Target.Slot(Row.Rear, 0));
-        Assert.Equal((9, 3, 14), (front.Hp, rear.Hp, g.Life[1]));
-    }
-
-    // 不死鳥: 【燃焼:7】。燃やす前の山札が7枚未満なら【速攻】。【撤退】で手札に戻る
-    [Theory, Covers(236)]
-    [InlineData(7, 20)]
-    [InlineData(6, 15)]
-    public void Phoenix_ChargesWhenDeckIsThin(int deck, int life)
-    {
-        var g = NewGame();
-        StackDeck(g, 0, deck);
+        StackDeck(g, 0, 8);
         PlayUnit(g, 0, 236, Row.Front, 0);
-        Assert.Empty(g.Deck[0]);
-        g.Battle(0);
-        Assert.Equal(life, g.Life[1]);
+        Assert.Equal(2, g.Deck[0].Count);
         g.Kill(new Pos(0, Row.Front, 0));
         Assert.Equal([Get(236)], g.Hand[0]);
+    }
+
+    // 破砕: 相手の【設置】と、【キーワード能力】を持つ相手のユニットすべてを破壊する。与えられた能力と【凍結】も数える。【禁呪】・能力のないユニット・自分の側には効かない
+    [Fact, Covers(239)]
+    public void Shatter_DestroysInstallationAndKeywordUnits()
+    {
+        var g = NewGame();
+        StackDeck(g, 0, 3);
+        Cast(g, 1, 101, Target.None); // 相手の修道院【設置】
+        Put(g, 1, Row.Front, 0, Get(14)); // 斥候【撤退】
+        Put(g, 1, Row.Front, 1, Get(30)); // 再生体【成長】
+        var plain = Put(g, 1, Row.Front, 2, V(3, 3, 4));
+        var berserk = Put(g, 1, Row.Front, 3, Get(42)); // 狂戦士（キーワード能力ではない能力）
+        var giant = Put(g, 1, Row.Front, 4, Get(52)); // 呪禁巨像【禁呪】
+        Freeze(g, Put(g, 1, Row.Front, 5, V(3, 3, 4)));
+        var granted = Put(g, 1, Row.Front, 6, V(3, 3, 4));
+        g.GrantKeyword(granted, Keyword.Poison);
+        var mine = Put(g, 0, Row.Front, 0, Get(51)); // 巨人【貫通】
+        Cast(g, 0, 239, Target.None);
+        Assert.Null(g.InstallationOf(1));
+        Assert.Equal([plain, berserk, giant], g.UnitsOf(1).Select(x => x.Unit));
+        Assert.Same(mine, g.At(0, Row.Front, 0));
+    }
+
+    // 破砕: 軍医が与えている【成長】も数える（軍医自身は持たない）
+    [Fact, Covers(239)]
+    public void Shatter_CountsAuraGrowth()
+    {
+        var g = NewGame();
+        var medic = Put(g, 1, Row.Rear, 0, Get(20));
+        Put(g, 1, Row.Front, 0, V(3, 3, 4));
+        Cast(g, 0, 239, Target.None);
+        Assert.Equal([medic], g.UnitsOf(1).Select(x => x.Unit));
+    }
+
+    // 獄炎: 3ダメージ。【キーワード能力】を持つ（【凍結】も）なら合わせて6ダメージ
+    [Fact, Covers(240)]
+    public void Hellfire_DoublesOnKeywordUnits()
+    {
+        var g = NewGame();
+        var plain = Put(g, 1, Row.Front, 0, V(3, 3, 9));
+        var giant = Put(g, 1, Row.Front, 1, Get(51)); // 巨人 7/8【貫通】
+        var frozen = Freeze(g, Put(g, 1, Row.Front, 2, V(3, 3, 9)));
+        for (int c = 0; c < 3; c++) Cast(g, 0, 240, Target.Slot(Row.Front, c));
+        Assert.Equal((6, 2, 3), (plain.Hp, giant.Hp, frozen.Hp));
     }
 }
