@@ -142,7 +142,7 @@ public partial class Main
             Check(firstDeck.Length is >=20 and <=30&&!firstDeck.SequenceEqual(Contents(Npc)),"independent random decks");
             NewGame(8);
             Check(!firstDeck.SequenceEqual(Contents(Human)),"random rematch");
-            Check(HelpFor(byNo[53]).Count()==3&&!HelpFor(byNo[24]).Any()&&HelpFor(byNo[2]).Single().Name=="装甲","keyword count"); // 英雄は能力の語なし、針鼠は【装甲:1】
+            Check(HelpFor(byNo[53]).Count()==3&&!HelpFor(byNo[24]).Any()&&HelpFor(byNo[2]).Select(k=>k.Name).SequenceEqual(new[]{"装甲","夜"}),"keyword count"); // 英雄は能力の語なし
             foreach(var card in cards.Where(c=>c.Text.Contains("【側面攻撃】")))
                 Check(HelpFor(card).Count(k=>k.Name=="側面攻撃")==1,$"flank help {card.Name}");
             Check(HelpFor(byNo[125]).Count()==2&&HelpFor(byNo[130]).Count()==2,"flank with shooting or trample");

@@ -58,9 +58,6 @@ public abstract class Ability
     /// <summary>自分の戦闘の間だけの攻撃の増加（攻撃時+N）</summary>
     public virtual int BattleAtkBonus => 0;
 
-    /// <summary>相手の戦闘の間だけの攻撃の増加（相手ターン+N）</summary>
-    public virtual int DefendAtkBonus => 0;
-
     /// <summary>このユニットの側のプレイヤーがスペルを使った時（効果の解決より前）</summary>
     public virtual void OnControllerCastSpell(Game g, Unit self) { }
 

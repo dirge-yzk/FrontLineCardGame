@@ -127,12 +127,6 @@ public sealed class Berserk : Ability
     public override int DynamicAtk(Unit self) => Math.Max(0, self.MaxHp - self.Hp);
 }
 
-/// <summary>相手の戦闘の間だけ攻撃 +N。針鼠</summary>
-public sealed class Guard(int amount) : Ability
-{
-    public override int DefendAtkBonus => amount;
-}
-
 /// <summary>自分の戦闘の間だけ攻撃 +N。攻撃時+N</summary>
 public sealed class Assault(int amount) : Ability
 {
@@ -932,7 +926,7 @@ public interface INightAbility
     string Inside { get; }
 }
 
-/// <summary>【夜(キーワード能力 +N/+0)】夜の間（<see cref="Game.IsNight"/>）、+N/+0 し、キーワード能力を持つ。狼憑き</summary>
+/// <summary>【夜(キーワード能力 +N/+0)】夜の間（<see cref="Game.IsNight"/>）、+N/+0 し、キーワード能力を持つ。狼憑き・針鼠</summary>
 public sealed class AtNight(int atk, Keyword keyword = Keyword.None) : Ability, INightAbility
 {
     public string Inside => string.Join(' ', KeywordHelp.All.Where(k => k.Flag != Keyword.None && keyword.HasFlag(k.Flag)).Select(k => k.Name).Concat(atk != 0 ? [$"+{atk}/+0"] : []));

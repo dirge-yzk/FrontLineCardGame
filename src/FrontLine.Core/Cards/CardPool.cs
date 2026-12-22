@@ -261,7 +261,7 @@ public static class CardPool
         Unit(4, "蛮族", 4, 4, 4, "相手のスペルのコストを+1する。", new EnemySpellTaxed(1)), // 効果なしの斧手だった
 
         // 1コスト
-        Unit(2, "針鼠", 2, 2, 3, None, "【装甲:1】相手の戦闘フェイズの間、+1/+0する。", new ArmorAbility(1), new Guard(1)),
+        Unit(2, "針鼠", 2, 2, 3, None, "【装甲:1】【夜(+1/+0)】", new ArmorAbility(1), new AtNight(1)),
         Unit(14, "斥候", 2, 1, 2, Retreat, "【撤退】"),
         // 2コスト
         Unit(15, "刺客", 2, 2, 2, Charge, "【速攻】"),

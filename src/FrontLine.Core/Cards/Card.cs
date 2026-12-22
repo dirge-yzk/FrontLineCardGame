@@ -79,8 +79,6 @@ public sealed class Card
     internal readonly bool WatchesMana;
     /// <summary>自分の戦闘の間だけの攻撃の増加（能力の合計）</summary>
     public int BattleAtkBonus { get; }
-    /// <summary>相手の戦闘の間だけの攻撃の増加（能力の合計）</summary>
-    public int DefendAtkBonus { get; }
 
     internal Card(string name, int cost, int atk, int hp, CardKind kind, Keyword keywords,
                   Ability[] abilities, SpellDef? spell, string text)
@@ -112,7 +110,6 @@ public sealed class Card
         AttacksFaceAnyTurn = abilities.Any(a => a.AttacksFaceAnyTurn);
         HasDeath = abilities.Any(a => a.Overrides(nameof(Ability.OnDeath)));
         BattleAtkBonus = abilities.Sum(a => a.BattleAtkBonus);
-        DefendAtkBonus = abilities.Sum(a => a.DefendAtkBonus);
         DiscardOnPlay = abilities.OfType<Abilities.DiscardOnPlay>().Sum(a => a.Count);
         Armor = abilities.Sum(a => a.Armor);
         ChargeMana = abilities.Length == 0 ? 1 : abilities.Max(a => a.ChargeMana);

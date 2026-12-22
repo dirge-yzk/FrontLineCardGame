@@ -727,9 +727,9 @@ public partial class CardScenarioTests
         Assert.Equal(4, e.Hp); // 相手の攻撃は 1
     }
 
-    // 針鼠: 相手の戦闘の間だけ +1/+0（自分の戦闘では上がらない）
+    // 針鼠: 夜（相手の戦闘フェイズ開始時から相手のターン終了時まで）の間だけ +1/+0（自分の戦闘では上がらない）
     [Fact, Covers(2)]
-    public void Guard_BonusOnlyDuringOpponentsBattle()
+    public void Hedgehog_BonusOnlyAtNight()
     {
         var g = NewGame(6);
         var u = Put(g, 0, Row.Front, 0, Get(2));
@@ -738,8 +738,9 @@ public partial class CardScenarioTests
         g.Battle(1);
         Assert.Equal(2, e.Hp); // 相手の攻撃は 2+1=3
         Assert.Equal(3, u.Hp); // 1 ダメージを受けた
-        Assert.Equal(2, u.Atk); // 戦闘が終われば元に戻る
-        Assert.Equal(0, u.Bonus);
+        Assert.Equal(3, u.Atk); // 相手のターン終了時まで続く
+        g.EndTurn(1);
+        Assert.Equal(2, u.Atk);
 
         g = NewGame();
         Put(g, 0, Row.Front, 0, Get(2));

@@ -50,16 +50,9 @@ public sealed partial class Game
                     u.Bonus += u.Acting.BattleAtkBonus;
                     (boosted ??= new()).Add((u, u.Acting.BattleAtkBonus));
                 }
-        // 相手ターン+N：相手の戦闘の間だけ
         for (int r = 0; r < 2; r++)
             for (int c = _minCol; c <= _maxCol; c++)
-                if (At(1 - p, (Row)r, c) is { } u)
-                {
-                    night |= u.AuraNight || u.Acting.WatchesNight;
-                    if (u.Acting.DefendAtkBonus == 0) continue;
-                    u.Bonus += u.Acting.DefendAtkBonus;
-                    (boosted ??= new()).Add((u, u.Acting.DefendAtkBonus));
-                }
+                if (At(1 - p, (Row)r, c) is { } u) night |= u.AuraNight || u.Acting.WatchesNight;
         if (boosted is not null || night) Refresh(); // ほかのユニットの攻撃力を見る常在効果（腹話術師）と、【夜】
         Events?.Add(new BattleStarted(p));
         EmitStats(); // 攻撃時+N の分
