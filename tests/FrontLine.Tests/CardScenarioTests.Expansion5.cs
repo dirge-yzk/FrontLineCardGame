@@ -105,7 +105,7 @@ public partial class CardScenarioTests
     public void Madman_DoubleStrikesPlague()
     {
         var g = NewGame();
-        Put(g, 0, Row.Front, 0, Get(170)); // 2/4
+        Put(g, 0, Row.Front, 0, Get(170)); // 2/2
         var e = Put(g, 1, Row.Front, 0, V(3, 0, 6));
         g.Battle(0);
         Assert.Equal(2, e.Hp);

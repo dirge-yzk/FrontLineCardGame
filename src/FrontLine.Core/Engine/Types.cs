@@ -124,9 +124,11 @@ public sealed class Unit
     public Growth TurnEndGrowth => Acting.HasDynamicGrowth ? Acting._abilities.Aggregate(Growth, (s, a) => s + a.DynamicGrowth(this)) : Growth;
     /// <summary>同時の破壊（焦土）で、これから破壊される印</summary>
     internal bool Doomed;
+    /// <summary>破壊された時、墓地ではなく手札に戻った（【撤退】）</summary>
+    internal bool Returned;
     /// <summary>後衛にいて、同じ列の自分の前衛が相手のターンに破壊された（次の自分のターンの終了時に消える）。簒奪者</summary>
     public bool FrontLost;
-    /// <summary>攻撃できない状態の数（霊薬。期限は Game の buff 一覧が管理）。【凍結】とは別で、ダメージは受け、効果も働く</summary>
+    /// <summary>攻撃できない状態の数（<see cref="Game.HoldAttack"/>。期限は Game の buff 一覧が管理）。【凍結】とは別で、ダメージは受け、効果も働く</summary>
     public int Held;
     /// <summary>【凍結】戦闘で攻撃せず、戦闘ダメージも受けない。場所はふさぐので、正面からの攻撃はここで止まる。効果（キーワードも、スペルで得たものも）は無効。このユニットの側のターン終了時に解ける（<see cref="Game.Freeze"/>）</summary>
     public bool Frozen;
@@ -140,7 +142,7 @@ public sealed class Unit
     /// <summary>常在効果で攻撃できない（大海魔。Game が常在効果の計算のたびに決め直す）</summary>
     public bool AuraHeld;
     internal bool NextAuraHeld;
-    /// <summary>攻撃できない（霊薬か、常在効果）。両者のターンで</summary>
+    /// <summary>攻撃できない（<see cref="Held"/> か、常在効果）。両者のターンで</summary>
     public bool CantAttack => Held > 0 || AuraHeld;
 
     public Unit(Card card, int hp, int owner, int played)

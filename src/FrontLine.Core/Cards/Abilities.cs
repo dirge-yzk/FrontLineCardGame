@@ -58,7 +58,7 @@ public sealed class Captain(int amount) : Ability
 {
     public override void Continuous(Game g, Unit self, Pos pos)
     {
-        foreach (int c in g.Neighbors(pos.Col)) // 切り込み隊長自身はどこにいてもよい
+        foreach (int c in g.Neighbors(pos.Col)) // 切込隊長自身はどこにいてもよい
             g.At(pos.Player, Row.Front, c)?.AddAura(amount);
     }
 
@@ -93,9 +93,9 @@ public sealed class LoneWolf(int amount) : Ability
 /// <summary>戦闘時、戦う相手の攻撃力が、このユニットの今の攻撃力（自分の強化も数える）以上なら、+N/+0（ずっと）。英雄</summary>
 public sealed class GrowAgainstStronger(int amount) : Ability
 {
-    public override void OnFight(Game g, Unit self, Unit enemy)
+    public override void OnFight(Game g, Unit self, Unit enemy, int atk, int hp)
     {
-        if (enemy.Atk >= self.Atk) g.GrowUnit(self, amount, 0);
+        if (atk >= self.Atk) g.GrowUnit(self, amount, 0);
     }
 }
 
@@ -233,6 +233,7 @@ public sealed class Executioner(int amount) : Ability
 /// <summary>破壊された時、その場所にトークンを出す（脱皮獣：1/1の抜け殻、不滅の卵：3/3の怪物）</summary>
 public sealed class LeaveToken(Card token) : Ability
 {
+    public override DeathStep DeathStep => DeathStep.SamePlace;
     public Card Token { get; } = token;
 
     public override void OnDeath(Game g, Unit self, Pos pos)
@@ -242,6 +243,7 @@ public sealed class LeaveToken(Card token) : Ability
 /// <summary>破壊された時、すべてのユニット（自分のも）に N ダメージ。災厄の獣</summary>
 public sealed class Calamity(int damage) : Ability
 {
+    public override DeathStep DeathStep => DeathStep.Damage;
     public override void OnDeath(Game g, Unit self, Pos pos)
     {
         // 倒れたユニットは、呼び出し元の片付けで取り除く
@@ -351,7 +353,7 @@ public sealed class DiscountPerCardOnField(int per = 1) : Ability
     public override int CostDelta(Game g, int p) => -per * (g.UnitCount() + g.Spells.Count);
 }
 
-/// <summary>プレイした時、（withFace なら相手プレイヤーと、）相手のユニットすべてに N ダメージ。殲滅竜・炎の踊り子</summary>
+/// <summary>プレイした時、（withFace なら相手プレイヤーと、）相手のユニットすべてに N ダメージ。殲滅竜・炎の踊子</summary>
 public sealed class ScorchEnemies(int damage, bool withFace = false) : Ability
 {
     public override void OnPlay(Game g, Unit self, Pos pos)
@@ -379,15 +381,6 @@ public sealed class Arcanist : Ability
     public override bool NoAdvance => true;
 }
 
-/// <summary>自分の戦場にスペルがある間（【設置】も数える）、+N/+0。魔術師</summary>
-public sealed class WhileOwnSpellOnField(int atk) : Ability
-{
-    public override void Continuous(Game g, Unit self, Pos pos)
-    {
-        if (g.OwnSpellsOnField(pos.Player) > 0) self.AddAura(atk);
-    }
-}
-
 /// <summary>破壊された時、カードを N 枚引く（場所の側のプレイヤーが引く）。密使</summary>
 public sealed class DrawOnDeath(int count) : Ability
 {
@@ -400,6 +393,7 @@ public sealed class DrawOnDeath(int count) : Ability
 /// <summary>破壊された時（前衛でも後衛でも）、同じ列の相手の前衛に N ダメージ。死士</summary>
 public sealed class DeathBlow(int damage) : Ability
 {
+    public override DeathStep DeathStep => DeathStep.Damage;
     public override void OnDeath(Game g, Unit self, Pos pos)
     {
         if (g.Facing(pos) is { } e) // 後衛で破壊されても、同じ列の相手の前衛に
@@ -465,7 +459,7 @@ public sealed class KeywordInRear(Keyword kw) : Ability
     }
 }
 
-/// <summary>戦闘で相手のユニットを破壊するたび（相手のターンでも）、自分のライフを N 回復し、このユニットのダメージを N 取り除く。異端審問官</summary>
+/// <summary>戦闘で相手のユニットを破壊するたび（相手のターンでも）、自分のライフを N 回復し、このユニットのダメージを N 取り除く。審問官</summary>
 public sealed class HealOnCombatKill(int amount) : Ability
 {
     public override void OnCombatKill(Game g, Unit self, Unit victim)
@@ -678,13 +672,13 @@ public sealed class Ventriloquist : Ability
 /// <summary>攻撃した後、列0から遠い方の隣の列の同じところへ移る（列0にいるとき、埋まっているときは移らない）。玉乗り</summary>
 public sealed class MoveOutwardAfterAttack : Ability
 {
+    public override int AfterAttackStep => 1;
     public override void OnAfterAttack(Game g, Unit self, Pos pos)
     {
         if (pos.Col == 0) return;
         int nc = pos.Col + Math.Sign(pos.Col);
         if (g.At(pos.Player, pos.Row, nc) is not null) return;
         g.Put(pos.Player, pos.Row, nc, g.Take(pos.Player, pos.Row, pos.Col));
-        g.Refresh();
     }
 }
 
@@ -702,19 +696,18 @@ public sealed class DieAfterAttack : Ability
     public override void OnAfterAttack(Game g, Unit self, Pos pos)
     {
         g.Kill(pos);
-        g.Refresh();
     }
 }
 
 /// <summary>攻撃した後、正面の相手の前衛が空いていれば、そこへ移り、相手のユニットになる（持ち主は変わらない）。妖刀</summary>
 public sealed class DefectAfterAttack : Ability
 {
+    public override int AfterAttackStep => 2;
     public override void OnAfterAttack(Game g, Unit self, Pos pos)
     {
         int q = 1 - pos.Player;
         if (g.At(q, Row.Front, pos.Col) is not null) return;
         g.Put(q, Row.Front, pos.Col, g.Take(pos.Player, pos.Row, pos.Col));
-        g.Refresh();
     }
 }
 
@@ -743,15 +736,16 @@ public sealed class StrikeRear(int damage) : Ability
 /// <summary>持ち主の場で破壊された時、相手の同じ列の空いているところ（前衛、埋まっていれば後衛）に出て、相手のユニットになる。復活の棺</summary>
 public sealed class DefectOnDeath : Ability
 {
+    public override DeathStep DeathStep => DeathStep.Across;
     public override void OnDeath(Game g, Unit self, Pos pos)
     {
         if (pos.Player != self.Owner) return; // 相手の場で破壊されたときは、そのまま持ち主の墓地へ
+        if (self.Returned) return; // 【撤退】で手札に戻ったとき
         var grave = g.Grave[self.Owner];
-        if (grave.Count == 0 || grave[^1] != self.Card) return; // 【撤退】で手札に戻ったときなど
         int q = 1 - pos.Player;
         Row? row = g.At(q, Row.Front, pos.Col) is null ? Row.Front : g.At(q, Row.Rear, pos.Col) is null ? Row.Rear : null;
         if (row is not Row r) return;
-        grave.RemoveAt(grave.Count - 1);
+        grave.RemoveAt(grave.LastIndexOf(self.Card));
         g.Put(q, r, pos.Col, new Unit(self.Card, self.Card.Hp, self.Owner, g.Turn));
     }
 
@@ -778,7 +772,7 @@ public sealed class AllTrample : Ability
 /// <summary>戦闘時、攻撃力が、戦う相手の今の耐久力と同じ値になる（元の値を決めるだけで、修正はその上に足す。次に戦うまでそのまま）。頂点捕食者</summary>
 public sealed class AtkBecomesEnemyHp : Ability
 {
-    public override void OnFight(Game g, Unit self, Unit enemy) => g.SetStats(self, Math.Max(0, enemy.Hp), null);
+    public override void OnFight(Game g, Unit self, Unit enemy, int atk, int hp) => g.SetStats(self, Math.Max(0, hp), null);
     public override double AiValue(Game g, Unit self, Pos pos) => 1.5;
 }
 
@@ -848,18 +842,10 @@ public sealed class FacingRetreats : Ability
         => g.Facing(pos)?.AddAuraKeywords(Keyword.Retreat);
 }
 
-/// <summary>前衛にいる間、正面のユニットは攻撃できない。木霊</summary>
-public sealed class HoldFacing : Ability
-{
-    public override void Continuous(Game g, Unit self, Pos pos)
-    {
-        if (pos.Row == Row.Front) g.Facing(pos)?.AddAuraHold();
-    }
-}
-
 /// <summary>破壊時、両隣の列の空いている前衛にトークンを1体ずつ出す。母蜘蛛</summary>
 public sealed class FlankTokensOnDeath(Card token) : Ability
 {
+    public override DeathStep DeathStep => DeathStep.Beside;
     public Card Token { get; } = token;
 
     public override void OnDeath(Game g, Unit self, Pos pos)
@@ -921,7 +907,7 @@ public sealed class Burn(int count) : Ability
     private const double Weight = 4, Horizon = 30, Floor = 5; // 何通りか試して、燃焼のカードを入れた側の勝率が一番高かった組（2026-12-22）
 }
 
-/// <summary>プレイ時、自分の山札が limit 枚以下なら、相手に N ダメージ（燃やした後の枚数で見るので、<see cref="Burn"/> より後に並べる）。炎の踊り子</summary>
+/// <summary>プレイ時、自分の山札が limit 枚以下なら、相手に N ダメージ（燃やした後の枚数で見るので、<see cref="Burn"/> より後に並べる）。炎の踊子</summary>
 public sealed class FaceDamageIfThinDeck(int damage, int limit) : Ability
 {
     public override void OnPlay(Game g, Unit self, Pos pos)
@@ -950,14 +936,14 @@ public sealed class FreezeOthersOnPlay(int grow) : Ability
     }
 }
 
-/// <summary>相手のターン開始時、他の列の相手のユニットすべてに【凍結】を付与する。氷雪竜</summary>
-public sealed class FreezeOtherColumns : Ability
+/// <summary>相手のターン開始時、隣の列の相手の前衛に【凍結】を付与する。氷雪竜</summary>
+public sealed class FreezeAdjacentFronts : Ability
 {
     public override void OnTurnStart(Game g, Unit self, Pos pos, int active)
     {
         if (active == pos.Player) return;
-        foreach (var (at, u) in g.UnitsOf(active).ToList())
-            if (at.Col != pos.Col) g.Freeze(u);
+        foreach (int c in g.Neighbors(pos.Col))
+            if (g.At(active, Row.Front, c) is { } u) g.Freeze(u);
     }
 }
 

@@ -335,7 +335,7 @@ public sealed partial class Game
         Events?.Add(new UnitStatusAdded(u.Id, kw.ToString()));
     }
 
-    /// <summary>攻撃できなくする（相手のターン終了時まで。両者の戦闘フェイズで）。霊薬</summary>
+    /// <summary>攻撃できなくする（相手のターン終了時まで。両者の戦闘フェイズで）。今は使うカードがない（2026-12-23 までの霊薬）</summary>
     public void HoldAttack(Unit u)
     {
         u.Held++;
@@ -431,10 +431,58 @@ public sealed partial class Game
     /// <summary>ユニットを破壊する。墓地（撤退なら持ち主の手札、トークンは消える）へ送り、破壊された時の効果を起こす</summary>
     public Unit Kill(Pos pos)
     {
+        var u = Remove(pos);
+        foreach (var ab in u.Acting._abilities)
+            ab.OnDeath(this, u, pos);
+        OnAllyDeaths(u, pos);
+        return u;
+    }
+
+    /// <summary>
+    /// 戦闘のラウンドの計算がすべて終わった後、耐久力が0以下のユニットを、まとめて戦場から取り除く。その効果や、なくなった常在効果でさらに倒れれば、それもまとめて繰り返す。
+    /// 全員を取り除いてから、「他のユニットが破壊されるたび」→ 破壊時（<see cref="DeathStep"/> の順）を起こすので、列やプレイヤーの順番で結果が変わらない
+    /// </summary>
+    private void RemoveDead()
+    {
+        while (true)
+        {
+            var dead = CollectDead();
+            if (dead is null)
+            {
+                ComputeAuras();
+                dead = CollectDead();
+                if (dead is null) return;
+            }
+            foreach (var (pos, _) in dead) Remove(pos);
+            ComputeAuras(); // 取り除いたユニットの常在効果（【撤退】・【装甲】を与えるものなど）は、この後の効果には働かない
+            foreach (var (pos, u) in dead) OnAllyDeaths(u, pos);
+            foreach (var step in DeathSteps)
+                foreach (var (pos, u) in dead)
+                    foreach (var ab in u.Acting._abilities)
+                        if (ab.DeathStep == step) ab.OnDeath(this, u, pos);
+        }
+    }
+
+    private static readonly DeathStep[] DeathSteps = Enum.GetValues<DeathStep>();
+
+    /// <summary>耐久力が0以下のユニット（いなければ null）</summary>
+    private List<(Pos Pos, Unit Unit)>? CollectDead()
+    {
+        List<(Pos, Unit)>? dead = null;
+        for (int z = 0; z < 4; z++)
+            for (int c = _minCol; c <= _maxCol; c++)
+                if (_zones[z][c + _offset] is { Hp: <= 0 } u)
+                    (dead ??= new()).Add((new Pos(z / 2, (Row)(z % 2), c), u));
+        return dead;
+    }
+
+    /// <summary>破壊されたユニットを戦場から取り除き、墓地（撤退なら持ち主の手札、トークンは消える）へ送る。破壊された時の効果は、まだ起こさない</summary>
+    private Unit Remove(Pos pos)
+    {
         var u = Take(pos.Player, pos.Row, pos.Col);
-        LastKilledPos = pos;
         // トークンは戦場を離れたら消滅する（【撤退】を持っていても手札に戻らない）
         bool toHand = u.Has(Keyword.Retreat) && !u.Card.IsToken;
+        u.Returned = toHand;
         Events?.Add(new UnitDestroyed(u.Id, pos, toHand));
         for (int i = _buffs.Count - 1; i >= 0; i--)
             if (_buffs[i].Unit == u) _buffs.RemoveAt(i);
@@ -445,8 +493,13 @@ public sealed partial class Game
         // 相手のターンに前衛が破壊されたら、同じ列の後衛に印を付ける（簒奪者）
         if (pos.Row == Row.Front && CurrentPlayer != pos.Player && At(pos.Player, Row.Rear, pos.Col) is { } behind)
             behind.FrontLost = true;
-        foreach (var ab in u.Acting._abilities)
-            ab.OnDeath(this, u, pos);
+        return u;
+    }
+
+    /// <summary>ユニット u が pos で破壊された時の、同じ側の他のユニットと設置の効果</summary>
+    private void OnAllyDeaths(Unit u, Pos pos)
+    {
+        LastKilledPos = pos;
         // 同じ側の他のユニットが破壊された時（奸臣・黒幕）。破壊待ち（耐久0以下）のユニットは反応しない
         for (int r = 0; r < 2; r++)
             for (int c = _minCol; c <= _maxCol; c++)
@@ -456,7 +509,6 @@ public sealed partial class Game
         // 自分の設置（大聖堂）
         if (InstallationOf(pos.Player) is { } inst)
             inst.Card.Spell!.Installation!.OnAllyDeath(this, pos.Player, u);
-        return u;
     }
 
     /// <summary>一時的な攻撃の増加（相手のターン終了時まで）</summary>

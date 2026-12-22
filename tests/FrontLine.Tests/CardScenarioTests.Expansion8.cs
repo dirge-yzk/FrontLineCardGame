@@ -36,7 +36,7 @@ public partial class CardScenarioTests
     public void Frozen_NoShootingAndNoShotDamage()
     {
         var g = NewGame();
-        var shooter = Freeze(g, Put(g, 0, Row.Rear, 0, Get(100))); // 魔術師 4/5【射撃】
+        var shooter = Freeze(g, Put(g, 0, Row.Rear, 0, Get(100))); // 魔術師 3/2【射撃】
         var e = Put(g, 1, Row.Front, 0, V(3, 3, 9));
         g.Battle(0);
         Assert.Equal(9, e.Hp);
@@ -141,28 +141,28 @@ public partial class CardScenarioTests
         Assert.False(e.Frozen || giant.Frozen);
     }
 
-    // 氷雪竜: 相手のプレイフェイズの終わりごとに、他の列の相手のユニットすべてを凍結する。同じ列と、自分のユニットは凍結しない。自分のターンには働かない
+    // 氷雪竜: 相手のターン開始時、隣の列の相手の前衛を凍結する。同じ列、2つ以上離れた列、後衛、自分のユニットは凍結しない。自分のターンには働かない
     [Fact, Covers(230)]
-    public void FrostDragon_FreezesOtherColumnsOnOpponentsTurn()
+    public void FrostDragon_FreezesAdjacentFrontsOnOpponentsTurn()
     {
         var g = NewGame();
         var ally = Put(g, 0, Row.Front, 0, V(3, 3, 9));
         var e0 = Put(g, 1, Row.Front, 0, V(3, 3, 9));
+        var rear0 = Put(g, 1, Row.Rear, 0, V(3, 3, 9));
         var e1 = Put(g, 1, Row.Front, 1, V(1, 1, 9));
-        PlayUnit(g, 0, 230, Row.Front, 1);
+        var e2 = Put(g, 1, Row.Front, 2, V(1, 1, 9));
+        var far = Put(g, 1, Row.Front, 3, V(1, 1, 9));
+        PlayUnit(g, 0, 230, Row.Front, 1); // 4/4
         var dragon = g.At(0, Row.Front, 1)!;
         g.Battle(0);
         Assert.False(ally.Frozen || e0.Frozen);
-        Assert.Equal((6, 4), (e0.Hp, e1.Hp));
+        Assert.Equal((6, 5), (e0.Hp, e1.Hp));
         StackDeck(g, 1, 3);
         g.EndTurn(0);
         g.StartTurn();
-        Assert.True(e0.Frozen);
-        var late = Put(g, 1, Row.Front, 2, V(1, 1, 9));
+        Assert.True(e0.Frozen && e2.Frozen);
+        Assert.False(rear0.Frozen || e1.Frozen || far.Frozen || ally.Frozen || dragon.Frozen);
         g.Battle(1);
-        Assert.False(late.Frozen); // ターン開始時の後に出したユニットは凍らない
-        Assert.True(e0.Frozen);
-        Assert.False(ally.Frozen || e1.Frozen || dragon.Frozen);
         Assert.Equal((6, 6), (ally.Hp, e0.Hp)); // 列0は戦わない（減っているのは自分のターンの分）
         g.EndTurn(1);
         Assert.False(e0.Frozen); // 相手のユニットは解ける

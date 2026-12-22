@@ -244,20 +244,17 @@ public partial class CardScenarioTests
         Assert.Equal((2, 6), (e.Atk, e.Hp)); // 射撃2（衰弱）と前衛の1
     }
 
-    // 木霊：前衛にいる間、正面のユニットは攻撃できない。【禁呪】
+    // 木霊：【禁呪】【成長:+1/+1】。正面のユニットは、ふつうに攻撃する
     [Fact, Covers(218)]
-    public void Kodama_HoldsFacing()
+    public void Kodama_GrowsAndIsAttacked()
     {
         var g = NewGame();
-        Put(g, 0, Row.Front, 0, Get(218));
-        var e = Put(g, 1, Row.Front, 0, V(3, 5, 5));
-        var o = Put(g, 1, Row.Front, 1, V(3, 5, 5));
-        g.Refresh();
-        Assert.True(e.CantAttack);
-        Assert.False(o.CantAttack);
-        g.Turn = 6;
-        g.Battle(1);
-        Assert.Equal(15, g.Life[0]); // 隣の列の 5 だけが本体に入る
+        var k = Put(g, 0, Row.Front, 0, Get(218)); // 1/3
+        var e = Put(g, 1, Row.Front, 0, V(3, 1, 5));
+        Assert.True(k.Has(Keyword.Untargetable) && !e.CantAttack);
+        g.Battle(0);
+        g.EndTurn(0);
+        Assert.Equal((2, 3), (k.Atk, k.Hp)); // 3 - 1 + 1
     }
 
     // 妖精女王：自分のユニットは自分のターン終了時に +1/+1、相手のユニットは相手のターン終了時に -1/-1

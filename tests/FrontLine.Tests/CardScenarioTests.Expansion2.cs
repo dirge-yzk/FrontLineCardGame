@@ -75,52 +75,7 @@ public partial class CardScenarioTests
         Assert.Null(g.At(1, Row.Rear, 0));
     }
 
-    // 霊薬: 相手のユニットは相手のターン終了時まで攻撃しない（自分のターンの戦闘でも）。2回復、1枚引く。後衛も対象にできる
-    [Fact, Covers(82)]
-    public void Elixir_StopsAttackUntilOpponentsTurnEnd()
-    {
-        var g = NewGame();
-        StackDeck(g, 0, 1);
-        var e = Put(g, 1, Row.Front, 0, V(3, 3, 9));
-        Put(g, 1, Row.Rear, 1, V(1, 1, 2));
-        var mine = Put(g, 0, Row.Front, 0, V(2, 2, 9));
-        g.Life[0] = 10;
-        var s = Hold(g, 0, Get(82));
-        Assert.Equal([Target.Slot(Row.Front, 0), Target.Slot(Row.Rear, 1)], g.Targets(0, s)); // 後衛も対象になる
-        g.Cast(0, s, Target.Slot(Row.Front, 0));
-        Assert.Single(g.Hand[0]);
-        Assert.Equal(12, g.Life[0]);
-        Assert.Equal(1, g.Clone().At(1, Row.Front, 0)!.Held); // AI の読みの複製にも残る
-
-        g.Battle(0);
-        Assert.Equal(9, mine.Hp); // 自分の戦闘でも攻撃されない
-        Assert.Equal(7, e.Hp);
-        g.EndTurn(0);
-        g.Turn = 6;
-        g.Battle(1);
-        Assert.Equal((9, 5), (mine.Hp, e.Hp)); // 相手の戦闘でも攻撃しない。こちらの前衛は攻撃する
-        Assert.Equal(12, g.Life[0]);
-        g.EndTurn(1);
-        Assert.Equal(0, e.Held); // 相手のターン終了時に切れる
-    }
-
-    // 霊薬: 攻撃を止められた前衛も、相手のターンに、正面の【先制攻撃】から攻撃される
-    [Fact, Covers(82)]
-    public void Elixir_HeldUnitIsStillAttacked()
-    {
-        var g = NewGame();
-        var e = Put(g, 1, Row.Front, 0, V(3, 3, 9));
-        var fs = Put(g, 0, Row.Front, 0, Get(17)); // 先斬螂 3/1【先制攻撃】
-        StackDeck(g, 0, 1);
-        Cast(g, 0, 82, Target.Slot(Row.Front, 0));
-        g.EndTurn(0);
-        g.Turn = 6;
-        g.Battle(1);
-        Assert.Equal(6, e.Hp);
-        Assert.Equal(1, fs.Hp);
-    }
-
-    // 霊薬: ライフを2回復（上限なし。初期ライフの20を超えてもよい）。1枚引く。相手のユニットがいなければ対象なしで使える
+    // 霊薬: ライフを3回復（上限なし。初期ライフの20を超えてもよい）。1枚引く
     [Fact, Covers(82)]
     public void Elixir_HealsFaceWithoutCap()
     {
@@ -129,9 +84,9 @@ public partial class CardScenarioTests
         g.Life[0] = 15;
         Assert.Equal([Target.None], g.Targets(0, Get(82)));
         Cast(g, 0, 82, Target.None);
-        Assert.Equal(17, g.Life[0]);
+        Assert.Equal(18, g.Life[0]);
         Cast(g, 0, 82, Target.None);
-        Assert.Equal(19, g.Life[0]);
+        Assert.Equal(21, g.Life[0]);
         Assert.Equal(2, g.Hand[0].Count);
     }
 
@@ -372,32 +327,10 @@ public partial class CardScenarioTests
         var m = Put(g, 0, Row.Rear, 0, Get(100), played: 5);
         var e = Put(g, 1, Row.Front, 0, V(5, 1, 9));
         g.Battle(0);
-        Assert.Equal(5, e.Hp); // 出したターンから撃つ
+        Assert.Equal(6, e.Hp); // 出したターンから撃つ
         g.Kill(new Pos(1, Row.Front, 0));
         g.EndTurn(0);
         Assert.Same(m, g.At(0, Row.Rear, 0));
-    }
-
-    // 魔術師: 自分の戦場にスペルがある間（【設置】も）だけ +2/+0。相手のスペルは数えない。何枚あっても +2。スペルが離れたら戻る
-    [Fact, Covers(100)]
-    public void Arcanist_StrongerWhileOwnSpellOnField()
-    {
-        var g = NewGame();
-        StackDeck(g, 0, 5);
-        var m = Put(g, 0, Row.Rear, 0, Get(100));
-        var e = Put(g, 1, Row.Front, 0, V(5, 1, 20));
-        Cast(g, 1, 101, Target.None); // 相手の修道院
-        Assert.Equal(4, m.Atk);
-        Cast(g, 0, 59, Target.Slot(Row.Front, 0));
-        Assert.Equal(6, m.Atk);
-        Cast(g, 0, 59, Target.Slot(Row.Front, 0));
-        Assert.Equal(6, m.Atk);
-        g.EndTurn(0);
-        g.Turn++;
-        g.EndTurn(1); // 使ったスペルが離れる
-        Assert.Equal(4, m.Atk);
-        Cast(g, 0, 112, Target.None); // 鬨の声【設置】（後衛には効かない）
-        Assert.Equal(6, m.Atk);
     }
 
     // セット：拡張1のカードは Set 2（1つの弾は16枚。基本セットは64枚）。トークンも

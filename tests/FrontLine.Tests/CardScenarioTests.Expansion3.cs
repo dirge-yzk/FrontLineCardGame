@@ -413,7 +413,7 @@ public partial class CardScenarioTests
         g.Turn = 6;
         g.Battle(1);
         Assert.Equal(20, g.Life[0]); // 隣の列の2体は本体を攻撃できない
-        Assert.Equal(7, k.Hp);        // 正面とは戦う
+        Assert.Equal(5, k.Hp);        // 正面とは戦う
     }
 
     // 設置は場に1枚だけ：設置を出すと、自分のも相手のも、場にある設置は墓地へ（上書き）

@@ -60,7 +60,7 @@ public static class CardPool
         Unit(115, "銛投げ", 3, 2, 3, Shooter | Trample, "【射撃】【貫通】"),
         Unit(116, "夜襲者", 4, 3, 4, "プレイ時、相手の設置を墓地に置く。なければ、正面のユニットに2ダメージを与える。", new RaidOnPlay(2)),
         Unit(117, "艦砲", 7, 3, 5, "自分の戦闘フェイズ開始時、同じ列の相手の前衛に5ダメージ、その両隣の相手の前衛と同じ列の相手の後衛に2ダメージを与える。", new Broadside(5, 2)),
-        Unit(118, "大海魔", 7, 6, 9, "前衛にいる間、隣の列の相手の前衛は攻撃できない。", new Tentacles()),
+        Unit(118, "大海魔", 7, 5, 7, "前衛にいる間、隣の列の相手の前衛は攻撃できない。", new Tentacles()),
         Unit(119, "海中の恐怖", 7, 3, 5, "プレイ時、正面のユニットを破壊し、その攻撃力を得る。", new Devour()),
     ]);
 
@@ -112,7 +112,7 @@ public static class CardPool
         SpellCard(167, "一揆", 3, TargetRule.None, "自分のライフが相手より少ないなら、その差と同じダメージを相手に与える。", new Uprising()),
         Unit(168, "吹矢使い", 1, 1, 2, Plague, "【衰弱】プレイ時、正面のユニットを-1/-1する。", new FacingWeakenOnPlay(1, 1)),
         Unit(169, "暴徒", 6, 6, 7, Charge, "【速攻】プレイ時、自分に6ダメージを与える。", new SelfDamageOnPlay(6)),
-        Unit(170, "狂人", 5, 2, 4, Plague | DoubleStrike, "【二段攻撃】【衰弱】"),
+        Unit(170, "狂人", 5, 2, 2, Plague | DoubleStrike, "【二段攻撃】【衰弱】"),
         Unit(172, "黒死", 7, 20, 20, FirstStrike | Plague, "【先制攻撃】【衰弱】自分のライフ1点につき、-1/-1する。", new ShrinkPerOwnLife()),
     ]);
 
@@ -170,7 +170,7 @@ public static class CardPool
         Unit(213, "吸血蛭", 2, 1, 2, "自分のターン終了時、正面にユニットがいれば、それを-1/-2し、+1/+2する。", new Leech(1, 2)),
         Unit(216, "仔熊", 3, 2, 2, None, "【成長:+2/+2】", new GrowthAbility(2, 2)),
         Unit(217, "森の狩人", 3, 2, 2, Shooter | Plague, "【射撃】【衰弱】"),
-        Unit(218, "木霊", 3, 1, 3, Untargetable, "【禁呪】【成長:+1/+1】前衛にいる間、正面のユニットは攻撃できない。", new GrowthAbility(1, 1), new HoldFacing()),
+        Unit(218, "木霊", 3, 1, 3, Untargetable, "【禁呪】【成長:+1/+1】", new GrowthAbility(1, 1)),
         Unit(219, "妖精女王", 8, 3, 8, Untargetable | Shooter, "【禁呪】【射撃】自分のユニットすべては【成長:+1/+1】を、相手のユニットすべては【成長:-1/-1】を持つ。", new FairyQueen(1)),
     ]);
     private static IReadOnlyList<Card>? _ex7;
@@ -182,12 +182,12 @@ public static class CardPool
         SpellCard(78, "大爆発", 4, TargetRule.EnemyUnitOrFace, "対象の相手のユニット1体か相手に4ダメージを与える。戦場の他のスペル1枚につき、さらに1ダメージを与える。", new DamagePerSpell(4, 1)),
         SpellCard(79, "火だるま", 0, TargetRule.OwnUnit, "対象の自分のユニット1体を破壊し、その耐久力と同じダメージを相手に与える。", new Immolate()),
         SpellCard(80, "腐食液", 5, TargetRule.EnemyUnit, "対象の相手のユニット1体を-4/-4する。", new WeakenTarget(4, 4)),
-        SpellCard(82, "霊薬", 2, TargetRule.EnemyUnitOrNone, "対象の相手のユニット1体は攻撃できない。自分のライフを2回復する。カードを1枚引く。", new HoldTarget(), new HealOwnFace(2), new Draw(1)),
+        SpellCard(82, "霊薬", 2, TargetRule.None, "自分のライフを3回復する。カードを1枚引く。", new HealOwnFace(3), new Draw(1)),
         SpellCard(84, "吸魂", 3, TargetRule.EnemyUnit, "対象の相手のユニット1体に3ダメージを与える。自分のライフを2回復する。", new DamageTarget(3), new HealOwnFace(2)),
         // 陰謀
         Unit(86, "密使", 2, 2, 3, "破壊時、カードを1枚引く。", new DrawOnDeath(1)),
         Unit(87, "奸臣", 2, 2, 4, "自分の他のユニットが破壊されるたび、+1/+1する。", new Schemer(1)),
-        Unit(88, "死士", 3, 3, 1, Poison, "【道連れ】"),
+        Unit(88, "死士", 4, 3, 1, Poison, "【道連れ】"),
         Unit(89, "落武者", 6, 4, 5, Retreat, "【撤退】"),
         Unit(90, "暗殺者", 5, 3, 3, Poison | FirstStrike, "【先制攻撃】【道連れ】"),
         Unit(92, "黒幕", 5, 3, 6, "自分の他のユニットが破壊されるたび、相手に2ダメージを与える。", new Mastermind(2)),
@@ -196,7 +196,7 @@ public static class CardPool
         SpellCard(95, "毒塗り", 1, TargetRule.OwnUnit, "対象の自分のユニット1体に【道連れ】を与える。", new GrantKeywordTarget(Poison)),
         SpellCard(97, "緊急招集", 5, TargetRule.OwnEmptyFront, "自分の空いている前衛1か所に、4/5【先制攻撃】の用心棒を出す。", new SummonToken(Bodyguard)),
         // テーマなし
-        Unit(100, "魔術師", 5, 4, 5, Shooter, "【射撃】前進しない。自分の戦場にスペルがある間、+2/+0する。", new Arcanist(), new WhileOwnSpellOnField(2)),
+        Unit(100, "魔術師", 6, 3, 2, Shooter, "【射撃】前進しない。", new Arcanist()),
     ]);
 
     // ---------------- 拡張7「灼熱と氷結」（docs/expansion-08.md。16枚） ----------------
@@ -207,7 +207,7 @@ public static class CardPool
         // 氷
         SpellCard(223, "雪女の息吹", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体に【凍結】を付与する。カードを1枚引く。", new FreezeTarget(), new Draw(1)),
         Unit(225, "雪女", 5, 2, 3, "プレイ時、他のユニットすべてに【凍結】を付与し、付与した1体につき、+1/+1する。", new FreezeOthersOnPlay(1)),
-        Unit(230, "氷雪竜", 7, 5, 6, Charge, "【速攻】相手のターン開始時、他の列の相手のユニットすべてに【凍結】を付与する。", new FreezeOtherColumns()),
+        Unit(230, "氷雪竜", 6, 4, 4, Charge, "【速攻】相手のターン開始時、隣の列の相手の前衛に【凍結】を付与する。", new FreezeAdjacentFronts()),
         SpellCard(243, "薄氷", 6, TargetRule.None, "耐久力が最も高いユニットすべてを破壊し、破壊した自分のユニット1体につき、カードを1枚引く。", new DestroyHighestHpAndDraw()),
         SpellCard(248, "滑降風", 3, TargetRule.None, "後衛が空いている列の前衛すべてを、同じ列の後衛に移動させる。移動させた自分のユニット1体につき、カードを1枚引く。", new PushAllToRear(1)),
         Unit(249, "滑走嘴", 3, 3, 3, "前進時、+2/+0し、【貫通】を得る。", new GrowOnAdvance(2, 0), new KeywordOnAdvance(Trample)),
@@ -248,7 +248,7 @@ public static class CardPool
         Unit(14, "斥候", 2, 1, 2, Retreat, "【撤退】"),
         // 2コスト
         Unit(15, "刺客", 2, 2, 2, Charge, "【速攻】"),
-        Unit(16, "毒蛇", 2, 1, 1, Poison, "【道連れ】"),
+        Unit(16, "毒蛇", 3, 1, 1, Poison, "【道連れ】"),
         Unit(17, "先斬螂", 2, 3, 1, FirstStrike, "【先制攻撃】"),
         Unit(18, "突進猪", 2, 1, 3, "自分の戦闘フェイズの間、+4/+0する。", new Assault(4)),
         Unit(19, "爆裂茸", 3, 3, 3, "破壊時、正面のユニットと相手に1ダメージを与える。", new DeathBlow(1), new DeathFace(1)),

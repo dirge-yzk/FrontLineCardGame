@@ -3,6 +3,23 @@ using FrontLine.Core.Engine;
 namespace FrontLine.Core.Cards;
 
 /// <summary>
+/// 戦闘で同時に破壊されたユニットの「破壊時」を起こす順番。全員を戦場から取り除いた後、段ごとに全員の分をまとめて起こすので、列やプレイヤーの順番で結果が変わらない
+/// </summary>
+public enum DeathStep
+{
+    /// <summary>プレイヤーへの効果（引く・回復・本体へのダメージ）</summary>
+    Player,
+    /// <summary>残っているユニットへのダメージ（爆裂茸・死爆蟲）</summary>
+    Damage,
+    /// <summary>破壊された場所に出る（錬成卵・脱皮獣・双螺旋）</summary>
+    SamePlace,
+    /// <summary>隣の列に出る（母蜘蛛）</summary>
+    Beside,
+    /// <summary>相手の側に出る（復活の棺）</summary>
+    Across,
+}
+
+/// <summary>
 /// ユニットの能力。ゲームの決まった時点で呼ばれるフックを、必要なものだけ上書きする。
 /// 戦闘そのものにかかわる能力（先制攻撃、貫通など）は <see cref="Keyword"/> で表す。
 /// フックが呼ばれる順番（盤面の走査順）は <see cref="Game"/> の先頭のコメントを参照。
@@ -67,8 +84,8 @@ public abstract class Ability
 
     /// <summary>ターン開始時（両者のターンで呼ばれる。active は手番プレイヤー。手番の側のユニットが先）。マナを決めた後、カードを引く前。【凍結】の間は呼ばれない。氷雪竜・魔力の泉</summary>
     public virtual void OnTurnStart(Game g, Unit self, Pos pos, int active) { }
-    /// <summary>戦闘時：この戦闘でユニットを攻撃する時（両者のターンで）、ダメージを与え合う前に1回。enemy は攻撃対象。頂点捕食者・英雄</summary>
-    public virtual void OnFight(Game g, Unit self, Unit enemy) { }
+    /// <summary>戦闘時：ユニットを攻撃する時（両者のターンで）、そのラウンドのダメージを与え合う前。enemy は攻撃対象で、atk と hp は、どのユニットの戦闘時の効果も起きる前の、その攻撃力と耐久力（処理の順番で結果が変わらないように、相手の値はこれを見る）。頂点捕食者・英雄</summary>
+    public virtual void OnFight(Game g, Unit self, Unit enemy, int atk, int hp) { }
     /// <summary>戦闘でユニットを破壊した時（自分が生き残っている場合だけ。相手1体につき1回）</summary>
     public virtual void OnCombatKill(Game g, Unit self, Unit victim) { }
 
@@ -90,11 +107,17 @@ public abstract class Ability
     /// <summary>破壊された時（場から取り除き、墓地・手札へ送った後）。pos は破壊されたときの場所</summary>
     public virtual void OnDeath(Game g, Unit self, Pos pos) { }
 
+    /// <summary>戦闘で同時に破壊されたとき、<see cref="OnDeath"/> を起こす順番（<see cref="DeathStep"/>）</summary>
+    public virtual DeathStep DeathStep => DeathStep.Player;
+
     /// <summary>同じ側の他のユニットが破壊された時（破壊されたユニットの OnDeath の後）。このユニットの耐久が0以下（破壊待ち）なら呼ばれない。奸臣・黒幕</summary>
     public virtual void OnAllyDeath(Game g, Unit self, Pos pos, Unit victim) { }
 
     /// <summary>戦闘で攻撃した後（両者のターンで。戦闘のダメージをすべて与え、片付けた後。生き残っている場合だけ）。pos は今いる場所。玉乗り・妖刀</summary>
     public virtual void OnAfterAttack(Game g, Unit self, Pos pos) { }
+
+    /// <summary>同じ戦闘で複数の「攻撃後」が起きるときの順番（小さいほうが先。同じなら、列0から遠いユニットが先）</summary>
+    public virtual int AfterAttackStep => 0;
 
     /// <summary>後衛から前進しない。魔術師</summary>
     public virtual bool NoAdvance => false;
