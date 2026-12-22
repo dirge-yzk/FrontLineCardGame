@@ -72,6 +72,7 @@ public sealed class Card
     /// <summary>後衛から前進しない（魔術師）</summary>
     public bool NoAdvance { get; }
     internal readonly bool HasAfterAttack;
+    internal readonly bool HasOwnTurnStart;
     /// <summary>正面を飛び越えて後衛を攻撃する（軽業師）</summary>
     public bool Vaults { get; }
     /// <summary>ユニットと戦う時、相手の耐久力と同じ攻撃力で戦う（頂点捕食者）</summary>
@@ -110,6 +111,7 @@ public sealed class Card
         HasAllyDeath = abilities.Any(a => a.Overrides(nameof(Ability.OnAllyDeath)));
         NoAdvance = abilities.Any(a => a.NoAdvance);
         HasAfterAttack = abilities.Any(a => a.Overrides(nameof(Ability.OnAfterAttack)));
+        HasOwnTurnStart = abilities.Any(a => a.Overrides(nameof(Ability.OnOwnTurnStart)));
         Vaults = abilities.Any(a => a.Vaults);
         MatchesHp = abilities.Any(a => a.MatchesHp);
         DefersDeath = abilities.Any(a => a.DefersDeath);

@@ -65,6 +65,9 @@ public abstract class Ability
     /// <summary>後衛から前衛へ前進した時</summary>
     public virtual void OnAdvance(Game g, Unit self) { }
 
+    /// <summary>自分のターン開始時（魔力の泉などが割れた後、カードを引く前）。【凍結】の間は呼ばれない。氷牢</summary>
+    public virtual void OnOwnTurnStart(Game g, Unit self) { }
+
     // ---------- 戦闘と破壊 ----------
 
     /// <summary>戦闘でユニットを破壊した時（自分が生き残っている場合だけ。相手1体につき1回）</summary>

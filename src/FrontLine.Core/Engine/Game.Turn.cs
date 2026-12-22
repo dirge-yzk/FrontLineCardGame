@@ -41,6 +41,12 @@ public sealed partial class Game
         foreach (var (pos, u) in bursting)
             if (At(pos) == u) Kill(pos);
         if (bursting.Count > 0) Refresh(); // 孤高の騎士などの「他のユニットがいない間」を割れた後の盤面で計算し直す
+        // 自分のターン開始時の効果（氷牢）
+        var starting = UnitsOf(p).Where(x => x.Unit.Acting.HasOwnTurnStart).ToList();
+        foreach (var (_, u) in starting)
+            foreach (var ab in u.Acting._abilities)
+                ab.OnOwnTurnStart(this, u);
+        if (starting.Count > 0) Refresh();
         ResolveCounters();
         for (int i = 0; i < draws && !DeckedOut[p]; i++)
             DrawCard(p);

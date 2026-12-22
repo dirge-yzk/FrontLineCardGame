@@ -51,6 +51,7 @@ public class CardPoolTests
                 "成長" => $"{c.Growth.Atk:+0;-0;+0}/{c.Growth.Hp:+0;-0;+0}" == n,
                 "燃焼" => c.Abilities.OfType<Burn>().Sum(x => x.Count) + (c.Spell?.Effects.OfType<FrontLine.Core.Cards.Effects.BurnDeck>().Sum(x => x.Count) ?? 0) is var burn && burn.ToString() == n,
                 "維持コスト" => c.Abilities.Any(x => x is Upkeep),
+                "凍結" => c.Abilities.Any(x => x is FrozenOnPlay),
                 _ => KeywordHelp.All.FirstOrDefault(k => k.Name == name).Flag is var f && f != Keyword.None && c.Has(f),
             };
         }

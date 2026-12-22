@@ -390,9 +390,49 @@ public partial class CardScenarioTests
         PlayUnit(g, 0, 249, Row.Front, 1);
         g.EndTurn(0);
         var u = g.At(0, Row.Front, 0)!;
-        Assert.Equal((5, 4, true), (u.Atk, u.Hp, u.Has(Keyword.Trample)));
+        Assert.Equal((5, 3, true), (u.Atk, u.Hp, u.Has(Keyword.Trample)));
         var f = g.At(0, Row.Front, 1)!;
-        Assert.Equal((3, 4, false), (f.Atk, f.Hp, f.Has(Keyword.Trample)));
+        Assert.Equal((3, 3, false), (f.Atk, f.Hp, f.Has(Keyword.Trample)));
+    }
+
+    // 氷牢: 出したターンは凍結。相手のターンは解けて【挑発】の壁。自分のターン開始時、耐久力が5以上ならまた凍結し、4以下なら代わりに +5/+0（毎ターン重なる）
+    [Fact, Covers(250)]
+    public void IcePrison_RefreezesUntilHurtThenRages()
+    {
+        var g = NewGame();
+        StackDeck(g, 0, 9);
+        StackDeck(g, 1, 9);
+        var e = Put(g, 1, Row.Front, 0, V(3, 1, 9));
+        PlayUnit(g, 0, 250, Row.Front, 0);
+        var u = g.At(0, Row.Front, 0)!;
+        Assert.True(u.Frozen);
+        Assert.False(u.Has(Keyword.Taunt));
+        g.Battle(0);
+        Assert.Equal((5, 9), (u.Hp, e.Hp));
+        g.EndTurn(0);
+        Assert.False(u.Frozen);
+        Assert.True(u.Has(Keyword.Taunt));
+
+        g.StartTurn(); // 相手のターン開始時には働かない
+        Assert.False(u.Frozen);
+        g.EndTurn(1);
+        g.StartTurn();
+        Assert.True(u.Frozen); // 無傷なので、また凍結
+        Assert.Equal(0, u.Atk);
+        g.EndTurn(0);
+
+        g.StartTurn();
+        g.Battle(1);
+        Assert.Equal(4, u.Hp);
+        g.EndTurn(1);
+        g.StartTurn();
+        Assert.False(u.Frozen);
+        Assert.Equal((5, 4), (u.Atk, u.Hp));
+        g.EndTurn(0);
+        g.StartTurn();
+        g.EndTurn(1);
+        g.StartTurn();
+        Assert.Equal((10, 4), (u.Atk, u.Hp));
     }
 
     // 花火鼠: 攻撃後、破壊される。相手のターンの反撃では破壊されず、出したターンに正面が空いていれば攻撃しないので残る。次のターンに相手を攻撃して破壊される

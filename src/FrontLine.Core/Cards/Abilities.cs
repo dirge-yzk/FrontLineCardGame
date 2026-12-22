@@ -205,6 +205,26 @@ public sealed class ChargeOnAdvance(int atk) : Ability
     public override void OnAdvance(Game g, Unit self) => g.GrowUnit(self, atk, 0);
 }
 
+/// <summary>【凍結】を持って場に出る（プレイした時、自分を凍結する。自分のターン終了時に解ける）。氷牢</summary>
+public sealed class FrozenOnPlay : Ability
+{
+    public override void OnPlay(Game g, Unit self, Pos pos)
+    {
+        g.Freeze(self);
+        g.Refresh();
+    }
+}
+
+/// <summary>自分のターン開始時、自分を凍結する。今の耐久力が limit 以下なら、代わりにずっと +N/+0（毎ターン重なる）。氷牢</summary>
+public sealed class RefreezeOrRage(int limit, int atk) : Ability
+{
+    public override void OnOwnTurnStart(Game g, Unit self)
+    {
+        if (self.Hp <= limit) g.GrowUnit(self, atk, 0);
+        else g.Freeze(self);
+    }
+}
+
 /// <summary>前進時、キーワード能力を得る。滑走嘴</summary>
 public sealed class KeywordOnAdvance(Keyword keyword) : Ability
 {
