@@ -13,7 +13,7 @@ namespace FrontLine.Core.Ai;
 /// 引く効果を試すと、実際に引くカードが見えてしまう。ただし評価は手札の枚数しか見ないので、今は判断に影響しない
 /// （相手の手札を読む・次のターンを読むようにするときは、見えない情報を混ぜ直す必要がある）。
 /// </summary>
-public sealed class SearchAi : IPlayerAi
+public sealed partial class SearchAi : IPlayerAi
 {
     /// <summary>手札1枚の価値</summary>
     public const double CardValue = 1.2;
@@ -32,6 +32,7 @@ public sealed class SearchAi : IPlayerAi
 
     public void Play(Game g, int p, int mana)
     {
+        if (W.Rollouts > 0) { PlayRollout(g, p, mana); return; }
         while (!g.IsOver)
         {
             double baseScore = Evaluate(g.Clone(), p, W);
@@ -360,8 +361,18 @@ public sealed class RandomAi : IPlayerAi
 public sealed record AiWeights
 {
     public static readonly AiWeights Default = new();
-    /// <summary>ゲームの対戦相手（NPC）の AI。測定用の AI に、勝ち切り・負け筋の読み（案1）を足したもの。ai-duel で今の AI に 52.5%</summary>
-    public static readonly AiWeights Npc = Default with { Lethal = true };
+    /// <summary>
+    /// 「標準」：人が対戦する相手（NPC）の AI。測定用の AI に、勝ち切り・負け筋の読み（案1）と、
+    /// 数ターン先までの仮想の続きを打たせる読み（SearchAi.Rollout.cs）を足したもの
+    /// </summary>
+    public static readonly AiWeights Npc = Default with { Lethal = true, Rollouts = 600, RolloutTurns = 3, RolloutWork = 1_000_000, RolloutParallel = true };
+    /// <summary>
+    /// 「強い」：調整用の AI（対戦の相手にも選べる）。標準より先のターンまで読む。
+    /// 測定用の AI（Default）の千倍ほど計算するので、何十万試合も回す測定（card-value など）には向かない
+    /// </summary>
+    public static readonly AiWeights Strong = Npc with { RolloutTurns = 9, RolloutWork = 3_000_000 };
+    /// <summary>対戦相手の強さの一覧（弱い順。画面で選ぶ用。new SearchAi { W = 選んだもの.Weights } で使う）</summary>
+    public static readonly IReadOnlyList<(string Name, AiWeights Weights)> Levels = [("標準", Npc), ("強い", Strong)];
     /// <summary>ユニットの攻撃力1の値</summary>
     public double Atk { get; init; } = 1.0;
     /// <summary>ユニットの耐久1の値</summary>
@@ -384,4 +395,18 @@ public sealed record AiWeights
     public int LethalDepth { get; init; } = 3;
     /// <summary>案2：除去スペルを出すときに引く、手札に残しておく価値（コスト1あたり。0 なら使わない）</summary>
     public double RemovalHold { get; init; }
+    /// <summary>仮想の続きを打たせる読み（SearchAi.Rollout.cs）で、1回の判断に使う試しの数。0 なら使わない</summary>
+    public int Rollouts { get; init; }
+    /// <summary>続きの読みで試す候補の数（ほかに「やめる」と、漏れたカードごとの一番よい出し方）</summary>
+    public int RolloutWidth { get; init; } = 8;
+    /// <summary>続きの読みで、この手番の後に進めるターン数（両者の合計。奇数なら相手のターンの終わりで評価する）</summary>
+    public int RolloutTurns { get; init; } = 3;
+    /// <summary>続きの読みで、盤面の評価を勝つ見込みに直すときの広さ（大きいほどなだらか）</summary>
+    public double RolloutScale { get; init; } = 10;
+    /// <summary>続きの読みで、一番よい候補との差が誤差のこの倍を超えたら、その候補を試すのをやめる</summary>
+    public double RolloutCut { get; init; } = 2.5;
+    /// <summary>続きの読みで、1手番に使う計算の量の上限（考える時間の最悪を抑える。1回の判断には、残りの半分までを使う）</summary>
+    public long RolloutWork { get; init; } = long.MaxValue;
+    /// <summary>続きの読みを並列に行う（対戦の画面用。結果は並列でないときと同じ。測定では試合のほうを並列にするので使わない）</summary>
+    public bool RolloutParallel { get; init; }
 }

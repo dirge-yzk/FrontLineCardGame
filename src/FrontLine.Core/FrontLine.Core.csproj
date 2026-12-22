@@ -6,6 +6,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <LangVersion>12</LangVersion>
+    <!-- Godot のエディターからの実行は Debug になる。NPC の読みは計算が多く、最適化なしだと約4倍遅いので、Debug でも最適化する -->
+    <Optimize>true</Optimize>
   </PropertyGroup>
 
   <ItemGroup>
