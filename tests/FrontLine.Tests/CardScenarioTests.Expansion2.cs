@@ -410,7 +410,7 @@ public partial class CardScenarioTests
         Assert.All(CardPool.Expansion3, c => Assert.Equal(3, c.Set));
         Assert.Equal(16, CardPool.Expansion4.Count);
         Assert.All(CardPool.Expansion4, c => Assert.Equal(4, c.Set));
-        Assert.Equal(15, CardPool.Expansion5.Count); // 事前準備（196）を欠番にしたので、拡張4は15枚（枠は空き）
+        Assert.Equal(16, CardPool.Expansion5.Count);
         Assert.All(CardPool.Expansion5, c => Assert.Equal(5, c.Set));
         Assert.All(CardPool.Expansion5, c => Assert.Contains(c, CardPool.All));
         Assert.Contains(CardPool.Hound, CardPool.Tokens);

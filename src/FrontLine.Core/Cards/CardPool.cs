@@ -28,7 +28,7 @@ public static class CardPool
     public static readonly Card Bodyguard = Token(77, "用心棒", 4, 5, FirstStrike, "【先制攻撃】").InSet(2);
 
     // 拡張3のトークン（猟犬・羊）は後ろで定義するので、初めて使うときに作る
-    public static IReadOnlyList<Card> Tokens => _tokens ??= [Husk, EggBeast, ArcherToken, Bodyguard, Hound, Sheep, MirrorImage, Part, Spiral, Spiderling];
+    public static IReadOnlyList<Card> Tokens => _tokens ??= [Husk, EggBeast, ArcherToken, Bodyguard, Hound, Sheep, MirrorImage, Part, Spiral, Spiderling, FireOx];
     private static IReadOnlyList<Card>? _tokens;
 
     /// <summary>セットの呼び方（1 = 基本1、2〜8 = 拡張1〜7）。内部の番号 <see cref="Card.Set"/> とは1つずれる</summary>
@@ -103,6 +103,7 @@ public static class CardPool
         Unit(156, "民兵", 4, 5, 5, "次の自分のターン開始時のマナを-2する。", new NextTurnManaOnPlay(-2)),
         Unit(158, "大商人", 6, 3, 5, "プレイ時、手札が4枚になるまでカードを引く。", new DrawUpToOnPlay(4)),
         Unit(159, "傭兵団", 5, 6, 6, "【維持コスト:3】", new Upkeep(3)),
+        SpellCard(242, "没落", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体のプラスの修正をすべてマイナスにする。カードを1枚引く。", new InvertBuffs(), new Draw(1)),
         // 貧民街
         Unit(160, "溝鼠", 1, 2, 3, Plague, "【衰弱】"),
         SpellCard(161, "汚染水", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体を-3/-0する。", new WeakenTarget(3, 0)),
@@ -198,13 +199,16 @@ public static class CardPool
         Unit(100, "魔術師", 5, 4, 5, Shooter, "【射撃】前進しない。自分の戦場にスペルがある間、+2/+0する。", new Arcanist(), new WhileOwnSpellOnField(2)),
     ]);
 
-    // ---------------- 拡張7「氷と炎（仮）」（docs/expansion-08.md。16枚のうち仮確定の9枚） ----------------
+    // ---------------- 拡張7「氷と炎（仮）」（docs/expansion-08.md。16枚のうち仮確定の9枚と、測定中の3枚） ----------------
+    public static readonly Card FireOx = Token(246, "火牛", 3, 1, Charge, "【速攻】").InSet(8);
+
     public static IReadOnlyList<Card> Expansion8 { get; } = InSet(8,
     [
         // 氷
         SpellCard(223, "雪女の息吹", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体に【凍結】を付与する。カードを1枚引く。", new FreezeTarget(), new Draw(1)),
         Unit(225, "雪女", 5, 2, 3, "プレイ時、他のユニットすべてに【凍結】を付与し、付与した1体につき、+1/+1する。", new FreezeOthersOnPlay(1)),
         Unit(230, "氷雪竜", 7, 5, 6, Charge, "【速攻】相手のプレイフェイズ終了時、他の列の相手のユニットすべてに【凍結】を付与する。", new FreezeOtherColumns()),
+        SpellCard(243, "薄氷", 5, TargetRule.None, "攻撃力が最も高いユニットすべてを破壊する。カードを1枚引く。", new DestroyHighestAtk(), new Draw(1)),
         // 炎
         Unit(231, "炎の踊り子", 2, 3, 3, Taunt, "【燃焼:6】【挑発】プレイ時、相手のユニットすべてに2ダメージを与える。山札が6枚以下なら、相手に4ダメージを与える。", new Burn(6), new ScorchEnemies(2), new FaceDamageIfThinDeck(4, 6)),
         SpellCard(232, "焔の矢", 3, TargetRule.EnemyUnit, "【燃焼:6】対象の相手のユニット1体に4ダメージを与える。山札が6枚以下なら、相手にも4ダメージを与える。", new BurnDeck(6), new FlameArrow(4, 6)),
@@ -212,6 +216,8 @@ public static class CardPool
         SpellCard(239, "破砕", 6, TargetRule.None, "相手の【設置】と、【キーワード能力】を持つ相手のユニットすべてを破壊する。", new Shatter()),
         SpellCard(240, "獄炎", 2, TargetRule.EnemyUnit, "【燃焼:3】対象の相手のユニット1体に3ダメージを与える。【キーワード能力】を持つなら、さらに2ダメージを与える。", new BurnDeck(3), new DamageTargetKeywordBonus(3, 2)),
         SpellCard(241, "火山流", 2, TargetRule.None, "【設置】相手のプレイするカードはすべて【燃焼:1】を得る。", new Volcano(1)),
+        SpellCard(244, "火祭り", 3, TargetRule.None, "【燃焼:6】自分のユニットすべてを+2/+2する。", new BurnDeck(6), new GrowOwnUnits(2)),
+        SpellCard(245, "火牛の計", 5, TargetRule.None, "中央とその両隣の空いている前衛に、3/1【速攻】の火牛を1体ずつ出す。", new SummonCenterThree(FireOx)),
     ]);
 
     private static IReadOnlyList<Card> InSet(int set, Card[] cards)

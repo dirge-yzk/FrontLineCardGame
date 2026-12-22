@@ -563,3 +563,55 @@ public sealed class DamageTargetKeywordBonus(int damage, int extra) : SpellEffec
         g.Refresh();
     }
 }
+
+/// <summary>対象の相手のユニットの、今付いているプラスの修正（攻撃力と耐久力を別々に、合計で見る。常在効果の分も）を、同じ大きさのマイナスにする。
+/// 常在効果の分も、その場で数えて永続の修正で引く。後で常在効果がなくなれば、その分さらに下がる。没落</summary>
+public sealed class InvertBuffs : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        var u = g.At(1 - p, t.Row, t.Col)!;
+        int atk = Math.Max(0, u.Atk - u.Card.Atk), hp = Math.Max(0, u.MaxHp - u.Card.Hp);
+        if (atk > 0 || hp > 0) g.Weaken(u, atk * 2, hp * 2);
+        g.Refresh();
+    }
+}
+
+/// <summary>攻撃力が最も高いユニット（両者。同じ値ならすべて）を同時に破壊する。【禁呪】も最も高い値には数えるが、破壊されない。薄氷</summary>
+public sealed class DestroyHighestAtk : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        var all = g.AllUnits().ToList();
+        if (all.Count == 0) return;
+        int max = all.Max(x => x.Unit.Atk);
+        var doomed = all.Where(x => x.Unit.Atk == max && !x.Unit.Has(Keyword.Untargetable)).ToList();
+        foreach (var (_, u) in doomed) u.Doomed = true;
+        foreach (var (pos, u) in doomed)
+            if (g.At(pos) == u) g.Kill(pos);
+        g.Refresh();
+    }
+}
+
+/// <summary>自分のユニットすべてをずっと +N/+N する（【禁呪】には効かない）。火祭り</summary>
+public sealed class GrowOwnUnits(int amount) : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        foreach (var (_, u) in g.UnitsOf(p).ToList())
+            if (!u.Has(Keyword.Untargetable)) g.GrowUnit(u, amount);
+        g.Refresh();
+    }
+}
+
+/// <summary>中央とその両隣の、空いている自分の前衛にトークンを1体ずつ出す。火牛の計</summary>
+public sealed class SummonCenterThree(Card token) : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        g.Summon(p, Row.Front, 0, token);
+        foreach (int c in g.Neighbors(0))
+            g.Summon(p, Row.Front, c, token);
+        g.Refresh();
+    }
+}

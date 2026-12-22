@@ -302,4 +302,93 @@ public partial class CardScenarioTests
         PlayUnit(g, 1, 4, Row.Rear, 1); // 火山流が離れた後は得ない
         Assert.False(g.At(1, Row.Rear, 1)!.HasKeywordAbility);
     }
+
+    // 薄氷: 攻撃力が最も高いユニットを、敵味方とも、同じ値ならまとめて破壊し、1枚引く。【禁呪】は破壊されない
+    [Fact, Covers(243)]
+    public void ThinIce_DestroysHighestAtkOnBothSides()
+    {
+        var g = NewGame();
+        StackDeck(g, 0, 3);
+        Put(g, 0, Row.Front, 0, V(3, 5, 2));
+        Put(g, 1, Row.Rear, 1, V(3, 5, 9));
+        var low = Put(g, 1, Row.Front, 0, V(3, 4, 9));
+        Cast(g, 0, 243, Target.None);
+        Assert.Equal([low], g.AllUnits().Select(x => x.Unit));
+        Assert.Single(g.Hand[0]);
+        var giant = Put(g, 1, Row.Front, 1, Get(52)); // 呪禁巨像 4/8【禁呪】
+        Cast(g, 0, 243, Target.None);
+        Assert.Equal([giant], g.AllUnits().Select(x => x.Unit));
+        Cast(g, 0, 243, Target.None);
+        Assert.Equal(1, g.CountUnits(1));
+    }
+
+    // 火祭り: 【燃焼:6】。自分のユニットすべてを永続で +2/+2。【禁呪】と相手には効かない
+    [Fact, Covers(244)]
+    public void FireFestival_BurnsAndGrowsOwnUnits()
+    {
+        var g = NewGame();
+        StackDeck(g, 0, 10);
+        var a = Put(g, 0, Row.Front, 0, V(3, 3, 4));
+        var b = Put(g, 0, Row.Rear, 1, V(1, 1, 2));
+        var giant = Put(g, 0, Row.Front, 1, Get(52));
+        var e = Put(g, 1, Row.Front, 0, V(3, 3, 4));
+        Cast(g, 0, 244, Target.None);
+        Assert.Equal(4, g.Deck[0].Count);
+        Assert.Equal((5, 6, 3, 4), (a.Atk, a.Hp, b.Atk, b.Hp));
+        Assert.Equal((4, 8, 3, 4), (giant.Atk, giant.Hp, e.Atk, e.Hp));
+    }
+
+    // 火牛の計: 中央とその両隣の空いている前衛に 3/1【速攻】。埋まっている所には出ない。出したターンに相手を攻撃できる
+    [Fact, Covers(245)]
+    public void FireOxen_FillCenterThreeAndCharge()
+    {
+        var g = NewGame();
+        Cast(g, 0, 245, Target.None);
+        Assert.Equal(3, g.CountUnits(0));
+        g.Battle(0);
+        Assert.Equal(20 - 9, g.Life[1]);
+
+        g = NewGame();
+        var mine = Put(g, 0, Row.Front, 0, V(3, 0, 9));
+        Cast(g, 0, 245, Target.None);
+        Assert.Same(mine, g.At(0, Row.Front, 0));
+        Assert.Same(CardPool.FireOx, g.At(0, Row.Front, 1)!.Card);
+        Assert.Same(CardPool.FireOx, g.At(0, Row.Front, -1)!.Card);
+        Assert.Equal(3, g.CountUnits(0));
+    }
+
+    // 没落: プラスの修正の合計（常在効果の分も）を同じ大きさのマイナスにし、1枚引く。マイナスの修正はそのまま
+    [Fact, Covers(242)]
+    public void Downfall_InvertsBuffs()
+    {
+        var g = NewGame();
+        StackDeck(g, 0, 9);
+        var big = Put(g, 1, Row.Front, 0, V(4, 4, 4));
+        g.GrowUnit(big, 3);
+        Cast(g, 0, 242, Target.Slot(Row.Front, 0));
+        Assert.Equal((1, 1, 1), (big.Atk, big.Hp, big.MaxHp));
+        Assert.Single(g.Hand[0]);
+
+        var small = Put(g, 1, Row.Front, 1, V(2, 2, 2));
+        g.GrowUnit(small, 3);
+        Cast(g, 0, 242, Target.Slot(Row.Front, 1));
+        Assert.Null(g.At(1, Row.Front, 1));
+
+        Cast(g, 0, 242, Target.Slot(Row.Front, 0)); // -3/-3 のユニットには何もしない
+        Assert.Equal((1, 1), (big.Atk, big.Hp));
+    }
+
+    // 没落: 将軍（+0/+2）と鬨の声（+1/+0）の分もマイナスにする
+    [Fact, Covers(242)]
+    public void Downfall_IncludesAuras()
+    {
+        var g = NewGame();
+        StackDeck(g, 0, 3);
+        var u = Put(g, 1, Row.Front, 0, V(4, 4, 6));
+        Put(g, 1, Row.Rear, 1, Get(48));
+        Cast(g, 1, 112, Target.None);
+        Assert.Equal((5, 8), (u.Atk, u.Hp));
+        Cast(g, 0, 242, Target.Slot(Row.Front, 0));
+        Assert.Equal((3, 4), (u.Atk, u.Hp));
+    }
 }
