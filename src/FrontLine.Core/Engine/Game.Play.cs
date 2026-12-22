@@ -36,7 +36,7 @@ public sealed partial class Game
         return d;
     }
 
-    /// <summary>このターンのマナを増やす（金貨袋）</summary>
+    /// <summary>このターンのマナを増やす（マナチャージ）</summary>
     public void GainMana(int p, int amount)
     {
         ManaGain[p] += amount;
@@ -83,6 +83,8 @@ public sealed partial class Game
         var res = new List<Target>();
         switch (card.Spell!.Target)
         {
+            case TargetRule.Unplayable:
+                break;
             case TargetRule.None:
                 res.Add(Target.None);
                 break;

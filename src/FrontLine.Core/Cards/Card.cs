@@ -109,11 +109,15 @@ public sealed class Card
         DefendAtkBonus = abilities.Sum(a => a.DefendAtkBonus);
         DiscardOnPlay = abilities.OfType<Abilities.DiscardOnPlay>().Sum(a => a.Count);
         Armor = abilities.Sum(a => a.Armor);
+        ChargeMana = abilities.Length == 0 ? 1 : abilities.Max(a => a.ChargeMana);
         Growth = abilities.Aggregate(default(Engine.Growth), (s, a) => s + a.Growth);
     }
 
     /// <summary>能力のないカード（【凍結】のユニットが、代わりに見せるもの）</summary>
     internal static readonly Card Inert = Vanilla(0, 0, 0);
+
+    /// <summary>マナチャージに使った時に増えるマナ（ふつうは1、金貨袋は2）</summary>
+    public int ChargeMana { get; }
 
     /// <summary>【装甲:X】の合計（拡張6）</summary>
     public int Armor { get; }
@@ -183,6 +187,8 @@ public enum TargetRule
 {
     /// <summary>対象なし</summary>
     None,
+    /// <summary>プレイできない（手札からマナチャージに使うカード）。金貨袋</summary>
+    Unplayable,
     /// <summary>相手のユニット1体（前衛・後衛）</summary>
     EnemyUnit,
     /// <summary>自分のユニット1体（前衛・後衛）</summary>

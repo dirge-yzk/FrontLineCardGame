@@ -173,11 +173,11 @@ public partial class CardScenarioTests
         Assert.Equal(2, g.ActiveMana);
         Assert.Equal(3, t.Atk);
 
-        // 金貨袋（0コスト、このターンのマナ +3）で残りが 2+3 になる
+        // 金貨袋をマナチャージに使う（+2）と、残りが 2+2 になる
         var pouch = Hold(g, 0, Get(148));
-        g.Play(0, pouch, Target.None);
-        Assert.Equal(5, g.ActiveMana);
-        Assert.Equal(6, t.Atk);
+        g.Charge(0, pouch);
+        Assert.Equal(4, g.ActiveMana);
+        Assert.Equal(5, t.Atk);
 
         // ターン終了で0に戻る
         g.EndTurn(0);
@@ -219,14 +219,35 @@ public partial class CardScenarioTests
         Assert.Equal(2, g.Hand[0].Count);
     }
 
-    // 金貨袋: このターンのマナ +2（手番の側が受け取る）
+    // 金貨袋: プレイできない。マナチャージに使うと +2（戦場には残らず、墓地へ行く。1ターンに1回）
     [Fact, Covers(148)]
-    public void GoldPouch_GainsManaThisTurn()
+    public void GoldPouch_IsUnplayableAndChargesForTwo()
     {
         var g = NewGame();
-        Cast(g, 0, 148, Target.None);
-        Assert.Equal(3, g.TakeManaGain(0));
+        var pouch = Hold(g, 0, Get(148));
+        Hold(g, 0, Get(148));
+        Assert.Empty(g.Targets(0, pouch));
+        g.Charge(0, pouch);
+        Assert.Equal(2, g.TakeManaGain(0));
         Assert.Equal(0, g.TakeManaGain(0));
+        Assert.Empty(g.Spells);
+        Assert.Same(pouch, g.Grave[0].Single());
+        Assert.False(g.CanCharge(0));
+    }
+
+    // 金貨袋: AI は、2マナ足りないカードを出すために使う（ほかの手札の +1 では届かない）
+    [Fact, Covers(148)]
+    public void GoldPouch_AiChargesToReachBigUnit()
+    {
+        var g = NewGame();
+        StackDeck(g, 0, 5);
+        StackDeck(g, 1, 5);
+        Hold(g, 0, Get(148));
+        Hold(g, 0, V(9, 9, 9));
+        Hold(g, 0, V(4, 6, 6));
+        new Core.Ai.SearchAi().Play(g, 0, 2);
+        Assert.Equal(1, g.CountUnits(0));
+        Assert.Equal(148, g.Grave[0].Single().No);
     }
 
     // ====================================================================

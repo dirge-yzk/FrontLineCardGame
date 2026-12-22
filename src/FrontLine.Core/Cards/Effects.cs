@@ -347,12 +347,6 @@ public sealed class AtkBecomesHpAllOwn : SpellEffect
 
 // ---------------- 拡張4「商会・貧民街」（docs/expansion-05.md。候補25枚、数値は測定前の案） ----------------
 
-/// <summary>このターンのマナを N 増やす。金貨袋</summary>
-public sealed class GainManaThisTurn(int amount) : SpellEffect
-{
-    public override void Resolve(Game g, int p, Target t) => g.GainMana(p, amount);
-}
-
 /// <summary>対象の相手のユニットを -A/-H（永続。攻撃力は0で止まる）。汚染水・腐食液</summary>
 public sealed class WeakenTarget(int atk, int hp) : SpellEffect
 {

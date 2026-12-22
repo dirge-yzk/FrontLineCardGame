@@ -36,6 +36,9 @@ public abstract class Ability
     /// <summary>手番のプレイヤーの残りのマナ（<see cref="Game.ActiveMana"/>）で決まる常在効果を持つか。持つユニットがいる間は、マナが変わるたびに計算し直す。金庫番</summary>
     public virtual bool WatchesMana => false;
 
+    /// <summary>マナチャージに使った時に増えるマナ（ふつうのカードは1）。金貨袋</summary>
+    public virtual int ChargeMana => 1;
+
     /// <summary>自分の戦闘の間だけの攻撃の増加（攻撃時+N）</summary>
     public virtual int BattleAtkBonus => 0;
 

@@ -52,7 +52,7 @@ public sealed partial class SearchAi : IPlayerAi
                 var c = g.Clone();
                 int left = mana - g.CostOf(p, card);
                 c.Play(p, card, target);
-                // このターンのマナが増える手（金貨袋）と、コストを下げる手（大市場）は、続けて出す1枚まで読む
+                // このターンのマナが増える手と、コストを下げる手（大市場）は、続けて出す1枚まで読む
                 double follow = double.NegativeInfinity;
                 if (!c.IsOver && (c.ManaGain[p] > 0 || HasDiscount(card)))
                 {
@@ -79,11 +79,11 @@ public sealed partial class SearchAi : IPlayerAi
                     chargeFirst = null;
                 }
             }
-            // マナチャージ：あと1マナで出せるカードだけ、手札を1枚墓地へ送って出す手として試す
+            // マナチャージ：チャージで届くカード（ふつうはあと1マナ、金貨袋があればあと2マナまで）だけ、手札を1枚墓地へ送って出す手として試す
             if (g.CanCharge(p))
-                foreach (var (card, target) in Actions(g, p, mana + 1))
+                foreach (var (card, target) in Actions(g, p, mana + ChargeReach(g, p)))
                 {
-                    if (g.CostOf(p, card) != mana + 1 || ChargePick(g, p, card) is not { } x) continue;
+                    if (g.CostOf(p, card) <= mana || ChargePick(g, p, card, g.CostOf(p, card) - mana) is not { } x) continue;
                     var c = g.Clone();
                     c.Charge(p, x);
                     c.TakeManaGain(p);
@@ -216,8 +216,8 @@ public sealed partial class SearchAi : IPlayerAi
     public static double RemovalHoldValue(Game g, Card card, double hold)
         => hold * card.Cost * Math.Clamp((DrawsAhead(g) - 2) / 6.5, 0, 1);
 
-    /// <summary>マナチャージで墓地へ送るカード（play 以外の手札から。捨てる効果と同じく、次のターンのマナの見込みから一番遠いコストのもの。同じなら重いほう）</summary>
-    public static Card? ChargePick(Game g, int p, Card play)
+    /// <summary>マナチャージで墓地へ送るカード（play 以外の手札から。捨てる効果と同じく、次のターンのマナの見込みから一番遠いコストのもの。同じなら重いほう）。need は足りないマナで、それだけ増えるカードから選ぶ</summary>
+    public static Card? ChargePick(Game g, int p, Card play, int need = 1)
     {
         int expect = g.Rules.BaseMana + g.UnitCount() + 1;
         Card? best = null;
@@ -226,10 +226,19 @@ public sealed partial class SearchAi : IPlayerAi
         foreach (var c in g.Hand[p])
         {
             if (!skipped && ReferenceEquals(c, play)) { skipped = true; continue; }
+            if (c.ChargeMana < need) continue;
             int d = c.Cost == 0 && !c.IsSpell ? -1 : Math.Abs(c.Cost - expect); // 0コストのユニット（熾天使・用心棒）はただで出せるので、最後まで残す
             if (best is null || d > bd || (d == bd && c.Cost > best.Cost)) { best = c; bd = d; }
         }
         return best;
+    }
+
+    /// <summary>マナチャージで増やせるマナの最大（ふつうは1、手札に金貨袋があれば2）</summary>
+    public static int ChargeReach(Game g, int p)
+    {
+        int n = 1;
+        foreach (var c in g.Hand[p]) n = Math.Max(n, c.ChargeMana);
+        return n;
     }
 
     private static bool HasDiscount(Card card)

@@ -152,7 +152,7 @@ public sealed class GameSession
             Game.PendingDiscards = null;
         }
         Mana -= cost;
-        Mana += Game.TakeManaGain(Human); // 金貨袋
+        Mana += Game.TakeManaGain(Human);
         if (Game.IsOver) Finish();
         return PlayResult.Success;
     }
@@ -160,7 +160,7 @@ public sealed class GameSession
     /// <summary>マナチャージができるか（人のプレイフェイズで、このターンにまだしておらず、手札がある）</summary>
     public bool CanCharge => Phase == SessionPhase.HumanPlay && Game.CanCharge(Human);
 
-    /// <summary>マナチャージ：手札の handIndex 番目を墓地へ送り、このターンのマナを+1する（1ターンに1回）</summary>
+    /// <summary>マナチャージ：手札の handIndex 番目を墓地へ送り、このターンのマナを+1（金貨袋は+2）する（1ターンに1回）</summary>
     public PlayResult Charge(int handIndex)
     {
         if (Phase != SessionPhase.HumanPlay) return PlayResult.Fail("人のプレイフェイズではない");

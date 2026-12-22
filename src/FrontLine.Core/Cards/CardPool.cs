@@ -97,7 +97,7 @@ public static class CardPool
     public static IReadOnlyList<Card> Expansion5 { get; } = InSet(5,
     [
         // 商会
-        SpellCard(148, "金貨袋", 0, TargetRule.None, "このターンのマナを+3する。", new GainManaThisTurn(3)),
+        SpellCard(148, "金貨袋", 0, TargetRule.Unplayable, "プレイできない。マナチャージに使うと、このターンのマナを+1する代わりに+2する。", new ChargeFor(2)),
         Unit(152, "剣客", 2, 4, 4, "【維持コスト:3】", new Upkeep(3)),
         Unit(155, "金庫番", 4, 1, 6, "そのターンのプレイヤーの残りのマナ1につき、+1/+0する。", new VaultKeeper()),
         Unit(156, "民兵", 4, 5, 5, "次の自分のターン開始時のマナを-2する。", new NextTurnManaOnPlay(-2)),
@@ -179,7 +179,7 @@ public static class CardPool
     public static IReadOnlyList<Card> Expansion2 { get; } = InSet(2,
     [
         // 錬金術（スペル）
-        SpellCard(78, "大爆発", 4, TargetRule.EnemyUnitOrFace, "対象の相手のユニット1体か相手に3ダメージを与える。自分の戦場の他のスペル1枚につき、さらに3ダメージを与える。", new FacePerOwnSpell(3, 3)),
+        SpellCard(78, "大爆発", 4, TargetRule.EnemyUnitOrFace, "対象の相手のユニット1体か相手に3ダメージを与える。自分の戦場の他のスペル1枚につき、さらに1ダメージを与える。", new FacePerOwnSpell(3, 1)),
         SpellCard(79, "火だるま", 0, TargetRule.OwnUnit, "対象の自分のユニット1体を破壊し、その耐久力と同じダメージを相手に与える。", new Immolate()),
         SpellCard(80, "腐食液", 5, TargetRule.EnemyUnit, "対象の相手のユニット1体を-4/-4する。", new WeakenTarget(4, 4)),
         SpellCard(82, "霊薬", 2, TargetRule.EnemyUnitOrNone, "対象の相手のユニット1体は攻撃できない。自分のライフを2回復する。カードを1枚引く。", new HoldTarget(), new HealOwnFace(2), new Draw(1)),

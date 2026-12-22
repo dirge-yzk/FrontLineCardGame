@@ -180,7 +180,7 @@ public partial class Main
             case CardCopied c: log.Add($"{Who(c.Player)}：{c.Card.Name}を手札に加えた");break;
             case DeckChanged dc: log.Add($"{Who(dc.Player)}：山札が{dc.Count}枚になった");break;
             case DeckedOutEvent d: log.Add($"{Who(d.Player)}：山札切れ");break;
-            case ManaCharged m: log.Add($"{Who(m.Player)}：{m.Card.Name} でマナチャージ（+1）");break;
+            case ManaCharged m: log.Add($"{Who(m.Player)}：{m.Card.Name} でマナチャージ（+{m.Card.ChargeMana}）");break;
             case GameOver g: log.Add(g.Winner<0?"引き分け":$"{Who(g.Winner)}の勝ち");break;
         }
     }

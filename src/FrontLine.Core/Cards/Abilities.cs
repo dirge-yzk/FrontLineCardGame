@@ -960,3 +960,9 @@ public sealed class FreezeOtherColumns : Ability
             if (at.Col != pos.Col) g.Freeze(u);
     }
 }
+
+/// <summary>マナチャージに使うと、マナが N 増える。金貨袋</summary>
+public sealed class ChargeFor(int mana) : Ability
+{
+    public override int ChargeMana => mana;
+}

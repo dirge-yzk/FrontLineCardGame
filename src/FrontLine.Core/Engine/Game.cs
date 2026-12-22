@@ -36,7 +36,7 @@ public sealed partial class Game
     public readonly bool[] Charged = new bool[2];
     /// <summary>次の自分のターン開始時に足すマナ（魔力の泉）。そのターンの開始時に使い切る</summary>
     public readonly int[] NextTurnMana = new int[2];
-    /// <summary>このターンに増えたマナ（金貨袋）。手番の側（AI・GameSession）が TakeManaGain で受け取って使えるマナに足す</summary>
+    /// <summary>このターンに増えたマナ（マナチャージ）。手番の側（AI・GameSession）が TakeManaGain で受け取って使えるマナに足す</summary>
     public readonly int[] ManaGain = new int[2];
     /// <summary>
     /// 手番のプレイヤーの残りのマナ（金庫番）。StartTurn で決め、Play で使った分を引き、GainMana で足す。ターン終了時に0にする。

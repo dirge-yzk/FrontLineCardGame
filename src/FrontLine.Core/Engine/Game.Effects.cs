@@ -38,7 +38,7 @@ public sealed partial class Game
     /// <summary>マナチャージができるか（1ターンに1回、手札があれば）</summary>
     public bool CanCharge(int p) => !Charged[p] && Hand[p].Count > 0;
 
-    /// <summary>マナチャージ：手札のカードを1枚墓地へ送り、このターンのマナを+1する（1ターンに1回。捨てる効果とは別で、捨てた時の効果は起きない）</summary>
+    /// <summary>マナチャージ：手札のカードを1枚墓地へ送り、このターンのマナを+1（金貨袋は+2）する（1ターンに1回。捨てる効果とは別で、捨てた時の効果は起きない）</summary>
     public void Charge(int p, Card card)
     {
         if (!CanCharge(p) || !Hand[p].Remove(card)) throw new InvalidOperationException("マナチャージできない");
@@ -46,7 +46,7 @@ public sealed partial class Game
         Grave[p].Add(card);
         Stats.Charges[p]++;
         Events?.Add(new ManaCharged(p, card));
-        GainMana(p, 1);
+        GainMana(p, card.ChargeMana);
     }
 
     private static Card Pop(List<Card> list)

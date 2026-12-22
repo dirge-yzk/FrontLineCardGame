@@ -27,7 +27,7 @@ public sealed record CardDrawn(int Player, Card Card) : GameEvent;
 
 /// <summary>山札が0枚の時に引こうとして、負けが決まった</summary>
 public sealed record DeckedOutEvent(int Player) : GameEvent;
-/// <summary>マナチャージ（手札を1枚墓地へ送り、このターンのマナを+1）</summary>
+/// <summary>マナチャージ（手札を1枚墓地へ送り、このターンのマナを増やす。量は Card.ChargeMana）</summary>
 public sealed record ManaCharged(int Player, Card Card) : GameEvent;
 
 /// <summary>手札を捨てた（喰札鬼）</summary>

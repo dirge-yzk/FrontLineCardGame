@@ -69,8 +69,8 @@ public sealed partial class SearchAi
         }
         foreach (var (card, target) in Actions(g, p, mana)) Add(card, target, null);
         if (g.CanCharge(p))
-            foreach (var (card, target) in Actions(g, p, mana + 1))
-                if (g.CostOf(p, card) == mana + 1 && ChargePick(g, p, card) is { } x) Add(card, target, x);
+            foreach (var (card, target) in Actions(g, p, mana + ChargeReach(g, p)))
+                if (g.CostOf(p, card) > mana && ChargePick(g, p, card, g.CostOf(p, card) - mana) is { } x) Add(card, target, x);
 
         var res = new List<Move> { new(null, default, null, baseScore) };
         var seen = new HashSet<Card>(ReferenceEqualityComparer.Instance);
@@ -196,8 +196,8 @@ public sealed partial class SearchAi
             int unit = 4 + g.UnitCount();
             foreach (var (card, target) in Actions(g, p, mana)) Try(card, target, null, ref work);
             if (g.CanCharge(p))
-                foreach (var (card, target) in Actions(g, p, mana + 1))
-                    if (g.CostOf(p, card) == mana + 1 && ChargePick(g, p, card) is { } x) Try(card, target, x, ref work);
+                foreach (var (card, target) in Actions(g, p, mana + ChargeReach(g, p)))
+                    if (g.CostOf(p, card) > mana && ChargePick(g, p, card, g.CostOf(p, card) - mana) is { } x) Try(card, target, x, ref work);
             if (best.Card is null) return;
             if (double.IsNaN(baseScore)) baseScore = Evaluate(g.Clone(), p, w);
             if (bestScore <= baseScore + w.Margin) return;
@@ -210,7 +210,7 @@ public sealed partial class SearchAi
                 var c = g.Clone();
                 int left = Apply(c, p, mana, new Move(card, target, charge, 0));
                 double follow = double.NegativeInfinity;
-                // このターンのマナが増える手（金貨袋）と、コストを下げる手（大市場）は、続けて出す1枚まで読む
+                // このターンのマナが増える手と、コストを下げる手（大市場）は、続けて出す1枚まで読む
                 if (charge is null && !c.IsOver && (left > mana - g.CostOf(p, card) || HasDiscount(card)))
                     foreach (var (c2, t2) in Actions(c, p, left))
                     {

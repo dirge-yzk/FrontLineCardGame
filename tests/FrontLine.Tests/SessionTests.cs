@@ -135,6 +135,7 @@ public class SessionTests
                     events++;
                     kinds.Add(e.GetType());
                     if (e is CardPlayed cp) played.Add(cp.Card);
+                    if (e is ManaCharged { Card.Spell.Target: TargetRule.Unplayable } mc) played.Add(mc.Card); // プレイできないカード（金貨袋）は、マナチャージに使えばよい
                 }
                 sh.Check(s.Game, $"種{seed} ターン{s.Game.Turn} {where}");
             }
