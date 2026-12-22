@@ -51,7 +51,7 @@ public static class CardPool
         SpellCard(105, "黙示録", 6, TargetRule.None, "すべてのユニットを+1/+0し、それぞれに自身の攻撃力と同じダメージを与える。", new DamageAllByOwnAtk()),
         Unit(106, "殉教者", 2, 1, 4, "破壊時、自分のライフを3回復する。", new HealOnDeath(3)),
         Unit(107, "聖歌隊", 1, 1, 5, Untargetable, "【禁呪】同じ列の他の自分のユニットは【先制攻撃】を持つ。", new GrantToColumn(FirstStrike)),
-        Unit(108, "異端審問官", 4, 3, 5, "戦闘で相手のユニットを破壊するたび、自分のライフを2回復し、ダメージを2取り除く。", new HealOnCombatKill(2)),
+        Unit(108, "審問官", 4, 3, 5, "戦闘で相手のユニットを破壊するたび、自分のライフを2回復し、ダメージを2取り除く。", new HealOnCombatKill(2)),
         Unit(109, "贖罪者", 4, 3, 5, "自分のライフが相手より少ない間、+2/+0し、【貫通】を持つ。", new WhileBehind(2, Trample)),
         Unit(110, "聖騎士", 6, 4, 4, FirstStrike | Untargetable, "【禁呪】【先制攻撃】"),
         // 海賊
@@ -213,7 +213,7 @@ public static class CardPool
         Unit(249, "滑走嘴", 3, 3, 3, "前進時、+2/+0し、【貫通】を得る。", new GrowOnAdvance(2, 0), new KeywordOnAdvance(Trample)),
         Unit(250, "氷牢", 4, 0, 5, Taunt, "【挑発】耐久力が5以上の間、攻撃できない。4以下の間、+4/+0し、【二段攻撃】を持つ。", new SealedUntilHurt(4, 4, DoubleStrike)),
         // 炎
-        Unit(231, "炎の踊り子", 2, 3, 3, Taunt, "【燃焼:6】【挑発】プレイ時、相手のユニットすべてに2ダメージを与える。山札が6枚以下なら、相手に4ダメージを与える。", new Burn(6), new ScorchEnemies(2), new FaceDamageIfThinDeck(4, 6)),
+        Unit(231, "炎の踊子", 2, 3, 3, Taunt, "【燃焼:6】【挑発】プレイ時、相手のユニットすべてに2ダメージを与える。山札が6枚以下なら、相手に4ダメージを与える。", new Burn(6), new ScorchEnemies(2), new FaceDamageIfThinDeck(4, 6)),
         SpellCard(232, "焔の矢", 3, TargetRule.EnemyUnit, "【燃焼:6】対象の相手のユニット1体に4ダメージを与える。山札が6枚以下なら、相手にも4ダメージを与える。", new BurnDeck(6), new FlameArrow(4, 6)),
         Unit(236, "不死鳥", 4, 5, 5, Retreat, "【燃焼:6】【撤退】山札が6枚以下の間、【速攻】を持つ。", new Burn(6), new KeywordWhileThinDeck(6, Charge)),
         SpellCard(239, "破砕", 6, TargetRule.None, "相手の【設置】と、【キーワード能力】を持つ相手のユニットすべてを破壊する。", new Shatter()),
@@ -262,7 +262,7 @@ public static class CardPool
         Unit(27, "前哨", 2, 2, 4, Taunt, "【挑発】"),
         Unit(28, "補給兵", 3, 1, 4, "自分のターン開始時、カードを1枚引き、マナを+1する。", new Supply(1, 1)),
         // 3コスト
-        Unit(29, "切り込み隊長", 3, 3, 3, "隣の列の自分の前衛を+1/+0する。", new Captain(1)),
+        Unit(29, "切込隊長", 3, 3, 3, "隣の列の自分の前衛を+1/+0する。", new Captain(1)),
         Unit(30, "再生体", 3, 3, 4, "【成長:+0/+1】", new GrowthAbility(0, 1)),
         // 4コスト
         Unit(32, "騎兵", 4, 2, 3, Charge, "【速攻】自分の戦闘フェイズの間、+1/+0する。", new Assault(1)),

@@ -205,7 +205,7 @@ public partial class CardScenarioTests
         Assert.False(f.Has(Keyword.FirstStrike));
     }
 
-    // 異端審問官: 戦闘で相手を倒すたび、ライフを2回復し、自分のダメージも2取り除く（相手のターンの攻撃でも）
+    // 審問官: 戦闘で相手を倒すたび、ライフを2回復し、自分のダメージも2取り除く（相手のターンの攻撃でも）
     [Fact, Covers(108)]
     public void Inquisitor_HealsOnCombatKill()
     {

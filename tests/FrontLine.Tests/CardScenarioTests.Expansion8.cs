@@ -168,7 +168,7 @@ public partial class CardScenarioTests
         Assert.False(e0.Frozen); // 相手のユニットは解ける
     }
 
-    // 炎の踊り子: 【挑発】【燃焼:6】。相手のユニットすべてに2ダメージ。燃やした後の山札が6枚以下なら、相手に4ダメージ。山札が足りなければあるだけ燃やし、負けにはならない
+    // 炎の踊子: 【挑発】【燃焼:6】。相手のユニットすべてに2ダメージ。燃やした後の山札が6枚以下なら、相手に4ダメージ。山札が足りなければあるだけ燃やし、負けにはならない
     [Fact, Covers(231)]
     public void FlameDancer_BurnsAndHitsAllEnemies()
     {

@@ -833,7 +833,7 @@ public partial class CardScenarioTests
         Assert.Equal(1, far.Atk);
     }
 
-    // 切り込み隊長: 後衛にいても、隣の列の自分の前衛を +1/+0（隣の後衛には働かない）
+    // 切込隊長: 後衛にいても、隣の列の自分の前衛を +1/+0（隣の後衛には働かない）
     [Fact, Covers(29)]
     public void Captain_WorksFromRear()
     {
