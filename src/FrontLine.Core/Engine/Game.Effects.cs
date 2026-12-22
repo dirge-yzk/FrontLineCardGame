@@ -80,12 +80,25 @@ public sealed partial class Game
             if (InstallationOf(o) is { } inst) inst.Card.Spell!.Installation!.OnBurn(this, o); // 火山流
     }
 
-    /// <summary>p の設置の上に、カウンターを1つ置く。置いた後の数を返す</summary>
-    public int AddCounter(int p)
+    /// <summary>設置のカウンターが溜まっていれば、設置を破壊してから、その効果を起こす（大聖堂・火山流で共通）。
+    /// 途中では起こさず、処理の区切りで1回だけ見る：カード1枚の効果をすべて解決した後、ターン開始時の破壊の後、戦闘の後、ターン終了時の処理の後</summary>
+    private void ResolveCounters()
+    {
+        for (int p = 0; p < 2; p++)
+        {
+            if (InstallationOf(p) is not { } inst) continue;
+            var e = inst.Card.Spell!.Installation!;
+            if (e.CounterGoal == 0 || Counters[p] < e.CounterGoal) continue;
+            RemoveInstallation(p);
+            e.OnCountersFull(this, p);
+        }
+    }
+
+    /// <summary>p の設置の上に、カウンターを1個置く（溜まった時の処理は <see cref="ResolveCounters"/>）</summary>
+    public void AddCounter(int p)
     {
         int n = ++Counters[p];
         Events?.Add(new CountersChanged(p, n));
-        return n;
     }
 
     /// <summary>pl の本体が受ける1回分のダメージ（守りの結界で減る）</summary>

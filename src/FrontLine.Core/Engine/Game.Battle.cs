@@ -66,6 +66,7 @@ public sealed partial class Game
                 foreach (var (u, n) in boosted)
                     u.Bonus -= n;
         }
+        ResolveCounters();
         Events?.Add(new BattleEnded(p));
         EmitStats();
     }

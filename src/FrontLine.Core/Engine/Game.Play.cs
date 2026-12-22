@@ -206,11 +206,10 @@ public sealed partial class Game
     /// <summary>p がプレイするカードが、相手の設置から得る【燃焼】の枚数（火山流）</summary>
     private int ExtraBurn(int p) => InstallationOf(1 - p) is { } inst ? inst.Card.Spell!.Installation!.OpponentBurn : 0;
 
-    /// <summary>カードの効果をすべて解決した後：得た【燃焼】と、設置の「カウンターが溜まった時」（火山流）</summary>
+    /// <summary>カードの効果をすべて解決した後：得た【燃焼】→ カウンターが溜まった設置</summary>
     private void AfterPlay(int p, int extraBurn)
     {
         if (extraBurn > 0) Burn(p, extraBurn);
-        for (int o = 0; o < 2; o++)
-            if (InstallationOf(o) is { } inst) inst.Card.Spell!.Installation!.OnAfterPlay(this, o);
+        ResolveCounters();
     }
 }

@@ -43,7 +43,7 @@ public static class CardPool
     [
         // 宗教
         SpellCard(101, "修道院", 4, TargetRule.None, "【設置】自分のターン終了時、手札が3枚以下なら、カードを1枚引き、ライフを1回復する。", new Monastery(3, 1)),
-        SpellCard(102, "大聖堂", 3, TargetRule.None, "【設置】自分のユニットが破壊されるたび、カウンターを1つ置く。カウンターが3つになった時、手札に0コスト 4/8【禁呪】【二段攻撃】の熾天使を加え、墓地に置かれる。", new Cathedral(3, Archangel)),
+        SpellCard(102, "大聖堂", 3, TargetRule.None, "【設置】自分のユニットが破壊されるたび、カウンターを1個置く。カウンターが3個になった時、このカードを破壊し、手札に0コスト 4/8【禁呪】【二段攻撃】の熾天使を加える。", new Cathedral(3, Archangel)),
         SpellCard(104, "昇天", 4, TargetRule.EnemyUnit, "対象の相手のユニット1体を破壊する。相手は、その攻撃力と同じだけライフを回復する。", new DestroyTargetOwnerHeals()),
         SpellCard(105, "黙示録", 6, TargetRule.None, "すべてのユニットを+1/+0し、それぞれに自身の攻撃力と同じダメージを与える。", new DamageAllByOwnAtk()),
         Unit(106, "殉教者", 2, 1, 4, "破壊時、自分のライフを3回復する。", new HealOnDeath(3)),
@@ -208,7 +208,7 @@ public static class CardPool
         Unit(236, "不死鳥", 4, 6, 6, Retreat, "【燃焼:6】【撤退】", new Burn(6)),
         SpellCard(239, "破砕", 4, TargetRule.None, "相手の【設置】と、【キーワード能力】を持つ相手のユニットすべてを破壊する。", new Shatter()),
         SpellCard(240, "獄炎", 2, TargetRule.EnemyUnit, "対象の相手のユニット1体に3ダメージを与える。【キーワード能力】を持つなら、さらに2ダメージを与える。", new DamageTargetKeywordBonus(3, 2)),
-        SpellCard(241, "火山流", 1, TargetRule.None, "【設置】相手のプレイするカードはすべて【燃焼:1】を得る。【燃焼】が発生するたび、カウンターを1つ置く。カウンターが10個になった時、このカードとすべてのユニットを破壊する。", new Volcano(1, 10)),
+        SpellCard(241, "火山流", 1, TargetRule.None, "【設置】相手のプレイするカードはすべて【燃焼:1】を得る。【燃焼】が発生するたび、カウンターを1個置く。カウンターが10個になった時、このカードを破壊し、すべてのユニットを破壊する。", new Volcano(1, 10)),
     ]);
 
     private static IReadOnlyList<Card> InSet(int set, Card[] cards)

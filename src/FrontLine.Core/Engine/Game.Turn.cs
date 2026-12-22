@@ -41,6 +41,7 @@ public sealed partial class Game
         foreach (var (pos, u) in bursting)
             if (At(pos) == u) Kill(pos);
         if (bursting.Count > 0) Refresh(); // 孤高の騎士などの「他のユニットがいない間」を割れた後の盤面で計算し直す
+        ResolveCounters();
         for (int i = 0; i < draws && !DeckedOut[p]; i++)
             DrawCard(p);
         if (!IsOver)
@@ -145,6 +146,7 @@ public sealed partial class Game
             }
             else i++;
         }
+        ResolveCounters();
         Events?.Add(new TurnEnded(p));
         EmitStats();
     }

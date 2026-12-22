@@ -80,6 +80,9 @@ public partial class CardScenarioTests
             Put(g, 0, Row.Front, i, V(1, 1, 1));
             g.DamageUnit(new Pos(0, Row.Front, i), 5);
         }
+        // 3個目が置かれても、処理の区切り（ここではターン終了時）まではそのまま。区切りで設置を破壊し、熾天使を加える
+        Assert.Equal((3, 0), (g.Counters[0], g.Hand[0].Count));
+        g.EndTurn(0);
         Assert.Contains(CardPool.Archangel, g.Hand[0]);
         Assert.Null(g.InstallationOf(0));
         Assert.Equal(0, g.Counters[0]);
