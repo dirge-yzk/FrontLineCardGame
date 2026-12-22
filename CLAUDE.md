@@ -1,6 +1,6 @@
 # FrontLineCardGame の作業の決まり
 
-ルールは `docs/rules.md`、使い方とカードの足し方は `README.md`、画面は `game/README.md`。
+ルールは `docs/rules.md`、カードの案を出す前・直す前に見る基準は `docs/design-guide.md`、使い方とカードの足し方は `README.md`、画面は `game/README.md`。
 
 ## 命令
 
