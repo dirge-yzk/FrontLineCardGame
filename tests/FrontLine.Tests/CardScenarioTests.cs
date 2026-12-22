@@ -1126,7 +1126,7 @@ public partial class CardScenarioTests
         StackDeck(g, 1, 5);
         var weak = Put(g, 0, Row.Rear, 0, Card.Unit("射撃1（試験用）", 2, 1, 9, Keyword.Shooter));
         Put(g, 0, Row.Front, 0, V(4, 4, 9));
-        Put(g, 1, Row.Front, 0, Get(16)); // 毒蛇 2/1
+        Put(g, 1, Row.Front, 0, Get(16)); // 毒蛇 1/1
         Cast(g, 1, 133, Target.Slot(Row.Front, 0)); // 相手の補強：毒蛇に【装甲:1】
         g.Battle(0);
         Assert.Null(g.At(1, Row.Front, 0)); // 前衛の 4-1=3 で倒れる。射撃は 1-1=0
@@ -1141,7 +1141,7 @@ public partial class CardScenarioTests
         var g = NewGame();
         var shooter = Put(g, 0, Row.Rear, 0, Card.Unit("射撃だけ（試験用）", 5, 2, 9, Keyword.Shooter));
         var front = Put(g, 0, Row.Front, 0, V(2, 2, 9));
-        Put(g, 1, Row.Front, 0, Get(16)); // 毒蛇 2/3
+        Put(g, 1, Row.Front, 0, Get(16)); // 毒蛇
         g.Battle(0);
         Assert.Null(g.At(1, Row.Front, 0));
         Assert.Null(g.At(0, Row.Rear, 0));

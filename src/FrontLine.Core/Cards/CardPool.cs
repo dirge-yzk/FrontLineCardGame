@@ -208,7 +208,7 @@ public static class CardPool
         Unit(236, "不死鳥", 4, 5, 5, Retreat, "【燃焼:6】【撤退】山札が6枚以下の間、【速攻】を持つ。", new Burn(6), new KeywordWhileThinDeck(6, Charge)),
         SpellCard(239, "破砕", 6, TargetRule.None, "相手の【設置】と、【キーワード能力】を持つ相手のユニットすべてを破壊する。", new Shatter()),
         SpellCard(240, "獄炎", 2, TargetRule.EnemyUnit, "【燃焼:3】対象の相手のユニット1体に3ダメージを与える。【キーワード能力】を持つなら、さらに2ダメージを与える。", new BurnDeck(3), new DamageTargetKeywordBonus(3, 2)),
-        SpellCard(241, "火山流", 1, TargetRule.None, "【設置】相手のプレイするカードはすべて【燃焼:1】を得る。", new Volcano(1)),
+        SpellCard(241, "火山流", 2, TargetRule.None, "【設置】相手のプレイするカードはすべて【燃焼:1】を得る。", new Volcano(1)),
     ]);
 
     private static IReadOnlyList<Card> InSet(int set, Card[] cards)
@@ -233,7 +233,7 @@ public static class CardPool
         Unit(14, "斥候", 2, 1, 2, Retreat, "【撤退】"),
         // 2コスト
         Unit(15, "刺客", 2, 2, 2, Charge, "【速攻】"),
-        Unit(16, "毒蛇", 2, 2, 1, Poison, "【道連れ】"),
+        Unit(16, "毒蛇", 2, 1, 1, Poison, "【道連れ】"),
         Unit(17, "先斬螂", 2, 3, 1, FirstStrike, "【先制攻撃】"),
         Unit(18, "突進猪", 2, 1, 3, "自分の戦闘フェイズの間、+4/+0する。", new Assault(4)),
         Unit(19, "爆裂茸", 3, 3, 3, "破壊時、正面のユニットと相手に1ダメージを与える。", new DeathBlow(1), new DeathFace(1)),
