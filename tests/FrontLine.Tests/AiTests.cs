@@ -93,6 +93,17 @@ public class AiTests
         Assert.Null(off.At(1, Row.Front, 0));
     }
 
+    // 強さは2段階：「標準」は測定に使う AI そのもの（続きの読みも勝ち切りの読みも使わない）、「強い」は NPC 用
+    [Fact]
+    public void Levels_AreMeasurementAiAndNpc()
+    {
+        Assert.Equal(["標準", "強い"], AiWeights.Levels.Select(l => l.Name));
+        Assert.Same(new SearchAi().W, AiWeights.Levels[0].Weights);
+        Assert.Equal(0, AiWeights.Levels[0].Weights.Rollouts);
+        Assert.False(AiWeights.Levels[0].Weights.Lethal);
+        Assert.Same(AiWeights.Npc, AiWeights.Levels[1].Weights);
+    }
+
     // ---------------- 仮想の続きを打たせる読み（AiWeights.Rollouts） ----------------
 
     private static readonly AiWeights RolloutOn = AiWeights.Default with { Lethal = true, Rollouts = 200, RolloutTurns = 5 };

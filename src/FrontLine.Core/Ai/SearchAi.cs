@@ -370,6 +370,11 @@ public sealed record AiWeights
     /// 測定用の AI の千倍ほど計算するので、たくさんの試合を回す測定には使わない
     /// </summary>
     public static readonly AiWeights Npc = Default with { Lethal = true, Rollouts = 600, RolloutTurns = 5, RolloutWork = 1_000_000, RolloutParallel = true };
+    /// <summary>
+    /// 対戦相手の強さの一覧（弱い順。画面で選ぶ用。new SearchAi { W = 選んだもの.Weights } で使う）。
+    /// 「標準」はカードの調整の測定に使っている AI そのもの、「強い」は人が対戦するための AI
+    /// </summary>
+    public static readonly IReadOnlyList<(string Name, AiWeights Weights)> Levels = [("標準", Default), ("強い", Npc)];
     /// <summary>ユニットの攻撃力1の値</summary>
     public double Atk { get; init; } = 1.0;
     /// <summary>ユニットの耐久1の値</summary>
