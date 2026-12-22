@@ -372,6 +372,15 @@ public sealed class Arcanist : Ability
     public override bool NoAdvance => true;
 }
 
+/// <summary>自分の戦場にスペルがある間（【設置】も数える）、+N/+0。魔術師</summary>
+public sealed class WhileOwnSpellOnField(int atk) : Ability
+{
+    public override void Continuous(Game g, Unit self, Pos pos)
+    {
+        if (g.OwnSpellsOnField(pos.Player) > 0) self.AddAura(atk);
+    }
+}
+
 /// <summary>破壊された時、カードを N 枚引く（場所の側のプレイヤーが引く）。密使</summary>
 public sealed class DrawOnDeath(int count) : Ability
 {

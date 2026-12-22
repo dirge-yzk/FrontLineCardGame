@@ -36,7 +36,7 @@ public partial class CardScenarioTests
     public void Frozen_NoShootingAndNoShotDamage()
     {
         var g = NewGame();
-        var shooter = Freeze(g, Put(g, 0, Row.Rear, 0, Get(100))); // 魔術師 5/5【射撃】
+        var shooter = Freeze(g, Put(g, 0, Row.Rear, 0, Get(100))); // 魔術師 4/5【射撃】
         var e = Put(g, 1, Row.Front, 0, V(3, 3, 9));
         g.Battle(0);
         Assert.Equal(9, e.Hp);

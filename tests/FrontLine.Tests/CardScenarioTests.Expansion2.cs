@@ -374,10 +374,32 @@ public partial class CardScenarioTests
         var m = Put(g, 0, Row.Rear, 0, Get(100), played: 5);
         var e = Put(g, 1, Row.Front, 0, V(5, 1, 9));
         g.Battle(0);
-        Assert.Equal(4, e.Hp); // 出したターンから撃つ
+        Assert.Equal(5, e.Hp); // 出したターンから撃つ
         g.Kill(new Pos(1, Row.Front, 0));
         g.EndTurn(0);
         Assert.Same(m, g.At(0, Row.Rear, 0));
+    }
+
+    // 魔術師: 自分の戦場にスペルがある間（【設置】も）だけ +2/+0。相手のスペルは数えない。何枚あっても +2。スペルが離れたら戻る
+    [Fact, Covers(100)]
+    public void Arcanist_StrongerWhileOwnSpellOnField()
+    {
+        var g = NewGame();
+        StackDeck(g, 0, 5);
+        var m = Put(g, 0, Row.Rear, 0, Get(100));
+        var e = Put(g, 1, Row.Front, 0, V(5, 1, 20));
+        Cast(g, 1, 101, Target.None); // 相手の修道院
+        Assert.Equal(4, m.Atk);
+        Cast(g, 0, 59, Target.Slot(Row.Front, 0));
+        Assert.Equal(6, m.Atk);
+        Cast(g, 0, 59, Target.Slot(Row.Front, 0));
+        Assert.Equal(6, m.Atk);
+        g.EndTurn(0);
+        g.Turn++;
+        g.EndTurn(1); // 使ったスペルが離れる
+        Assert.Equal(4, m.Atk);
+        Cast(g, 0, 112, Target.None); // 鬨の声【設置】（後衛には効かない）
+        Assert.Equal(6, m.Atk);
     }
 
     // セット：第二弾のカードは Set 2（1つの弾は16枚。基本セットは64枚）。トークンも
