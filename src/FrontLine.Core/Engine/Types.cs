@@ -85,6 +85,10 @@ public sealed class Unit
     internal int InvertedAuraAtk, InvertedAuraHp;
     /// <summary>常在効果による攻撃・耐久の増減（盤面が変わるたびに計算し直す）</summary>
     public int AuraAtk, AuraHp;
+    /// <summary>修正が無効（司祭が場にいる）。攻撃力・耐久力は「Xになる」までの元の値になる。修正は覚えていて、無効でなくなれば戻る。受けたダメージは残る。Game が常在効果の計算のたびに決め直す</summary>
+    public bool Unmodified;
+    /// <summary>今働いている耐久力の修正の合計</summary>
+    internal int HpModifier => Unmodified ? 0 : Grow + AuraHp;
     /// <summary>そのうちプラスの分だけの合計</summary>
     internal int AuraPlusAtk, AuraPlusHp, NextAuraPlusAtk, NextAuraPlusHp;
 
@@ -171,12 +175,13 @@ public sealed class Unit
 
     private int AtkWith(int aura) => Math.Max(0, UnclampedAtkWith(aura));
     /// <summary>永続の修正までを数えた攻撃力（常在効果と DynamicAtk は数えない）。盤面の評価が使う</summary>
-    public int PermanentAtk => Math.Max(0, BaseAtk + Grow + Bonus);
+    public int PermanentAtk => Math.Max(0, Unmodified ? BaseAtk : BaseAtk + Grow + Bonus);
     /// <summary>0で止める前の攻撃力（マイナスの修正で0を下回った分も含む）</summary>
     internal int UnclampedAtk => UnclampedAtkWith(AuraAtk);
 
     private int UnclampedAtkWith(int aura)
     {
+        if (Unmodified) return BaseAtk;
         int a = BaseAtk + Bonus + aura + Grow;
         if (Acting.HasDynamicAtk)
             foreach (var ab in Card._abilities)
@@ -184,7 +189,7 @@ public sealed class Unit
         return a;
     }
 
-    public int MaxHp => BaseHp + Grow + AuraHp;
+    public int MaxHp => BaseHp + HpModifier;
 
     /// <summary>常在効果から呼ぶ：このユニットの攻撃・耐久を増減する</summary>
     public void AddAura(int atk, int hp = 0)
@@ -215,7 +220,7 @@ public sealed class Unit
     public void AddAuraHold() => NextAuraHeld = true;
 
     internal Unit CopyForClone()
-        => new(Card, Hp, Owner, Played) { Id = Id, Bonus = Bonus, Grow = Grow, SetAtk = SetAtk, SetHp = SetHp, PlusAtk = PlusAtk, PlusHp = PlusHp, InvertedAuraAtk = InvertedAuraAtk, InvertedAuraHp = InvertedAuraHp, AuraPlusAtk = AuraPlusAtk, AuraPlusHp = AuraPlusHp, AuraAtk = AuraAtk, AuraHp = AuraHp, GrantedKeywords = GrantedKeywords, GrantedGrowth = GrantedGrowth, GrantedArmor = GrantedArmor, GrantedBurn = GrantedBurn, DamagedThisTurn = DamagedThisTurn, DealtThisTurn = DealtThisTurn, Vanish = Vanish, AuraNight = AuraNight, AuraKeywords = AuraKeywords, AuraGrowth = AuraGrowth, AuraArmor = AuraArmor, AuraHeld = AuraHeld, NoFaceTurn = NoFaceTurn, Held = Held, Frozen = Frozen, FrontLost = FrontLost };
+        => new(Card, Hp, Owner, Played) { Id = Id, Bonus = Bonus, Grow = Grow, SetAtk = SetAtk, SetHp = SetHp, PlusAtk = PlusAtk, PlusHp = PlusHp, InvertedAuraAtk = InvertedAuraAtk, InvertedAuraHp = InvertedAuraHp, AuraPlusAtk = AuraPlusAtk, AuraPlusHp = AuraPlusHp, AuraAtk = AuraAtk, AuraHp = AuraHp, GrantedKeywords = GrantedKeywords, GrantedGrowth = GrantedGrowth, GrantedArmor = GrantedArmor, GrantedBurn = GrantedBurn, DamagedThisTurn = DamagedThisTurn, DealtThisTurn = DealtThisTurn, Vanish = Vanish, Unmodified = Unmodified, AuraNight = AuraNight, AuraKeywords = AuraKeywords, AuraGrowth = AuraGrowth, AuraArmor = AuraArmor, AuraHeld = AuraHeld, NoFaceTurn = NoFaceTurn, Held = Held, Frozen = Frozen, FrontLost = FrontLost };
 
     public override string ToString() => $"{Card.Name}({Atk}/{Hp})";
 }

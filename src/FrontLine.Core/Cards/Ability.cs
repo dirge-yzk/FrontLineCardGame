@@ -121,6 +121,15 @@ public abstract class Ability
     /// <summary>相手のターンの戦闘でも、攻撃する相手のユニットがいなければ本体を攻撃する。人狼</summary>
     public virtual bool AttacksFaceAnyTurn => false;
 
+    /// <summary>自分のターンの間、攻撃されない（両者のターンに戦闘があるので、自分のターンの相手の攻撃だけ）。亡霊</summary>
+    public virtual bool SafeOnOwnTurn => false;
+
+    /// <summary>戦闘でダメージを与えたユニットに【凍結】を付与する。鎖の狩人</summary>
+    public virtual bool FreezesOnHit => false;
+
+    /// <summary>場にいる間、すべてのユニットの修正（数字の増減）を無効にする。司祭</summary>
+    public virtual bool NullifiesModifiers => false;
+
     /// <summary>後衛から前進しない。魔術師</summary>
     public virtual bool NoAdvance => false;
 

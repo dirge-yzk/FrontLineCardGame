@@ -33,7 +33,7 @@ public sealed partial class Game
     /// <summary>常在効果を1回計算する。どれかの値が変わったら true</summary>
     private bool ComputeAurasOnce()
     {
-        bool any = false;
+        bool any = false, nullify = false; // nullify：修正を無効にするユニット（司祭）がいる
         for (int z = 0; z < 4; z++)
             for (int c = _minCol; c <= _maxCol; c++)
                 if (_zones[z][c + _offset] is { } u)
@@ -44,11 +44,12 @@ public sealed partial class Game
                     u.NextAuraGrowth = default;
                     u.NextAuraArmor = 0;
                     u.NextAuraNight = false;
-                    if (u.Acting.HasContinuous || u.AuraNight || u.AuraAtk != 0 || u.AuraHp != 0 || u.AuraPlusAtk != 0 || u.AuraPlusHp != 0 || u.AuraKeywords != Keyword.None || u.AuraHeld || !u.AuraGrowth.IsZero || u.AuraArmor != 0) any = true;
+                    nullify |= u.Acting.NullifiesModifiers;
+                    if (u.Acting.HasContinuous || u.Unmodified || u.AuraNight || u.AuraAtk != 0 || u.AuraHp != 0 || u.AuraPlusAtk != 0 || u.AuraPlusHp != 0 || u.AuraKeywords != Keyword.None || u.AuraHeld || !u.AuraGrowth.IsZero || u.AuraArmor != 0) any = true;
                 }
         foreach (var s in Spells)
             if (s.Card.Spell!.Installation is { HasContinuous: true }) any = true;
-        if (!any) return false;
+        if (!any && !nullify) return false;
         bool changed = false;
         // 設置の常在効果（鬨の声）。【禁呪】のユニットには効かない（効果の側で見る）
         foreach (var s in Spells)
@@ -75,11 +76,14 @@ public sealed partial class Game
                     u.AuraGrowth = u.NextAuraGrowth;
                     u.AuraArmor = u.NextAuraArmor;
                     u.AuraNight = u.NextAuraNight;
-                    if (u.NextAuraHp != u.AuraHp)
+                    if (u.NextAuraHp != u.AuraHp || u.Unmodified != nullify)
                     {
-                        u.Hp += u.NextAuraHp - u.AuraHp;
-                        Events?.Add(new UnitAuraChanged(u.Id, u.NextAuraHp - u.AuraHp, u.Hp));
+                        int before = u.HpModifier;
                         u.AuraHp = u.NextAuraHp;
+                        u.Unmodified = nullify;
+                        int delta = u.HpModifier - before;
+                        u.Hp += delta;
+                        if (delta != 0) Events?.Add(new UnitAuraChanged(u.Id, delta, u.Hp));
                         changed = true;
                     }
                 }

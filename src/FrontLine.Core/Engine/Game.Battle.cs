@@ -25,7 +25,7 @@ public sealed partial class Game
                 for (int c = _minCol; c <= _maxCol; c++)
                 {
                     int pl = k == 0 ? p : 1 - p;
-                    if (At(pl, (Row)r, c) is { Acting.HasFight: true } u && AttacksNow(u, (Row)r, stamp) && ChooseTarget(pl, (Row)r, c, u).Unit is { Frozen: false } e)
+                    if (At(pl, (Row)r, c) is { Acting.HasFight: true } u && AttacksNow(u, (Row)r, stamp) && ChooseTarget(pl, (Row)r, c, u).Unit is { } e && !Unattackable(e, 1 - pl, p))
                         (fights ??= new()).Add((u, e, e.Atk, e.Hp));
                 }
         if (fights is null) return;
@@ -125,7 +125,7 @@ public sealed partial class Game
                 var t = ChooseTarget(pl, row, c, u);
                 if (t.Unit is { } e)
                 {
-                    if (e.Frozen) continue; // 【凍結】なら、攻撃はそこで止まる
+                    if (Unattackable(e, 1 - pl, p)) continue; // 攻撃はそこで止まる
                     hits.Add(new Hit(e, u.Atk, u));
                     toFace += Trample(p, pl, t, u, hits);
                 }
@@ -195,7 +195,7 @@ public sealed partial class Game
         if (excess <= 0) return 0;
         if (t.Row == Row.Front && At(1 - pl, Row.Rear, t.Col) is { } b)
         {
-            if (b.Frozen) return 0; // 【凍結】で攻撃が止まる
+            if (Unattackable(b, 1 - pl, p)) return 0; // 攻撃はそこで止まる
             hits.Add(new Hit(b, excess, u));
             excess -= Absorbed(u, b); // 後衛も倒せば、さらに余ったダメージを本体へ
             if (excess <= 0) return 0;
@@ -260,11 +260,20 @@ public sealed partial class Game
                 ab.OnCombatKill(this, h.Source, h.Target);
         }
         if (done is not null) ComputeAuras(); // 破壊した時の回復（審問官）の分も
+        // 戦闘でダメージを与えたユニットに【凍結】（鎖の狩人）。相打ちでも働く。互いに凍らせ合っても並びで結果が変わらないように、先に全部を決める。倒れたユニットは凍らせない（破壊時の効果が止まるため）
+        List<Unit>? frozen = null;
+        foreach (var h in hits)
+            if (h is { Damage: > 0, Source.Acting.FreezesOnHit: true, Target.Hp: > 0 }) (frozen ??= new()).Add(h.Target);
+        if (frozen is not null)
+            foreach (var u in frozen) Freeze(u);
         RemoveDead();
     }
 
     /// <summary>ユニットが今のターンに本体を攻撃できるか（召喚酔いがない、または【速攻】。離反工作で奪ったターンは不可）</summary>
     public bool CanHitFace(Unit u) => (u.Played != Turn || u.Has(Keyword.Charge)) && u.NoFaceTurn != Turn;
+
+    /// <summary>手番 p の戦闘で、side の側の e は攻撃されないか：【凍結】か、自分のターンの亡霊。場所はふさぐので、e を狙うユニットは攻撃しない（ほかの相手を選び直さない）</summary>
+    private static bool Unattackable(Unit e, int side, int p) => e.Frozen || (side == p && e.Acting.SafeOnOwnTurn);
 
     /// <summary>攻撃対象。Unit が null なら本体</summary>
     private readonly record struct AttackTarget(Unit? Unit, Row Row, int Col);

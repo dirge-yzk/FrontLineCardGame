@@ -73,7 +73,7 @@ public sealed class Card
     public bool NoAdvance { get; }
     internal readonly bool HasAfterAttack;
     /// <summary><see cref="Ability.WatchesNight"/> など、同じ名前の Ability の印</summary>
-    internal readonly bool WatchesNight, VanishesCombatKills, AttacksFaceAnyTurn, HasDeath;
+    internal readonly bool WatchesNight, VanishesCombatKills, AttacksFaceAnyTurn, SafeOnOwnTurn, FreezesOnHit, NullifiesModifiers, HasDeath;
     internal readonly bool HasTurnStart;
     /// <summary>残りのマナで決まる常在効果を持つ（<see cref="Ability.WatchesMana"/>）</summary>
     internal readonly bool WatchesMana;
@@ -109,6 +109,9 @@ public sealed class Card
         WatchesNight = abilities.Any(a => a.WatchesNight);
         VanishesCombatKills = abilities.Any(a => a.VanishesCombatKills);
         AttacksFaceAnyTurn = abilities.Any(a => a.AttacksFaceAnyTurn);
+        SafeOnOwnTurn = abilities.Any(a => a.SafeOnOwnTurn);
+        FreezesOnHit = abilities.Any(a => a.FreezesOnHit);
+        NullifiesModifiers = abilities.Any(a => a.NullifiesModifiers);
         HasDeath = abilities.Any(a => a.Overrides(nameof(Ability.OnDeath)));
         BattleAtkBonus = abilities.Sum(a => a.BattleAtkBonus);
         DiscardOnPlay = abilities.OfType<Abilities.DiscardOnPlay>().Sum(a => a.Count);

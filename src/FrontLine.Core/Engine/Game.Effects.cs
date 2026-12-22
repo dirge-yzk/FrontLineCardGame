@@ -196,9 +196,10 @@ public sealed partial class Game
         int before = u.Atk;
         u.Grow += hp;
         u.Bonus += atk - hp;
-        u.Hp += hp;
         u.PlusAtk += Math.Max(0, atk);
         u.PlusHp += Math.Max(0, hp);
+        if (u.Unmodified) return; // 修正が無効の間は、覚えておくだけ（司祭）
+        u.Hp += hp;
         Events?.Add(new UnitGrew(u.Id, u.Atk - before, hp));
     }
 
@@ -242,7 +243,7 @@ public sealed partial class Game
     {
         for (int i = _buffs.Count - 1; i >= 0; i--)
             if (_buffs[i].Unit == u) _buffs.RemoveAt(i);
-        int before = u.Atk, hp0 = u.Grow + u.BaseHp - u.Card.Hp;
+        int before = u.Atk, hp0 = (u.Unmodified ? 0 : u.Grow) + u.BaseHp - u.Card.Hp;
         u.Bonus = 0;
         u.Grow = 0;
         u.SetAtk = u.SetHp = null;

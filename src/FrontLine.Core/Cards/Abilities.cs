@@ -994,3 +994,30 @@ public sealed class GrowOnAnyDeath(int amount) : Ability
 {
     public override void OnUnitDeath(Game g, Unit self, Pos pos, Unit victim) => g.GrowUnit(self, amount);
 }
+
+/// <summary>自分のターンの間、攻撃されない。亡霊</summary>
+public sealed class SafeOnOwnTurnAbility : Ability
+{
+    public override bool SafeOnOwnTurn => true;
+}
+
+/// <summary>相手のターン開始時、正面のユニットに N ダメージ。夜警</summary>
+public sealed class HitFacingOnEnemyTurnStart(int damage) : Ability
+{
+    public override void OnTurnStart(Game g, Unit self, Pos pos, int active)
+    {
+        if (active != pos.Player && g.Facing(pos) is { } e) g.Hurt(e, damage, self);
+    }
+}
+
+/// <summary>戦闘でダメージを与えたユニットに【凍結】を付与する（両者のターンで。相打ちでも）。鎖の狩人</summary>
+public sealed class FreezeOnHit : Ability
+{
+    public override bool FreezesOnHit => true;
+}
+
+/// <summary>すべてのユニットの修正は無効になる（場にいる間。キーワード能力と「Xになる」は残る）。司祭</summary>
+public sealed class NullifyModifiers : Ability
+{
+    public override bool NullifiesModifiers => true;
+}

@@ -459,7 +459,7 @@ public partial class CardScenarioTests
         }
     }
 
-    // 夜の王: 両隣の前衛に蝙蝠を出し、敵味方どちらのユニットが、どう破壊されても +1/+1 する（いつでも）
+    // 夜の王: 両隣の前衛に蝙蝠トークンを出し、敵味方どちらのユニットが、どう破壊されても +1/+1 する（いつでも）
     [Fact, Covers(263)]
     public void NightKing_BringsBatsAndGrowsOnEveryDeath()
     {
@@ -468,7 +468,7 @@ public partial class CardScenarioTests
         Hold(g, 0, Get(263));
         g.Place(0, Get(263), Target.Slot(Row.Front, 0));
         var king = g.At(0, Row.Front, 0)!;
-        Assert.Same(CardPool.Bat, g.At(0, Row.Front, -1)!.Card);
+        Assert.Same(CardPool.BatToken, g.At(0, Row.Front, -1)!.Card);
         Assert.Same(taken, g.At(0, Row.Front, 1));
         Assert.Equal((3, 7), (king.Atk, king.Hp));
         Put(g, 1, Row.Front, 3, V(1, 1, 1));
@@ -487,7 +487,7 @@ public partial class CardScenarioTests
     {
         var g = NewGame();
         var king = Put(g, 1, Row.Front, 2, Get(263));
-        Put(g, 1, Row.Front, 0, CardPool.Bat);
+        Put(g, 1, Row.Front, 0, Get(254));
         Put(g, 0, Row.Front, 0, Card.Unit("二段（試験用）", 4, 3, 9, Keyword.DoubleStrike));
         g.Battle(0);
         Assert.Null(g.At(1, Row.Front, 0));
@@ -500,6 +500,168 @@ public partial class CardScenarioTests
         Put(h, 0, Row.Front, 1, V(4, 4, 9));
         h.Battle(0);
         Assert.Null(h.At(1, Row.Front, 0));
+    }
+
+    // 亡霊: 自分のターンの戦闘では攻撃されない（狙う相手は攻撃せず、ほかを狙い直さない）。相手のターンには攻撃される。効果のダメージは受ける
+    [Fact, Covers(264)]
+    public void Ghost_IsNotAttackedOnItsOwnTurn()
+    {
+        foreach (int turn in new[] { 5, 6 })
+        {
+            var g = NewGame(turn);
+            var ghost = Put(g, 0, Row.Front, 0, Get(264));
+            var foe = Put(g, 1, Row.Front, 0, V(2, 2, 9));
+            var shooter = Put(g, 1, Row.Rear, 0, Card.Unit("射撃（試験用）", 3, 1, 9, Keyword.Shooter));
+            g.Battle(g.CurrentPlayer);
+            Assert.Equal(7, foe.Hp);
+            Assert.Equal(turn == 5 ? 3 : 0, ghost.Hp);
+            Assert.Equal((9, 20), (shooter.Hp, g.Life[0]));
+        }
+        var h = NewGame(); // 【貫通】の余りも、後衛の亡霊で止まる
+        Put(h, 0, Row.Front, 0, V(1, 1, 1));
+        var rear = Put(h, 0, Row.Rear, 0, Get(264));
+        Put(h, 1, Row.Front, 0, Card.Unit("貫通（試験用）", 4, 5, 9, Keyword.Trample));
+        h.Battle(0);
+        Assert.Equal((3, 20), (rear.Hp, h.Life[0]));
+        Cast(h, 1, 59, Target.Slot(Row.Rear, 0));
+        Assert.Null(h.At(0, Row.Rear, 0));
+    }
+
+    // 夜警: 相手のターン開始時だけ、正面のユニットに1ダメージ（後衛にいても）。倒れれば、相手はそのターンに空いた場所を使える
+    [Fact, Covers(265)]
+    public void NightWatch_HitsFacingUnitAtEnemyTurnStart()
+    {
+        var g = NewGame(4);
+        StackDeck(g, 0, 5);
+        StackDeck(g, 1, 5);
+        Put(g, 1, Row.Rear, 0, Get(265));
+        Put(g, 1, Row.Front, 1, Get(265));
+        var foe = Put(g, 0, Row.Front, 0, V(2, 2, 3));
+        Put(g, 0, Row.Front, 1, V(1, 1, 1));
+        g.StartTurn(); // ターン5：プレイヤー0（相手）のターン
+        Assert.Equal(2, foe.Hp);
+        Assert.Null(g.At(0, Row.Front, 1));
+        g.StartTurn(); // ターン6：自分のターン
+        Assert.Equal(2, foe.Hp);
+    }
+
+    // 鎖の狩人: ダメージを与えて生き残った相手を凍らせる。相打ちでも、互いに凍らせ合っても同じ。倒した相手の破壊時の効果は止めない。0ダメージなら凍らない
+    [Fact, Covers(266)]
+    public void ChainHunter_FreezesWhatItHits()
+    {
+        var g = NewGame();
+        var hunter = Put(g, 0, Row.Front, 0, Get(266));
+        var foe = Put(g, 1, Row.Front, 0, V(4, 6, 9));
+        g.Battle(0);
+        Assert.Null(g.At(0, Row.Front, 0)); // 倒れても働く
+        Assert.Equal((8, true), (foe.Hp, foe.Frozen));
+
+        var h = NewGame();
+        var a = Put(h, 0, Row.Front, 0, Get(266));
+        var b = Put(h, 1, Row.Front, 0, Get(266));
+        h.Battle(0);
+        Assert.Equal((true, true, 4, 4), (a.Frozen, b.Frozen, a.Hp, b.Hp));
+        h.EndTurn(0);
+        Assert.Equal((false, true), (a.Frozen, b.Frozen)); // 解けるのは、そのユニットの側のターン終了時
+
+        var k = NewGame();
+        Put(k, 0, Row.Front, 0, Get(266));
+        Put(k, 1, Row.Front, 0, Get(25)).Hp = 1; // 錬成卵
+        Put(k, 0, Row.Front, 1, Get(266));
+        var armored = Put(k, 1, Row.Front, 1, Card.Unit("装甲（試験用）", 3, 1, 9, "", new FrontLine.Core.Cards.Abilities.ArmorAbility(1)));
+        k.Battle(0);
+        Assert.Equal((CardPool.EggBeast, false), (k.At(1, Row.Front, 0)!.Card, k.At(1, Row.Front, 0)!.Frozen));
+        Assert.False(armored.Frozen);
+    }
+
+    // 鎖の狩人: 先制攻撃で当てれば、相手はその戦闘の攻撃ラウンドで攻撃しない
+    [Fact]
+    public void ChainHunter_WithFirstStrikeStopsTheAttack()
+    {
+        var g = NewGame();
+        var hunter = Put(g, 0, Row.Front, 0, Get(266));
+        g.GrantKeyword(hunter, Keyword.FirstStrike);
+        Put(g, 1, Row.Front, 0, V(4, 6, 9));
+        g.Battle(0);
+        Assert.Equal(5, hunter.Hp);
+    }
+
+    // 司祭: 場にいる間、敵味方の修正（永続・常在・戦闘の間・受けたダメージで決まる分）が無効。離れれば、その間に付いた分も含めて戻る
+    [Fact, Covers(267)]
+    public void Priest_NullifiesAllModifiers()
+    {
+        var g = NewGame();
+        var grown = Put(g, 1, Row.Front, 0, V(2, 2, 3));
+        var weak = Put(g, 1, Row.Front, 1, V(2, 5, 5));
+        var boar = Put(g, 0, Row.Front, 2, Get(18)); // 突進猪 1/3、自分の戦闘で+4/+0
+        g.GrowUnit(grown, 2);
+        g.Weaken(weak, 3, 2);
+        g.Hurt(grown, 1);
+        Assert.Equal((4, 4, 2, 3), (grown.Atk, grown.Hp, weak.Atk, weak.Hp));
+        g.Events = [];
+        Hold(g, 0, Get(267));
+        g.Place(0, Get(267), Target.Slot(Row.Front, 3));
+        Assert.Equal((2, 2, 3), (grown.Atk, grown.Hp, grown.MaxHp)); // ダメージは残る
+        Assert.Equal((5, 5), (weak.Atk, weak.Hp));
+        Assert.Contains(g.Events, e => e is UnitAuraChanged a && a.UnitId == grown.Id && a.HpDelta == -2);
+        g.GrowUnit(grown, 1); // 今は効かないが、覚えている
+        Assert.Equal((2, 2), (grown.Atk, grown.Hp));
+        var c = g.Clone();
+        c.Battle(0);
+        Assert.Equal(19, c.Life[1]); // 突進猪は1のまま
+        c.Kill(new Pos(0, Row.Front, 3));
+        c.Refresh();
+        Assert.Equal(5, c.At(1, Row.Front, 0)!.Atk);
+        g.Kill(new Pos(0, Row.Front, 3));
+        g.Refresh();
+        Assert.Equal((5, 5, 6), (grown.Atk, grown.Hp, grown.MaxHp));
+        Assert.Equal((2, 3), (weak.Atk, weak.Hp));
+        _ = boar;
+    }
+
+    // 司祭: 受けたダメージが元の耐久力以上になったユニットは、その時に倒れる。【衰弱】の攻撃は何も起こさない。凍結の間は働かない。得たキーワード能力は残る
+    [Fact]
+    public void Priest_KillsTheOvergrownAndStopsPlague()
+    {
+        var g = NewGame();
+        var grown = Put(g, 1, Row.Front, 0, V(2, 2, 3));
+        g.GrowUnit(grown, 5);
+        g.GrantKeyword(grown, Keyword.Poison);
+        g.Hurt(grown, 2);
+        var other = g.Clone();
+        g.Hurt(grown, 1);
+        var priest = Put(g, 0, Row.Front, 3, Get(267));
+        g.Refresh();
+        Assert.Null(g.At(1, Row.Front, 0));
+
+        var spared = other.At(1, Row.Front, 0)!;
+        priest = Put(other, 0, Row.Front, 3, Get(267));
+        Put(other, 0, Row.Front, 0, Card.Unit("衰弱（試験用）", 3, 1, 9, Keyword.Plague));
+        other.Refresh();
+        Assert.True(spared.Has(Keyword.Poison));
+        other.Battle(0);
+        Assert.Equal((2, 1), (spared.Atk, spared.Hp));
+        Freeze(other, priest);
+        Assert.Equal((6, 5), (spared.Atk, spared.Hp)); // 2/3 +5/+5、衰弱で-1/-1、ダメージ2
+    }
+
+    // 司祭: 時間の逆行・「Xになる」と一緒でも、受けたダメージの勘定が合う
+    [Fact]
+    public void Priest_WithResetAndSetStats()
+    {
+        var g = NewGame();
+        var u = Put(g, 1, Row.Front, 0, V(2, 2, 3));
+        g.GrowUnit(u, 2);
+        Put(g, 0, Row.Front, 3, Get(267));
+        g.Refresh();
+        g.Hurt(u, 1);
+        g.SetStats(u, 6, 6);
+        Assert.Equal((6, 5, 6), (u.Atk, u.Hp, u.MaxHp)); // 「Xになる」は修正ではない
+        g.ResetUnit(u);
+        Assert.Equal((2, 3, 3), (u.Atk, u.Hp, u.MaxHp));
+        g.Kill(new Pos(0, Row.Front, 3));
+        g.Refresh();
+        Assert.Equal((2, 3, 3), (u.Atk, u.Hp, u.MaxHp));
     }
 
     // 説明欄：【夜(…)】の括弧の中のキーワード能力の説明も出る
