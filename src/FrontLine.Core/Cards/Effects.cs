@@ -599,7 +599,7 @@ public sealed class SummonCenterThree(Card token) : SpellEffect
     }
 }
 
-// ---------------- 拡張8「夜と狩人」（docs/expansion-09.md） ----------------
+// ---------------- 拡張8「闇夜と狩人」（docs/expansion-09.md） ----------------
 
 /// <summary>【設置】自分のユニットは【夜(+N/+N)】を持つ（【禁呪】には効かない）。満月</summary>
 public sealed class FullMoon(int amount) : Installation

@@ -35,7 +35,7 @@ public static class CardPool
     public static string SetCode(int set) => set == 1 ? "基本1" : $"拡張{set - 1}";
 
     /// <summary>セットの名前（<see cref="Card.Set"/>）</summary>
-    public static string SetName(int set) => set switch { 1 => "栄光と暗黒", 2 => "陰謀と錬金", 3 => "信仰と略奪", 4 => "城塞と遊牧", 5 => "繁栄と没落", 6 => "狂気と道化", 7 => "進歩と循環", 8 => "灼熱と氷結", 9 => "夜と狩人", _ => $"セット{set}" };
+    public static string SetName(int set) => set switch { 1 => "栄光と暗黒", 2 => "陰謀と錬金", 3 => "信仰と略奪", 4 => "城塞と遊牧", 5 => "繁栄と没落", 6 => "狂気と道化", 7 => "進歩と循環", 8 => "灼熱と氷結", 9 => "闇夜と狩人", _ => $"セット{set}" };
 
     // ---------------- 拡張2「信仰と略奪」（docs/expansion-03.md） ----------------
 
@@ -224,7 +224,7 @@ public static class CardPool
         Unit(247, "花火鼠", 1, 4, 2, "攻撃後、破壊される。", new DieAfterAttack()),
     ]);
 
-    // ---------------- 拡張8「夜と狩人」（仮の名前。docs/expansion-09.md。16枚） ----------------
+    // ---------------- 拡張8「闇夜と狩人」（docs/expansion-09.md。16枚） ----------------
     public static readonly Card BatToken = Token(259, "蝙蝠トークン", 1, 1).InSet(9);
 
     public static IReadOnlyList<Card> Expansion9 { get; } = InSet(9,

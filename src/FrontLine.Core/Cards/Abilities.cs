@@ -918,7 +918,7 @@ public sealed class EnemySpellTaxed(int n) : Ability
     public override int EnemySpellTax => n;
 }
 
-// ---------------- 拡張8「夜と狩人」（docs/expansion-09.md） ----------------
+// ---------------- 拡張8「闇夜と狩人」（docs/expansion-09.md） ----------------
 
 /// <summary>【夜(…)】を持たせる能力の印。Inside はテキストの括弧の中</summary>
 public interface INightAbility

@@ -57,7 +57,7 @@ public sealed class Card
     public SpellDef? Spell { get; }
     /// <summary>カードテキスト（表示用。処理には使わない）</summary>
     public string Text { get; }
-    /// <summary>収録されたセット（1 = 基本1 栄光と暗黒、2 = 拡張1 陰謀と錬金、3 = 拡張2 信仰と略奪、4 = 拡張3 城塞と遊牧、5 = 拡張4 繁栄と没落、6 = 拡張5 狂気と道化、7 = 拡張6 進歩と循環、8 = 拡張7 灼熱と氷結、9 = 拡張8 夜と狩人）。<see cref="CardPool.SetName"/></summary>
+    /// <summary>収録されたセット（1 = 基本1 栄光と暗黒、2 = 拡張1 陰謀と錬金、3 = 拡張2 信仰と略奪、4 = 拡張3 城塞と遊牧、5 = 拡張4 繁栄と没落、6 = 拡張5 狂気と道化、7 = 拡張6 進歩と循環、8 = 拡張7 灼熱と氷結、9 = 拡張8 闇夜と狩人）。<see cref="CardPool.SetName"/></summary>
     public int Set { get; private set; } = 1;
 
     internal readonly Ability[] _abilities;

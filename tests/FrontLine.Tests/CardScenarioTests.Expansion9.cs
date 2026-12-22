@@ -4,7 +4,7 @@ using static FrontLine.Tests.TestKit;
 
 namespace FrontLine.Tests;
 
-// 拡張8「夜と狩人」：【夜】と、消滅
+// 拡張8「闇夜と狩人」：【夜】と、消滅
 public partial class CardScenarioTests
 {
     // ---------------- 【夜】 ----------------
