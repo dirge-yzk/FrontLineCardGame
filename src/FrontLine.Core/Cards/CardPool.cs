@@ -170,7 +170,7 @@ public static class CardPool
         Unit(213, "吸血蛭", 2, 1, 2, "自分のターン終了時、正面にユニットがいれば、それを-1/-2し、+1/+2する。", new Leech(1, 2)),
         Unit(216, "仔熊", 3, 2, 2, None, "【成長:+2/+2】", new GrowthAbility(2, 2)),
         Unit(217, "森の狩人", 3, 2, 2, Shooter | Plague, "【射撃】【衰弱】"),
-        Unit(218, "木霊", 3, 2, 4, Untargetable, "【禁呪】【成長:+1/+1】", new GrowthAbility(1, 1)),
+        Unit(218, "木霊", 3, 2, 3, Untargetable, "【禁呪】【成長:+1/+1】", new GrowthAbility(1, 1)),
         Unit(219, "妖精女王", 8, 3, 8, Untargetable | Shooter, "【禁呪】【射撃】自分のユニットすべては【成長:+1/+1】を、相手のユニットすべては【成長:-1/-1】を持つ。", new FairyQueen(1)),
     ]);
     private static IReadOnlyList<Card>? _ex7;

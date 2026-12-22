@@ -136,7 +136,7 @@ public partial class CardScenarioTests
         var w = Put(g, 1, Row.Front, -1, Get(218)); // 木霊【禁呪】
         var x = Put(g, 1, Row.Front, -2, V(3, 1, 9)); // 木霊の向こう
         Cast(g, 0, 200, Target.Slot(Row.Front, 0));
-        Assert.Equal((7, 7, 7, 9, 4, 9), (a.Hp, b.Hp, c.Hp, d.Hp, w.Hp, x.Hp));
+        Assert.Equal((7, 7, 7, 9, 3, 9), (a.Hp, b.Hp, c.Hp, d.Hp, w.Hp, x.Hp));
     }
 
     // 脱出口：自分のユニットすべてに【撤退】（破壊されたら手札へ）。トークンは手札に戻らない。1枚引く
@@ -251,12 +251,12 @@ public partial class CardScenarioTests
     public void Kodama_GrowsAndIsAttacked()
     {
         var g = NewGame();
-        var k = Put(g, 0, Row.Front, 0, Get(218)); // 2/4
+        var k = Put(g, 0, Row.Front, 0, Get(218)); // 2/3
         var e = Put(g, 1, Row.Front, 0, V(3, 1, 5));
         Assert.True(k.Has(Keyword.Untargetable) && !e.CantAttack);
         g.Battle(0);
         g.EndTurn(0);
-        Assert.Equal((3, 4), (k.Atk, k.Hp)); // 4 - 1 + 1
+        Assert.Equal((3, 3), (k.Atk, k.Hp)); // 3 - 1 + 1
     }
 
     // 妖精女王：自分のユニットは自分のターン終了時に +1/+1、相手のユニットは相手のターン終了時に -1/-1
