@@ -113,7 +113,11 @@ public sealed partial class Game
                         ab.OnTurnEnd(this, u, pos, p);
                 }
         MoveQueuedOutward();
-        if (InstallationOf(p) is { } inst) inst.Card.Spell!.Installation!.OnOwnerTurnEnd(this, p); // 修道院
+        for (int k = 0; k < 2; k++) // 設置（修道院・火刑台）。手番の側が先
+        {
+            int owner = k == 0 ? p : 1 - p;
+            if (InstallationOf(owner) is { } inst) inst.Card.Spell!.Installation!.OnTurnEnd(this, owner, p);
+        }
         // ターン終了時の効果（【成長:-1/-1】・妖精女王・吸血蛭）で耐久が0以下になったユニットは、前進の前に破壊する
         Refresh();
         // 【凍結】は、そのユニットの側のターン終了時に解ける（ターン終了時の効果の後、前進の前）

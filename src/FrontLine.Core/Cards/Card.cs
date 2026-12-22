@@ -68,7 +68,7 @@ public sealed class Card
     internal readonly bool HasFight;
     internal readonly bool HasDynamicGrowth;
     internal readonly bool HasCombatFaceDamage;
-    internal readonly bool HasAllyDeath;
+    internal readonly bool HasAllyDeath, HasUnitDeath;
     /// <summary>後衛から前進しない（魔術師）</summary>
     public bool NoAdvance { get; }
     internal readonly bool HasAfterAttack;
@@ -101,6 +101,7 @@ public sealed class Card
         HasDynamicGrowth = abilities.Any(a => a.Overrides(nameof(Ability.DynamicGrowth)));
         HasCombatFaceDamage = abilities.Any(a => a.Overrides(nameof(Ability.OnCombatFaceDamage)));
         HasAllyDeath = abilities.Any(a => a.Overrides(nameof(Ability.OnAllyDeath)));
+        HasUnitDeath = abilities.Any(a => a.Overrides(nameof(Ability.OnUnitDeath)));
         NoAdvance = abilities.Any(a => a.NoAdvance);
         HasAfterAttack = abilities.Any(a => a.Overrides(nameof(Ability.OnAfterAttack)));
         HasTurnStart = abilities.Any(a => a.Overrides(nameof(Ability.OnTurnStart)));

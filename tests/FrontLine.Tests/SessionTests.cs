@@ -120,9 +120,9 @@ public class SessionTests
         var kinds = new HashSet<Type>();
         // 山札切れ（DeckedOutEvent）は、ランダムな試合ではその前に決着することが多いので、Events_PoisonFatigueHealGrowAura で確かめる
         var allKinds = typeof(GameEvent).Assembly.GetTypes().Where(t => t.IsSubclassOf(typeof(GameEvent)) && !t.IsAbstract && t != typeof(DeckedOutEvent)).ToList();
-        // 150試合。重いカード（眠れる神・殲滅竜）や、めったに起きないイベント（大聖堂の CardCopied）は出ないことがあるので、すべて出るまで続ける（600試合まで）
+        // 150試合。重いカード（眠れる神・殲滅竜）や、めったに起きないイベント（大聖堂の CardCopied）は出ないことがあるので、すべて出るまで続ける（1500試合まで）
         bool AllSeen() => CardPool.All.All(played.Contains) && allKinds.All(kinds.Contains);
-        for (int seed = 1; seed <= 150 || (seed <= 600 && !AllSeen()); seed++)
+        for (int seed = 1; seed <= 150 || (seed <= 1500 && !AllSeen()); seed++)
         {
             var s = NewSession(seed, human: seed % 2);
             var sh = new Shadow(s.Game);

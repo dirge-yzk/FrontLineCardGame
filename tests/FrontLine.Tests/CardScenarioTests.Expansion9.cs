@@ -310,6 +310,165 @@ public partial class CardScenarioTests
             }
     }
 
+    // 魔女裁判: 3ダメージ。倒しきれなければ（【装甲】で減って0でも）【凍結】。倒した時に同じ場所へ出たトークンは凍らない
+    [Fact, Covers(260)]
+    public void WitchTrial_FreezesTheSurvivor()
+    {
+        var g = NewGame();
+        var big = Put(g, 1, Row.Front, 0, V(4, 3, 5));
+        Cast(g, 0, 260, Target.Slot(Row.Front, 0));
+        Assert.Equal((2, true), (big.Hp, big.Frozen));
+        Put(g, 1, Row.Front, 1, Get(25)); // 錬成卵
+        Cast(g, 0, 260, Target.Slot(Row.Front, 1));
+        var beast = g.At(1, Row.Front, 1)!;
+        Assert.Equal((CardPool.EggBeast, false), (beast.Card, beast.Frozen));
+        var armored = Put(g, 1, Row.Front, 2, Card.Unit("装甲（試験用）", 3, 1, 2, "", new FrontLine.Core.Cards.Abilities.ArmorAbility(3)));
+        Cast(g, 0, 260, Target.Slot(Row.Front, 2));
+        Assert.Equal((2, true), (armored.Hp, armored.Frozen));
+    }
+
+    // 火刑台: 両者のターン終了時、ダメージを受けている相手のユニットだけに1ダメージ。無傷・自分のユニット・禁呪には働かない
+    [Fact, Covers(261)]
+    public void Stake_BurnsWoundedEnemiesAtBothTurnEnds()
+    {
+        var g = NewGame();
+        var hurt = Put(g, 1, Row.Front, 0, V(4, 1, 5));
+        var rear = Put(g, 1, Row.Rear, 0, V(4, 1, 5));
+        var fine = Put(g, 1, Row.Front, 1, V(4, 1, 5));
+        var ward = Put(g, 1, Row.Front, 2, Get(52));
+        var own = Put(g, 0, Row.Front, 3, V(4, 1, 5));
+        foreach (var u in new[] { hurt, rear, ward, own }) g.Hurt(u, 1);
+        Cast(g, 0, 261, Target.None);
+        Assert.Equal(4, hurt.Hp); // 使った時には働かない
+        g.EndTurn(0);
+        Assert.Equal((3, 3, 5, 7, 4), (hurt.Hp, rear.Hp, fine.Hp, ward.Hp, own.Hp));
+        g.Turn = 6;
+        g.EndTurn(1); // 相手のターン終了時も
+        Assert.Equal((2, 2, 5, 7, 4), (hurt.Hp, rear.Hp, fine.Hp, ward.Hp, own.Hp));
+    }
+
+    // 火刑台: 前進より前に働く（倒れた前衛の後ろから、後衛が前進する）。【衰弱】などの-1/-1はダメージに数えない
+    [Fact]
+    public void Stake_KillsBeforeTheAdvance()
+    {
+        var g = NewGame(6);
+        var front = Put(g, 1, Row.Front, 0, V(2, 1, 2));
+        var rear = Put(g, 1, Row.Rear, 0, V(2, 1, 4));
+        g.Hurt(front, 1);
+        g.Weaken(rear, 1, 1);
+        Cast(g, 0, 261, Target.None);
+        g.EndTurn(1);
+        Assert.Same(rear, g.At(1, Row.Front, 0));
+        Assert.Equal((3, 3), (rear.Hp, rear.MaxHp));
+    }
+
+    // 魔女: 相手の戦闘フェイズ開始時に、相手のユニットすべて（後衛・禁呪も）が-1/-1。残り1のユニットは戦わずに倒れる。ターン終了時に戻る
+    [Fact, Covers(262)]
+    public void Witch_WeakensEnemiesAtNight()
+    {
+        var g = NewGame();
+        Put(g, 1, Row.Front, 0, Get(262));
+        var ally = Put(g, 1, Row.Front, 3, V(2, 2, 2));
+        var foe = Put(g, 0, Row.Front, 0, V(3, 3, 4));
+        var ward = Put(g, 0, Row.Rear, 1, Get(52)); // 呪禁巨像 4/8
+        Put(g, 0, Row.Front, 1, V(1, 5, 1)); // 正面は空き
+        Put(g, 0, Row.Front, 2, V(1, 0, 3));
+        g.Refresh();
+        Assert.Equal((3, 4), (foe.Atk, foe.Hp));
+        g.Battle(0);
+        Assert.Equal((2, 1, 3), (foe.Atk, foe.Hp, foe.MaxHp)); // 4 − 1 − 2
+        Assert.Equal((3, 7), (ward.Atk, ward.Hp));
+        Assert.Null(g.At(0, Row.Front, 1));
+        Assert.Equal((2, 2, 20), (ally.Atk, ally.Hp, g.Life[1])); // 倒れた 5/1 は攻撃していない
+        g.EndTurn(0);
+        Assert.Equal((3, 2, 4), (foe.Atk, foe.Hp, foe.MaxHp));
+        g.Turn = 6;
+        g.Battle(1); // 自分のターンは夜ではない
+        Assert.Equal(3, foe.Atk);
+    }
+
+    // 魔女: 夜の始まりに倒れたユニットの破壊時の効果で決着がつけば、戦闘はしない。凍結の間は働かない
+    [Fact]
+    public void Witch_DeathsAtNightfallCanEndTheGame()
+    {
+        var g = NewGame();
+        Put(g, 1, Row.Front, 0, Get(262));
+        var mush = Put(g, 0, Row.Front, 3, Get(19)); // 爆裂茸
+        Put(g, 0, Row.Front, 1, V(5, 5, 5));
+        g.Hurt(mush, 2);
+        g.Life[1] = 1;
+        g.Battle(0);
+        Assert.Equal((0, 0), (g.Life[1], g.Winner));
+
+        var h = NewGame();
+        Freeze(h, Put(h, 1, Row.Front, 0, Get(262)));
+        var foe = Put(h, 0, Row.Front, 1, V(1, 1, 1));
+        h.Battle(0);
+        Assert.Equal((1, 1), (foe.Atk, foe.Hp));
+    }
+
+    // 魔女: 夜の始まりに同時に倒れる時は、並びによらない。イベントは戦闘の始まりの後
+    [Fact]
+    public void Witch_NightfallDeathsAreSimultaneous()
+    {
+        foreach (int side in new[] { 1, -1 })
+        {
+            var g = NewGame();
+            Put(g, 1, Row.Front, 0, Get(262));
+            var s = Put(g, 0, Row.Front, side, Get(87)); // 奸臣 2/4
+            Put(g, 0, Row.Front, 2 * side, V(1, 1, 1));
+            g.Hurt(s, 3);
+            g.Events = [];
+            g.Battle(0);
+            Assert.Null(g.At(0, Row.Front, side)); // 一緒に倒れるので、育って生き残ることはない
+            var e = g.Events.ToList();
+            Assert.True(e.FindIndex(x => x is BattleStarted) < e.FindIndex(x => x is UnitDestroyed));
+        }
+    }
+
+    // 夜の王: 両隣の前衛に蝙蝠を出し、敵味方どちらのユニットが、どう破壊されても +1/+1 する（いつでも）
+    [Fact, Covers(263)]
+    public void NightKing_BringsBatsAndGrowsOnEveryDeath()
+    {
+        var g = NewGame();
+        var taken = Put(g, 0, Row.Front, 1, V(1, 1, 1));
+        Hold(g, 0, Get(263));
+        g.Place(0, Get(263), Target.Slot(Row.Front, 0));
+        var king = g.At(0, Row.Front, 0)!;
+        Assert.Same(CardPool.Bat, g.At(0, Row.Front, -1)!.Card);
+        Assert.Same(taken, g.At(0, Row.Front, 1));
+        Assert.Equal((3, 4), (king.Atk, king.Hp));
+        Put(g, 1, Row.Front, 3, V(1, 1, 1));
+        Cast(g, 0, 59, Target.Slot(Row.Front, 3)); // 相手のユニット
+        Assert.Equal((4, 5), (king.Atk, king.Hp));
+        g.Kill(new Pos(0, Row.Front, 1)); // 自分のユニット
+        Assert.Equal((5, 6), (king.Atk, king.Hp));
+        Freeze(g, king);
+        g.Kill(new Pos(0, Row.Front, -1));
+        Assert.Equal(5, king.Atk);
+    }
+
+    // 夜の王: 夜の蝙蝠が倒れ、出たトークンも倒れれば、2回育つ。同じラウンドに自分も倒れるなら育たない
+    [Fact]
+    public void NightKing_WithBatsAtNight()
+    {
+        var g = NewGame();
+        var king = Put(g, 1, Row.Front, 2, Get(263));
+        Put(g, 1, Row.Front, 0, CardPool.Bat);
+        Put(g, 0, Row.Front, 0, Card.Unit("二段（試験用）", 4, 3, 9, Keyword.DoubleStrike));
+        g.Battle(0);
+        Assert.Null(g.At(1, Row.Front, 0));
+        Assert.Equal((5, 6), (king.Atk, king.Hp));
+
+        var h = NewGame();
+        Put(h, 1, Row.Front, 0, Get(263));
+        Put(h, 1, Row.Front, 1, V(1, 1, 1));
+        Put(h, 0, Row.Front, 0, V(4, 4, 9));
+        Put(h, 0, Row.Front, 1, V(4, 4, 9));
+        h.Battle(0);
+        Assert.Null(h.At(1, Row.Front, 0));
+    }
+
     // 説明欄：【夜(…)】の括弧の中のキーワード能力の説明も出る
     [Fact]
     public void Night_HelpListsTheKeywordsInside()

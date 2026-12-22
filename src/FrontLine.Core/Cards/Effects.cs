@@ -193,6 +193,11 @@ public sealed class GrantKeywordTarget(Keyword keyword) : SpellEffect
 public abstract class Installation : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t) => g.Refresh();
+    /// <summary>両者のターン終了時（active は手番プレイヤー）。前進より前。火刑台</summary>
+    public virtual void OnTurnEnd(Game g, int owner, int active)
+    {
+        if (active == owner) OnOwnerTurnEnd(g, owner);
+    }
     /// <summary>持ち主のターン終了時（修道院）</summary>
     public virtual void OnOwnerTurnEnd(Game g, int owner) { }
     /// <summary>持ち主のユニットが破壊された時（大聖堂）</summary>
@@ -619,4 +624,24 @@ public sealed class VanishEnemies : SpellEffect
     // 破壊時の効果か【撤退】を持つ相手のユニットの分。次の相手のターンまでに破壊されなければ、盤面の読みには出ない
     public override double AiValue(Game g, int p, Target t)
         => 0.5 * g.SpellUnitsOf(1 - p).Count(x => !x.Unit.Vanish && (x.Unit.Card.HasDeath || x.Unit.Has(Keyword.Retreat)));
+}
+
+/// <summary>対象の相手のユニットに N ダメージ。破壊されなかったなら、【凍結】を付与する。魔女裁判</summary>
+public sealed class DamageTargetOrFreeze(int damage) : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        var pos = new Pos(1 - p, t.Row, t.Col);
+        if (!g.DamageUnit(pos, damage)) g.Freeze(g.At(pos)!);
+        g.Refresh();
+    }
+}
+
+/// <summary>【設置】両者のターン終了時、ダメージを受けている相手のユニットすべてに N ダメージ（【禁呪】には効かない）。火刑台</summary>
+public sealed class BurnTheWounded(int damage) : Installation
+{
+    public override void OnTurnEnd(Game g, int owner, int active)
+        => g.HurtAll(g.SpellUnitsOf(1 - owner).Where(x => x.Unit.Hp < x.Unit.MaxHp), damage); // 倒れたユニットの片付けは EndTurn
+
+    public override double AiValue(Game g, int owner) => 1.5; // この先のターンの分（次の2回のターン終了時の分は、盤面の読みに出る）
 }

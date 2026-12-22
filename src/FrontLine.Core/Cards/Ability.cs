@@ -106,6 +106,9 @@ public abstract class Ability
     /// <summary>同じ側の他のユニットが破壊された時（破壊されたユニットの OnDeath の後）。このユニットの耐久が0以下（破壊待ち）なら呼ばれない。奸臣・黒幕</summary>
     public virtual void OnAllyDeath(Game g, Unit self, Pos pos, Unit victim) { }
 
+    /// <summary>他のユニット（両者の）が破壊された時。呼ばれる時と条件は <see cref="OnAllyDeath"/> と同じ。夜の王</summary>
+    public virtual void OnUnitDeath(Game g, Unit self, Pos pos, Unit victim) { }
+
     /// <summary>戦闘で攻撃した後（両者のターンで。戦闘のダメージをすべて与え、片付けた後。生き残っている場合だけ）。同時に起きるので、倒れたユニットは全員分が終わってから取り除く。pos は今いる場所。妖刀・花火鼠</summary>
     public virtual void OnAfterAttack(Game g, Unit self, Pos pos) { }
 

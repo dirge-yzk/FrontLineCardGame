@@ -976,3 +976,21 @@ public sealed class DrawOnCombatKill(int count) : Ability
         if (g.PosOf(self) is { } pos) g.DrawCards(pos.Player, count);
     }
 }
+
+/// <summary>【夜(相手のユニットすべてを-N/-Nする)】夜の間だけ。夜が終われば元に戻る（受けたダメージは残る）。魔女</summary>
+public sealed class WeakenEnemiesAtNight(int amount) : Ability, INightAbility
+{
+    public string Inside => $"相手のユニットすべてを-{amount}/-{amount}する";
+    public override bool WatchesNight => true;
+    public override void Continuous(Game g, Unit self, Pos pos)
+    {
+        if (!g.IsNight(pos.Player)) return;
+        foreach (var (_, u) in g.UnitsOf(1 - pos.Player)) u.AddAura(-amount, -amount);
+    }
+}
+
+/// <summary>他のユニット（両者の）が破壊されるたび、+N/+N する。夜の王</summary>
+public sealed class GrowOnAnyDeath(int amount) : Ability
+{
+    public override void OnUnitDeath(Game g, Unit self, Pos pos, Unit victim) => g.GrowUnit(self, amount);
+}

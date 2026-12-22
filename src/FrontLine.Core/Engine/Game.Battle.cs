@@ -53,12 +53,12 @@ public sealed partial class Game
         for (int r = 0; r < 2; r++)
             for (int c = _minCol; c <= _maxCol; c++)
                 if (At(1 - p, (Row)r, c) is { } u) night |= u.AuraNight || u.Acting.WatchesNight;
-        if (boosted is not null || night) Refresh(); // ほかのユニットの攻撃力を見る常在効果（腹話術師）と、【夜】
         Events?.Add(new BattleStarted(p));
+        if (boosted is not null || night) RemoveDead(); // ほかのユニットの攻撃力を見る常在効果（腹話術師）と、【夜】。【夜】で耐久力が0以下になったユニット（魔女）は、同時に倒れる
         EmitStats(); // 攻撃時+N の分
         try
         {
-            BattleCore(p);
+            if (!IsOver) BattleCore(p); // 【夜】で倒れたユニットの破壊時の効果で、決着がつくことがある
         }
         finally
         {

@@ -444,7 +444,7 @@ public sealed partial class Game
         if (!u.Vanishes)
             foreach (var ab in u.Acting._abilities)
                 ab.OnDeath(this, u, pos);
-        OnAllyDeaths(u, pos);
+        OnUnitDeaths(u, pos);
         return u;
     }
 
@@ -465,7 +465,7 @@ public sealed partial class Game
             }
             foreach (var (pos, _) in dead) Remove(pos);
             ComputeAuras(); // 取り除いたユニットの常在効果（【撤退】・【装甲】を与えるものなど）は、この後の効果には働かない
-            foreach (var (pos, u) in dead) OnAllyDeaths(u, pos);
+            foreach (var (pos, u) in dead) OnUnitDeaths(u, pos);
             foreach (var step in DeathSteps)
                 foreach (var (pos, u) in dead)
                     if (!u.Vanishes)
@@ -508,8 +508,8 @@ public sealed partial class Game
         return u;
     }
 
-    /// <summary>ユニット u が pos で破壊された時の、同じ側の他のユニットと設置の効果</summary>
-    private void OnAllyDeaths(Unit u, Pos pos)
+    /// <summary>ユニット u が pos で破壊された時の、他のユニットと設置の効果</summary>
+    private void OnUnitDeaths(Unit u, Pos pos)
     {
         LastKilledPos = pos;
         // 同じ側の他のユニットが破壊された時（奸臣・黒幕）。破壊待ち（耐久0以下）のユニットは反応しない
@@ -518,6 +518,12 @@ public sealed partial class Game
                 if (At(pos.Player, (Row)r, c) is { Acting.HasAllyDeath: true, Hp: > 0, Doomed: false } a)
                     foreach (var ab in a.Card._abilities)
                         ab.OnAllyDeath(this, a, new Pos(pos.Player, (Row)r, c), u);
+        // どちらの側のユニットが破壊されても（夜の王）
+        for (int z = 0; z < 4; z++)
+            for (int c = _minCol; c <= _maxCol; c++)
+                if (_zones[z][c + _offset] is { Acting.HasUnitDeath: true, Hp: > 0, Doomed: false } a)
+                    foreach (var ab in a.Card._abilities)
+                        ab.OnUnitDeath(this, a, new Pos(z / 2, (Row)(z % 2), c), u);
         // 自分の設置（大聖堂）
         if (InstallationOf(pos.Player) is { } inst)
             inst.Card.Spell!.Installation!.OnAllyDeath(this, pos.Player, u);

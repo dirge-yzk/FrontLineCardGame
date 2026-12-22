@@ -224,8 +224,9 @@ public static class CardPool
         Unit(247, "花火鼠", 1, 4, 2, "攻撃後、破壊される。", new DieAfterAttack()),
     ]);
 
-    // ---------------- 拡張8「夜と狩人」（仮の名前。docs/expansion-09.md。8枚、残り8枚は未定） ----------------
+    // ---------------- 拡張8「夜と狩人」（仮の名前。docs/expansion-09.md。12枚、残り4枚は未定） ----------------
     public static readonly Card BatToken = Token(259, "蝙蝠トークン", 1, 1).InSet(9);
+    public static readonly Card Bat = Unit(254, "蝙蝠", 1, 1, 1, "【夜(破壊時、同じ場所に1/1の蝙蝠トークンを出す)】", new LeaveTokenAtNight(BatToken)); // 夜の王も出す
 
     public static IReadOnlyList<Card> Expansion9 { get; } = InSet(9,
     [
@@ -233,12 +234,16 @@ public static class CardPool
         Unit(251, "狼憑き", 2, 2, 3, "【夜(先制攻撃 +1/+0)】", new AtNight(1, FirstStrike)),
         Unit(252, "人狼", 4, 4, 5, "相手のターンでも、プレイヤーに攻撃できる。", new FaceAttackAnyTurn()),
         Unit(253, "吸血鬼", 4, 4, 4, "【成長:+0/+X】Xは、このターンにこのユニットが与えたダメージ。", new GrowthByDamageDealt()),
-        Unit(254, "蝙蝠", 1, 1, 1, "【夜(破壊時、同じ場所に1/1の蝙蝠トークンを出す)】", new LeaveTokenAtNight(BatToken)),
+        Bat,
         SpellCard(255, "満月", 1, TargetRule.None, "【設置】自分のユニットは【夜(+1/+0)】を持つ。", new FullMoon(1)),
+        Unit(262, "魔女", 4, 2, 4, "【夜(相手のユニットすべてを-1/-1する)】", new WeakenEnemiesAtNight(1)),
+        Unit(263, "夜の王", 7, 3, 4, "プレイ時、両隣の列の空いている前衛に、蝙蝠を1体ずつ出す。ユニットが破壊されるたび、+1/+1する。", new FlankTokensOnPlay(Bat), new GrowOnAnyDeath(1)),
         // 狩人
         Unit(256, "祓魔師", 4, 4, 4, "戦闘で破壊したユニットを消滅させる。", new VanishCombatKills()),
         SpellCard(257, "聖火", 1, TargetRule.None, "相手のユニットすべては、破壊された場合、消滅する。カードを1枚引く。", new VanishEnemies(), new Draw(1)),
         Unit(258, "熟練の狩人", 5, 3, 5, FirstStrike, "【先制攻撃】戦闘で相手のユニットを破壊するたび、カードを1枚引く。", new DrawOnCombatKill(1)),
+        SpellCard(260, "魔女裁判", 2, TargetRule.EnemyUnit, "対象の相手のユニット1体に3ダメージを与える。破壊されなかったなら、【凍結】を付与する。", new DamageTargetOrFreeze(3)),
+        SpellCard(261, "火刑台", 2, TargetRule.None, "【設置】お互いのターン終了時、ダメージを受けている相手のユニットすべてに1ダメージを与える。", new BurnTheWounded(1)),
     ]);
 
     private static IReadOnlyList<Card> InSet(int set, Card[] cards)

@@ -113,7 +113,7 @@ public partial class Main
             SetPage(Page.Deck);
             Check(PackLabel(cardSets[setIndex])=="全て"&&cards.All(InPack),"all playable cards");
             ChangeSet(-1);
-            Check(cardSets[setIndex]==9&&cards.Count(InPack)==8,"ninth set in deck editor"); // 残り8枚は未定
+            Check(cardSets[setIndex]==9&&cards.Count(InPack)==12,"ninth set in deck editor"); // 残り4枚は未定
             Check(HelpFor(byNo[251]).Select(k=>k.Name).SequenceEqual(new[]{"先制攻撃","夜"}),"night keyword help");
             ChangeSet(-1);
             Check(cardSets[setIndex]==8&&cards.Count(InPack)==VisibleCards,"eighth set in deck editor");
