@@ -22,7 +22,7 @@ public sealed partial class Game
         for (int c = _minCol; c <= _maxCol; c++)
         {
             if (At(p, Row.Front, c) is not { Frozen: false, CantAttack: false } u) continue;
-            var (e, _, counter) = Opponent(1 - p, c, u);
+            var (e, _, _, counter) = Opponent(1 - p, Row.Front, c, u);
             if (e is not { Frozen: false }) continue;
             if (u.Acting.HasFight) (fights ??= new()).Add((u, e));
             if (counter && e.Acting.HasFight) (fights ??= new()).Add((e, u));
@@ -88,7 +88,7 @@ public sealed partial class Game
         int stamp = ++_battleStamp;
 
         // 射撃のうち【先制攻撃】を持つもの：先制攻撃と同じタイミングで撃つ（持たないものは前衛同士の戦闘と同時）
-        face += Shoot(p, hits, firstStrike: true);
+        face += Shoot(p, hits, firstStrike: true, ref faceDealers);
         // 自分の戦闘フェイズの初めの効果（投石機）。射撃と同時に与える
         for (int c = _minCol; c <= _maxCol; c++)
             if (At(p, Row.Rear, c) is { Acting.HasOwnBattleStart: true } a)
@@ -112,7 +112,7 @@ public sealed partial class Game
         {
             var u = At(p, Row.Front, c);
             if (u is null || u.Frozen) continue; // 【凍結】は戦闘に参加しない
-            var (e, ec, counter) = Opponent(q, c, u);
+            var (e, er, ec, counter) = Opponent(q, Row.Front, c, u);
             if (e is { Frozen: true }) continue; // 正面が【凍結】なら、攻撃はそこで止まる（どちらもダメージを受けない）
             if (u.CantAttack) continue; // 霊薬・木霊：攻撃しないので、先制攻撃のやり取りも起きない（通常の相手と同じ）
             if (e is null)
@@ -126,13 +126,14 @@ public sealed partial class Game
             {
                 // 【二段攻撃】の1回目：先制攻撃と同じ（反撃なし）。攻撃済みの印は付けず、ふつうの戦闘でもう一度攻撃する
                 hits.Add(new Hit(e, u.Atk, u));
-                face += Trample(q, ec, u, e, hits);
+                face += Trample(q, er, ec, u, e, hits);
             }
             else if (u.Has(Keyword.FirstStrike))
             {
                 hits.Add(new Hit(e, u.Atk, u));
                 u.StruckStamp = stamp;
-                face += Trample(q, ec, u, e, hits);
+                u.StruckId = e.Id;
+                face += Trample(q, er, ec, u, e, hits);
             }
             if (counter && e.Has(Keyword.FirstStrike))
             {
@@ -150,7 +151,7 @@ public sealed partial class Game
         _group = 2;
 
         // 射撃のうち【先制攻撃】を持たないもの：前衛同士の戦闘と同時に撃つ（先制攻撃で倒れた相手は撃たない）
-        face += Shoot(p, hits, firstStrike: false);
+        face += Shoot(p, hits, firstStrike: false, ref faceDealers);
 
         // 前衛同士の戦闘と本体への攻撃
         List<Unit>? attackers = null; // 攻撃したユニット（攻撃した後の効果のため）
@@ -158,7 +159,7 @@ public sealed partial class Game
         {
             var u = At(p, Row.Front, c);
             if (u is null || u.Frozen) continue; // 【凍結】は戦闘に参加しない
-            var (e, ec, counter) = Opponent(q, c, u);
+            var (e, er, ec, counter) = Opponent(q, Row.Front, c, u);
             if (e is { Frozen: true }) continue; // 正面が【凍結】なら、攻撃はそこで止まる（どちらもダメージを受けない）
             if (u.CantAttack)
             {
@@ -171,9 +172,10 @@ public sealed partial class Game
                 if (u.StruckStamp != stamp)
                 {
                     hits.Add(new Hit(e, u.Atk, u));
-                    face += Trample(q, ec, u, e, hits);
+                    face += Trample(q, er, ec, u, e, hits);
                 }
-                if (counter && e.StruckStamp != stamp)
+                // 先制攻撃で相手を倒して、狙いが別のユニットに移っただけなら、攻撃していないので反撃は受けない
+                if (counter && e.StruckStamp != stamp && (u.StruckStamp != stamp || u.StruckId == e.Id))
                     hits.Add(new Hit(u, e.Atk, e));
                 (attackers ??= new()).Add(u);
             }
@@ -220,10 +222,11 @@ public sealed partial class Game
     }
 
     /// <summary>
-    /// 射撃：後衛の射撃は同じ列の相手の前衛を撃つ。相手も同じ列の後衛に射撃がいれば撃ち返す。
+    /// 後衛の【射撃】：同じ列の相手の前衛を攻撃する。いなければ本体を攻撃する（後衛が残っていても。出したターンは【速攻】がなければ攻撃しない）。本体に入る分を返す。
+    /// 相手も同じ列の後衛に【射撃】がいれば、自分の前衛を撃ち返す。前衛の【射撃】は、ふつうの前衛と同じ所で <see cref="Opponent"/> が相手を決める。
     /// firstStrike なら【先制攻撃】を持つ射撃だけ、そうでなければ持たない射撃だけ（撃ち返しも、撃ち返す側の【先制攻撃】で決まる）
     /// </summary>
-    private int Shoot(int p, List<Hit> hits, bool firstStrike)
+    private int Shoot(int p, List<Hit> hits, bool firstStrike, ref List<Unit>? faceDealers)
     {
         int q = 1 - p;
         int face = 0;
@@ -234,48 +237,27 @@ public sealed partial class Game
             if (!a.CantAttack && // 霊薬・木霊
                 a.Has(Keyword.FirstStrike) == firstStrike)
             {
-                if (a.Has(Keyword.Flank))
+                var (e, er, ec, _) = Opponent(q, Row.Rear, c, a);
+                if (e is null)
                 {
-                    // 【射撃】【側面攻撃】：正面の前衛、いなければ1つ中央寄りの列の前衛（本体は撃たない）
-                    if (FlankCol(q, c) is int k && At(q, Row.Front, k) is { Frozen: false } fe) hits.Add(new Hit(fe, a.Atk, a));
+                    if (CanHitFace(a)) face += HitFace(q, a, ref faceDealers);
                 }
-                else if (a.Has(Keyword.Trample))
-                    face += PiercingShot(q, c, a, hits);
-                else if (At(q, Row.Front, c) is { Frozen: false } e)
+                else if (!e.Frozen) // 【凍結】なら、攻撃はそこで止まる
+                {
                     hits.Add(new Hit(e, a.Atk, a));
+                    face += Trample(q, er, ec, a, e, hits);
+                }
             }
             var b = At(q, Row.Rear, c);
             var f = At(p, Row.Front, c);
-            if (b is not null && b.Has(Keyword.Shooter) && b.Has(Keyword.FirstStrike) == firstStrike && f is { Frozen: false })
+            if (b is not null && b.Has(Keyword.Shooter) && b.Has(Keyword.FirstStrike) == firstStrike && f is { Frozen: false }
+                && (f.CantAttack || Opponent(q, Row.Front, c, f).E != b)) // f が b を攻撃するなら、b はその反撃で撃つ（二重に撃たない）
                 hits.Add(new Hit(f, b.Atk, b));
         }
         return face;
     }
 
-    /// <summary>【射撃】【貫通】：同じ列の前衛 → 後衛 → 本体の順に、余ったダメージを送る（空いていれば次へ）。本体に入る分を返す</summary>
-    private int PiercingShot(int q, int c, Unit a, List<Hit> hits)
-    {
-        int rest = a.Atk;
-        if (At(q, Row.Front, c) is { } e)
-        {
-            if (e.Frozen) return 0; // 【凍結】で攻撃が止まる
-            hits.Add(new Hit(e, rest, a));
-            rest -= Math.Max(0, e.Hp);
-            if (rest <= 0) return 0;
-        }
-        if (At(q, Row.Rear, c) is { } b)
-        {
-            if (b.Frozen) return 0; // 【凍結】で攻撃が止まる
-            hits.Add(new Hit(b, rest, a));
-            rest -= Math.Max(0, b.Hp);
-            if (rest <= 0) return 0;
-        }
-        int f = FaceDamage(q, rest);
-        if (f > 0) _faceParts?.Add((a, f, _group == 0 ? 1 : _group));
-        return f;
-    }
-
-    /// <summary>前衛 u が本体を攻撃する分（守りの結界で減らした後）。ダメージが入れば、本体へのダメージに反応する能力のために u を覚える</summary>
+    /// <summary>u が本体を攻撃する分（守りの結界で減らした後）。ダメージが入れば、本体へのダメージに反応する能力のために u を覚える</summary>
     private int HitFace(int q, Unit u, ref List<Unit>? dealers)
     {
         int d = FaceDamage(q, u.Atk);
@@ -284,13 +266,13 @@ public sealed partial class Game
         return d;
     }
 
-    /// <summary>貫通：余ったダメージを同じ列の後衛へ。後衛も倒して余れば（後衛がいなければそのまま）本体へ。本体に入る分を返す</summary>
-    private int Trample(int q, int col, Unit u, Unit e, List<Hit> hits)
+    /// <summary>貫通：余ったダメージを、攻撃した相手 e（段 row、列 col）の後ろへ。前衛を攻撃したなら同じ列の後衛、後衛も倒して余れば（後衛がいなければそのまま）本体へ。本体に入る分を返す</summary>
+    private int Trample(int q, Row row, int col, Unit u, Unit e, List<Hit> hits)
     {
         if (!u.Has(Keyword.Trample)) return 0;
         int excess = u.Atk - Math.Max(0, e.Hp);
         if (excess <= 0) return 0;
-        if (At(q, Row.Rear, col) is { } b)
+        if (row == Row.Front && At(q, Row.Rear, col) is { } b)
         {
             if (b.Frozen) return 0; // 【凍結】で攻撃が止まる
             hits.Add(new Hit(b, excess, u));
@@ -355,27 +337,24 @@ public sealed partial class Game
         Refresh();
     }
 
-    /// <summary>前衛のユニットが今のターンに本体を攻撃できるか（召喚酔いがない、または【速攻】。離反工作で奪ったターンは不可）</summary>
+    /// <summary>ユニットが今のターンに本体を攻撃できるか（召喚酔いがない、または【速攻】。離反工作で奪ったターンは不可）</summary>
     public bool CanHitFace(Unit u) => (u.Played != Turn || u.Has(Keyword.Charge)) && u.NoFaceTurn != Turn;
 
     /// <summary>
-    /// 【側面攻撃】で攻撃する相手の列：正面（同じ列）の相手 q の前衛。いなければ、1つ中央寄り（列0に近い側）の列の前衛。
-    /// 外側の列は攻撃しない。どちらもいなければ null（本体）。列0は中央寄りの列がないので、正面だけ
+    /// ユニット u（自分の段 from、列 c）が攻撃する相手と、その段と列と、反撃を受けるか。相手がいなければ E は null（本体）。
+    /// 前衛はふつう正面の前衛を攻撃し、反撃を受ける。【射撃】は1つ先を攻撃する：後衛からは相手の前衛、前衛からは相手の後衛（いなければ前衛）。
+    /// 【側面攻撃】は、正面の列に攻撃できる相手がいなければ、1つ中央寄りの列を同じように見る。
+    /// 後衛への攻撃は、相手も【射撃】（後衛から前衛に届く）なら反撃を受ける。違う列への攻撃は、相手も【側面攻撃】なら反撃を受ける
     /// </summary>
-    public int? FlankCol(int q, int c)
+    private (Unit? E, Row Row, int Col, bool Counter) Opponent(int q, Row from, int c, Unit u)
     {
-        if (At(q, Row.Front, c) is not null) return c;
-        if (c == 0) return null;
-        int inner = c - Math.Sign(c);
-        return At(q, Row.Front, inner) is not null ? inner : null;
-    }
-
-    /// <summary>前衛 u（列 c）が攻撃する相手と、その列と、反撃を受けるか。【側面攻撃】でなければ正面（反撃あり）</summary>
-    private (Unit? E, int Col, bool Counter) Opponent(int q, int c, Unit u)
-    {
-        if (!u.Has(Keyword.Flank)) return (At(q, Row.Front, c), c, true);
-        if (FlankCol(q, c) is not int k) return (null, c, true);
-        var e = At(q, Row.Front, k)!;
-        return (e, k, k == c || e.Has(Keyword.Flank));
+        bool overFront = from == Row.Front && u.Has(Keyword.Shooter);
+        for (int k = c; ; k -= Math.Sign(k))
+        {
+            bool sideOk(Unit e) => k == c || e.Has(Keyword.Flank);
+            if (overFront && At(q, Row.Rear, k) is { } b) return (b, Row.Rear, k, b.Has(Keyword.Shooter) && sideOk(b));
+            if (At(q, Row.Front, k) is { } e) return (e, Row.Front, k, sideOk(e));
+            if (k != c || k == 0 || !u.Has(Keyword.Flank)) return (null, Row.Front, c, true);
+        }
     }
 }

@@ -959,15 +959,92 @@ public partial class CardScenarioTests
         Assert.Equal(5, mine.Hp);
     }
 
-    // 射撃: 後衛の射撃は、正面に相手の前衛がいなければ何もしない（本体は撃たない）
+    // 射撃（後衛）: 相手の前衛がいなければ、後衛が残っていても本体を攻撃する。出したターンは攻撃しない
     [Fact, Covers(39)]
-    public void Shooter_DoesNotHitFace()
+    public void Shooter_RearHitsFaceWhenNoFront()
     {
         var g = NewGame();
-        Put(g, 0, Row.Rear, 0, Get(39));
-        Put(g, 1, Row.Front, 1, V(1, 1, 2));
+        var s = Put(g, 0, Row.Rear, 0, Get(39)); // 3/4
+        var rear = Put(g, 1, Row.Rear, 0, V(1, 1, 5));
         g.Battle(0);
-        Assert.Equal(20, g.Life[1]);
+        Assert.Equal((17, 5), (g.Life[1], rear.Hp));
+
+        s.Played = g.Turn;
+        g.Battle(0);
+        Assert.Equal(17, g.Life[1]);
+    }
+
+    // 射撃（前衛）: 相手の後衛 → 前衛 → 本体の順に、いるものを攻撃する。後衛を攻撃した時は、相手の前衛の反撃を受けない
+    [Fact, Covers(39)]
+    public void Shooter_FrontAttacksRearFirst()
+    {
+        var g = NewGame();
+        var s = Put(g, 0, Row.Front, 0, Get(39)); // 3/4
+        var front = Put(g, 1, Row.Front, 0, V(1, 1, 5));
+        var rear = Put(g, 1, Row.Rear, 0, V(1, 1, 3));
+        g.Battle(0);
+        Assert.Null(g.At(1, Row.Rear, 0));
+        Assert.Equal((5, 4), (front.Hp, s.Hp));
+        _ = rear;
+
+        g.Battle(0); // 後衛がいないので前衛を攻撃し、反撃を受ける
+        Assert.Equal((2, 3), (front.Hp, s.Hp));
+
+        g = NewGame();
+        Put(g, 0, Row.Front, 0, Get(39));
+        g.Battle(0);
+        Assert.Equal(17, g.Life[1]);
+    }
+
+    // 射撃（前衛）: 相手の後衛も射撃なら反撃される。自分の後衛にも射撃がいても、撃ち返しは1回だけ
+    [Fact, Covers(39)]
+    public void Shooter_FrontIsShotBackOnceByRearShooter()
+    {
+        foreach (bool withRear in new[] { false, true })
+        {
+            var g = NewGame();
+            var shooter = Card.Unit("射撃だけ（試験用）", 5, 2, 9, Keyword.Shooter);
+            var s = Put(g, 0, Row.Front, 0, shooter);
+            if (withRear) Put(g, 0, Row.Rear, 0, shooter);
+            var front = Put(g, 1, Row.Front, 0, V(5, 5, 9));
+            var b = Put(g, 1, Row.Rear, 0, shooter);
+            g.Battle(0);
+            Assert.Equal((7, 7), (s.Hp, b.Hp));
+            Assert.Equal(withRear ? 7 : 9, front.Hp);
+        }
+    }
+
+    // 射撃（前衛）+先制攻撃: 先に後衛を倒しても、攻撃していない前衛からは反撃を受けない
+    [Fact]
+    public void Shooter_FirstStrikeKillingRearIsNotCounteredByFront()
+    {
+        var g = NewGame();
+        var s = Put(g, 0, Row.Front, 0, Card.Unit("射撃と先制（試験用）", 5, 3, 4, Keyword.Shooter | Keyword.FirstStrike));
+        var front = Put(g, 1, Row.Front, 0, V(5, 5, 9));
+        Put(g, 1, Row.Rear, 0, V(1, 1, 3));
+        g.Battle(0);
+        Assert.Null(g.At(1, Row.Rear, 0));
+        Assert.Equal((4, 9), (s.Hp, front.Hp));
+    }
+
+    // 弓騎兵: 後衛からは、正面と1つ中央寄りの前衛がいなければ本体。前衛からは、正面の列（後衛 → 前衛）、1つ中央寄りの列（後衛 → 前衛）の順
+    [Fact, Covers(125)]
+    public void HorseArcher_FlankWithShooter()
+    {
+        var g = NewGame();
+        Put(g, 0, Row.Rear, 1, Get(125)); // 3/2
+        g.Battle(0);
+        Assert.Equal(17, g.Life[1]);
+
+        g = NewGame();
+        var a = Put(g, 0, Row.Front, 1, Get(125));
+        var front = Put(g, 1, Row.Front, 0, V(5, 5, 9));
+        var rear = Put(g, 1, Row.Rear, 0, V(5, 5, 9));
+        g.Battle(0);
+        Assert.Equal((6, 9, 2), (rear.Hp, front.Hp, a.Hp));
+        var facing = Put(g, 1, Row.Front, 1, V(1, 0, 9));
+        g.Battle(0);
+        Assert.Equal((6, 6), (facing.Hp, rear.Hp));
     }
 
     // 喰札鬼: 手札がこれ1枚だけでもプレイでき、何も捨てない（育たない）

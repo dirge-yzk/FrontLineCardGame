@@ -18,7 +18,7 @@ public static class KeywordHelp
         (Keyword.Taunt, "挑発", "前衛にいる間、相手はこのユニットの正面にしかユニットを出せない。"),
         (Keyword.Untargetable, "禁呪", "スペルの影響を受けない。"),
         (Keyword.Flank, "側面攻撃", "正面の前衛を攻撃する。いなければ、1つ中央寄りの列の前衛を攻撃する。"),
-        (Keyword.Shooter, "射撃", "後衛からもユニットを攻撃できる。"),
+        (Keyword.Shooter, "射撃", "1つ先のユニットを攻撃する。"),
         (Keyword.FirstStrike, "先制攻撃", "先制攻撃ラウンドで攻撃する。"),
         (Keyword.DoubleStrike, "二段攻撃", "先制攻撃ラウンドと攻撃ラウンドで攻撃する。"),
         (Keyword.Trample, "貫通", "戦闘でユニットを破壊した場合、余剰ダメージを後衛に与える。さらに余剰ダメージを相手に与える。"),

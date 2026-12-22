@@ -123,7 +123,7 @@ public partial class CardScenarioTests
         Assert.Equal(18, g.Life[1]); // 6 - 2 - 2
     }
 
-    // 騎射: 後衛から、正面の前衛を撃つ。いなければ中央寄りの列の前衛を撃つ（外側は撃たない）。本体は撃たない
+    // 騎射: 後衛から、正面の前衛を撃つ。いなければ中央寄りの列の前衛を撃つ（外側は撃たない）。どちらもいなければ本体を撃つ
     [Fact, Covers(125)]
     public void MountedArcher_ShootsFrontThenInner()
     {
@@ -139,7 +139,7 @@ public partial class CardScenarioTests
         Put(g, 0, Row.Rear, 1, Get(125));
         Put(g, 1, Row.Front, 4, V(3, 0, 9));
         g.Battle(0);
-        Assert.Equal(20, g.Life[1]);
+        Assert.Equal(17, g.Life[1]);
     }
 
     // ====================================================================

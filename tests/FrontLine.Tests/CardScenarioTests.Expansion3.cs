@@ -312,13 +312,21 @@ public partial class CardScenarioTests
         Assert.Equal(2, rear.Hp); // 3-1
         Assert.Equal(20, g.Life[1]);
 
-        // 前衛がいない列：後衛(耐久1)に2 → 余り1が本体へ
+        // 前衛がいない列：後衛がいても本体を攻撃する
         g = NewGame();
         Put(g, 0, Row.Rear, 0, Get(115));
+        rear = Put(g, 1, Row.Rear, 0, V(3, 0, 1));
+        g.Battle(0);
+        Assert.Equal((1, 18), (rear.Hp, g.Life[1]));
+
+        // 前衛から：相手の後衛(耐久1)に2 → 余り1が本体へ。間の前衛は受けない
+        g = NewGame();
+        Put(g, 0, Row.Front, 0, Get(115));
+        var front = Put(g, 1, Row.Front, 0, V(3, 0, 1));
         Put(g, 1, Row.Rear, 0, V(3, 0, 1));
         g.Battle(0);
         Assert.Null(g.At(1, Row.Rear, 0));
-        Assert.Equal(19, g.Life[1]);
+        Assert.Equal((1, 19), (front.Hp, g.Life[1]));
 
         // 前衛も後衛もいない列：2ダメージがそのまま本体へ
         g = NewGame();

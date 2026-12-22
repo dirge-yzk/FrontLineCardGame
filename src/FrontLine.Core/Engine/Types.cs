@@ -98,6 +98,8 @@ public sealed class Unit
     internal int CloneEpoch;
     // 戦闘中、先制攻撃で攻撃を済ませた印
     internal int StruckStamp;
+    /// <summary>StruckStamp の時に先制攻撃した相手の <see cref="Id"/></summary>
+    internal int StruckId;
     /// <summary>スペルで得たキーワード能力（毒塗り）。場にある限り続く</summary>
     public Keyword GrantedKeywords;
     /// <summary>スペルで得た【成長:+A/+H】（森の祝福・補強・籠城）。カードの【成長】と足し合わせる。場にある限り続く</summary>
