@@ -76,6 +76,16 @@ public sealed partial class Game
         for (int i = 0; i < n; i++)
             Grave[p].Add(Pop(Deck[p]));
         Events?.Add(new DeckChanged(p, Deck[p].Count));
+        for (int o = 0; o < 2; o++)
+            if (InstallationOf(o) is { } inst) inst.Card.Spell!.Installation!.OnBurn(this, o); // 火山流
+    }
+
+    /// <summary>p の設置の上に、カウンターを1つ置く。置いた後の数を返す</summary>
+    public int AddCounter(int p)
+    {
+        int n = ++Counters[p];
+        Events?.Add(new CountersChanged(p, n));
+        return n;
     }
 
     /// <summary>pl の本体が受ける1回分のダメージ（守りの結界で減る）</summary>
@@ -184,6 +194,7 @@ public sealed partial class Game
         u.GrantedKeywords = Keyword.None;
         u.GrantedGrowth = default;
         u.GrantedArmor = 0;
+        u.GrantedBurn = false;
         u.HpCombat = false;
         u.Held = 0;
         u.Frozen = false;
@@ -298,7 +309,7 @@ public sealed partial class Game
         return null;
     }
 
-    /// <summary>p の設置を墓地に置く（建て替え・焼き討ち・夜襲者・大聖堂の完成）。印もなくなる。なければ何もしない</summary>
+    /// <summary>p の設置を墓地に置く（建て替え・焼き討ち・夜襲者・大聖堂・火山流の完成）。カウンターもなくなる。なければ何もしない</summary>
     public bool RemoveInstallation(int p)
     {
         for (int i = 0; i < Spells.Count; i++)
@@ -307,7 +318,7 @@ public sealed partial class Game
             if (s.Owner != p || !s.Card.Spell!.Persistent) continue;
             Spells.RemoveAt(i);
             Grave[p].Add(s.Card);
-            Marks[p] = 0;
+            Counters[p] = 0;
             Events?.Add(new SpellLeft(p, s.Card));
             Refresh(); // 設置の常在効果（鬨の声）が外れる
             return true;
@@ -347,7 +358,7 @@ public sealed partial class Game
                 if (At(pos.Player, (Row)r, c) is { Acting.HasAllyDeath: true, Hp: > 0, Doomed: false } a)
                     foreach (var ab in a.Card._abilities)
                         ab.OnAllyDeath(this, a, new Pos(pos.Player, (Row)r, c), u);
-        // 自分の設置（大聖堂の祈り）
+        // 自分の設置（大聖堂）
         if (InstallationOf(pos.Player) is { } inst)
             inst.Card.Spell!.Installation!.OnAllyDeath(this, pos.Player, u);
         return u;

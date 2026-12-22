@@ -237,6 +237,12 @@ public abstract class Installation : SpellEffect
     public virtual void OnOwnerTurnEnd(Game g, int owner) { }
     /// <summary>持ち主のユニットが破壊された時（大聖堂）</summary>
     public virtual void OnAllyDeath(Game g, int owner, Unit victim) { }
+    /// <summary>【燃焼】が起きるたび（どちらのプレイヤーでも。1回につき1度。山札が0枚なら起きない）。火山流</summary>
+    public virtual void OnBurn(Game g, int owner) { }
+    /// <summary>カードが1枚プレイされ、その効果をすべて解決した後（どちらのプレイヤーでも）。火山流</summary>
+    public virtual void OnAfterPlay(Game g, int owner) { }
+    /// <summary>相手のプレイするカードが得る【燃焼】の枚数。火山流</summary>
+    public virtual int OpponentBurn => 0;
     /// <summary>常在効果（鬨の声）。ComputeAuras の中から呼ぶ</summary>
     public virtual void Continuous(Game g, int owner) { }
     public bool HasContinuous => GetType().GetMethod(nameof(Continuous))!.DeclaringType != typeof(Installation);
@@ -261,19 +267,19 @@ public sealed class Monastery(int maxHand, int heal = 0) : Installation
     public override double AiValue(Game g, int owner) => 3.0 + heal; // この先の数ターンで引く分（手札1枚は 1.2）と回復の分
 }
 
-/// <summary>自分のユニットが破壊されるたび祈りを1つ。N 個になったら、手札にカードを加えて、この設置を墓地に置く。大聖堂</summary>
+/// <summary>自分のユニットが破壊されるたびカウンターを1つ。N 個になったら、手札にカードを加えて、この設置を墓地に置く。大聖堂</summary>
 public sealed class Cathedral(int need, Card reward) : Installation
 {
     public Card Reward { get; } = reward;
 
     public override void OnAllyDeath(Game g, int owner, Unit victim)
     {
-        if (++g.Marks[owner] < need) return;
+        if (g.AddCounter(owner) < need) return;
         g.GiveCard(owner, Reward);
         g.RemoveInstallation(owner);
     }
 
-    public override double AiValue(Game g, int owner) => 2.0 + 1.5 * g.Marks[owner]; // 大天使に近づくほど高い
+    public override double AiValue(Game g, int owner) => 2.0 + 1.5 * g.Counters[owner]; // 大天使に近づくほど高い
 }
 
 /// <summary>自分の前衛すべてを +N/+0。【禁呪】のユニットには効かない。鬨の声</summary>
@@ -557,6 +563,25 @@ public sealed class Shatter : SpellEffect
             if (g.At(pos) == u) g.Kill(pos);
         g.Refresh();
     }
+}
+
+/// <summary>【設置】相手のプレイするカードは【燃焼:burn】を得る。【燃焼】が起きるたびカウンターを1つ置き、need 個になったら、
+/// この設置を墓地に置いてすべてのユニットを破壊する（プレイ中のカードの効果を解決した後。【禁呪】には効かない）。火山流</summary>
+public sealed class Volcano(int burn, int need) : Installation
+{
+    public override int OpponentBurn => burn;
+    public override void OnBurn(Game g, int owner) => g.AddCounter(owner);
+
+    public override void OnAfterPlay(Game g, int owner)
+    {
+        if (g.Counters[owner] < need) return;
+        g.RemoveInstallation(owner);
+        new DestroyAllUnits().Resolve(g, owner, Target.None);
+    }
+
+    // 相手の山札が、この先に燃やす分で足りなくなるほど高い
+    public override double AiValue(Game g, int owner)
+        => 2.0 + Math.Min(6, -0.5 * Abilities.Burn.BurnLoss(g, g.Deck[1 - owner].Count, burn * Math.Max(0, need - g.Counters[owner])));
 }
 
 /// <summary>対象の相手のユニットに N ダメージ。【キーワード能力】を持つなら、さらに extra（合わせて1回）。獄炎</summary>

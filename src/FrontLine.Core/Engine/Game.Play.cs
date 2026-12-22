@@ -166,13 +166,15 @@ public sealed partial class Game
         Events?.Add(new CardPlayed(p, card, slot));
         foreach (var ab in card._abilities)
             ab.BeforePlay(this, p);
-        var u = new Unit(card, card.Hp, p, Turn);
+        int extraBurn = ExtraBurn(p);
+        var u = new Unit(card, card.Hp, p, Turn) { GrantedBurn = extraBurn > 0 };
         Put(p, slot.Row, slot.Col, u);
         Stats.Placed++;
         var pos = new Pos(p, slot.Row, slot.Col);
         foreach (var ab in card._abilities)
             ab.OnPlay(this, u, pos);
         Refresh();
+        AfterPlay(p, extraBurn);
         EmitStats();
     }
 
@@ -181,6 +183,7 @@ public sealed partial class Game
     {
         if (!Hand[p].Remove(card)) throw new InvalidOperationException($"{card} が手札にない");
         Events?.Add(new CardPlayed(p, card, target));
+        int extraBurn = ExtraBurn(p); // この設置の置き換えで火山流が離れても、プレイした時に得た分は燃やす
         if (card.Spell!.Persistent)
         {
             // 設置は場に1枚だけ：自分のも相手のも墓地へ（上書き）
@@ -196,6 +199,18 @@ public sealed partial class Game
                         ab.OnControllerCastSpell(this, u);
         foreach (var e in card.Spell!._effects)
             e.Resolve(this, p, target);
+        AfterPlay(p, extraBurn);
         EmitStats();
+    }
+
+    /// <summary>p がプレイするカードが、相手の設置から得る【燃焼】の枚数（火山流）</summary>
+    private int ExtraBurn(int p) => InstallationOf(1 - p) is { } inst ? inst.Card.Spell!.Installation!.OpponentBurn : 0;
+
+    /// <summary>カードの効果をすべて解決した後：得た【燃焼】と、設置の「カウンターが溜まった時」（火山流）</summary>
+    private void AfterPlay(int p, int extraBurn)
+    {
+        if (extraBurn > 0) Burn(p, extraBurn);
+        for (int o = 0; o < 2; o++)
+            if (InstallationOf(o) is { } inst) inst.Card.Spell!.Installation!.OnAfterPlay(this, o);
     }
 }

@@ -200,7 +200,8 @@ public sealed record GameView(
     IReadOnlyList<UnitView> Units,
     IReadOnlyList<SpellView> Spells,
     bool IsOver,
-    int Winner)
+    int Winner,
+    int[] Counters)
 {
     public static GameView Of(Game g, int viewer, int mana)
     {
@@ -217,7 +218,8 @@ public sealed record GameView(
             g.Hand[viewer].ToList(),
             units,
             g.Spells.Select(s => new SpellView(s.Owner, s.Card)).ToList(),
-            g.IsOver, g.Winner);
+            g.IsOver, g.Winner,
+            [g.Counters[0], g.Counters[1]]);
     }
 }
 

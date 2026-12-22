@@ -62,7 +62,7 @@ public partial class CardScenarioTests
         Assert.Contains(g.Grave[0], c => c.Name == "修道院");
     }
 
-    // 大聖堂: 自分のユニットが破壊されるたびに祈り。3つで手札に大天使を加え、設置は墓地へ。相手のユニットは数えない
+    // 大聖堂: 自分のユニットが破壊されるたびにカウンター。3つで手札に大天使を加え、設置は墓地へ。相手のユニットは数えない
     [Fact, Covers(102)]
     public void Cathedral_ThreeDeathsGiveSeraph()
     {
@@ -70,10 +70,10 @@ public partial class CardScenarioTests
         Cast(g, 0, 102, Target.None);
         var e = Put(g, 1, Row.Front, 0, V(1, 1, 1));
         g.DamageUnit(new Pos(1, Row.Front, 0), 5);
-        Assert.Equal(0, g.Marks[0]);
+        Assert.Equal(0, g.Counters[0]);
         Put(g, 0, Row.Front, 0, V(1, 1, 1));
         g.DamageUnit(new Pos(0, Row.Front, 0), 5);
-        Assert.Equal(1, g.Marks[0]);
+        Assert.Equal(1, g.Counters[0]);
         Assert.NotNull(g.InstallationOf(0));
         for (int i = 1; i < 3; i++)
         {
@@ -82,7 +82,7 @@ public partial class CardScenarioTests
         }
         Assert.Contains(CardPool.Archangel, g.Hand[0]);
         Assert.Null(g.InstallationOf(0));
-        Assert.Equal(0, g.Marks[0]);
+        Assert.Equal(0, g.Counters[0]);
         Assert.Equal(0, CardPool.Archangel.Cost);
         Assert.Equal("熾天使", CardPool.Archangel.Name);
     }

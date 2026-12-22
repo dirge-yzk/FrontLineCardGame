@@ -36,7 +36,7 @@ public class SessionTests
         public readonly Dictionary<int, (Pos Pos, int Hp, int Owner)> Units = new();
         /// <summary>最後に UnitStats で出た値（攻撃力・耐久・最大の耐久）</summary>
         public readonly Dictionary<int, (int Atk, int Hp, int MaxHp)> Stats = new();
-        public readonly int[] Life = new int[2], Hand = new int[2], Deck = new int[2];
+        public readonly int[] Life = new int[2], Hand = new int[2], Deck = new int[2], Counters = new int[2];
 
         public Shadow(Game g)
         {
@@ -50,6 +50,8 @@ public class SessionTests
             {
                 case CardDrawn d: Deck[d.Player]--; Hand[d.Player]++; break;
                 case DeckChanged d: Deck[d.Player] = d.Count; break;
+                case CountersChanged d: Counters[d.Player] = d.Count; break;
+                case SpellLeft d when d.Card.Spell!.Persistent: Counters[d.Owner] = 0; break;
                 case CardDiscarded d: Hand[d.Player]--; break;
                 case ManaCharged d: Hand[d.Player]--; break;
                 case CardPlayed d: Hand[d.Player]--; break;
@@ -105,6 +107,7 @@ public class SessionTests
                 Assert.True(g.Life[p] == Life[p], $"{where}: P{p} のライフ 本物{g.Life[p]} 記録{Life[p]}");
                 Assert.True(g.Hand[p].Count == Hand[p], $"{where}: P{p} の手札 本物{g.Hand[p].Count} 記録{Hand[p]}");
                 Assert.True(g.Deck[p].Count == Deck[p], $"{where}: P{p} の山札 本物{g.Deck[p].Count} 記録{Deck[p]}");
+                Assert.True(g.Counters[p] == Counters[p], $"{where}: P{p} のカウンター 本物{g.Counters[p]} 記録{Counters[p]}");
             }
         }
     }
@@ -165,8 +168,7 @@ public class SessionTests
         Assert.True(notPlayed.Count == 0, "プレイされなかったカード: " + string.Join(", ", notPlayed));
         var allKinds = typeof(GameEvent).Assembly.GetTypes().Where(t => t.IsSubclassOf(typeof(GameEvent)) && !t.IsAbstract);
         // 山札切れ（DeckedOutEvent）は、ランダムな試合ではその前に決着することが多いので、Events_PoisonFatigueHealGrowAura で確かめる
-        // 山札の枚数の変化（DeckChanged）も、今のカードプールにこれを起こすカードがない（事前準備は欠番にした）
-        var missing = allKinds.Where(t => !kinds.Contains(t) && t != typeof(DeckedOutEvent) && t != typeof(DeckChanged)).Select(t => t.Name).ToList();
+        var missing = allKinds.Where(t => !kinds.Contains(t) && t != typeof(DeckedOutEvent)).Select(t => t.Name).ToList();
         Assert.True(missing.Count == 0, "出なかったイベント: " + string.Join(", ", missing));
     }
 

@@ -19,6 +19,9 @@ public sealed record TurnStarted(int Turn, int Player, int Mana) : GameEvent
 /// <summary>デッキの枚数が、引く以外の理由で変わった（【燃焼】）。Count は変わった後の枚数</summary>
 public sealed record DeckChanged(int Player, int Count) : GameEvent;
 
+/// <summary>設置の上のカウンターの数が変わった（大聖堂・火山流）。設置が場を離れる時（SpellLeft）は、出さずに0に戻る</summary>
+public sealed record CountersChanged(int Player, int Count) : GameEvent;
+
 /// <summary>1枚引いた（相手の画面では中身を見せないこと）</summary>
 public sealed record CardDrawn(int Player, Card Card) : GameEvent;
 

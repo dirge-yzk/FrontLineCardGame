@@ -109,14 +109,14 @@ public partial class CardScenarioTests
         Assert.Contains(Get(177), g.Grave[0]);
     }
 
-    // 人間大砲: 後衛から前進した時、相手に5ダメージを与える（自分は残る）。前衛に出しても撃たない。【撤退】
+    // 人間大砲: 後衛から前進した時、相手に4ダメージを与える（自分は残る）。前衛に出しても撃たない。【撤退】
     [Fact, Covers(179)]
     public void HumanCannon_FiresOnAdvance()
     {
         var g = NewGame();
         Put(g, 0, Row.Rear, 0, Get(179));
         g.EndTurn(0);
-        Assert.Equal(15, g.Life[1]);
+        Assert.Equal(16, g.Life[1]);
         Assert.Same(Get(179), g.At(0, Row.Front, 0)!.Card);
         g.Kill(new Pos(0, Row.Front, 0));
         Assert.Same(Get(179), Assert.Single(g.Hand[0]));
@@ -158,7 +158,7 @@ public partial class CardScenarioTests
         g.DamageUnit(new Pos(0, Row.Front, 0), 9);
         var n = g.At(1, Row.Front, 0)!;
         Assert.Equal("復活の棺", n.Card.Name);
-        Assert.Equal((0, 3), (n.Owner, n.Hp));
+        Assert.Equal((0, 5), (n.Owner, n.Hp));
         Assert.DoesNotContain(Get(181), g.Grave[0]);
         // 相手の場で破壊されたら、持ち主の墓地へ（戻らない）
         g.DamageUnit(new Pos(1, Row.Front, 0), 9);
@@ -171,12 +171,12 @@ public partial class CardScenarioTests
         g.DamageUnit(new Pos(0, Row.Front, 0), 9);
         Assert.Equal("復活の棺", g.At(1, Row.Rear, 0)!.Card.Name);
 
-        // 【成長:+1/+2】自分のターン終了時に、ずっと +1/+2
+        // 【成長:+0/+2】自分のターン終了時に、ずっと +0/+2
         g = NewGame();
         var c = Put(g, 0, Row.Front, 0, Get(181));
         g.Hurt(c, 1);
         g.EndTurn(0);
-        Assert.Equal((5, 4), (c.Atk, c.Hp));
+        Assert.Equal((5, 6), (c.Atk, c.Hp));
     }
 
     // 火花: キーワード能力（【維持コスト:X】【成長】を含む）の有無にかかわらず、ダメージは1のまま
@@ -349,7 +349,7 @@ public partial class CardScenarioTests
     {
         foreach (var k in Enum.GetValues<Keyword>().Where(k => k != Keyword.None))
             Assert.Contains(KeywordHelp.All, h => h.Flag == k);
-        Assert.Contains(KeywordHelp.For(Get(152)), h => h.Name == "維持コスト"); // 剣客【維持コスト2】
+        Assert.Contains(KeywordHelp.For(Get(152)), h => h.Name == "維持コスト"); // 剣客【維持コスト:3】
         Assert.Contains(KeywordHelp.For(Get(170)), h => h.Name == "二段攻撃"); // 狂人
         // 能力を持たないユニットとトークンは【能力なし】
         Assert.Equal("【能力なし】", V(3, 3, 3).Text);

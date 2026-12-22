@@ -92,6 +92,8 @@ public sealed class Unit
     public Growth GrantedGrowth;
     /// <summary>スペルで得た【装甲:X】（籠城）。カードの【装甲】と足し合わせる。場にある限り続く</summary>
     public int GrantedArmor;
+    /// <summary>【燃焼】を得てプレイされた（火山流）。燃やすのはプレイ時だけだが、キーワード能力として場にある限り残る</summary>
+    public bool GrantedBurn;
     /// <summary>【装甲:X】の合計（カードと、スペルで得たもの。【凍結】の間は0）</summary>
     public int Armor => Frozen ? 0 : Card.Armor + GrantedArmor;
     /// <summary>【成長:+A/+H】の合計（カードと、スペルや常在効果で得たもの。【凍結】の間は0）</summary>
@@ -100,7 +102,7 @@ public sealed class Unit
     public Growth AuraGrowth;
     internal Growth NextAuraGrowth;
     /// <summary>【キーワード能力】を持つか（カードの能力と、スペルや常在効果で得たもの、付与された【凍結】。表示用の【能力なし】は含まない）。破砕・獄炎</summary>
-    public bool HasKeywordAbility => Frozen || Card.HasKeywordAbility || (GrantedKeywords | AuraKeywords) != Keyword.None || Armor != 0 || !Growth.IsZero;
+    public bool HasKeywordAbility => Frozen || GrantedBurn || Card.HasKeywordAbility || (GrantedKeywords | AuraKeywords) != Keyword.None || Armor != 0 || !Growth.IsZero;
     /// <summary>攻撃力が、攻撃力と耐久力のうち高い方になる（盾撃）。場にある限り続く</summary>
     public bool HpCombat;
     /// <summary>同時の破壊（焦土）で、これから破壊される印</summary>
@@ -164,7 +166,7 @@ public sealed class Unit
     public void AddAuraHold() => NextAuraHeld = true;
 
     internal Unit CopyForClone()
-        => new(Card, Hp, Owner, Played) { Id = Id, Bonus = Bonus, Grow = Grow, AuraAtk = AuraAtk, AuraHp = AuraHp, GrantedKeywords = GrantedKeywords, GrantedGrowth = GrantedGrowth, GrantedArmor = GrantedArmor, HpCombat = HpCombat, AuraKeywords = AuraKeywords, AuraGrowth = AuraGrowth, AuraHeld = AuraHeld, NoFaceTurn = NoFaceTurn, Held = Held, Frozen = Frozen, FrontLost = FrontLost };
+        => new(Card, Hp, Owner, Played) { Id = Id, Bonus = Bonus, Grow = Grow, AuraAtk = AuraAtk, AuraHp = AuraHp, GrantedKeywords = GrantedKeywords, GrantedGrowth = GrantedGrowth, GrantedArmor = GrantedArmor, GrantedBurn = GrantedBurn, HpCombat = HpCombat, AuraKeywords = AuraKeywords, AuraGrowth = AuraGrowth, AuraHeld = AuraHeld, NoFaceTurn = NoFaceTurn, Held = Held, Frozen = Frozen, FrontLost = FrontLost };
 
     public override string ToString() => $"{Card.Name}({Atk}/{Hp})";
 }

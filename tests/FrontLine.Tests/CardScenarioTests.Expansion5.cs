@@ -121,8 +121,8 @@ public partial class CardScenarioTests
     {
         var g = NewGame(6);
         StackDeck(g, 0, 3);
-        Put(g, 0, Row.Front, 0, Get(152)); // 4/4 維持1
-        Assert.Equal(3 + 1 - 2, g.StartTurn());
+        Put(g, 0, Row.Front, 0, Get(152)); // 4/4 維持3
+        Assert.Equal(3 + 1 - 3, g.StartTurn());
 
         g = NewGame(6);
         StackDeck(g, 0, 3);
