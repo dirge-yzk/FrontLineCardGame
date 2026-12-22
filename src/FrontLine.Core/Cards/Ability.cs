@@ -67,7 +67,7 @@ public abstract class Ability
 
     /// <summary>ターン開始時（両者のターンで呼ばれる。active は手番プレイヤー。手番の側のユニットが先）。マナを決めた後、カードを引く前。【凍結】の間は呼ばれない。氷雪竜・魔力の泉</summary>
     public virtual void OnTurnStart(Game g, Unit self, Pos pos, int active) { }
-    /// <summary>戦闘時：前衛同士がこの戦闘で戦う時（攻撃する側も、反撃する側も）、ダメージを与え合う前に1回。enemy は戦う相手。頂点捕食者・英雄</summary>
+    /// <summary>戦闘時：この戦闘でユニットを攻撃する時（両者のターンで）、ダメージを与え合う前に1回。enemy は攻撃対象。頂点捕食者・英雄</summary>
     public virtual void OnFight(Game g, Unit self, Unit enemy) { }
     /// <summary>戦闘でユニットを破壊した時（自分が生き残っている場合だけ。相手1体につき1回）</summary>
     public virtual void OnCombatKill(Game g, Unit self, Unit victim) { }
@@ -93,7 +93,7 @@ public abstract class Ability
     /// <summary>同じ側の他のユニットが破壊された時（破壊されたユニットの OnDeath の後）。このユニットの耐久が0以下（破壊待ち）なら呼ばれない。奸臣・黒幕</summary>
     public virtual void OnAllyDeath(Game g, Unit self, Pos pos, Unit victim) { }
 
-    /// <summary>自分の戦闘で攻撃した後（戦闘のダメージをすべて与え、片付けた後。生き残っている場合だけ）。pos は今いる場所。玉乗り・妖刀</summary>
+    /// <summary>戦闘で攻撃した後（両者のターンで。戦闘のダメージをすべて与え、片付けた後。生き残っている場合だけ）。pos は今いる場所。玉乗り・妖刀</summary>
     public virtual void OnAfterAttack(Game g, Unit self, Pos pos) { }
 
     /// <summary>後衛から前進しない。魔術師</summary>

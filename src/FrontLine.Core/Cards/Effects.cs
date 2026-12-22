@@ -113,7 +113,7 @@ public sealed class SummonToken(Card token) : SpellEffect
     }
 }
 
-/// <summary>【鉄壁:N】場にある間（相手のターン終了時まで）、自分の本体が受けるダメージを1回ごとに N 減らす。結界</summary>
+/// <summary>【装甲:N】場にある間（相手のターン終了時まで）、自分の本体が受けるダメージを1回ごとに N 減らす。結界</summary>
 public sealed class ShieldWhileOnField(int amount) : SpellEffect
 {
     public int Amount { get; } = amount;
@@ -162,7 +162,7 @@ public sealed class Immolate : SpellEffect
     }
 }
 
-/// <summary>対象の相手のユニットは、相手のターン終了時まで攻撃できない（射撃と先制攻撃も。反撃はする）。対象がなければ何もしない。霊薬</summary>
+/// <summary>対象の相手のユニットは、相手のターン終了時まで攻撃できない（両者の戦闘フェイズで）。対象がなければ何もしない。霊薬</summary>
 public sealed class HoldTarget : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)

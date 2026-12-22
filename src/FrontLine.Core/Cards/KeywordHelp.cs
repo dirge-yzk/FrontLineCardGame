@@ -25,7 +25,6 @@ public static class KeywordHelp
         (Keyword.Plague, "衰弱", "-X/-Xの形で戦闘ダメージを与える。"),
         (Keyword.Poison, "道連れ", "戦闘で破壊時、ダメージを与えたユニットを破壊する。"),
         (Keyword.None, "装甲", "受けるダメージをX軽減する。"),
-        (Keyword.None, "鉄壁", "プレイヤーが受けるダメージをX軽減する。"),
         (Keyword.Retreat, "撤退", "破壊時、手札に戻る。"),
         (Keyword.None, "成長", "自分のターン終了時、その値だけ攻撃力と耐久力を増減する。"),
         (Keyword.None, "凍結", "戦闘で攻撃せず、戦闘ダメージも受けない。効果は無効化される。自分のターン終了時に解除される。"),

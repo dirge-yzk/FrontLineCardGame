@@ -23,7 +23,7 @@ public partial class CardScenarioTests
         var e = Put(g, 1, Row.Front, 0, V(3, 3, 5));
         g.Battle(0);
         Assert.Equal((1, 3, 3), (e.Atk, e.Hp, e.MaxHp));
-        Assert.Null(g.At(0, Row.Front, 0)); // 反撃は -2/-2 を受ける前の 3
+        Assert.Null(g.At(0, Row.Front, 0)); // 相手の攻撃は -2/-2 を受ける前の 3
 
         g = NewGame();
         Put(g, 0, Row.Front, 0, Get(160));
@@ -66,7 +66,7 @@ public partial class CardScenarioTests
         Assert.DoesNotContain(CardPool.Bodyguard, g.Grave[0]);
     }
 
-    // 疫医: 【先制攻撃】で先に弱らせるので、反撃は弱ったあとの攻撃力
+    // 疫医: 【先制攻撃】で先に弱らせるので、相手の攻撃は弱ったあとの攻撃力
     [Fact, Covers(165)]
     public void PlagueDoctor_WeakensBeforeCounter()
     {
@@ -75,7 +75,7 @@ public partial class CardScenarioTests
         var e = Put(g, 1, Row.Front, 0, V(4, 4, 4));
         g.Battle(0);
         Assert.Equal((2, 2), (e.Atk, e.Hp));
-        Assert.Null(g.At(0, Row.Front, 0)); // 2/2 は弱ったあとの反撃 2 で倒れる
+        Assert.Null(g.At(0, Row.Front, 0)); // 2/2 は弱ったあとの相手の攻撃 2 で倒れる
     }
 
     // 吹矢使い: プレイした時、正面のユニットを -1/-1。【衰弱】

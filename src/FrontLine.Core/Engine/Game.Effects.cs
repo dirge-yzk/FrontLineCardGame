@@ -335,7 +335,7 @@ public sealed partial class Game
         Events?.Add(new UnitStatusAdded(u.Id, kw.ToString()));
     }
 
-    /// <summary>攻撃できなくする（相手のターン終了時まで。射撃と先制攻撃も。反撃と撃ち返しはする）。霊薬</summary>
+    /// <summary>攻撃できなくする（相手のターン終了時まで。両者の戦闘フェイズで）。霊薬</summary>
     public void HoldAttack(Unit u)
     {
         u.Held++;
@@ -343,7 +343,7 @@ public sealed partial class Game
         Events?.Add(new UnitStatusAdded(u.Id, "Held"));
     }
 
-    /// <summary>【凍結】を付与する。戦闘で攻撃せず（反撃も）、戦闘ダメージも受けず、効果は無効になる。そのユニットの側のターン終了時に解ける。
+    /// <summary>【凍結】を付与する。戦闘で攻撃せず、戦闘ダメージも受けず、効果は無効になる。そのユニットの側のターン終了時に解ける。
     /// ほかのユニットへの常在効果も止まるので、呼んだ後に <see cref="Refresh"/> が要る</summary>
     public void Freeze(Unit u)
     {

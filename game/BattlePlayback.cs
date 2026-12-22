@@ -226,7 +226,7 @@ public partial class Main
     }
 
     static string HitLabel(int group)=>group switch{
-        1=>"射撃・先制攻撃",2=>"前衛戦",_=>"ダメージ"
+        1=>"先制攻撃",2=>"攻撃",_=>"ダメージ"
     };
 
     // Human plays update the snapshot immediately. Keep the old slot for lethal hits.

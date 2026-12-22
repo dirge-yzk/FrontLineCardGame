@@ -297,7 +297,7 @@ public static class CardPool
         SpellCard(58, "火花", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体に1ダメージを与える。カードを1枚引く。", new DamageTarget(1), new Draw(1)),
         SpellCard(59, "雷撃", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体に4ダメージを与える。", new DamageTarget(4)),
         SpellCard(61, "鼓舞", 1, TargetRule.OwnUnit, "対象の自分のユニット1体を+2/+0する。カードを1枚引く。", new BuffTarget(2), new Draw(1)),
-        SpellCard(62, "結界", 2, TargetRule.None, "自分は【鉄壁:2】を得る。戦場を離れた時、カードを1枚引く。", new ShieldWhileOnField(2), new DrawOnLeave(1)),
+        SpellCard(62, "結界", 2, TargetRule.None, "自分は【装甲:2】を得る。戦場を離れた時、カードを1枚引く。", new ShieldWhileOnField(2), new DrawOnLeave(1)),
         Unit(63, "魔力の泉", 3, 0, 4, "自分のターン開始時、破壊され、このターンのマナを+3し、カードを1枚引く。", new Supply(3, 1), new DieAtTurnStart()),
         SpellCard(64, "火炎壺", 2, TargetRule.EnemyUnit, "対象の相手のユニット1体と相手に、2ダメージずつ与える。", new DamageTarget(2), new DamageEnemyFace(2)),
         SpellCard(66, "掃射", 4, TargetRule.None, "相手のユニットすべてに3ダメージを与える。", new DamageEnemyUnits(3)),

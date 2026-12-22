@@ -115,7 +115,7 @@ public partial class CardScenarioTests
         g.GrowUnit(e, 2, 0);
         g.Turn++;
         g.Battle(1);
-        Assert.Equal((7, 3), (k.Atk, e.Hp)); // 5 >= 5。相手のターンの反撃でも上がる
+        Assert.Equal((7, 3), (k.Atk, e.Hp)); // 5 >= 5。相手のターンの攻撃でも上がる
 
         // 正面が空いていれば上がらない
         g = NewGame();
@@ -139,7 +139,7 @@ public partial class CardScenarioTests
         Assert.Same(CardPool.EggBeast, b!.Card);
         Assert.Equal(3, b.Atk);
         Assert.Equal(3, b.Hp);
-        Assert.Equal(3, attacker.Hp); // 4 - 反撃の1
+        Assert.Equal(3, attacker.Hp); // 4 - 相手の攻撃の1
         Assert.Contains(egg, g.Grave[0]);
     }
 
@@ -277,7 +277,7 @@ public partial class CardScenarioTests
         Put(g, 1, Row.Front, 0, V(2, 2, 3));
         g.Battle(0);
         Assert.Equal(5, x.Atk);
-        Assert.Equal(6, x.Hp); // 6 - 2（反撃）+ 2（成長）
+        Assert.Equal(6, x.Hp); // 6 - 2（相手の攻撃）+ 2（成長）
         Assert.Null(g.At(1, Row.Front, 0));
     }
 
@@ -311,7 +311,7 @@ public partial class CardScenarioTests
         Put(g, 1, Row.Rear, 3, V(4, 3, 6));
         g.Battle(1);
         Assert.Null(g.At(0, Row.Front, 1)); // 自分の側も巻き込まれる
-        Assert.Null(g.At(1, Row.Front, 0)); // 反撃で 7-5=2 だったので倒れる
+        Assert.Null(g.At(1, Row.Front, 0)); // 相手の攻撃で 7-5=2 だったので倒れる
         Assert.Equal(4, g.At(1, Row.Rear, 3)!.Hp);
     }
 
@@ -493,7 +493,7 @@ public partial class CardScenarioTests
         Assert.Equal(3, theirs.Hp);
     }
 
-    // 補強の【装甲:1】: 戦闘で受けるダメージも、攻撃してくるユニットごとに1減る。反撃のダメージは減らない（相手のユニットだから）
+    // 補強の【装甲:1】: 戦闘で受けるダメージも、攻撃してくるユニットごとに1減る。相手の攻撃のダメージは減らない（相手のユニットだから）
     [Fact, Covers(133)]
     public void ReinforceArmor_ReducesUnitCombatDamage()
     {
@@ -504,7 +504,7 @@ public partial class CardScenarioTests
         Cast(g, 0, 133, Target.Slot(Row.Front, 0));
         g.Battle(1);
         Assert.Equal(6, mine.Hp); // 4-1=3
-        Assert.Equal(7, attacker.Hp); // 反撃の 2 は減らない
+        Assert.Equal(7, attacker.Hp); // 相手の攻撃の 2 は減らない
     }
 
     // 結界: 自分のユニットのダメージは減らさない（本体のダメージだけ）
@@ -640,7 +640,7 @@ public partial class CardScenarioTests
         Assert.Equal(8, survivor.Hp);
     }
 
-    // 道連れ: 自分から攻撃して、反撃で破壊された場合も、反撃したユニットを道連れにする
+    // 道連れ: 自分のターンの戦闘で破壊された場合も、破壊したユニットを道連れにする
     [Fact, Covers(16)]
     public void Poison_AttackerAlsoTakesCounterattackerDown()
     {
@@ -664,7 +664,7 @@ public partial class CardScenarioTests
         Assert.Same(other, g.At(0, Row.Front, 0));
     }
 
-    // 先制攻撃: 先に殴って倒せば反撃を受けない（通常のユニットなら反撃を受ける）
+    // 先制攻撃: 先に殴って倒せば相手の攻撃を受けない（通常のユニットなら相手の攻撃を受ける）
     [Fact, Covers(17)]
     public void FirstStrike_KillsBeforeCounterattack()
     {
@@ -673,7 +673,7 @@ public partial class CardScenarioTests
         Put(g, 1, Row.Front, 0, V(2, 2, 2));
         g.Battle(0);
         Assert.Null(g.At(1, Row.Front, 0));
-        Assert.Equal(1, u.Hp); // 反撃を受けていない
+        Assert.Equal(1, u.Hp); // 相手の攻撃を受けていない
 
         g = NewGame();
         u = Put(g, 0, Row.Front, 0, V(2, 2, 3));
@@ -682,7 +682,7 @@ public partial class CardScenarioTests
         Assert.Equal(1, u.Hp);
     }
 
-    // 先制攻撃: 相手のターンでも働く（攻めてきた相手を先に倒す）。倒しきれなければ反撃も受ける
+    // 先制攻撃: 相手のターンでも働く（攻めてきた相手を先に倒す）。倒しきれなければ相手の攻撃も受ける
     [Fact, Covers(17)]
     public void FirstStrike_WorksOnOpponentsTurn()
     {
@@ -691,14 +691,14 @@ public partial class CardScenarioTests
         Put(g, 1, Row.Front, 0, V(2, 2, 2));
         g.Battle(1);
         Assert.Null(g.At(1, Row.Front, 0));
-        Assert.Equal(1, u.Hp); // 反撃を受けていない
+        Assert.Equal(1, u.Hp); // 相手の攻撃を受けていない
 
         g = NewGame(6);
         u = Put(g, 0, Row.Front, 0, Get(17));
         var e = Put(g, 1, Row.Front, 0, V(3, 2, 4));
         g.Battle(1);
         Assert.Equal(1, e.Hp);
-        Assert.Null(g.At(0, Row.Front, 0)); // 先制で倒しきれないので反撃を受けて倒れる
+        Assert.Null(g.At(0, Row.Front, 0)); // 先制で倒しきれないので相手の攻撃を受けて倒れる
     }
 
     // 突進猪: 自分の戦闘の間だけ +4/+0
@@ -711,7 +711,7 @@ public partial class CardScenarioTests
         Assert.Equal(1, u.Atk);
         g.Battle(0);
         Assert.Null(g.At(1, Row.Front, 0)); // 1+4=5 で倒す
-        Assert.Equal(2, u.Hp); // 反撃の 1 を受けた
+        Assert.Equal(2, u.Hp); // 相手の攻撃の 1 を受けた
         Assert.Equal(1, u.Atk); // 戦闘が終われば元に戻る
         Assert.Equal(0, u.Bonus);
     }
@@ -724,7 +724,7 @@ public partial class CardScenarioTests
         Put(g, 0, Row.Front, 0, Get(18));
         var e = Put(g, 1, Row.Front, 0, V(3, 1, 5));
         g.Battle(1);
-        Assert.Equal(4, e.Hp); // 反撃は 1
+        Assert.Equal(4, e.Hp); // 相手の攻撃は 1
     }
 
     // 針鼠: 相手の戦闘の間だけ +1/+0（自分の戦闘では上がらない）
@@ -736,7 +736,7 @@ public partial class CardScenarioTests
         var e = Put(g, 1, Row.Front, 0, V(3, 1, 5));
         Assert.Equal(2, u.Atk);
         g.Battle(1);
-        Assert.Equal(2, e.Hp); // 反撃は 2+1=3
+        Assert.Equal(2, e.Hp); // 相手の攻撃は 2+1=3
         Assert.Equal(3, u.Hp); // 1 ダメージを受けた
         Assert.Equal(2, u.Atk); // 戦闘が終われば元に戻る
         Assert.Equal(0, u.Bonus);
@@ -872,13 +872,13 @@ public partial class CardScenarioTests
         Assert.Same(CardPool.Husk, t!.Card);
         Assert.Equal(1, t.Atk);
         Assert.Equal(1, t.Hp);
-        Assert.Equal(2, attacker.Hp); // 6 - 4（反撃）
+        Assert.Equal(2, attacker.Hp); // 6 - 4（相手の攻撃）
         Assert.Equal([card], g.Grave[0]);
     }
 
-    // 射撃: 後衛から正面の前衛を撃ち、反撃を受けない
+    // 射撃: 後衛から正面の前衛を撃つ。前衛は後衛を攻撃しない
     [Fact, Covers(39)]
-    public void Shooter_ShootsFrontWithoutCounter()
+    public void Shooter_ShootsFront()
     {
         var g = NewGame();
         var s = Put(g, 0, Row.Rear, 0, Get(39));
@@ -933,9 +933,9 @@ public partial class CardScenarioTests
         Assert.False(a.Has(Keyword.FirstStrike));
     }
 
-    // 射撃: 同じ列の後衛に相手の射撃がいれば、自分の前衛が撃ち返される
+    // 射撃: 相手の後衛の射撃も、自分のターンの戦闘で、同じ列の自分の前衛を攻撃する
     [Fact, Covers(39)]
-    public void Shooter_EnemyShooterInSameColumnShootsBack()
+    public void Shooter_EnemyShooterInSameColumnAttacksToo()
     {
         var g = NewGame();
         var card = Get(39);
@@ -949,7 +949,7 @@ public partial class CardScenarioTests
         Assert.Equal(4, s.Hp);
         Assert.Equal(4, es.Hp);
 
-        // 違う列の射撃には撃ち返されない
+        // 違う列の射撃には攻撃されない
         g = NewGame();
         Put(g, 0, Row.Rear, 0, card);
         mine = Put(g, 0, Row.Front, 0, V(1, 0, 5));
@@ -974,7 +974,7 @@ public partial class CardScenarioTests
         Assert.Equal(17, g.Life[1]);
     }
 
-    // 射撃（前衛）: 相手の後衛 → 前衛 → 本体の順に、いるものを攻撃する。後衛を攻撃した時は、相手の前衛の反撃を受けない
+    // 射撃（前衛）: 相手の後衛 → 前衛 → 本体の順に、いるものを攻撃する。相手の前衛は、後衛を攻撃されていても正面を攻撃する
     [Fact, Covers(39)]
     public void Shooter_FrontAttacksRearFirst()
     {
@@ -984,11 +984,11 @@ public partial class CardScenarioTests
         var rear = Put(g, 1, Row.Rear, 0, V(1, 1, 3));
         g.Battle(0);
         Assert.Null(g.At(1, Row.Rear, 0));
-        Assert.Equal((5, 4), (front.Hp, s.Hp));
+        Assert.Equal((5, 3), (front.Hp, s.Hp));
         _ = rear;
 
-        g.Battle(0); // 後衛がいないので前衛を攻撃し、反撃を受ける
-        Assert.Equal((2, 3), (front.Hp, s.Hp));
+        g.Battle(0); // 後衛がいないので前衛を攻撃する
+        Assert.Equal((2, 2), (front.Hp, s.Hp));
 
         g = NewGame();
         Put(g, 0, Row.Front, 0, Get(39));
@@ -996,9 +996,9 @@ public partial class CardScenarioTests
         Assert.Equal(17, g.Life[1]);
     }
 
-    // 射撃（前衛）: 相手の後衛も射撃なら反撃される。自分の後衛にも射撃がいても、撃ち返しは1回だけ
+    // 射撃: 後衛の射撃は、相手のターンの戦闘でも相手の前衛を攻撃する（自分の後衛に射撃がいてもいなくても、1回だけ）。相手の本体は攻撃しない
     [Fact, Covers(39)]
-    public void Shooter_FrontIsShotBackOnceByRearShooter()
+    public void Shooter_AttacksInOpponentsBattleToo()
     {
         foreach (bool withRear in new[] { false, true })
         {
@@ -1009,14 +1009,19 @@ public partial class CardScenarioTests
             var front = Put(g, 1, Row.Front, 0, V(5, 5, 9));
             var b = Put(g, 1, Row.Rear, 0, shooter);
             g.Battle(0);
-            Assert.Equal((7, 7), (s.Hp, b.Hp));
+            Assert.Equal((2, 7), (s.Hp, b.Hp)); // 正面の5と、後衛の射撃の2
             Assert.Equal(withRear ? 7 : 9, front.Hp);
         }
+        var h = NewGame();
+        Put(h, 1, Row.Rear, 0, Get(39));
+        Put(h, 1, Row.Front, 1, V(4, 4, 4));
+        h.Battle(0);
+        Assert.Equal((20, 20), (h.Life[0], h.Life[1])); // 相手のターンには本体を攻撃しない
     }
 
-    // 射撃（前衛）+先制攻撃: 先に後衛を倒しても、攻撃していない前衛からは反撃を受けない
+    // 射撃（前衛）+先制攻撃: 先に後衛を倒しても、残った前衛からは攻撃される。攻撃は1回だけ
     [Fact]
-    public void Shooter_FirstStrikeKillingRearIsNotCounteredByFront()
+    public void Shooter_FirstStrikeAttacksOnce()
     {
         var g = NewGame();
         var s = Put(g, 0, Row.Front, 0, Card.Unit("射撃と先制（試験用）", 5, 3, 4, Keyword.Shooter | Keyword.FirstStrike));
@@ -1024,7 +1029,27 @@ public partial class CardScenarioTests
         Put(g, 1, Row.Rear, 0, V(1, 1, 3));
         g.Battle(0);
         Assert.Null(g.At(1, Row.Rear, 0));
-        Assert.Equal((4, 9), (s.Hp, front.Hp));
+        Assert.Equal((-1, 9), (s.Hp, front.Hp));
+        Assert.Null(g.At(0, Row.Front, 0));
+    }
+
+    // 二段攻撃・貫通: 相手のターンの戦闘でも働く。貫通は後衛まで（本体へは通らない）
+    [Fact]
+    public void DoubleStrikeAndTrample_WorkInOpponentsBattle()
+    {
+        var g = NewGame();
+        Put(g, 0, Row.Front, 0, Card.Unit("二段貫通（試験用）", 5, 5, 9, Keyword.DoubleStrike | Keyword.Trample));
+        Put(g, 1, Row.Front, 0, V(1, 1, 3));
+        var rear = Put(g, 1, Row.Rear, 0, V(1, 1, 6));
+        g.Battle(1);
+        Assert.Null(g.At(1, Row.Front, 0));
+        Assert.Equal((4, 20), (rear.Hp, g.Life[1])); // 1回目の余り2。2回目は正面が空いていて、相手のターンなので攻撃しない
+
+        g = NewGame();
+        Put(g, 0, Row.Front, 0, Get(51)); // 巨人 7/8【貫通】
+        Put(g, 1, Row.Front, 0, V(1, 1, 3));
+        g.Battle(1);
+        Assert.Equal(20, g.Life[1]);
     }
 
     // 弓騎兵: 後衛からは、正面と1つ中央寄りの前衛がいなければ本体。前衛からは、正面の列（後衛 → 前衛）、1つ中央寄りの列（後衛 → 前衛）の順
@@ -1198,7 +1223,7 @@ public partial class CardScenarioTests
         Assert.Equal(20, g.Life[1]);
     }
 
-    // 竜（先制攻撃＋貫通）: 先に殴って倒し、余りを本体へ。反撃は受けない
+    // 竜（先制攻撃＋貫通）: 先に殴って倒し、余りを本体へ。相手の攻撃は受けない
     [Fact, Covers(53)]
     public void Dragon_FirstStrikeThenTrample()
     {
@@ -1304,7 +1329,7 @@ public partial class CardScenarioTests
         Assert.Equal(3, g.Clone().At(0, Row.Front, 0)!.Atk);
     }
 
-    // 鼓舞: 相手のターンの戦闘でも、反撃の攻撃力が上がっている
+    // 鼓舞: 相手のターンの戦闘でも、相手の攻撃の攻撃力が上がっている
     [Fact, Covers(61)]
     public void Inspire_AppliesToCounterattackOnOpponentsTurn()
     {
@@ -1316,7 +1341,7 @@ public partial class CardScenarioTests
         g.Turn = 6;
         var e = Put(g, 1, Row.Front, 0, V(2, 1, 5));
         g.Battle(1);
-        Assert.Equal(2, e.Hp); // 反撃は 1+2=3
+        Assert.Equal(2, e.Hp); // 相手の攻撃は 1+2=3
     }
 
     // 業火: すべてのユニットに3ダメージ（自分のも）

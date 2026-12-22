@@ -264,7 +264,7 @@ public class EngineTests
 
         g.Battle(0);
         Assert.Null(g.At(1, Row.Front, -40)); // 3 ダメージで倒れる
-        Assert.Equal(2, fighter.Hp); // 反撃の 2 を受けた
+        Assert.Equal(2, fighter.Hp); // 相手の攻撃の 2 を受けた
         Assert.Equal(15, g.Life[1]); // 隊長（3）と、隊長の隣の 1/2（+1 で 2）が本体を攻撃
 
         g.EndTurn(0);

@@ -16,7 +16,7 @@ public partial class CardScenarioTests
 
     // ---------------- 【凍結】 ----------------
 
-    // 凍結した前衛は攻撃も反撃もせず、戦闘ダメージも受けない。正面のユニットの攻撃は、そこで止まる（本体へは通らない）
+    // 凍結した前衛は攻撃せず、戦闘ダメージも受けない。正面のユニットの攻撃は、そこで止まる（本体へは通らない）
     [Fact]
     public void Frozen_FrontStopsTheAttack()
     {
@@ -31,7 +31,7 @@ public partial class CardScenarioTests
         Assert.Equal((9, 9, 20), (e.Hp, mine.Hp, g.Life[0]));
     }
 
-    // 凍結した後衛の射撃は、撃たず、撃ち返さない。凍結した前衛は、射撃・貫通のダメージも受けない
+    // 凍結した後衛の射撃は攻撃しない。凍結した前衛は、射撃・貫通のダメージも受けない
     [Fact]
     public void Frozen_NoShootingAndNoShotDamage()
     {
@@ -410,14 +410,15 @@ public partial class CardScenarioTests
         var u = g.At(0, Row.Front, 0)!;
         var e = Put(g, 1, Row.Front, 0, V(3, 1, 9));
         Assert.True(u.CantAttack && u.Has(Keyword.Taunt) && !u.Has(Keyword.DoubleStrike));
-        g.Battle(0);
-        Assert.Equal((5, 9), (u.Hp, e.Hp));
+        var held = g.Clone();
+        held.Battle(0); // 攻撃できなくても、正面からは攻撃される
+        Assert.Equal((4, 9), (held.At(0, Row.Front, 0)!.Hp, held.At(1, Row.Front, 0)!.Hp));
 
         Cast(g, 0, 105, Target.None); // 黙示録：+1/+0 してから、攻撃力と同じダメージ
         Assert.Equal((5, 4, false), (u.Atk, u.Hp, u.CantAttack)); // 0+1+4
         Assert.Equal(7, e.Hp);
         Assert.True(u.Has(Keyword.Taunt) && u.Has(Keyword.DoubleStrike));
-        g.Battle(0); // 1回目で 7-5、2回目で倒す（2回目は反撃の2を受ける）
+        g.Battle(0); // 1回目で 7-5、2回目で倒す（同時に相手の攻撃の2を受ける）
         Assert.Null(g.At(1, Row.Front, 0));
         Assert.Equal(2, u.Hp);
 
@@ -428,7 +429,7 @@ public partial class CardScenarioTests
         Assert.True(g.Clone().At(0, Row.Front, 0)!.CantAttack);
     }
 
-    // 花火鼠: 攻撃後、破壊される。相手のターンの反撃では破壊されず、出したターンに正面が空いていれば攻撃しないので残る。次のターンに相手を攻撃して破壊される
+    // 花火鼠: 攻撃後、破壊される。出したターンに正面が空いていれば攻撃しないので残る。相手のターンでも、正面のユニットを攻撃すれば破壊される
     [Fact, Covers(247)]
     public void FireworkRat_DiesAfterAttacking()
     {
@@ -445,8 +446,10 @@ public partial class CardScenarioTests
         Put(g, 1, Row.Front, 1, V(1, 0, 9));
         g.Turn = 6;
         g.Battle(1);
-        Assert.NotNull(g.At(0, Row.Front, 1)); // 反撃しただけ
-        g.Kill(new Pos(1, Row.Front, 1));
+        Assert.Null(g.At(0, Row.Front, 1)); // 相手のターンの攻撃でも
+        Assert.Equal(5, g.At(1, Row.Front, 1)!.Hp);
+        g.Kill(new Pos(1, Row.Front, 0));
+        PlayUnit(g, 0, 247, Row.Front, 0);
         g.Turn = 7;
         g.Battle(0);
         Assert.Equal(16, g.Life[1]);

@@ -126,9 +126,9 @@ public partial class CardScenarioTests
         g.Battle(0);
         Assert.Null(g.At(1, Row.Front, 0));
         Assert.Equal(16, g.Life[1]);
-        Assert.Equal(8, a.Hp); // 1回目は反撃なし
+        Assert.Equal(8, a.Hp); // 1回目は相手の攻撃なし
 
-        // 1回目で倒れなければ、2回目はふつうの戦闘（反撃あり）
+        // 1回目で倒れなければ、2回目はふつうの戦闘（相手の攻撃あり）
         g = NewGame();
         a = Put(g, 0, Row.Front, 0, CardPool.Archangel);
         Put(g, 1, Row.Front, 0, V(3, 5, 6));
@@ -205,7 +205,7 @@ public partial class CardScenarioTests
         Assert.False(f.Has(Keyword.FirstStrike));
     }
 
-    // 異端審問官: 戦闘で相手を倒すたび、ライフを2回復し、自分のダメージも2取り除く（相手のターンの反撃でも）
+    // 異端審問官: 戦闘で相手を倒すたび、ライフを2回復し、自分のダメージも2取り除く（相手のターンの攻撃でも）
     [Fact, Covers(108)]
     public void Inquisitor_HealsOnCombatKill()
     {

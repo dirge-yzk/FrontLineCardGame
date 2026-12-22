@@ -14,11 +14,11 @@ public partial class CardScenarioTests
     // 【側面攻撃】
     // ====================================================================
 
-    // 側面攻撃: 正面の前衛を攻撃する（反撃あり）。いなければ1つ中央寄り（列0側）の列の前衛を攻撃し、反撃を受けない。外側の列は攻撃しない
+    // 側面攻撃: 正面の前衛を攻撃する。いなければ1つ中央寄り（列0側）の列の前衛を攻撃する（そのユニットは自分の正面を攻撃する）。外側の列は攻撃しない
     [Fact, Covers(124)]
-    public void Flank_FrontThenInnerWithoutCounter()
+    public void Flank_FrontThenInner()
     {
-        // 正面がいれば正面（中央寄りの隣がいても）。反撃あり
+        // 正面がいれば正面（中央寄りの隣がいても）
         var g = NewGame();
         var u = Put(g, 0, Row.Front, 1, Get(124)); // 馬賊 3/2
         var front = Put(g, 1, Row.Front, 1, V(3, 1, 5));
@@ -28,7 +28,7 @@ public partial class CardScenarioTests
         Assert.Equal(5, inner.Hp);
         Assert.Equal(1, u.Hp);
 
-        // 正面が空いていれば、中央寄りの隣を攻撃する。反撃なし
+        // 正面が空いていれば、中央寄りの隣を攻撃する
         g = NewGame();
         u = Put(g, 0, Row.Front, 1, Get(124));
         inner = Put(g, 1, Row.Front, 0, V(3, 3, 5));
@@ -62,13 +62,16 @@ public partial class CardScenarioTests
         g.Battle(0);
         Assert.Equal(17, g.Life[1]);
 
-        // 攻撃した相手が【側面攻撃】を持っていれば、反撃を受ける
+        // 攻撃した相手が【側面攻撃】でも、外側の列は攻撃しない。相手のターンの戦闘でも、側面攻撃は働く
         g = NewGame();
         Put(g, 0, Row.Front, 1, Get(124));
         Put(g, 1, Row.Front, 0, Get(124)); // 馬賊 3/2
         g.Battle(0);
         Assert.Null(g.At(1, Row.Front, 0));
-        Assert.Null(g.At(0, Row.Front, 1)); // 反撃で相打ち
+        Assert.Equal(2, g.At(0, Row.Front, 1)!.Hp);
+        inner = Put(g, 1, Row.Front, 0, V(3, 3, 5));
+        g.Battle(1);
+        Assert.Equal(2, inner.Hp);
     }
 
     // 狼乗り: 【側面攻撃】【撤退】。【速攻】はないので出したターンは本体を攻撃しない。破壊されたら手札に戻る
@@ -95,7 +98,7 @@ public partial class CardScenarioTests
         Assert.Contains(Get(126), g.Hand[0]); // 【撤退】で手札に戻る
     }
 
-    // 隼: 【側面攻撃】【先制攻撃】。先に倒すので反撃も受けない
+    // 隼: 【側面攻撃】【先制攻撃】。先に倒すので相手の攻撃も受けない
     [Fact, Covers(129)]
     public void Falcon_FlanksWithFirstStrike()
     {

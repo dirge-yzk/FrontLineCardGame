@@ -75,7 +75,7 @@ public partial class CardScenarioTests
         Assert.Null(g.At(1, Row.Rear, 0));
     }
 
-    // 霊薬: 相手のユニットは相手のターン終了時まで攻撃しない（反撃はする）。2回復、1枚引く。後衛も対象にできる
+    // 霊薬: 相手のユニットは相手のターン終了時まで攻撃しない（自分のターンの戦闘でも）。2回復、1枚引く。後衛も対象にできる
     [Fact, Covers(82)]
     public void Elixir_StopsAttackUntilOpponentsTurnEnd()
     {
@@ -93,20 +93,20 @@ public partial class CardScenarioTests
         Assert.Equal(1, g.Clone().At(1, Row.Front, 0)!.Held); // AI の読みの複製にも残る
 
         g.Battle(0);
-        Assert.Equal(6, mine.Hp); // 攻撃できなくても反撃はする
+        Assert.Equal(9, mine.Hp); // 自分の戦闘でも攻撃されない
         Assert.Equal(7, e.Hp);
         g.EndTurn(0);
         g.Turn = 6;
         g.Battle(1);
-        Assert.Equal(6, mine.Hp); // 相手の戦闘で攻撃しない
+        Assert.Equal((9, 5), (mine.Hp, e.Hp)); // 相手の戦闘でも攻撃しない。こちらの前衛は攻撃する
         Assert.Equal(12, g.Life[0]);
         g.EndTurn(1);
         Assert.Equal(0, e.Held); // 相手のターン終了時に切れる
     }
 
-    // 霊薬: 攻撃を止められた前衛は、正面が【先制攻撃】でも殴られない（攻撃しないので、やり取りが起きない）
+    // 霊薬: 攻撃を止められた前衛も、相手のターンに、正面の【先制攻撃】から攻撃される
     [Fact, Covers(82)]
-    public void Elixir_NoExchangeWithFirstStriker()
+    public void Elixir_HeldUnitIsStillAttacked()
     {
         var g = NewGame();
         var e = Put(g, 1, Row.Front, 0, V(3, 3, 9));
@@ -116,7 +116,7 @@ public partial class CardScenarioTests
         g.EndTurn(0);
         g.Turn = 6;
         g.Battle(1);
-        Assert.Equal(9, e.Hp);
+        Assert.Equal(6, e.Hp);
         Assert.Equal(1, fs.Hp);
     }
 
@@ -209,7 +209,7 @@ public partial class CardScenarioTests
         Assert.Equal(9, e.Hp);
     }
 
-    // 死士: 【道連れ】で、戦闘の相手を耐久9でも道連れにする（3ダメージを与えれば破壊）。自分も反撃の3で倒れる
+    // 死士: 【道連れ】で、戦闘の相手を耐久9でも道連れにする（3ダメージを与えれば破壊）。自分も相手の攻撃の3で倒れる
     [Fact, Covers(88)]
     public void Deathsworn_PoisonTakesBigEnemyWithIt()
     {
@@ -220,7 +220,7 @@ public partial class CardScenarioTests
         Put(g, 1, Row.Front, 0, V(5, 3, 9));
         g.Battle(0);
         Assert.Null(g.At(1, Row.Front, 0)); // 9-3=6 でも道連れで破壊
-        Assert.Null(g.At(0, Row.Front, 0)); // 3 の反撃で倒れる
+        Assert.Null(g.At(0, Row.Front, 0)); // 3 の相手の攻撃で倒れる
     }
 
     // 落武者: 4/5【撤退】。出したターンは本体を攻撃できず、破壊されたら手札に戻る

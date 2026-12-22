@@ -111,7 +111,7 @@ public partial class CardScenarioTests
         Put(g, 1, Row.Front, 0, V(3, 2, 2), played: 1);
         g.Battle(1);
         Assert.Null(g.At(1, Row.Front, 0)); // 同時に殴り合って倒れる
-        Assert.Equal(2, o.Hp); // 先制攻撃がないので反撃の 2 を受ける
+        Assert.Equal(2, o.Hp); // 先制攻撃がないので相手の攻撃の 2 を受ける
     }
 
     // ====================================================================
@@ -301,7 +301,7 @@ public partial class CardScenarioTests
         Assert.Equal(6, k.Atk);
     }
 
-    // 騎馬兵: 【先制攻撃】で、耐久3以下の正面を反撃なしで倒す
+    // 騎馬兵: 【先制攻撃】で、耐久3以下の正面を相手の攻撃なしで倒す
     [Fact, Covers(37)]
     public void Cavalry_FirstStrike()
     {
@@ -758,7 +758,7 @@ public partial class CardScenarioTests
         Assert.Contains(Get(112), g.Grave[0]);
         Assert.Equal(hand + 1, g.Hand[1].Count);
         g.DamageEnemyFace(0, 5);
-        Assert.Equal(15, g.Life[1]); // 結界の【鉄壁:2】は残っていない
+        Assert.Equal(15, g.Life[1]); // 結界の【装甲:2】は残っていない
         Assert.False(g.CanPlay(1, Get(58)));
     }
 

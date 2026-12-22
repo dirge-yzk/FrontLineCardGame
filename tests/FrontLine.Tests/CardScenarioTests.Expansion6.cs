@@ -293,7 +293,7 @@ public partial class CardScenarioTests
         g.Battle(0);
         Assert.Equal(17, g.Life[1]);
 
-        // 相手のターンの反撃でも。修正（-3）は残るので、倒しきれない
+        // 相手のターンの攻撃でも。修正（-3）は残るので、倒しきれない
         g = NewGame();
         var a = Put(g, 0, Row.Front, 0, V(5, 2, 7));
         var p = Put(g, 1, Row.Front, 0, Get(188));

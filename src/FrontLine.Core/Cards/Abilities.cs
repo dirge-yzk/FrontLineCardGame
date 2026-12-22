@@ -465,7 +465,7 @@ public sealed class KeywordInRear(Keyword kw) : Ability
     }
 }
 
-/// <summary>戦闘で相手のユニットを破壊するたび（相手のターンの反撃も）、自分のライフを N 回復し、このユニットのダメージを N 取り除く。異端審問官</summary>
+/// <summary>戦闘で相手のユニットを破壊するたび（相手のターンでも）、自分のライフを N 回復し、このユニットのダメージを N 取り除く。異端審問官</summary>
 public sealed class HealOnCombatKill(int amount) : Ability
 {
     public override void OnCombatKill(Game g, Unit self, Unit victim)
@@ -530,7 +530,7 @@ public sealed class Devour : Ability
     }
 }
 
-/// <summary>前衛にいる間、隣の列の相手の前衛は攻撃できない（射撃・先制攻撃も。反撃はする）。大海魔</summary>
+/// <summary>前衛にいる間、隣の列の相手の前衛は攻撃できない（両者のターンで）。大海魔</summary>
 public sealed class Tentacles : Ability
 {
     public override void Continuous(Game g, Unit self, Pos pos)

@@ -96,10 +96,8 @@ public sealed class Unit
     // 複製のときの対応づけ
     internal Unit? CloneTo;
     internal int CloneEpoch;
-    // 戦闘中、先制攻撃で攻撃を済ませた印
+    // 戦闘中、攻撃を済ませた印（【二段攻撃】には付けない）
     internal int StruckStamp;
-    /// <summary>StruckStamp の時に先制攻撃した相手の <see cref="Id"/></summary>
-    internal int StruckId;
     /// <summary>スペルで得たキーワード能力（毒塗り）。場にある限り続く</summary>
     public Keyword GrantedKeywords;
     /// <summary>スペルで得た【成長:+A/+H】（森の祝福・補強・籠城）。カードの【成長】と足し合わせる。場にある限り続く</summary>
@@ -128,9 +126,9 @@ public sealed class Unit
     internal bool Doomed;
     /// <summary>後衛にいて、同じ列の自分の前衛が相手のターンに破壊された（次の自分のターンの終了時に消える）。簒奪者</summary>
     public bool FrontLost;
-    /// <summary>攻撃できない状態の数（霊薬。期限は Game の buff 一覧が管理）。【凍結】とは別で、反撃・撃ち返しはし、ダメージも受け、効果も働く</summary>
+    /// <summary>攻撃できない状態の数（霊薬。期限は Game の buff 一覧が管理）。【凍結】とは別で、ダメージは受け、効果も働く</summary>
     public int Held;
-    /// <summary>【凍結】戦闘で攻撃せず（反撃・撃ち返しも）、戦闘ダメージも受けない。場所はふさぐので、正面からの攻撃はここで止まる。効果（キーワードも、スペルで得たものも）は無効。このユニットの側のターン終了時に解ける（<see cref="Game.Freeze"/>）</summary>
+    /// <summary>【凍結】戦闘で攻撃せず、戦闘ダメージも受けない。場所はふさぐので、正面からの攻撃はここで止まる。効果（キーワードも、スペルで得たものも）は無効。このユニットの側のターン終了時に解ける（<see cref="Game.Freeze"/>）</summary>
     public bool Frozen;
     /// <summary>今働いている能力を見るためのカード（【凍結】の間は、能力のないカード）。能力のフックや印は、<see cref="Card"/> ではなくここから見る</summary>
     internal Card Acting => Frozen ? Card.Inert : Card;
@@ -142,7 +140,7 @@ public sealed class Unit
     /// <summary>常在効果で攻撃できない（大海魔。Game が常在効果の計算のたびに決め直す）</summary>
     public bool AuraHeld;
     internal bool NextAuraHeld;
-    /// <summary>攻撃できない（霊薬か、常在効果）。射撃と先制攻撃も。反撃と撃ち返しはする</summary>
+    /// <summary>攻撃できない（霊薬か、常在効果）。両者のターンで</summary>
     public bool CantAttack => Held > 0 || AuraHeld;
 
     public Unit(Card card, int hp, int owner, int played)
