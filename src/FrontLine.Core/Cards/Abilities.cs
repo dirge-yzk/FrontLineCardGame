@@ -215,12 +215,12 @@ public sealed class FrozenOnPlay : Ability
     }
 }
 
-/// <summary>自分のターン開始時、自分を凍結する。今の耐久力が limit 以下なら、代わりにずっと +N/+0（毎ターン重なる）。氷牢</summary>
+/// <summary>自分のターン開始時、自分を凍結する。今の耐久力が limit 以下なら、代わりに攻撃力が atk になる（強化や弱体で変わっていても、ちょうど atk に合わせる）。氷牢</summary>
 public sealed class RefreezeOrRage(int limit, int atk) : Ability
 {
     public override void OnOwnTurnStart(Game g, Unit self)
     {
-        if (self.Hp <= limit) g.GrowUnit(self, atk, 0);
+        if (self.Hp <= limit) g.GrowUnit(self, atk - self.Atk, 0);
         else g.Freeze(self);
     }
 }

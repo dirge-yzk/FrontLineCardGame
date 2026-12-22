@@ -360,17 +360,19 @@ public partial class CardScenarioTests
         Assert.Equal(3, g.CountUnits(0));
     }
 
-    // 滑降風: 両者の、後衛が空いている列の前衛を後衛に動かす。後衛が埋まっている列と【禁呪】は動かない。自分のユニットは自分のターン終了時に前進する
+    // 滑降風: 両者の、後衛が空いている列の前衛を後衛に動かし、動かした自分のユニットの数だけ引く。後衛が埋まっている列と【禁呪】は動かない。自分のユニットは自分のターン終了時に前進する
     [Fact, Covers(248)]
     public void Katabatic_PushesBothSidesToRear()
     {
         var g = NewGame();
+        StackDeck(g, 0, 5);
         var mine = Put(g, 0, Row.Front, 0, Get(22)); // 旗持ち 2/3：前進時、+1/+1
         var e = Put(g, 1, Row.Front, 0, V(3, 3, 4));
         var blocked = Put(g, 1, Row.Front, 1, V(3, 3, 4));
         Put(g, 1, Row.Rear, 1, V(1, 1, 2));
         var giant = Put(g, 1, Row.Front, -1, Get(52)); // 呪禁巨像【禁呪】
         Cast(g, 0, 248, Target.None);
+        Assert.Single(g.Hand[0]);
         Assert.Same(mine, g.At(0, Row.Rear, 0));
         Assert.Same(e, g.At(1, Row.Rear, 0));
         Assert.Same(blocked, g.At(1, Row.Front, 1));
@@ -395,7 +397,7 @@ public partial class CardScenarioTests
         Assert.Equal((3, 3, false), (f.Atk, f.Hp, f.Has(Keyword.Trample)));
     }
 
-    // 氷牢: 出したターンは凍結。相手のターンは解けて【挑発】の壁。自分のターン開始時、耐久力が5以上ならまた凍結し、4以下なら代わりに +5/+0（毎ターン重なる）
+    // 氷牢: 出したターンは凍結。相手のターンは解けて【挑発】の壁。自分のターン開始時、耐久力が5以上ならまた凍結し、4以下なら代わりに攻撃力が5になる（重ならない）
     [Fact, Covers(250)]
     public void IcePrison_RefreezesUntilHurtThenRages()
     {
@@ -432,7 +434,7 @@ public partial class CardScenarioTests
         g.StartTurn();
         g.EndTurn(1);
         g.StartTurn();
-        Assert.Equal((10, 4), (u.Atk, u.Hp));
+        Assert.Equal((5, 4), (u.Atk, u.Hp));
     }
 
     // 花火鼠: 攻撃後、破壊される。相手のターンの反撃では破壊されず、出したターンに正面が空いていれば攻撃しないので残る。次のターンに相手を攻撃して破壊される

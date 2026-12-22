@@ -450,17 +450,21 @@ public sealed class PushToRear : SpellEffect
     }
 }
 
-/// <summary>両者の、同じ列の後衛が空いている前衛すべてを、その後衛に動かす（【禁呪】には効かない）。前進は、ふつうどおりそれぞれのターン終了時。滑降風</summary>
-public sealed class PushAllToRear : SpellEffect
+/// <summary>両者の、同じ列の後衛が空いている前衛すべてを、その後衛に動かす（【禁呪】には効かない）。前進は、ふつうどおりそれぞれのターン終了時。
+/// 動かした自分のユニット1体につき、カードを draw 枚引く。滑降風</summary>
+public sealed class PushAllToRear(int draw) : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
     {
+        int own = 0;
         foreach (var (pos, u) in g.AllUnits().ToList())
         {
             if (pos.Row != Row.Front || u.Has(Keyword.Untargetable) || g.At(pos.Player, Row.Rear, pos.Col) is not null) continue;
             g.Put(pos.Player, Row.Rear, pos.Col, g.Take(pos.Player, Row.Front, pos.Col));
+            if (pos.Player == p) own++;
         }
         g.Refresh();
+        for (int i = 0; i < own * draw; i++) g.DrawCard(p);
     }
 }
 
