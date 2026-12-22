@@ -57,7 +57,7 @@ public sealed class Card
     public SpellDef? Spell { get; }
     /// <summary>カードテキスト（表示用。処理には使わない）</summary>
     public string Text { get; }
-    /// <summary>収録されたセット（1 = 栄光と暗黒（基本セット）、2 = 陰謀と錬金、3 = 信仰と略奪、4 = 遊牧と城塞、5 = 繁栄と没落、6 = 道化と狂気）。<see cref="CardPool.SetName"/></summary>
+    /// <summary>収録されたセット（1 = 栄光と暗黒（基本セット）、2 = 陰謀と錬金、3 = 信仰と略奪、4 = 遊牧と城塞、5 = 繁栄と没落、6 = 道化と狂気、7 = 自然と機械、8 = 氷と炎（仮））。<see cref="CardPool.SetName"/></summary>
     public int Set { get; private set; } = 1;
 
     internal readonly Ability[] _abilities;
@@ -66,6 +66,7 @@ public sealed class Card
     internal readonly bool HasCombatKill;
     internal readonly bool HasOwnerFaceDamaged;
     internal readonly bool HasOwnBattleStart;
+    internal readonly bool HasPlayPhaseEnd;
     internal readonly bool HasCombatFaceDamage;
     internal readonly bool HasAllyDeath;
     /// <summary>後衛から前進しない（魔術師）</summary>
@@ -104,6 +105,7 @@ public sealed class Card
         HasCombatKill = abilities.Any(a => a.Overrides(nameof(Ability.OnCombatKill)));
         HasOwnerFaceDamaged = abilities.Any(a => a.Overrides(nameof(Ability.OnOwnerFaceDamaged)));
         HasOwnBattleStart = abilities.Any(a => a.Overrides(nameof(Ability.OnOwnBattleStart)));
+        HasPlayPhaseEnd = abilities.Any(a => a.Overrides(nameof(Ability.OnPlayPhaseEnd)));
         HasCombatFaceDamage = abilities.Any(a => a.Overrides(nameof(Ability.OnCombatFaceDamage)));
         HasAllyDeath = abilities.Any(a => a.Overrides(nameof(Ability.OnAllyDeath)));
         NoAdvance = abilities.Any(a => a.NoAdvance);
@@ -120,6 +122,9 @@ public sealed class Card
         Growth = abilities.Sum(a => a.Growth);
     }
 
+    /// <summary>能力のないカード（【凍結】のユニットが、代わりに見せるもの）</summary>
+    internal static readonly Card Inert = Vanilla(0, 0, 0);
+
     /// <summary>【装甲:X】の合計（第七弾）</summary>
     public int Armor { get; }
     /// <summary>【成長:X】の合計（第七弾。重なりは足し合わせ）</summary>
@@ -132,7 +137,7 @@ public sealed class Card
     public const string NoAbilityText = "【能力なし】";
 
     /// <summary>キーワード能力を持つか（【】の付く能力。【再生】【維持コスト】も含み、表示用の【能力なし】は含まない）。火花</summary>
-    public bool HasKeywordAbility => Keywords != Keyword.None || _abilities.Any(a => a is FrontLine.Core.Cards.Abilities.Regen or FrontLine.Core.Cards.Abilities.Upkeep || a.Armor != 0 || a.Growth != 0);
+    public bool HasKeywordAbility => Keywords != Keyword.None || _abilities.Any(a => a is FrontLine.Core.Cards.Abilities.Regen or FrontLine.Core.Cards.Abilities.Upkeep or FrontLine.Core.Cards.Abilities.Burn || a.Armor != 0 || a.Growth != 0);
 
     public bool IsSpell => Kind == CardKind.Spell;
     public bool IsToken => Kind == CardKind.Token;
@@ -196,7 +201,7 @@ public enum TargetRule
     EnemyFrontFacingEmpty,
     /// <summary>キーワード能力（【】の付くもの）を持つ相手のユニット1体</summary>
     EnemyKeywordUnit,
-    /// <summary>相手のユニット1体（前衛・後衛）。いなければ対象なしで使える（霊薬の凍結）</summary>
+    /// <summary>相手のユニット1体（前衛・後衛）。いなければ対象なしで使える（霊薬）</summary>
     EnemyUnitOrNone,
     /// <summary>相手のユニット1体か、相手プレイヤー（Target.None）。大爆発</summary>
     EnemyUnitOrFace,

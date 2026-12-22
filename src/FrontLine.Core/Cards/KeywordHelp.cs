@@ -25,6 +25,8 @@ public static class KeywordHelp
         (Keyword.None, "装甲", "受けるダメージをX軽減する。"),
         (Keyword.None, "鉄壁", "プレイヤーが受けるダメージをX軽減する。"),
         (Keyword.None, "成長", "自分のターン終了時、+X/+Xする。"),
+        (Keyword.None, "燃焼", "プレイ時、山札の上からX枚を墓地に置く。"),
+        (Keyword.None, "凍結", "戦闘に参加せず、戦闘ダメージも受けない。効果は無効化される。自分のターン終了時に解除される。"),
         (Keyword.None, "能力なし", "デッキに何枚でも入れられる。"),
     ];
 

@@ -74,6 +74,9 @@ public abstract class Ability
     /// このあとに常在効果の計算と、倒れたユニットの片付けが入る。共生獣</summary>
     public virtual void OnOwnerFaceDamaged(Game g, Unit self, int damage) { }
 
+    /// <summary>自分のプレイフェイズの終わり（戦闘フェイズに入る直前。毎ターン）。氷雪竜</summary>
+    public virtual void OnPlayPhaseEnd(Game g, Unit self, Pos pos) { }
+
     /// <summary>自分の戦闘フェイズの初め（射撃と同じタイミング）。<see cref="Game.QueueBattleDamage"/> で、射撃と同時に与えるダメージを足せる。投石機</summary>
     public virtual void OnOwnBattleStart(Game g, Unit self, Pos pos) { }
 

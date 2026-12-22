@@ -188,12 +188,14 @@ public sealed class Immolate : SpellEffect
     }
 }
 
-/// <summary>対象の相手の前衛は、相手のターン終了時まで攻撃できない（射撃と先制攻撃も。反撃はする）。霊薬の凍結</summary>
+/// <summary>対象の相手のユニットに【凍結】を付与する。対象がなければ何もしない。霊薬・雪女の息吹</summary>
 public sealed class FreezeTarget : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
     {
-        if (t.Kind == TargetKind.Slot && g.At(1 - p, t.Row, t.Col) is { } u) g.Freeze(u); // 相手の前衛がいなければ凍結はなし
+        if (t.Kind != TargetKind.Slot || g.At(1 - p, t.Row, t.Col) is not { } u) return;
+        g.Freeze(u);
+        g.Refresh(); // 止まった常在効果の分
     }
 }
 
@@ -508,5 +510,31 @@ public sealed class GrantGrowthTarget(int amount) : SpellEffect
     public override void Resolve(Game g, int p, Target t)
     {
         if (g.At(p, t.Row, t.Col) is { } u) g.GrantGrowth(u, amount);
+    }
+}
+
+// ---------------- 第八弾「氷と炎（仮）」 ----------------
+
+/// <summary>【燃焼:N】山札の上から N 枚を墓地に置く</summary>
+public sealed class BurnDeck(int count) : SpellEffect
+{
+    public int Count => count;
+    public override void Resolve(Game g, int p, Target t) => g.Burn(p, count);
+}
+
+/// <summary>対象の相手のユニット1体に N ダメージ。自分の山札が limit 枚以下なら、同じ列の相手の後衛と、相手にも N ダメージ。
+/// 山札は燃やす前の枚数で見るので、<see cref="BurnDeck"/> より前に並べる。焔の矢</summary>
+public sealed class FlameArrow(int damage, int limit) : SpellEffect
+{
+    public override void Resolve(Game g, int p, Target t)
+    {
+        int q = 1 - p;
+        g.Hurt(g.At(q, t.Row, t.Col)!, damage);
+        if (g.Deck[p].Count <= limit)
+        {
+            if (t.Row == Row.Front && g.At(q, Row.Rear, t.Col) is { } rear && !rear.Has(Keyword.Untargetable)) g.Hurt(rear, damage);
+            g.DamageEnemyFace(p, damage);
+        }
+        g.Refresh();
     }
 }

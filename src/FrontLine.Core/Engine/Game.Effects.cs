@@ -68,6 +68,16 @@ public sealed partial class Game
         return best ?? throw new InvalidOperationException("捨てる手札がない");
     }
 
+    /// <summary>【燃焼:N】山札の上から N 枚を墓地に置く（足りなければある分だけ。引くのではないので、負けにはならない）</summary>
+    public void Burn(int p, int n)
+    {
+        n = Math.Min(n, Deck[p].Count);
+        if (n <= 0) return;
+        for (int i = 0; i < n; i++)
+            Grave[p].Add(Pop(Deck[p]));
+        Events?.Add(new DeckChanged(p, Deck[p].Count));
+    }
+
     /// <summary>pl の本体が受ける1回分のダメージ（守りの結界で減る）</summary>
     public int FaceDamage(int pl, int amount)
     {
@@ -98,7 +108,7 @@ public sealed partial class Game
         bool any = false;
         for (int r = 0; r < 2; r++)
             for (int c = _minCol; c <= _maxCol; c++)
-                if (At(pl, (Row)r, c) is { Card.HasOwnerFaceDamaged: true } u)
+                if (At(pl, (Row)r, c) is { Acting.HasOwnerFaceDamaged: true } u)
                 {
                     foreach (var ab in u.Card._abilities)
                         ab.OnOwnerFaceDamaged(this, u, d);
@@ -112,7 +122,7 @@ public sealed partial class Game
     {
         var u = At(pos) ?? throw new InvalidOperationException($"{pos} にユニットがいない");
         Hurt(u, amount);
-        if (u.Hp > 0 || u.Card.DefersDeath) return false;
+        if (u.Hp > 0 || u.Acting.DefersDeath) return false;
         Kill(pos);
         return true;
     }
@@ -176,7 +186,7 @@ public sealed partial class Game
         u.GrantedArmor = 0;
         u.GrantedRegen = 0;
         u.HpCombat = false;
-        u.Frozen = 0;
+        u.Frozen = false;
         if (atk0 != 0 || hp0 != 0) Events?.Add(new UnitGrew(u.Id, -atk0, -hp0));
         int heal = u.MaxHp - u.Hp;
         u.Hp = u.MaxHp;
@@ -251,11 +261,12 @@ public sealed partial class Game
         Events?.Add(new UnitStatusAdded(u.Id, kw.ToString()));
     }
 
-    /// <summary>攻撃できなくする（相手のターン終了時まで。射撃と先制攻撃も。反撃と撃ち返しはする）。霊薬の凍結</summary>
+    /// <summary>【凍結】を付与する。戦闘に参加せず、戦闘ダメージも受けず、効果は無効になる。そのユニットの側のターン終了時に解ける。
+    /// ほかのユニットへの常在効果も止まるので、呼んだ後に <see cref="Refresh"/> が要る</summary>
     public void Freeze(Unit u)
     {
-        u.Frozen++;
-        _buffs.Add(new Buff(u, 0, Turn, Freeze: true));
+        if (u.Frozen) return;
+        u.Frozen = true;
         Events?.Add(new UnitStatusAdded(u.Id, "Frozen"));
     }
 
@@ -326,12 +337,12 @@ public sealed partial class Game
         // 相手のターンに前衛が破壊されたら、同じ列の後衛に印を付ける（簒奪者）
         if (pos.Row == Row.Front && CurrentPlayer != pos.Player && At(pos.Player, Row.Rear, pos.Col) is { } behind)
             behind.FrontLost = true;
-        foreach (var ab in u.Card._abilities)
+        foreach (var ab in u.Acting._abilities)
             ab.OnDeath(this, u, pos);
         // 同じ側の他のユニットが破壊された時（奸臣・黒幕）。破壊待ち（耐久0以下）のユニットは反応しない
         for (int r = 0; r < 2; r++)
             for (int c = _minCol; c <= _maxCol; c++)
-                if (At(pos.Player, (Row)r, c) is { Card.HasAllyDeath: true, Hp: > 0, Doomed: false } a)
+                if (At(pos.Player, (Row)r, c) is { Acting.HasAllyDeath: true, Hp: > 0, Doomed: false } a)
                     foreach (var ab in a.Card._abilities)
                         ab.OnAllyDeath(this, a, new Pos(pos.Player, (Row)r, c), u);
         // 自分の設置（大聖堂の祈り）

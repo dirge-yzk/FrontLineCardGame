@@ -43,6 +43,8 @@ public sealed record Rules
     public int BaseMana { get; init; } = 3;
     /// <summary>先手の1ターン目だけのマナ（null なら通常どおり）</summary>
     public int? FirstTurnMana { get; init; } = 2;
+    /// <summary>【凍結】のユニットの正面から攻撃するとき、攻撃が止まるか（false なら、いないものとして本体や次の相手へ通る）。決まったら消す（2026-12-22 の測定用）</summary>
+    public bool FrozenBlocks { get; init; }
     /// <summary>このターン数で引き分け</summary>
     public int TurnCap { get; init; } = 200;
 
@@ -85,30 +87,32 @@ public sealed class Unit
     public int GrantedGrowth;
     /// <summary>スペルで得た【装甲:X】（籠城）。カードの【装甲】と足し合わせる。場にある限り続く</summary>
     public int GrantedArmor;
-    /// <summary>【装甲:X】の合計（カードと、スペルで得たもの）</summary>
-    public int Armor => Card.Armor + GrantedArmor;
+    /// <summary>【装甲:X】の合計（カードと、スペルで得たもの。【凍結】の間は0）</summary>
+    public int Armor => Frozen ? 0 : Card.Armor + GrantedArmor;
     /// <summary>スペルで得た【再生:X】（籠城・補強）。各ターン終了時（両者のターン）にダメージを X 取り除く。場にある限り続く</summary>
     public int GrantedRegen;
-    /// <summary>【成長:X】の合計（カードと、スペルで得たもの）</summary>
-    public int Growth => Card.Growth + GrantedGrowth;
+    /// <summary>【成長:X】の合計（カードと、スペルで得たもの。【凍結】の間は0）</summary>
+    public int Growth => Frozen ? 0 : Card.Growth + GrantedGrowth;
     /// <summary>攻撃力が、攻撃力と耐久力のうち高い方になる（盾撃）。場にある限り続く</summary>
     public bool HpCombat;
     /// <summary>同時の破壊（焦土）で、これから破壊される印</summary>
     internal bool Doomed;
     /// <summary>後衛にいて、同じ列の自分の前衛が相手のターンに破壊された（次の自分のターンの終了時に消える）。簒奪者</summary>
     public bool FrontLost;
-    /// <summary>攻撃できない状態の数（霊薬の凍結。期限は Game の buff 一覧が管理）</summary>
-    public int Frozen;
+    /// <summary>【凍結】戦闘に参加せず、戦闘ダメージも受けない。効果（キーワードも、スペルで得たものも）は無効。このユニットの側のターン終了時に解ける（<see cref="Game.Freeze"/>）</summary>
+    public bool Frozen;
+    /// <summary>今働いている能力を見るためのカード（【凍結】の間は、能力のないカード）。能力のフックや印は、<see cref="Card"/> ではなくここから見る</summary>
+    internal Card Acting => Frozen ? Card.Inert : Card;
     /// <summary>キーワード能力を持つか（カードの能力と、スペルや常在効果で得たもの）</summary>
-    public bool Has(Keyword k) => Card.Has(k) || ((GrantedKeywords | AuraKeywords) & k) != 0;
+    public bool Has(Keyword k) => !Frozen && (Card.Has(k) || ((GrantedKeywords | AuraKeywords) & k) != 0);
     /// <summary>常在効果で得ているキーワード能力（聖歌隊・甲板長・贖罪者。Game が常在効果の計算のたびに決め直す）</summary>
     public Keyword AuraKeywords;
     internal Keyword NextAuraKeywords;
     /// <summary>常在効果で攻撃できない（大海魔。Game が常在効果の計算のたびに決め直す）</summary>
     public bool AuraHeld;
     internal bool NextAuraHeld;
-    /// <summary>攻撃できない（凍結か、常在効果）。射撃と先制攻撃も。反撃と撃ち返しはする</summary>
-    public bool CantAttack => Frozen > 0 || AuraHeld;
+    /// <summary>攻撃できない（常在効果）。射撃と先制攻撃も。反撃と撃ち返しはする</summary>
+    public bool CantAttack => AuraHeld;
 
     public Unit(Card card, int hp, int owner, int played)
     {
@@ -123,7 +127,7 @@ public sealed class Unit
         get
         {
             int a = Card.Atk + Bonus + AuraAtk + Grow;
-            if (Card.HasDynamicAtk)
+            if (Acting.HasDynamicAtk)
                 foreach (var ab in Card._abilities)
                     a += ab.DynamicAtk(this);
             if (HpCombat && Hp > a) a = Hp; // 盾撃：攻撃力と耐久力のうち高い方

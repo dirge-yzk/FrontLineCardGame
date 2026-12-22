@@ -892,3 +892,50 @@ public sealed class FairyQueen(int amount) : Ability
     public override double AiValue(Game g, Unit self, Pos pos)
         => FrontLine.Core.Ai.SearchAi.GrowthValue * amount * (g.CountUnits(pos.Player) + g.CountUnits(1 - pos.Player)) * 0.5;
 }
+
+// ---------------- 第八弾「氷と炎（仮）」 ----------------
+
+/// <summary>【燃焼:N】プレイ時、山札の上から N 枚を墓地に置く。山札の枚数を見る能力は、燃やす前の枚数で見るので、これより前に並べる</summary>
+public sealed class Burn(int count) : Ability
+{
+    public int Count => count;
+    public override void OnPlay(Game g, Unit self, Pos pos) => g.Burn(pos.Player, count);
+}
+
+/// <summary>プレイ時、山札が N 枚未満なら、キーワード能力を得る。不死鳥</summary>
+public sealed class KeywordIfThinDeck(int below, Keyword keyword) : Ability
+{
+    public override void OnPlay(Game g, Unit self, Pos pos)
+    {
+        if (g.Deck[pos.Player].Count < below) g.GrantKeyword(self, keyword);
+    }
+}
+
+/// <summary>プレイ時、同じ列の相手の前衛に N ダメージ（後衛に出しても働く）。炎の踊り子</summary>
+public sealed class ColumnFrontDamageOnPlay(int damage) : Ability
+{
+    public override void OnPlay(Game g, Unit self, Pos pos)
+    {
+        if (g.At(1 - pos.Player, Row.Front, pos.Col) is { } e) g.Hurt(e, damage, self); // 倒れたら、このあとの片付けで取り除く
+    }
+}
+
+/// <summary>プレイ時、他のユニットすべて（両者）に【凍結】を付与する。雪女</summary>
+public sealed class FreezeOthersOnPlay : Ability
+{
+    public override void OnPlay(Game g, Unit self, Pos pos)
+    {
+        foreach (var (_, u) in g.AllUnits().ToList())
+            if (u != self) g.Freeze(u);
+    }
+}
+
+/// <summary>自分のプレイフェイズの終わりに、他の列のユニットすべて（両者）に【凍結】を付与する。氷雪竜</summary>
+public sealed class FreezeOtherColumns : Ability
+{
+    public override void OnPlayPhaseEnd(Game g, Unit self, Pos pos)
+    {
+        foreach (var (at, u) in g.AllUnits().ToList())
+            if (at.Col != pos.Col) g.Freeze(u);
+    }
+}

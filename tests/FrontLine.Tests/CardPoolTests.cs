@@ -50,6 +50,7 @@ public class CardPoolTests
                 "装甲" => c.Armor == n,
                 "成長" => c.Growth == n,
                 "再生" => c.Abilities.Any(x => x is Regen),
+                "燃焼" => c.Abilities.OfType<Burn>().Sum(x => x.Count) + (c.Spell?.Effects.OfType<FrontLine.Core.Cards.Effects.BurnDeck>().Sum(x => x.Count) ?? 0) == n,
                 "維持コスト" => c.Abilities.Any(x => x is Upkeep),
                 _ => KeywordHelp.All.FirstOrDefault(k => k.Name == name).Flag is var f && f != Keyword.None && c.Has(f),
             };

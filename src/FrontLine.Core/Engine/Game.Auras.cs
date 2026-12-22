@@ -14,7 +14,7 @@ public sealed partial class Game
             ComputeAuras();
             for (int z = 0; z < 4; z++)
                 for (int c = _minCol; c <= _maxCol; c++)
-                    if (_zones[z][c + _offset] is { Hp: <= 0, Card.DefersDeath: false })
+                    if (_zones[z][c + _offset] is { Hp: <= 0, Acting.DefersDeath: false })
                         dead.Add(new Pos(z / 2, (Row)(z % 2), c));
             if (dead.Count == 0) return;
             foreach (var pos in dead)
@@ -41,7 +41,7 @@ public sealed partial class Game
                     u.NextAuraAtk = u.NextAuraHp = 0;
                     u.NextAuraKeywords = Keyword.None;
                     u.NextAuraHeld = false;
-                    if (u.Card.HasContinuous || u.AuraAtk != 0 || u.AuraHp != 0 || u.AuraKeywords != Keyword.None || u.AuraHeld) any = true;
+                    if (u.Acting.HasContinuous || u.AuraAtk != 0 || u.AuraHp != 0 || u.AuraKeywords != Keyword.None || u.AuraHeld) any = true;
                 }
         foreach (var s in Spells)
             if (s.Card.Spell!.Installation is { HasContinuous: true }) any = true;
@@ -53,7 +53,7 @@ public sealed partial class Game
                 inst.Continuous(this, s.Owner);
         for (int z = 0; z < 4; z++)
             for (int c = _minCol; c <= _maxCol; c++)
-                if (_zones[z][c + _offset] is { Card.HasContinuous: true } u)
+                if (_zones[z][c + _offset] is { Acting.HasContinuous: true } u)
                 {
                     var pos = new Pos(z / 2, (Row)(z % 2), c);
                     foreach (var ab in u.Card._abilities)

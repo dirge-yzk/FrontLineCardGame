@@ -16,25 +16,45 @@ public sealed partial class Game
     public void QueueBattleFaceDamage(Unit origin, int damage) => _queuedFace.Add((origin, damage));
     private readonly List<(Unit, int)> _queuedFace = new();
 
-    /// <summary>手番 p の戦闘フェイズ。射撃と先制攻撃 → 前衛同士の戦闘と本体への攻撃（それぞれ同時に解決）</summary>
+    /// <summary>戦闘の相手として見る、その場所のユニット。【凍結】は戦闘に参加しないので、いないものとする（Rules.FrozenBlocks なら、いるが攻撃が止まる）</summary>
+    private Unit? Foe(int q, Row row, int c) => At(q, row, c) is { } u && (!u.Frozen || Rules.FrozenBlocks) ? u : null;
+
+    /// <summary>自分のプレイフェイズの終わりの効果（氷雪竜）。同時に起きるので、先に全部を集めてから起こす</summary>
+    private void PlayPhaseEnd(int p)
+    {
+        List<(Pos, Unit)>? list = null;
+        for (int r = 0; r < 2; r++)
+            for (int c = _minCol; c <= _maxCol; c++)
+                if (At(p, (Row)r, c) is { Acting.HasPlayPhaseEnd: true } u)
+                    (list ??= new()).Add((new Pos(p, (Row)r, c), u));
+        if (list is null) return;
+        foreach (var (pos, u) in list)
+            foreach (var ab in u.Card._abilities)
+                ab.OnPlayPhaseEnd(this, u, pos);
+        Refresh();
+        EmitStats();
+    }
+
+    /// <summary>手番 p の戦闘フェイズ（直前に、プレイフェイズの終わりの効果）。射撃と先制攻撃 → 前衛同士の戦闘と本体への攻撃（それぞれ同時に解決）</summary>
     public void Battle(int p)
     {
+        PlayPhaseEnd(p);
         // 攻撃時+N：この戦闘の間だけ
         List<(Unit, int)>? boosted = null;
         for (int r = 0; r < 2; r++)
             for (int c = _minCol; c <= _maxCol; c++)
-                if (At(p, (Row)r, c) is { } u && u.Card.BattleAtkBonus != 0)
+                if (At(p, (Row)r, c) is { } u && u.Acting.BattleAtkBonus != 0)
                 {
-                    u.Bonus += u.Card.BattleAtkBonus;
-                    (boosted ??= new()).Add((u, u.Card.BattleAtkBonus));
+                    u.Bonus += u.Acting.BattleAtkBonus;
+                    (boosted ??= new()).Add((u, u.Acting.BattleAtkBonus));
                 }
         // 相手ターン+N：相手の戦闘の間だけ
         for (int r = 0; r < 2; r++)
             for (int c = _minCol; c <= _maxCol; c++)
-                if (At(1 - p, (Row)r, c) is { } u && u.Card.DefendAtkBonus != 0)
+                if (At(1 - p, (Row)r, c) is { } u && u.Acting.DefendAtkBonus != 0)
                 {
-                    u.Bonus += u.Card.DefendAtkBonus;
-                    (boosted ??= new()).Add((u, u.Card.DefendAtkBonus));
+                    u.Bonus += u.Acting.DefendAtkBonus;
+                    (boosted ??= new()).Add((u, u.Acting.DefendAtkBonus));
                 }
         Events?.Add(new BattleStarted(p));
         EmitStats(); // 攻撃時+N の分
@@ -68,12 +88,12 @@ public sealed partial class Game
         face += Shoot(p, hits, firstStrike: true);
         // 自分の戦闘フェイズの初めの効果（投石機）。射撃と同時に与える
         for (int c = _minCol; c <= _maxCol; c++)
-            if (At(p, Row.Rear, c) is { Card.HasOwnBattleStart: true } a)
-                foreach (var ab in a.Card._abilities)
+            if (At(p, Row.Rear, c) is { Acting.HasOwnBattleStart: true } a)
+                foreach (var ab in a.Acting._abilities)
                     ab.OnOwnBattleStart(this, a, new Pos(p, Row.Rear, c));
         for (int c = _minCol; c <= _maxCol; c++)
-            if (At(p, Row.Front, c) is { Card.HasOwnBattleStart: true } a)
-                foreach (var ab in a.Card._abilities)
+            if (At(p, Row.Front, c) is { Acting.HasOwnBattleStart: true } a)
+                foreach (var ab in a.Acting._abilities)
                     ab.OnOwnBattleStart(this, a, new Pos(p, Row.Front, c));
         // 戦闘フェイズの初めの本体へのダメージ（鷹匠）。戦闘の本体へのダメージと一緒に与える
         foreach (var (src, d0) in _queuedFace)
@@ -88,14 +108,16 @@ public sealed partial class Game
         for (int c = _minCol; c <= _maxCol; c++)
         {
             var u = At(p, Row.Front, c);
-            if (u is null) continue;
+            if (u is null || u.Frozen) continue; // 【凍結】は戦闘に参加しない
             var (e, ec, counter) = Opponent(q, c, u);
-            if (u.CantAttack) continue; // 霊薬の凍結・大海魔：攻撃しないので、先制攻撃のやり取りも起きない（通常の相手と同じ）
-            if (u.Card.Vaults)
+            if (e is { Frozen: true } && !u.Acting.Vaults) continue; // 攻撃が止まる（Rules.FrozenBlocks）
+            if (u.CantAttack) continue; // 木霊：攻撃しないので、先制攻撃のやり取りも起きない（通常の相手と同じ）
+            if (u.Acting.Vaults)
             {
                 // 軽業師：正面を飛び越えて同じ列の後衛を攻撃する（後衛からは反撃を受ける。正面からは受けない）
-                if (At(q, Row.Rear, c) is { } vb)
+                if (Foe(q, Row.Rear, c) is { } vb)
                 {
+                    if (vb.Frozen) continue;
                     if (u.Has(Keyword.FirstStrike) || u.Has(Keyword.DoubleStrike))
                     {
                         hits.Add(new Hit(vb, Dmg(u, vb), u, false));
@@ -153,19 +175,21 @@ public sealed partial class Game
         for (int c = _minCol; c <= _maxCol; c++)
         {
             var u = At(p, Row.Front, c);
-            if (u is null) continue;
+            if (u is null || u.Frozen) continue; // 【凍結】は戦闘に参加しない
             var (e, ec, counter) = Opponent(q, c, u);
+            if (e is { Frozen: true } && !u.Acting.Vaults) continue; // 攻撃が止まる（Rules.FrozenBlocks）
             if (u.CantAttack)
             {
-                // 霊薬の凍結・大海魔：攻撃しない。正面の相手からの反撃（相手は攻撃しないので、なし）もない
+                // 木霊：攻撃しない。正面の相手からの反撃（相手は攻撃しないので、なし）もない
                 continue;
             }
             bool canHitFace = CanHitFace(u);
-            if (u.Card.Vaults)
+            if (u.Acting.Vaults)
             {
                 // 軽業師：同じ列の相手の後衛を攻撃する。後衛がいなければ本体
-                if (At(q, Row.Rear, c) is { } vb)
+                if (Foe(q, Row.Rear, c) is { } vb)
                 {
+                    if (vb.Frozen) continue;
                     if (u.StruckStamp != stamp) hits.Add(new Hit(vb, Dmg(u, vb), u, false));
                     if (vb.StruckStamp != stamp) hits.Add(new Hit(u, Dmg(vb, u), vb, true));
                     (attackers ??= new()).Add(u);
@@ -213,17 +237,17 @@ public sealed partial class Game
         // 戦闘で本体にダメージを与えた時（旧 略奪者）。ライフが0以下になっていても、戦闘の処理として最後まで行う
         if (faceDealers is not null)
             foreach (var u in faceDealers)
-                foreach (var ab in u.Card._abilities)
+                foreach (var ab in u.Acting._abilities)
                     ab.OnCombatFaceDamage(this, u, p);
         // 攻撃した後（玉乗り・妖刀）。生き残って、まだ p の前衛にいるものだけ
         if (attackers is not null)
             foreach (var u in attackers)
             {
-                if (!u.Card.HasAfterAttack || u.Hp <= 0) continue;
+                if (!u.Acting.HasAfterAttack || u.Hp <= 0) continue;
                 for (int c = _minCol; c <= _maxCol; c++)
                     if (At(p, Row.Front, c) == u)
                     {
-                        foreach (var ab in u.Card._abilities)
+                        foreach (var ab in u.Acting._abilities)
                             ab.OnAfterAttack(this, u, new Pos(p, Row.Front, c));
                         break;
                     }
@@ -242,22 +266,22 @@ public sealed partial class Game
         {
             var a = At(p, Row.Rear, c);
             if (a is null || !a.Has(Keyword.Shooter)) continue;
-            if (!a.CantAttack && // 霊薬の凍結・大海魔
+            if (!a.CantAttack && // 木霊
                 a.Has(Keyword.FirstStrike) == firstStrike)
             {
                 if (a.Has(Keyword.Flank))
                 {
                     // 【射撃】【側面攻撃】：正面の前衛、いなければ1つ中央寄りの列の前衛（本体は撃たない）
-                    if (FlankCol(q, c) is int k) hits.Add(new Hit(At(q, Row.Front, k)!, Dmg(a, At(q, Row.Front, k)!), a, true));
+                    if (FlankCol(q, c) is int k && At(q, Row.Front, k) is { Frozen: false } fe) hits.Add(new Hit(fe, Dmg(a, fe), a, true));
                 }
                 else if (a.Has(Keyword.Trample))
                     face += PiercingShot(q, c, a, hits);
-                else if (At(q, Row.Front, c) is { } e)
+                else if (Foe(q, Row.Front, c) is { Frozen: false } e)
                     hits.Add(new Hit(e, Dmg(a, e), a, true));
             }
             var b = At(q, Row.Rear, c);
             var f = At(p, Row.Front, c);
-            if (b is not null && b.Has(Keyword.Shooter) && b.Has(Keyword.FirstStrike) == firstStrike && f is not null)
+            if (b is not null && b.Has(Keyword.Shooter) && b.Has(Keyword.FirstStrike) == firstStrike && f is { Frozen: false })
                 hits.Add(new Hit(f, Dmg(b, f), b, true));
         }
         return face;
@@ -267,14 +291,16 @@ public sealed partial class Game
     private int PiercingShot(int q, int c, Unit a, List<Hit> hits)
     {
         int rest = a.Atk;
-        if (At(q, Row.Front, c) is { } e)
+        if (Foe(q, Row.Front, c) is { } e)
         {
+            if (e.Frozen) return 0;
             hits.Add(new Hit(e, rest, a, true));
             rest -= Math.Max(0, e.Hp);
             if (rest <= 0) return 0;
         }
-        if (At(q, Row.Rear, c) is { } b)
+        if (Foe(q, Row.Rear, c) is { } b)
         {
+            if (b.Frozen) return 0;
             hits.Add(new Hit(b, rest, a, false));
             rest -= Math.Max(0, b.Hp);
             if (rest <= 0) return 0;
@@ -288,7 +314,7 @@ public sealed partial class Game
     private int HitFace(int q, Unit u, ref List<Unit>? dealers)
     {
         int d = FaceDamage(q, u.Atk);
-        if (d > 0 && u.Card.HasCombatFaceDamage) (dealers ??= new()).Add(u);
+        if (d > 0 && u.Acting.HasCombatFaceDamage) (dealers ??= new()).Add(u);
         if (d > 0) _faceParts?.Add((u, d, 2));
         return d;
     }
@@ -299,8 +325,9 @@ public sealed partial class Game
         if (!u.Has(Keyword.Trample)) return 0;
         int excess = Dmg(u, e) - Math.Max(0, e.Hp);
         if (excess <= 0) return 0;
-        if (At(q, Row.Rear, col) is { } b)
+        if (Foe(q, Row.Rear, col) is { } b)
         {
+            if (b.Frozen) return 0;
             hits.Add(new Hit(b, excess, u, false));
             excess -= Math.Max(0, b.Hp); // 後衛も倒せば、さらに余ったダメージを本体へ
             if (excess <= 0) return 0;
@@ -320,7 +347,7 @@ public sealed partial class Game
         for (int z = 0; z < 4; z++)
             for (int c = _minCol; c <= _maxCol; c++)
                 if (_zones[z][c + _offset] is { } w)
-                    bonus += w.Card.FrontCombatDamageBonus;
+                    bonus += w.Acting.FrontCombatDamageBonus;
         if (bonus != 0)
             for (int i = 0; i < hits.Count; i++)
                 if (hits[i] is { Source: not null, Front: true, Damage: > 0 } h)
@@ -352,11 +379,11 @@ public sealed partial class Game
         List<(Unit, Unit)>? done = null;
         foreach (var h in hits)
         {
-            if (h.Source is null || !h.Source.Card.HasCombatKill || h.Damage <= 0 || h.Target.Hp > 0 || h.Target.Card.DefersDeath || h.Source.Hp <= 0) continue;
+            if (h.Source is null || !h.Source.Acting.HasCombatKill || h.Damage <= 0 || h.Target.Hp > 0 || h.Target.Acting.DefersDeath || h.Source.Hp <= 0) continue;
             done ??= new();
             if (done.Contains((h.Source, h.Target))) continue;
             done.Add((h.Source, h.Target));
-            foreach (var ab in h.Source.Card._abilities)
+            foreach (var ab in h.Source.Acting._abilities)
                 ab.OnCombatKill(this, h.Source, h.Target);
         }
         var cols = new List<int>();
@@ -365,7 +392,7 @@ public sealed partial class Game
             {
                 cols.Clear();
                 for (int c = _minCol; c <= _maxCol; c++)
-                    if (At(pl, (Row)r, c) is { Hp: <= 0, Card.DefersDeath: false }) cols.Add(c);
+                    if (At(pl, (Row)r, c) is { Hp: <= 0, Acting.DefersDeath: false }) cols.Add(c);
                 foreach (int c in cols)
                     if (At(pl, (Row)r, c) is { Hp: <= 0 })
                         Kill(new Pos(pl, (Row)r, c));
@@ -385,16 +412,16 @@ public sealed partial class Game
     /// </summary>
     public int? FlankCol(int q, int c)
     {
-        if (At(q, Row.Front, c) is not null) return c;
+        if (Foe(q, Row.Front, c) is not null) return c;
         if (c == 0) return null;
         int inner = c - Math.Sign(c);
-        return At(q, Row.Front, inner) is not null ? inner : null;
+        return Foe(q, Row.Front, inner) is not null ? inner : null;
     }
 
     /// <summary>前衛 u（列 c）が攻撃する相手と、その列と、反撃を受けるか。【側面攻撃】でなければ正面（反撃あり）</summary>
     private (Unit? E, int Col, bool Counter) Opponent(int q, int c, Unit u)
     {
-        if (!u.Has(Keyword.Flank)) return (At(q, Row.Front, c), c, true);
+        if (!u.Has(Keyword.Flank)) return (Foe(q, Row.Front, c), c, true);
         if (FlankCol(q, c) is not int k) return (null, c, true);
         var e = At(q, Row.Front, k)!;
         return (e, k, k == c || e.Has(Keyword.Flank));

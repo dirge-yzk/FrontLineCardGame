@@ -14,16 +14,16 @@ public sealed partial class Game
         Charged[0] = Charged[1] = false;
         Refresh(); // ターン数で決まる常在効果（時の番人）
         // 魔力の泉：このターンの開始時に割れるユニット。マナには数えず（自身の +1 もなし）、割れた時のマナを足す。破壊は TurnStarted の後
-        var bursting = UnitsOf(p).Where(x => x.Unit.Card._abilities.Any(ab => ab.DiesAtTurnStart(this, x.Unit))).ToList();
-        int burst = bursting.Sum(x => x.Unit.Card._abilities.Sum(ab => ab.BurstMana));
+        var bursting = UnitsOf(p).Where(x => x.Unit.Acting._abilities.Any(ab => ab.DiesAtTurnStart(this, x.Unit))).ToList();
+        int burst = bursting.Sum(x => x.Unit.Acting._abilities.Sum(ab => ab.BurstMana));
         int fieldMana = UnitCount() - bursting.Count + Spells.Count;
         int mana = Rules.BaseMana + fieldMana + NextTurnMana[p] + burst;
         NextTurnMana[p] = 0;
-        int draws = Rules.DrawPerTurn + bursting.Sum(x => x.Unit.Card._abilities.Sum(ab => ab.BurstDraw));
+        int draws = Rules.DrawPerTurn + bursting.Sum(x => x.Unit.Acting._abilities.Sum(ab => ab.BurstDraw));
         for (int r = 0; r < 2; r++)
             for (int c = _minCol; c <= _maxCol; c++)
                 if (At(p, (Row)r, c) is { } u && !bursting.Any(x => x.Unit == u))
-                    foreach (var ab in u.Card._abilities)
+                    foreach (var ab in u.Acting._abilities)
                     {
                         mana += ab.TurnStartMana(this, u);
                         draws += ab.TurnStartDraw(this, u);
@@ -82,19 +82,28 @@ public sealed partial class Game
                 if (_zones[z][c + _offset] is { } u)
                 {
                     var pos = new Pos(z / 2, (Row)(z % 2), c);
-                    foreach (var ab in u.Card._abilities)
+                    foreach (var ab in u.Acting._abilities)
                         ab.OnTurnEnd(this, u, pos, p);
                     // スペルで得た【再生:X】：各ターン終了時（両者のターン）
-                    if (u.GrantedRegen > 0 && At(pos) == u) Heal(u, u.GrantedRegen);
+                    if (u.GrantedRegen > 0 && !u.Frozen && At(pos) == u) Heal(u, u.GrantedRegen);
                     // 【成長:X】：自分のターン終了時（手番の側のユニットだけ）
                     if (pos.Player == p && u.Growth != 0 && At(pos) == u) ApplyGrowth(u, u.Growth);
                 }
         if (InstallationOf(p) is { } inst) inst.Card.Spell!.Installation!.OnOwnerTurnEnd(this, p); // 修道院
         // 破壊をターン終了時まで待つユニット（共生獣）：ターン終了時の回復などの後で、まだ耐久が0以下なら破壊
-        foreach (var (pos, u) in AllUnits().Where(x => x.Unit.Card.DefersDeath && x.Unit.Hp <= 0).ToList())
+        foreach (var (pos, u) in AllUnits().Where(x => x.Unit.Acting.DefersDeath && x.Unit.Hp <= 0).ToList())
             if (At(pos) == u) Kill(pos);
         // ターン終了時の効果（【成長:-1】・妖精女王・吸血蛭）で耐久が0以下になったユニットは、前進の前に破壊する
         Refresh();
+        // 【凍結】は、そのユニットの側のターン終了時に解ける（ターン終了時の効果の後、前進の前）
+        bool thawed = false;
+        foreach (var (_, u) in UnitsOf(p))
+            if (u.Frozen)
+            {
+                u.Frozen = false;
+                thawed = true;
+            }
+        if (thawed) Refresh();
 
         // 前進（手番プレイヤーだけ）：前衛が空いている列の後衛が前へ
         for (int c = _minCol; c <= _maxCol; c++)
@@ -133,7 +142,6 @@ public sealed partial class Game
             if (b.Turn != Turn)
             {
                 b.Unit.Bonus -= b.Amount;
-                if (b.Freeze) b.Unit.Frozen--;
                 _buffs.RemoveAt(i);
             }
             else i++;
@@ -142,5 +150,5 @@ public sealed partial class Game
         EmitStats();
     }
 
-    private readonly record struct Buff(Unit Unit, int Amount, int Turn, bool Freeze = false);
+    private readonly record struct Buff(Unit Unit, int Amount, int Turn);
 }

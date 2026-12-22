@@ -206,7 +206,7 @@ public sealed record GameView(
     {
         var units = g.AllUnits().Select(x => new UnitView(
             x.Unit.Id, x.Unit.Card, x.Pos, x.Unit.Owner, x.Unit.Atk, x.Unit.Hp, x.Unit.MaxHp,
-            CanAttackFace: g.CanHitFace(x.Unit))).ToList();
+            CanAttackFace: !x.Unit.Frozen && g.CanHitFace(x.Unit), Frozen: x.Unit.Frozen)).ToList();
         return new GameView(
             g.Turn, g.CurrentPlayer, viewer, mana,
             [g.Life[0], g.Life[1]],
@@ -221,8 +221,8 @@ public sealed record GameView(
     }
 }
 
-/// <summary>場のユニット1体。CanAttackFace は、このターンに本体を攻撃できるか（出したターンは速攻がなければできない）</summary>
-public sealed record UnitView(int Id, Card Card, Pos Pos, int Owner, int Atk, int Hp, int MaxHp, bool CanAttackFace);
+/// <summary>場のユニット1体。CanAttackFace は、このターンに本体を攻撃できるか（出したターンは速攻がなければできない）。Frozen は【凍結】</summary>
+public sealed record UnitView(int Id, Card Card, Pos Pos, int Owner, int Atk, int Hp, int MaxHp, bool CanAttackFace, bool Frozen = false);
 
 /// <summary>場に残っているスペル（相手ターンの終了時まで）</summary>
 public sealed record SpellView(int Owner, Card Card);

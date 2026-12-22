@@ -31,7 +31,7 @@ public sealed partial class Game
         for (int r = 0; r < 2; r++)
             for (int c = _minCol; c <= _maxCol; c++)
                 if (At(p, (Row)r, c) is { } u)
-                    foreach (var ab in u.Card._abilities)
+                    foreach (var ab in u.Acting._abilities)
                         if (ab is ICostDiscount cd) d += cd.Discount(unit);
         return d;
     }
@@ -48,7 +48,7 @@ public sealed partial class Game
     private void RefreshIfManaWatched()
     {
         foreach (var (_, u) in AllUnits())
-            if (u.Card.WatchesMana) { Refresh(); EmitStats(); return; }
+            if (u.Acting.WatchesMana) { Refresh(); EmitStats(); return; }
     }
 
     /// <summary>このターンに増えたマナを受け取る（手番の側が、使えるマナに足す）</summary>
@@ -105,7 +105,7 @@ public sealed partial class Game
             case TargetRule.EnemyKeywordUnit:
                 for (int r = 0; r < 2; r++)
                     for (int c = _minCol; c <= _maxCol; c++)
-                        if (At(q, (Row)r, c) is { } k && k.Card.HasKeywordAbility && !k.Has(Keyword.Untargetable))
+                        if (At(q, (Row)r, c) is { } k && k.Acting.HasKeywordAbility && !k.Has(Keyword.Untargetable))
                             res.Add(Target.Slot((Row)r, c));
                 break;
             case TargetRule.EnemyUnitOrNone:
@@ -113,7 +113,7 @@ public sealed partial class Game
                     for (int c = _minCol; c <= _maxCol; c++)
                         if (At(q, (Row)r, c) is { } f && !f.Has(Keyword.Untargetable))
                             res.Add(Target.Slot((Row)r, c));
-                if (res.Count == 0) res.Add(Target.None); // 相手のユニットがいなければ、凍結なしで使える（霊薬）
+                if (res.Count == 0) res.Add(Target.None); // 相手のユニットがいなければ、【凍結】なしで使える（霊薬）
                 break;
             case TargetRule.SpellOnField:
                 for (int i = 0; i < Spells.Count; i++)
@@ -192,7 +192,7 @@ public sealed partial class Game
         for (int r = 0; r < 2; r++)
             for (int c = _minCol; c <= _maxCol; c++)
                 if (At(p, (Row)r, c) is { } u)
-                    foreach (var ab in u.Card._abilities)
+                    foreach (var ab in u.Acting._abilities)
                         ab.OnControllerCastSpell(this, u);
         foreach (var e in card.Spell!._effects)
             e.Resolve(this, p, target);

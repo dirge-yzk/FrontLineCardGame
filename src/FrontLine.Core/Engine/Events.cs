@@ -16,7 +16,7 @@ public sealed record TurnStarted(int Turn, int Player, int Mana) : GameEvent
     public int FieldMana { get; init; }
 }
 
-/// <summary>デッキの枚数が、引く以外の理由で変わった（事前準備）。Count は変わった後の枚数</summary>
+/// <summary>デッキの枚数が、引く以外の理由で変わった（【燃焼】）。Count は変わった後の枚数</summary>
 public sealed record DeckChanged(int Player, int Count) : GameEvent;
 
 /// <summary>1枚引いた（相手の画面では中身を見せないこと）</summary>
@@ -57,7 +57,7 @@ public sealed record FaceHealed(int Player, int Amount, int Life) : GameEvent;
 /// <summary>場のスペルと同じカードを手札に加えた（複製）</summary>
 public sealed record CardCopied(int Player, Card Card) : GameEvent;
 
-/// <summary>一時的な状態が付いた（毒塗りの【道連れ】、霊薬の凍結の「攻撃できない」）。期限は相手のターン終了時</summary>
+/// <summary>一時的な状態が付いた（毒塗りの【道連れ】、【凍結】など）</summary>
 public sealed record UnitStatusAdded(int UnitId, string Status) : GameEvent;
 
 /// <summary>ずっと続く +Atk/+Hp（見習い魔術師・後詰兵・処刑人・英雄王・特訓）</summary>

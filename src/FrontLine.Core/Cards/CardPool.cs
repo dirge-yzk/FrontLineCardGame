@@ -32,7 +32,7 @@ public static class CardPool
     private static IReadOnlyList<Card>? _tokens;
 
     /// <summary>セットの名前（<see cref="Card.Set"/>）</summary>
-    public static string SetName(int set) => set switch { 1 => "栄光と暗黒", 2 => "陰謀と錬金", 3 => "信仰と略奪", 4 => "遊牧と城塞", 5 => "繁栄と没落", 6 => "道化と狂気", 7 => "自然と機械", _ => $"セット{set}" };
+    public static string SetName(int set) => set switch { 1 => "栄光と暗黒", 2 => "陰謀と錬金", 3 => "信仰と略奪", 4 => "遊牧と城塞", 5 => "繁栄と没落", 6 => "道化と狂気", 7 => "自然と機械", 8 => "氷と炎（仮）", _ => $"セット{set}" };
 
     // ---------------- 第三弾「信仰と略奪」（docs/expansion-03.md） ----------------
 
@@ -178,7 +178,7 @@ public static class CardPool
         SpellCard(78, "大爆発", 4, TargetRule.EnemyUnitOrFace, "対象の相手のユニット1体か相手に3ダメージを与える。自分の戦場の他のスペル1枚につき、さらに3ダメージを与える。", new FacePerOwnSpell(3, 3)),
         SpellCard(79, "火だるま", 0, TargetRule.OwnUnit, "対象の自分のユニット1体を破壊し、その耐久力と同じダメージを相手に与える。", new Immolate()),
         SpellCard(80, "腐食液", 2, TargetRule.EnemyUnit, "対象の相手のユニット1体に3ダメージを与える。自分の戦場に他のスペルがあるなら、代わりに破壊する。", new DamageOrDestroyIfOwnSpell(3)),
-        SpellCard(82, "霊薬", 2, TargetRule.EnemyUnitOrNone, "対象の相手のユニット1体は攻撃できない。自分のライフを2回復する。カードを1枚引く。", new FreezeTarget(), new HealOwnFace(2), new Draw(1)),
+        SpellCard(82, "霊薬", 2, TargetRule.EnemyUnitOrNone, "対象の相手のユニット1体に【凍結】を付与する。自分のライフを2回復する。カードを1枚引く。", new FreezeTarget(), new HealOwnFace(2), new Draw(1)),
         SpellCard(84, "吸魂", 3, TargetRule.EnemyUnit, "対象の相手のユニット1体に3ダメージを与える。自分のライフを2回復する。", new DamageTarget(3), new HealOwnFace(2)),
         // 陰謀
         Unit(86, "密使", 2, 2, 3, "破壊時、カードを1枚引く。", new DrawOnDeath(1)),
@@ -193,6 +193,19 @@ public static class CardPool
         SpellCard(97, "緊急招集", 5, TargetRule.None, "コスト0の4/5【先制攻撃】の用心棒を、手札に加える。", new GiveTokenToHand(Bodyguard)),
         // テーマなし
         Unit(100, "魔術師", 6, 5, 5, Shooter, "【射撃】前進しない。", new Arcanist()),
+    ]);
+
+    // ---------------- 第八弾「氷と炎（仮）」（docs/expansion-08.md。16枚のうち仮確定の6枚） ----------------
+    public static IReadOnlyList<Card> Expansion8 { get; } = InSet(8,
+    [
+        // 氷
+        SpellCard(223, "雪女の息吹", 1, TargetRule.EnemyUnit, "対象の相手のユニット1体に【凍結】を付与する。カードを1枚引く。", new FreezeTarget(), new Draw(1)),
+        Unit(225, "雪女", 5, 3, 4, "プレイ時、他のユニットすべてに【凍結】を付与する。", new FreezeOthersOnPlay()),
+        Unit(230, "氷雪竜", 7, 5, 6, Charge, "【速攻】自分のプレイフェイズ終了時、他の列のユニットすべてに【凍結】を付与する。", new FreezeOtherColumns()),
+        // 炎
+        Unit(231, "炎の踊り子", 2, 2, 2, "【燃焼:6】プレイ時、同じ列の相手の前衛に2ダメージを与える。", new Burn(6), new ColumnFrontDamageOnPlay(2)),
+        SpellCard(232, "焔の矢", 3, TargetRule.EnemyUnit, "【燃焼:6】対象の相手のユニット1体に6ダメージを与える。山札が6枚以下なら、同じ列の後衛と相手にも6ダメージを与える。", new FlameArrow(6, 6), new BurnDeck(6)),
+        Unit(236, "不死鳥", 5, 5, 4, Retreat, "【燃焼:7】【撤退】プレイ時、山札が7枚未満なら、【速攻】を得る。", new KeywordIfThinDeck(7, Charge), new Burn(7)),
     ]);
 
     private static IReadOnlyList<Card> InSet(int set, Card[] cards)
@@ -284,6 +297,7 @@ public static class CardPool
         .. Expansion5,
         .. Expansion6,
         .. Expansion7,
+        .. Expansion8,
     ];
 
     /// <summary>
