@@ -170,7 +170,7 @@ public sealed partial class Game
         Events?.Add(new CardPlayed(p, card, slot));
         foreach (var ab in card._abilities)
             ab.BeforePlay(this, p);
-        int extraBurn = ExtraBurn(p);
+        int extraBurn = ExtraBurn();
         var u = new Unit(card, card.Hp, p, Turn) { GrantedBurn = extraBurn > 0 };
         Put(p, slot.Row, slot.Col, u);
         Stats.Placed++;
@@ -188,7 +188,7 @@ public sealed partial class Game
     {
         if (!Hand[p].Remove(card)) throw new InvalidOperationException($"{card} が手札にない");
         Events?.Add(new CardPlayed(p, card, target));
-        int extraBurn = ExtraBurn(p); // この設置の置き換えで火山流が離れても、プレイした時に得た分は燃やす
+        int extraBurn = ExtraBurn(); // この設置の置き換えで火山流が離れても、プレイした時に得た分は燃やす
         if (card.Spell!.Persistent)
         {
             // 設置は場に1枚だけ：自分のも相手のも墓地へ（上書き）
@@ -210,6 +210,12 @@ public sealed partial class Game
         EmitStats();
     }
 
-    /// <summary>p がプレイするカードが、相手の設置から得る【燃焼】の枚数（火山流）</summary>
-    private int ExtraBurn(int p) => InstallationOf(1 - p) is { } inst ? inst.Card.Spell!.Installation!.OpponentBurn : 0;
+    /// <summary>プレイするカードが、両者の設置から得る【燃焼】の枚数（火山流。両者が置いていれば足し合わせる）</summary>
+    private int ExtraBurn()
+    {
+        int n = 0;
+        for (int q = 0; q < 2; q++)
+            if (InstallationOf(q) is { } inst) n += inst.Card.Spell!.Installation!.PlayBurn;
+        return n;
+    }
 }

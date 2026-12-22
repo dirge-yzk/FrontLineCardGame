@@ -279,16 +279,17 @@ public partial class CardScenarioTests
         Assert.Equal((6, 3, 4), (plain.Hp, giant.Hp, frozen.Hp));
     }
 
-    // 火山流: 相手のプレイするカードだけが【燃焼:1】を得る。得た【燃焼】はもとの【燃焼】に加わり、キーワード能力にも数える。何回燃やしても場に残る
+    // 火山流: 両者のプレイするカードが【燃焼:1】を得る（火山流自身は得ない）。得た【燃焼】はもとの【燃焼】に加わり、キーワード能力にも数える。何回燃やしても場に残る
     [Fact, Covers(241)]
-    public void Volcano_BurnsOpponentsPlays()
+    public void Volcano_BurnsBothPlayersPlays()
     {
         var g = NewGame();
         StackDeck(g, 0, 20);
         StackDeck(g, 1, 20);
         Cast(g, 0, 241, Target.None);
-        PlayUnit(g, 0, 4, Row.Front, 0); // 自分のカードは得ない
         Assert.Equal(20, g.Deck[0].Count);
+        PlayUnit(g, 0, 4, Row.Front, 0); // 自分のカードも得る
+        Assert.Equal(19, g.Deck[0].Count);
         for (int c = 0; c < 12; c++) PlayUnit(g, 1, 4, Row.Front, c);
         Assert.Equal(8, g.Deck[1].Count);
         Assert.NotNull(g.InstallationOf(0));
@@ -384,7 +385,7 @@ public partial class CardScenarioTests
         Assert.Equal(0, g.CountUnits(0));
     }
 
-    // 没落: プラスの修正の合計（常在効果の分も）を同じ大きさのマイナスにし、1枚引く。マイナスの修正はそのまま
+    // 没落: プラスの修正の合計（常在効果の分も）を同じ大きさのマイナスにする。それで破壊した場合だけ1枚引く。マイナスの修正はそのまま
     [Fact, Covers(242)]
     public void Downfall_InvertsBuffs()
     {
@@ -394,15 +395,17 @@ public partial class CardScenarioTests
         g.GrowUnit(big, 3);
         Cast(g, 0, 242, Target.Slot(Row.Front, 0));
         Assert.Equal((1, 1, 1), (big.Atk, big.Hp, big.MaxHp));
-        Assert.Single(g.Hand[0]);
+        Assert.Empty(g.Hand[0]);
 
         var small = Put(g, 1, Row.Front, 1, V(2, 2, 2));
         g.GrowUnit(small, 3);
         Cast(g, 0, 242, Target.Slot(Row.Front, 1));
         Assert.Null(g.At(1, Row.Front, 1));
+        Assert.Single(g.Hand[0]);
 
         Cast(g, 0, 242, Target.Slot(Row.Front, 0)); // -3/-3 のユニットには何もしない
         Assert.Equal((1, 1), (big.Atk, big.Hp));
+        Assert.Single(g.Hand[0]);
     }
 
     // 没落: 将軍（+0/+2）と鬨の声（+1/+0）の分もマイナスにする

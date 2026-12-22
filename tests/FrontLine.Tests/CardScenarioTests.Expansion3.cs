@@ -339,7 +339,7 @@ public partial class CardScenarioTests
         Assert.Null(g.At(1, Row.Front, 0));
     }
 
-    // 艦砲: 前衛・後衛どちらでも、戦闘フェイズの初めに同じ列の相手の前衛に6、その両隣の前衛と同じ列の後衛に2
+    // 艦砲: 前衛・後衛どちらでも、戦闘フェイズの初めに同じ列の相手の前衛に5、その両隣の前衛と同じ列の後衛に2
     [Fact, Covers(117)]
     public void Gunboat_HitsFrontAndSplashes()
     {
@@ -351,7 +351,7 @@ public partial class CardScenarioTests
         var rear = Put(g, 1, Row.Rear, 1, V(3, 0, 9));
         var diag = Put(g, 1, Row.Rear, 0, V(3, 0, 9)); // 後衛の隣には当たらない
         g.Battle(0);
-        Assert.Equal(3, front.Hp);
+        Assert.Equal(4, front.Hp);
         Assert.Equal((7, 7, 7, 9), (left.Hp, right.Hp, rear.Hp, diag.Hp));
 
         // 同じ列の前衛がいなくても、後衛と両隣には当たる。前衛にいても働く

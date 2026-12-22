@@ -221,8 +221,8 @@ public abstract class Installation : SpellEffect
     public virtual int CounterGoal => 0;
     /// <summary>カウンターが溜まり、この設置を破壊した後。いつ呼ばれるかは Game.ResolveCounters</summary>
     public virtual void OnCountersFull(Game g, int owner) { }
-    /// <summary>相手のプレイするカードが得る【燃焼】の枚数。火山流</summary>
-    public virtual int OpponentBurn => 0;
+    /// <summary>両者のプレイするカードが得る【燃焼】の枚数。火山流</summary>
+    public virtual int PlayBurn => 0;
     /// <summary>常在効果（鬨の声）。ComputeAuras の中から呼ぶ</summary>
     public virtual void Continuous(Game g, int owner) { }
     public bool HasContinuous => GetType().GetMethod(nameof(Continuous))!.DeclaringType != typeof(Installation);
@@ -542,15 +542,16 @@ public sealed class Shatter : SpellEffect
     }
 }
 
-/// <summary>【設置】相手のプレイするカードは【燃焼:burn】を得る。火山流</summary>
+/// <summary>【設置】両者のプレイするカードは【燃焼:burn】を得る（この設置自身は得ない）。火山流</summary>
 public sealed class Volcano(int burn) : Installation
 {
-    private const int Expected = 10; // この先に相手がプレイする見込みの枚数
-    public override int OpponentBurn => burn;
+    private const int Expected = 10; // この先にそれぞれがプレイする見込みの枚数
+    public override int PlayBurn => burn;
 
-    // 相手の山札が、この先に燃やす分で足りなくなるほど高い
+    // 相手の山札が、この先に燃やす分で足りなくなるほど高く、自分の山札が足りなくなるほど低い
     public override double AiValue(Game g, int owner)
-        => 2.0 + Math.Min(6, -0.5 * Abilities.Burn.BurnLoss(g, g.Deck[1 - owner].Count, burn * Expected));
+        => 2.0 + Loss(g, 1 - owner) - Loss(g, owner);
+    private double Loss(Game g, int p) => Math.Min(6, -0.5 * Abilities.Burn.BurnLoss(g, g.Deck[p].Count, burn * Expected));
 }
 
 /// <summary>対象の相手のユニットに N ダメージ。【キーワード能力】を持つなら、さらに extra（合わせて1回）。獄炎</summary>
@@ -565,15 +566,19 @@ public sealed class DamageTargetKeywordBonus(int damage, int extra) : SpellEffec
 }
 
 /// <summary>対象の相手のユニットの、今付いているプラスの修正（攻撃力と耐久力を別々に、合計で見る。常在効果の分も）を、同じ大きさのマイナスにする。
-/// 常在効果の分も、その場で数えて永続の修正で引く。後で常在効果がなくなれば、その分さらに下がる。没落</summary>
-public sealed class InvertBuffs : SpellEffect
+/// 常在効果の分も、その場で数えて永続の修正で引く。後で常在効果がなくなれば、その分さらに下がる。
+/// これで耐久力が0以下になって破壊した場合、カードを draw 枚引く。没落</summary>
+public sealed class InvertBuffs(int draw) : SpellEffect
 {
     public override void Resolve(Game g, int p, Target t)
     {
         var u = g.At(1 - p, t.Row, t.Col)!;
         int atk = Math.Max(0, u.Atk - u.Card.Atk), hp = Math.Max(0, u.MaxHp - u.Card.Hp);
         if (atk > 0 || hp > 0) g.Weaken(u, atk * 2, hp * 2);
+        bool destroyed = u.Hp <= 0;
         g.Refresh();
+        if (destroyed)
+            for (int i = 0; i < draw; i++) g.DrawCard(p);
     }
 }
 
