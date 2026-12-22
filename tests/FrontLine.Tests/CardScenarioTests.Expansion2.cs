@@ -62,17 +62,15 @@ public partial class CardScenarioTests
         Assert.Equal(16, g.Life[1]);
     }
 
-    // 腐食液: 対象の相手のユニットを -4/-4（攻撃力は0で止まる。耐久が0になれば倒れる）、1枚引く
+    // 腐食液: 対象の相手のユニットを -4/-4（攻撃力は0で止まる。耐久が0になれば倒れる）
     [Fact, Covers(80)]
-    public void Corrosion_WeakensAndDraws()
+    public void Corrosion_Weakens()
     {
         var g = NewGame();
-        StackDeck(g, 0, 5);
         var e = Put(g, 1, Row.Front, 0, V(5, 3, 9));
         Put(g, 1, Row.Rear, 0, V(5, 3, 4));
         Cast(g, 0, 80, Target.Slot(Row.Front, 0));
         Assert.Equal((0, 5, 5), (e.Atk, e.Hp, e.MaxHp));
-        Assert.Single(g.Hand[0]);
         Cast(g, 0, 80, Target.Slot(Row.Rear, 0));
         Assert.Null(g.At(1, Row.Rear, 0));
     }

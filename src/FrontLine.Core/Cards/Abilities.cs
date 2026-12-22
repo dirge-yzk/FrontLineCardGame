@@ -511,7 +511,7 @@ public sealed class Broadside(int main, int splash) : Ability
 }
 
 /// <summary>
-/// 前衛にプレイした時、正面の相手の前衛を破壊し、その今の攻撃力と耐久力の分だけ +X/+Y。海中の恐怖。
+/// 前衛にプレイした時、正面の相手の前衛を破壊し、その今の攻撃力の分だけ +X/+0。海中の恐怖。
 /// 正面にいなければ何もしない。【撤退】のユニットでも、破壊する前に数値を読むので奪える
 /// </summary>
 public sealed class Devour : Ability
@@ -521,9 +521,9 @@ public sealed class Devour : Ability
         if (pos.Row != Row.Front) return;
         var front = new Pos(1 - pos.Player, Row.Front, pos.Col);
         if (g.At(front) is not { } e) return;
-        int atk = e.Atk, hp = Math.Max(0, e.Hp);
+        int atk = e.Atk;
         g.Kill(front);
-        g.GrowUnit(self, atk, hp);
+        g.GrowUnit(self, atk, 0);
         g.Refresh();
     }
 }

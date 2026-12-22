@@ -360,7 +360,7 @@ public partial class CardScenarioTests
         Assert.Equal(7, rear.Hp);
     }
 
-    // 海中の恐怖: 前衛に出した時、正面を破壊して今の数値を奪う（ダメージを受けていれば、その分少ない。【禁呪】も呑める）。正面が空いていれば何もしない
+    // 海中の恐怖: 前衛に出した時、正面を破壊して今の攻撃力を加える（耐久力は加えない。【禁呪】も呑める）。正面が空いていれば何もしない
     [Fact, Covers(119)]
     public void Leviathan_DevoursFrontAndTakesBaseStats()
     {
@@ -369,7 +369,7 @@ public partial class CardScenarioTests
         e.Hp = 1;
         var d = PlaceUnit(g, 0, Get(119), Row.Front, 0);
         Assert.Null(g.At(1, Row.Front, 0));
-        Assert.Equal((8, 7, 7), (d.Atk, d.Hp, d.MaxHp)); // 4/6 に 4/1
+        Assert.Equal((8, 6, 6), (d.Atk, d.Hp, d.MaxHp)); // 4/6 に攻撃力4
 
         g = NewGame();
         Put(g, 1, Row.Front, 1, V(3, 3, 3));

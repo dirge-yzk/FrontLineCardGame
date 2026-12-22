@@ -122,7 +122,7 @@ public partial class CardScenarioTests
     // 鉄喰虫
     // ====================================================================
 
-    // 鉄喰虫: 正面のユニットだけを -3/-0（場にいる間。後衛にいても同じ列の相手の前衛に効く）。いなくなれば戻る
+    // 鉄喰虫: 正面のユニットだけを -2/-0（場にいる間。後衛にいても同じ列の相手の前衛に効く）。いなくなれば戻る
     [Theory, Covers(35)]
     [InlineData(Row.Front)]
     [InlineData(Row.Rear)]
@@ -133,7 +133,7 @@ public partial class CardScenarioTests
         var rear = Put(g, 1, Row.Rear, 0, V(6, 5, 9));
         var side = Put(g, 1, Row.Front, 1, V(6, 5, 9));
         Put(g, 0, row, 0, Get(35));
-        Assert.Equal((2, 9, 5, 5), (e.Atk, e.Hp, rear.Atk, side.Atk));
+        Assert.Equal((3, 9, 5, 5), (e.Atk, e.Hp, rear.Atk, side.Atk));
         g.Kill(new Pos(0, row, 0));
         g.Refresh();
         Assert.Equal(5, e.Atk);

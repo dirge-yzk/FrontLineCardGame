@@ -281,7 +281,7 @@ public partial class CardScenarioTests
         Assert.Equal(2 * 0.9, FrontLine.Core.Ai.SearchAi.UnitValue(g, pos, a) - afterReinforce, 6);
     }
 
-    // 櫓（同じ列 +0/+2）・射楼（1/3【射撃】。後衛から撃てる）
+    // 櫓（同じ列 +0/+2）・射楼（2/2【射撃】。後衛から撃てる）
     [Fact, Covers(135), Covers(137)]
     public void ColumnAuras()
     {
@@ -294,10 +294,10 @@ public partial class CardScenarioTests
         g = NewGame();
         var lodge = Put(g, 0, Row.Rear, 0, Get(137)); // 射楼
         Put(g, 0, Row.Front, 0, V(3, 3, 9));
-        Assert.Equal((1, 1, 3), (Get(137).Cost, lodge.Atk, lodge.Hp));
+        Assert.Equal((1, 2, 2), (Get(137).Cost, lodge.Atk, lodge.Hp));
         var e = Put(g, 1, Row.Front, 0, V(3, 0, 9));
         g.Battle(0);
-        Assert.Equal(9 - 3 - 1, e.Hp); // 前衛の3、後衛から撃つ1
+        Assert.Equal(9 - 3 - 2, e.Hp); // 前衛の3、後衛から撃つ2
     }
 
     // 城主：同じ列と隣の列（前衛・後衛）の他の自分のユニットは【装甲:1】を持つ。城主自身・離れた列・相手には効かない。もとの【装甲】に足す。いなくなれば消える

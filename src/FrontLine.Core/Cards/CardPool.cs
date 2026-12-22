@@ -56,9 +56,9 @@ public static class CardPool
         SpellCard(113, "焼き討ち", 2, TargetRule.None, "相手の設置があれば墓地に置き、なければ相手に2ダメージを与える。カードを1枚引く。", new BurnInstallationOrFace(2), new Draw(1)),
         Unit(115, "銛投げ", 3, 2, 3, Shooter | Trample, "【射撃】【貫通】"),
         Unit(116, "夜襲者", 4, 3, 4, "前衛にプレイ時、相手の設置を墓地に置く。なければ、正面のユニットに2ダメージを与える。", new RaidOnPlay(2)),
-        Unit(117, "艦砲", 7, 4, 5, "自分の戦闘フェイズ開始時、同じ列の相手の前衛に6ダメージ、その両隣の相手の前衛と同じ列の相手の後衛に2ダメージを与える。", new Broadside(6, 2)),
+        Unit(117, "艦砲", 7, 3, 5, "自分の戦闘フェイズ開始時、同じ列の相手の前衛に6ダメージ、その両隣の相手の前衛と同じ列の相手の後衛に2ダメージを与える。", new Broadside(6, 2)),
         Unit(118, "大海魔", 7, 6, 9, "前衛にいる間、隣の列の相手の前衛は攻撃できない。", new Tentacles()),
-        Unit(119, "海中の恐怖", 7, 4, 6, "前衛にプレイ時、正面のユニットを破壊し、その攻撃力と耐久力を自分に加える。", new Devour()),
+        Unit(119, "海中の恐怖", 7, 4, 6, "前衛にプレイ時、正面のユニットを破壊し、その攻撃力を自分に加える。", new Devour()),
     ]);
 
     // ---------------- 第四弾「遊牧と城塞」（docs/expansion-04.md） ----------------
@@ -80,7 +80,7 @@ public static class CardPool
         SpellCard(133, "補強", 3, TargetRule.OwnUnit, "対象の自分のユニット1体に【装甲:1】と【成長:+0/+1】を与える。カードを1枚引く。", new GrantArmorGrowthTarget(1, 1), new Draw(1)),
         Unit(135, "櫓", 3, 1, 2, Shooter, "【射撃】同じ列の自分のユニットを+0/+2する。", new ColumnAura(0, 2, sameCol: true, adjCols: false)),
         Unit(136, "矢狭間", 4, 2, 4, Shooter, "【射撃】同じ列に他の自分のユニットがいる間、+2/+0する。", new WhileColumnShared(2)),
-        Unit(137, "射楼", 1, 1, 3, Shooter, "【射撃】"),
+        Unit(137, "射楼", 1, 2, 2, Shooter, "【射撃】"),
         SpellCard(147, "籠城", 2, TargetRule.None, "自分のユニットすべてに【成長:+0/+2】を与える。カードを1枚引く。", new GrantHpGrowthAllOwn(2), new Draw(1)),
         SpellCard(138, "盾撃", 1, TargetRule.None, "プレイ時、自分のユニットすべての攻撃力を、攻撃力と耐久力のうち高い方にする。カードを1枚引く。", new GrantHpCombat(), new Draw(1)),
         Unit(139, "大弩", 5, 2, 6, Shooter | Trample, "【射撃】【貫通】"),
@@ -157,7 +157,7 @@ public static class CardPool
         SpellCard(203, "量産工場", 3, TargetRule.None, "【設置】自分のターン終了時、中央の前衛が空いていれば、そこに2/2【装甲:1】の部品を出す。", new Factory(Part)),
         Unit(204, "排除装置", 4, 6, 7, "正面のユニットは【撤退】を持つ。", new FacingRetreats()),
         Unit(207, "巡回機", 5, 4, 3, None, "【装甲:2】", new ArmorAbility(2)),
-        Unit(208, "双螺旋", 6, 6, 6, Trample, "【貫通】破壊時、同じ場所に3/3【貫通】の螺旋を出す。", new LeaveToken(Spiral)),
+        Unit(208, "双螺旋", 7, 6, 6, Trample, "【貫通】破壊時、同じ場所に3/3【貫通】の螺旋を出す。", new LeaveToken(Spiral)),
         // 森
         Unit(209, "幼虫", 1, 1, 2, None, "【成長:+1/+1】", new GrowthAbility(1, 1)),
         SpellCard(210, "森の祝福", 1, TargetRule.OwnUnit, "対象の自分のユニット1体に【成長:+1/+1】を与える。カードを1枚引く。", new GrantGrowthTarget(1), new Draw(1)),
@@ -177,7 +177,7 @@ public static class CardPool
         // 錬金術（スペル）
         SpellCard(78, "大爆発", 4, TargetRule.EnemyUnitOrFace, "対象の相手のユニット1体か相手に3ダメージを与える。自分の戦場の他のスペル1枚につき、さらに3ダメージを与える。", new FacePerOwnSpell(3, 3)),
         SpellCard(79, "火だるま", 0, TargetRule.OwnUnit, "対象の自分のユニット1体を破壊し、その耐久力と同じダメージを相手に与える。", new Immolate()),
-        SpellCard(80, "腐食液", 4, TargetRule.EnemyUnit, "対象の相手のユニット1体を-4/-4する。カードを1枚引く。", new WeakenTarget(4, 4), new Draw(1)),
+        SpellCard(80, "腐食液", 5, TargetRule.EnemyUnit, "対象の相手のユニット1体を-4/-4する。", new WeakenTarget(4, 4)),
         SpellCard(82, "霊薬", 2, TargetRule.EnemyUnitOrNone, "対象の相手のユニット1体は攻撃できない。自分のライフを2回復する。カードを1枚引く。", new HoldTarget(), new HealOwnFace(2), new Draw(1)),
         SpellCard(84, "吸魂", 3, TargetRule.EnemyUnit, "対象の相手のユニット1体に3ダメージを与える。自分のライフを2回復する。", new DamageTarget(3), new HealOwnFace(2)),
         // 陰謀
@@ -253,7 +253,7 @@ public static class CardPool
         Unit(32, "騎兵", 4, 2, 3, Charge, "【速攻】自分の戦闘フェイズの間、+1/+0する。", new Assault(1)),
         Unit(33, "喰札鬼", 4, 5, 5, Trample, "【貫通】プレイ時、他の手札からランダムに2枚捨て、捨てた1枚につき、+1/+1する。", new RandomDiscardGrow(2, 1, 1)),
         Unit(34, "散棘蜥", 4, 2, 3, "プレイ時、同じ列と隣の列の相手の前衛すべてに2ダメージを与える。", new Javelin(2, withSameCol: true)),
-        Unit(35, "鉄喰虫", 5, 4, 6, "正面のユニットを-3/-0する。", new FacingWeakened(3)),
+        Unit(35, "鉄喰虫", 5, 3, 5, "正面のユニットを-2/-0する。", new FacingWeakened(2)),
         Unit(36, "戦鬼", 4, 3, 5, "すべての前衛が受ける戦闘ダメージを+2する。", new WarBeast(2)),
         Unit(37, "騎馬兵", 4, 3, 3, FirstStrike, "【先制攻撃】前衛にいて、正面が空いている間、+3/+0する。", new Breaker(3)),
         // 5コスト
