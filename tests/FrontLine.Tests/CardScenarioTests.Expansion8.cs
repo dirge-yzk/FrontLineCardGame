@@ -301,9 +301,13 @@ public partial class CardScenarioTests
         Assert.True(g.Clone().At(1, Row.Front, 0)!.HasKeywordAbility);
         PlayUnit(g, 1, 236, Row.Rear, 0); // 不死鳥【燃焼:6】と合わせて7枚
         Assert.Single(g.Deck[1]);
-        Cast(g, 1, 101, Target.None); // 相手の設置で置き換わっても、プレイした時に得た分は燃やす
+        Cast(g, 1, 101, Target.None); // 相手が設置を出しても、火山流は残る
         Assert.Empty(g.Deck[1]);
-        Assert.Null(g.InstallationOf(0));
+        Assert.Same(Get(241), g.InstallationOf(0)!.Value.Card);
+        int own = g.Deck[0].Count;
+        Cast(g, 0, 112, Target.None); // 自分の設置で置き換わっても、プレイした時に得た分は燃やす
+        Assert.Equal(own - 1, g.Deck[0].Count);
+        Assert.Same(Get(112), g.InstallationOf(0)!.Value.Card);
         PlayUnit(g, 1, 4, Row.Rear, 1); // 火山流が離れた後は得ない
         Assert.False(g.At(1, Row.Rear, 1)!.HasKeywordAbility);
     }

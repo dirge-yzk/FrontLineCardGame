@@ -205,9 +205,8 @@ public sealed partial class Game
         int extraBurn = ExtraBurn(); // この設置の置き換えで火山流が離れても、プレイした時に得た分は燃やす
         if (card.Spell!.Persistent)
         {
-            // 設置は場に1枚だけ：自分のも相手のも墓地へ（上書き）
+            // 設置はお互いに1枚ずつ：自分の前の設置を墓地へ（上書き。相手の設置は残る）
             RemoveInstallation(p);
-            RemoveInstallation(1 - p);
         }
         Spells.Add(new SpellOnField(p, Turn, card));
         Stats.Spells++;

@@ -416,18 +416,18 @@ public partial class CardScenarioTests
         Assert.Equal(5, k.Hp);        // 正面とは戦う
     }
 
-    // 設置は場に1枚だけ：設置を出すと、自分のも相手のも、場にある設置は墓地へ（上書き）
+    // 設置はお互いに1枚ずつ：設置を出すと、自分の前の設置だけが墓地へ。相手の設置は残る
     [Fact, Covers(112), Covers(101)]
-    public void Installation_OnlyOneOnField_PlayingOneReplacesBoth()
+    public void Installation_OneEach_PlayingOneReplacesOnlyOwn()
     {
-        // 相手の設置（修道院）が墓地へ。自分の鬨の声が場に残る
+        // 相手の設置（修道院）は残り、両方が場に並ぶ
         var g = NewGame();
         g.Spells.Add(new SpellOnField(1, 4, Get(101)));
         Cast(g, 0, 112, Target.None);
-        Assert.Null(g.InstallationOf(1));
-        Assert.Contains(Get(101), g.Grave[1]);
-        Assert.NotNull(g.InstallationOf(0));
-        Assert.Single(g.Spells);
+        Assert.Same(Get(101), g.InstallationOf(1)!.Value.Card);
+        Assert.Empty(g.Grave[1]);
+        Assert.Same(Get(112), g.InstallationOf(0)!.Value.Card);
+        Assert.Equal(2, g.Spells.Count);
 
         // 自分の設置も墓地へ（建て替え）
         g = NewGame();
@@ -437,14 +437,14 @@ public partial class CardScenarioTests
         Assert.Same(Get(112), g.InstallationOf(0)!.Value.Card);
         Assert.Single(g.Spells);
 
-        // 自分と相手の両方があっても、1枚だけが残る（出したもの）
+        // 両方にある時に相手が出し直すと、相手の前のものだけが墓地へ
         g = NewGame();
         g.Spells.Add(new SpellOnField(0, 4, Get(101)));
         g.Spells.Add(new SpellOnField(1, 4, Get(112)));
         Cast(g, 1, 112, Target.None);
-        Assert.Null(g.InstallationOf(0));
-        Assert.Same(Get(112), Assert.Single(g.Spells).Card);
-        Assert.Equal(1, Assert.Single(g.Spells).Owner);
-        Assert.Contains(Get(101), g.Grave[0]);
+        Assert.Same(Get(101), g.InstallationOf(0)!.Value.Card);
+        Assert.Empty(g.Grave[0]);
+        Assert.Equal([Get(112)], g.Grave[1]);
+        Assert.Equal(2, g.Spells.Count);
     }
 }

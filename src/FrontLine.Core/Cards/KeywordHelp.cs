@@ -11,7 +11,7 @@ public static class KeywordHelp
 {
     public static IReadOnlyList<(Keyword Flag, string Name, string Description)> All { get; } =
     [
-        (Keyword.None, "設置", "戦場に残り続ける。両者を合わせて1枚だけで、新しくプレイすると前のものは墓地に置かれる。"),
+        (Keyword.None, "設置", "戦場に残り続ける。お互いに1枚ずつで、新しくプレイすると、自分の前のものは墓地に置かれる。"),
         (Keyword.None, "燃焼", "プレイ時、山札の上からX枚を墓地に置く。"),
         (Keyword.None, "維持コスト", "自分のターン開始時、マナをX支払う。"),
         (Keyword.Charge, "速攻", "プレイしたターンに、相手を攻撃できる。"),

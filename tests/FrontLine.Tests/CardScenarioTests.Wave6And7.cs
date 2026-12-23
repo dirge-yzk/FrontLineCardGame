@@ -747,7 +747,7 @@ public partial class CardScenarioTests
         var giant = Put(g, 1, Row.Front, 0, Get(52)); // 呪禁巨像は残る
         Cast(g, 1, 101, Target.None); // 相手の修道院【設置】
         Cast(g, 1, 62, Target.None); // 相手の結界
-        Cast(g, 0, 112, Target.None); // 自分の鬨の声【設置】（修道院を置き換える）
+        Cast(g, 0, 112, Target.None); // 自分の鬨の声【設置】（相手の修道院と並ぶ）
         int hand = g.Hand[1].Count;
         Cast(g, 0, 72, Target.None);
         Assert.Equal([Get(72)], g.Spells.Select(s => s.Card));
